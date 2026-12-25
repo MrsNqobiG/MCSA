@@ -6321,6 +6321,18 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")
+- **Limits first:** every new word is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧; the home-safety lines also need a lawyer and a GBV-sector reviewer. Not tried on a real phone or with a screen reader. Not built because they belong to later pieces: "Call my net", the safety plan, a call-back. The post under the home-safety card still goes up at once (HP-15 waits for the operator).
+- **N20:** with his Crisis-features switch off, one screen asks both questions with three answers. With it on, the request goes at once as before, because an unanswered question must not hold up help; "I'm not <handle>" then takes the name off the same request, unless it already has messages. **Limit:** the audit log can't be changed, so its entry for a request that had already gone still holds the account id.
+- **N21:** the line follows what the server says: sent, alerted (a real alert to an on-call professional was accepted, never a pretend one, never one to an admin only), taken (a claim is live now), nobody yet, closed. The list's words "A counsellor is here" and "is free" say more than the server knows, so they are not used. His phone looks six times in ten minutes, only with the help screen in front of him, then only when he asks or comes back.
+- **N23:** `/help/write` has no scripts and opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧: no source names one, so the SMS goes to someone he picks and the page says why.
+- **HP-14:** three short lines, each beginning "If", because the word list can be wrong about him. "Not now" did nothing on this card or on the ordinary heavy one until today; it now closes them.
+- **X-29:** shown with every request where the site runs on demo rules and sends no real alerts.
+- **DEFECT (mine, found by `tests/e2e/one-request-per-action.spec.ts` in the full run):** after "I'm not safe" the phone asked the server where the request was in a loop, 138 times in 2 seconds: each answer redrew the page, and each redraw asked again. My tests checked the timer list, not the page. It now looks once per visit, and the checker itself refuses a look within 4 seconds unless he taps "Check again". Both new tests failed first.
+- **DEFECT (mine, found by the slow-network tests):** the demo label used the word "alerted", which no line may hold while nothing is confirmed. Reworded; the rule was not changed.
+- **DEFECT (mine, found on review):** "I'm not him" with no signal, then the button again: the screen said the waiting request carried the name. It did not. Fixed; the test failed first.
+GUARD: `tests/tier1/request-status.test.ts`, `tests/unit/request-watch.test.ts`, `tests/unit/showcase.test.ts`, `tests/e2e/help-card.spec.ts`.
+
 ### F79 — The 55 help screens checked against the code (25 Dec)
 - **Limits first:** nothing was built. No screen is marked "works": 13 partly work, one page is not connected, 35 are not built, 6 wait for the operator. Chrome only. The written tracker (`docs/plan/screens-612-tracker.md`) was already out of date and was not remade here.
 - Marks and tests: `config/screens-612.v0.json`. Plan and open decisions: `docs/plan/help-55-2026-12-25.md`.
@@ -6398,6 +6410,17 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
+- **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.
+- **DEFECT:** the other 10 passed 44 test files that touch tickets (454 tests). A heavy check-in, a flagged post or "other danger" could get no level; every help tap or check-in could get the wrong one; the Tier 1 timeout could be in the past; a ticket that is not Tier 1 could be recorded as broadcast.
+- **Fix:** one test gives each setting its own made-up number, because two of the real ones are equal and a mix-up would not show. One checks every route in the real database: level, timeout, events and audit entries. Both read the levels from config. The new tests catch all 10.
+- The mutation list for `triage` now has these two files and three older ones it had missed. Measured again: **81.9%** (204 of 249, no time-outs), now its baseline.
+- One planted bug (the sweep's count) was caught in the first run and missed in the second, so its test depended on what other tests left behind. Its own test now catches it (3 of 3 runs). That test came after the measurement, so the baseline is the measured 81.9, not a guess at the higher score.
+- **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
+- **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
+GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
 
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).

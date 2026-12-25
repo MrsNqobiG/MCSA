@@ -38,7 +38,7 @@
   }
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="South African crisis, police and ambulance numbers you can tap to call. You don't need an account." /></svelte:head>
 
 <HelpLink/>
 <main class="help-plain" data-plain="" data-screen-code="HP-01">

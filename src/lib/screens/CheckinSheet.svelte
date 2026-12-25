@@ -105,7 +105,7 @@
   .told { min-height: calc(92px * var(--lk-a)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; text-wrap: balance; font-size: calc(16px * var(--lk-a)); line-height: 1.35; }
   .told b { font: 500 calc(56px * var(--lk-a)) / 1 var(--lk-display); }
   .ground { --fire-x: 70%; --fire-y: 14%; --fire-h: min(100%, 250px); --fire-sit: 1; position: relative; flex: 1; min-height: 176px; max-height: 330px; margin-top: auto; }
-  .glow { position: absolute; inset: -90px -20px -70px; pointer-events: none; background: radial-gradient(56% 40% at 68% 60%, color-mix(in srgb, var(--z-glow) 70%, transparent), transparent), radial-gradient(60% 46% at 42% 50%, var(--mood), transparent); opacity: 0.7; }
+  .glow { position: absolute; inset: -90px -16px -70px; pointer-events: none; background: radial-gradient(56% 40% at 68% 60%, color-mix(in srgb, var(--z-glow) 70%, transparent), transparent), radial-gradient(60% 46% at 42% 50%, var(--mood), transparent); opacity: 0.7; }
   .him, .spot { position: absolute; bottom: 8%; left: 32%; }
   .him { --man-h: min(100%, 236px); height: 92%; margin-left: -70px; width: 140px; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; }
   .spot { width: 96px; height: 22px; margin-left: -48px; border: 2px dashed color-mix(in srgb, var(--z-paper) 50%, transparent); border-radius: 50%; }

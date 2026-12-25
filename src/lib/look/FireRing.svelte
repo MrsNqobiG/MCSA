@@ -104,7 +104,7 @@
 
 <style>
   .stage { --h: clamp(188px, 29vh, 262px); position: relative; height: var(--h); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .glow { position: absolute; left: 50%; top: 62%; width: 480px; height: 180px; translate: -50% -50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--z-glow) 78%, transparent), color-mix(in srgb, var(--z-glow) 30%, transparent) 46%, transparent); }
+  .glow { position: absolute; inset-inline: 0; top: 62%; height: 180px; translate: 0 -50%; pointer-events: none; /* as wide as the screen, never wider */ background: radial-gradient(240px 90px at 50% 50%, color-mix(in srgb, var(--z-glow) 78%, transparent), color-mix(in srgb, var(--z-glow) 30%, transparent) 46%, transparent); }
   .man { position: absolute; left: 50%; top: 59%; width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 0; border: 0; border-radius: 50%; background: var(--z-ink);
     transform: translate(calc(var(--x) * min(38vw, 164px)), calc(var(--y) * var(--h) * 0.215)) scale(var(--s)); }
   .man img { display: block; width: 100%; height: 100%; border-radius: 50%; opacity: calc(1 - var(--dim)); }

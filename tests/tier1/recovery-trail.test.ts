@@ -77,9 +77,12 @@ describe.skipIf(!HAVE_DB)('recovery and the one-time yes (Tier 1)', () => {
 
   it('new codes replace the old ones, and that is on the trail', async () => {
     const me = await join();
+    const old = await codesLeft(me.accountId);
     const fresh = await id.regenerateRecoveryCodes(me.accountId);
     expect(new Set([...fresh, ...me.recoveryCodes]).size).toBe(10);
-    expect(await codesLeft(me.accountId)).toHaveLength(5); // read on another connection: they are really saved
+    const kept = await codesLeft(me.accountId); // read on another connection: they are really saved
+    expect(kept).toHaveLength(5);
+    expect(kept.filter((h) => old.includes(h))).toEqual([]);
     expect(await me.trail()).toEqual([{ event_type: 'auth.recovery_codes_regenerated', meta: {} }]);
     expect(await id.recoverWithCode({ handle: me.handle, code: me.recoveryCodes[0], newPassphrase: NEXT })).toEqual({ ok: false });
     expect((await id.recoverWithCode({ handle: me.handle, code: fresh[0], newPassphrase: NEXT })).ok).toBe(true);

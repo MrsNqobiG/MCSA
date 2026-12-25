@@ -22,6 +22,9 @@ const join = async (page: Page) => {
 };
 const press = async (page: Page) => { await page.locator('[data-action="deleteData"]').click(); await again(page); };
 const again = async (page: Page) => { await page.locator('[data-host-screen="delete-confirm"] input[name="passphrase"]').fill('correct horse battery'); await page.locator('[data-host-screen="delete-confirm"] button.primary').click(); };
+// F81, L767: the panel shows while the app is still looking. The signal is given back only once that look has ended (the button offers
+// "Check again"); given back sooner, the look itself gets the answer and the app moves on without us (Firefox on CI).
+const signalBack = async (page: Page) => { await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible(); await page.unroute('**/api/me'); };
 const panel = (page: Page, s: string) => page.locator(`[data-host-screen="delete-${s}"]`);
 
 test('it went through but the reply was lost, with no signal after: it says it is checking, and clears the phone once it knows', async ({ page }) => {
@@ -39,7 +42,7 @@ test('it went through but the reply was lost, with no signal after: it says it i
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page);
   await expect(panel(page, 'checking')).toBeVisible();
-  await page.unroute('**/api/me');
+  await signalBack(page);
   await page.getByRole('button', { name: 'Check again' }).click();
   await expect(page.getByRole('heading', { name: 'Done.' })).toBeFocused();
   await expect(panel(page, 'done')).toContainText("You're signed out and your data is set to be removed.");
@@ -53,7 +56,7 @@ test('the app was closed before he knew: the next time he opens it, it finds out
   await page.route('**/api/me', (r) => r.abort());
   await press(page);
   await expect(panel(page, 'checking')).toBeVisible();
-  await page.unroute('**/api/me');
+  await signalBack(page);
   await page.goto('/?screen=home');
   await expect(panel(page, 'done')).toBeVisible();
   expect(await flag(page)).toBeNull();
@@ -97,7 +100,7 @@ test('he kept his account from another phone meanwhile: this phone is not cleare
   await press(page);
   await expect(panel(page, 'checking')).toBeVisible();
   await sql.query('UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE handle = $1', [h]); // what cancelDeletion does (tier 1)
-  await page.unroute('**/api/me');
+  await signalBack(page);
   await page.goto('/?screen=home');
   await expect(panel(page, 'signin')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mcsa.probe'))).toBe('his');

@@ -56,6 +56,15 @@ test('the answer is late: a message sent in a room waits for it, and goes once',
   await expect(signIn(page)).toHaveCount(0);
 });
 
+test('the answer is late: after a second he is told his press is waiting, and the line goes with the answer', async ({ page }) => {
+  await join(page); const answer = await late(page); const line = page.locator('[data-host="sync-status"]');
+  await page.goto('/?screen=privacy'); await page.waitForTimeout(500);
+  await expect(line).toHaveText(''); await del(page).click();
+  await expect(line).toHaveText('Waiting for an answer…'); await expect(line).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  answer(); await expect(confirm(page)).toBeVisible(); await expect(line).toHaveText('');
+});
+
 test('the answer is late and he presses two buttons: the last one counts', async ({ page }) => {
   await join(page); const answer = await late(page);
   await page.goto('/?screen=privacy'); await page.waitForTimeout(500);

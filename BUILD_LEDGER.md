@@ -8008,7 +8008,7 @@ The panel's code is fetched when he presses Delete. The test's first look ("no a
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
 ### G98 — "Sign in first" is said only to a man the server has said is signed out (25 Dec 2026)
-- **Limits first:** shown in Chromium by holding back or failing the app's first question to the server, not on a real phone. While the answer is late (up to 12 seconds) his press waits and the page doesn't say that it is waiting. An offline report from these buttons is still not kept; he is told it could not reach us.
+- **Limits first:** shown in Chromium by holding back or failing the app's first question to the server, not on a real phone. The answer can be up to 12 seconds late; after one second the status line says "Waiting for an answer…" (new words, COPY-UNREVIEWED). An offline report from these buttons is still not kept; he is told it could not reach us.
 - **DEFECT (on main, found by the CI builder):** on a slow phone, or when the app's first check failed, a signed-in man who pressed Delete was told "Sign in first" instead of being asked for his passphrase. Report, Message, booking, rally, the feelings consent, room messages, stickers and room settings said the same, most of them while the answer was still coming.
 - **FIX (`isHim()` in `MockupApp.svelte`, used by every one of them):** the press waits for the answer; if the check failed it is asked once more; with still no answer: "Could not reach us. Try again". The last of two presses counts, and nothing opens over a page he has moved on to. Help waits for none of this.
-GUARD: `tests/e2e/late-answer.spec.ts` (4 of 6 failed before)
+GUARD: `tests/e2e/late-answer.spec.ts` (5 of 7 failed before)

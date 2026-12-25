@@ -86,7 +86,7 @@
   let myHandle = '';
 
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
-  let asks = 0;
+  let asks = 0, askSlow = $state(false); // his press has waited a second
   /**
    * G98: may he do this as himself? "Sign in first" is said only once the server has said he is signed out. A press while the
    * answer is late waits for it; when the check failed it is asked once more; with still no answer he is told so. Of two
@@ -96,8 +96,10 @@
   async function isHim(what) {
     if (signedIn) return true;
     const mine = ++asks, at = logic.state.screen;
+    const slow = setTimeout(() => { askSlow = mine === asks && at === logic.state.screen; }, 1000);
     await new Promise((ok) => whenKnown(() => ok(null)));
     if (!signedIn && sessionFailed) await again();
+    clearTimeout(slow); if (mine === asks) askSlow = false;
     if (mine !== asks || at !== logic.state.screen) return false;
     if (signedIn) return true;
     if (sessionFailed) { infoTitle = what; infoNotice = 'Could not reach us. Try again — the help page still works.'; } else del = 'signin';
@@ -333,6 +335,7 @@
     sent: 'Sent.'
   }); // ⟦COPY-UNREVIEWED⟧
   const syncLine = $derived.by(() => {
+    if (askSlow) return 'Waiting for an answer…'; // G98 ⟦COPY-UNREVIEWED⟧
     const all = Object.values(syncStates);
     if (!all.length) return '';
     for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k === 'waiting' && signedOutHere ? SIGNED_OUT_LINE : SYNC_LINE[k];

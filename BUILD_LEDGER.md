@@ -8883,3 +8883,8 @@ GUARD: `tests/e2e/access-no-code.spec.ts`
 - **BUILT:** `system-health.ts` and `/admin/health`: every problem still open or seen in the last 24 hours, in plain words with one thing to do; the help card on phones by day; lines waiting for the log or lost; what was left out when the app was busy. It reads with the monitor's own login, which can't reach names or words.
 - **DEFECT:** the first version cut the days at the wrong hour, so a problem just after midnight in South Africa was on no day. Found by the test before the first push. GUARD: `tests/tier1/system-health.test.ts`
 GUARD: `tests/tier1/system-health.test.ts`
+
+### F226 — A professional's mark stays up while a report is open (PR-54) (25 Dec 2026)
+- **Limits first:** closing a report does not take the mark away by itself: an admin does that on "Who has which role". There is no half-way step such as a pause made by an admin. The words are ⟦COPY-UNREVIEWED⟧.
+- **BUILT:** the operator's answer of 25 Dec, "Keep the mark up", passed on by the supervisor. The app already worked this way, so what is new is the test that holds it there, and one line each for the professional and the moderator.
+GUARD: `tests/tier1/report-account.test.ts`

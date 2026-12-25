@@ -65,6 +65,7 @@
 
     {#if r.pro}
       <h2>His side</h2>
+      <p>His verified mark stays up while this is open, and men can still book him. If a man could be in danger, ask an admin now: an admin can take his role away the same minute, and the mark goes with it.</p>
       {#if data.side}
         <div class="line"><p>He was asked on <time datetime={data.side.askedAt}>{when(data.side.askedAt)}</time>:</p><p class="words">{data.side.what}</p></div>
         {#if data.side.answer}<div class="line"><p>He answered on <time datetime={data.side.answeredAt}>{when(data.side.answeredAt ?? data.side.askedAt)}</time>:</p><p class="words">{data.side.answer}</p></div>

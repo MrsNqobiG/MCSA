@@ -22,6 +22,7 @@
     <p>If somebody reports something you did, and the team needs to hear from you, it shows here and you get a notice.</p>
   {:else}
     <p>Nothing about your work here changes by itself because of a report. A person looks at it. If something does change, you are told that separately, with the reason, and you can ask for a second look.</p>
+    <p>Your verified mark stays up while a report is open.</p>
     <p>You are never told who reported it. Please don't try to find out, and don't ask a man about it.</p>
     {#each data.sides as s (s.id)}
       <section class="box" data-side={s.state}>

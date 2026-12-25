@@ -1128,3 +1128,8 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **What it covers, and nothing more:** taking a role away. Giving a role, and finding out who a mark in the log belongs to, stay as they are.
 - **As before:** a reason is asked for and logged, and his sessions end when his role changes.
 - **Added in the build, not the operator's words** (the supervisor's suggestion): the last admin can't be removed, and the other admins are told each time.
+
+## 25 Dec — A professional's verified mark stays up while a report about them is open (operator, passed on by the MCSA supervisor)
+- **Asked:** "Does a professional's verified mark stay up while a report about them is open?" **Answer: "Keep the mark up".**
+- **What it means:** an open report changes nothing by itself. If there is danger, an admin can take the role away at once and the mark goes with it. It also comes off if the outcome says so, again by an admin's own decision.
+- **As before:** the professional can ask for a second look, and is told the reason.

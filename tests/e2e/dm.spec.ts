@@ -571,9 +571,17 @@ test('F20: after log-out in another tab nothing is written back, and a real "sig
   await page.goto(url);
   const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
   await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  const wipe = async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }; // what log-out does on this phone
+  const cookies = await page.context().cookies();
+  // the page hears it (F156): what he was typing goes off the screen, and nothing is kept
   const two = await page.context().newPage(); await two.goto('/help');
-  const cookies = await page.context().cookies(); await page.context().clearCookies();
-  await two.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }); // what log-out does on this phone
+  await box.fill('half a thought'); await page.context().clearCookies(); await two.evaluate(wipe);
+  await expect(page.getByText('Sign in to see this conversation.')).toBeVisible(); await expect(page.getByText('half a thought')).toHaveCount(0);
+  expect((await kept(page)).n).toBe(0);
+  // the page has not heard it yet (it is only told of what ANOTHER tab clears, so the clearing is done in its own)
+  await page.context().addCookies(cookies); await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1); await page.goto(url);
+  await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  await page.context().clearCookies(); await page.evaluate(wipe);
   await box.fill('after log-out'); await go.click();
   await expect(page.getByText('Not sent. You are signed out. Sign in and try again. Your words are still in the box.')).toBeVisible();
   await expect(box).toHaveValue('after log-out');

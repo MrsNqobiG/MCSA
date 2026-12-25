@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 
 /**
- * When the audit log cannot be written, and what "Check the chain" really checked. Bugs planted here passed every test: a
+ * L778 — When the audit log cannot be written, and what "Check the chain" really checked. Bugs planted here passed every test: a
  * lost entry that said nothing, a check that counted entries it never looked at, one that could run for ever, and a failed
  * check that kept its connection busy. Real database.
  */

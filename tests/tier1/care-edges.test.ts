@@ -4,7 +4,7 @@ import { randomUUID as id } from 'node:crypto';
 import alerting from '../../config/alerting.v0.json';
 
 /**
- * Care messages, the gaps mutation testing found (Tier 1, real database): who has a thread and who may write at the
+ * L778 — Care messages, the gaps mutation testing found (Tier 1, real database): who has a thread and who may write at the
  * edges, one tap is one message even when two arrive together, and what is said when a claim ends mid-reply.
  * Only two things are stood in for: the phone alert, and a hook that runs just before the claim is renewed.
  */

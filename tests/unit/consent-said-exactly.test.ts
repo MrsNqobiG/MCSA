@@ -7,7 +7,7 @@ import askExpert from '../../config/ask-expert.v0.json';
 import majitaMap from '../../config/majita-map.v0.json';
 
 /**
- * Two consent modules, the gaps mutation testing found.
+ * L778 — Two consent modules, the gaps mutation testing found.
  * consent-wording: every consent keeps the exact words he was shown, and nothing is recorded if the screens change shape.
  * crisis-consent: whose "I'm not safe" request it is. A store that fails is "try again", never a yes and never a silent no.
  */

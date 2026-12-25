@@ -91,6 +91,11 @@
       "score": 98.4,
       "measured": "2026-12-25",
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752), in four line ranges (L778)"
+    },
+    "audit-queue": {
+      "score": 94.5,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     }
   }
 }

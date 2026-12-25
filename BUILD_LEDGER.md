@@ -8179,3 +8179,11 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 - DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
 - Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L787 — first mutation score for the audit queue, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The queue was measured as rewritten in F156. It is not in the weekly CI job. The failures are made at the connection, not by stopping a real database.
+- **Score:** **73%** (119 of 163) with the tests that were there, **94.5%** (154 of 163) with the new ones. Both are measured; the second is the baseline. This closes the "OPEN" in L778.
+- **DEFECT (tests):** bugs like these passed every test: a store that fails half-way through a replay, and every entry still waiting thrown away; a failure reported as fine; lost and replayed entries not counted, so no alert; a whole line that is not an entry taken for one; "saved" said when the disk had refused.
+- **Fix:** one new file, 12 tests, on the real database and real files.
+- **Still not caught:** 9. Eight look harmless on reading: the default file name, a last line break that reading ignores, and guards for cases that change nothing. One is a narrow race: the queue file taken by another server between two looks at it.
+GUARD: `tests/tier1/audit-queue-edges.test.ts`

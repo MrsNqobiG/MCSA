@@ -25,11 +25,13 @@
     if (!m) return;
     const text = buildMilestoneShareText(m);
     if (navigator.share) {
-      try { await navigator.share({ text }); } catch (e) { if ((e as Error).name !== 'AbortError') toast("Your phone couldn't open its share list.", { kind: 'error' }); }
+      // F130 (from G71): he is told what really happened, also when he closes the share list
+      try { await navigator.share({ text }); toast('Shared from your phone. MCSA posted nothing.', { kind: 'done' }); }
+      catch (e) { toast((e as Error).name === 'AbortError' ? 'Nothing was shared.' : "Your phone couldn't open its share list. Nothing was shared.", { kind: (e as Error).name === 'AbortError' ? 'info' : 'error' }); }
       return;
     }
-    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it wherever you like.', { kind: 'done' }); }
-    catch { toast("Your phone didn't allow copying.", { kind: 'error' }); }
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it wherever you like. MCSA posted nothing.', { kind: 'done' }); }
+    catch { toast("Your phone didn't allow copying. Nothing was shared.", { kind: 'error' }); }
   }
 </script>
 

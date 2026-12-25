@@ -129,12 +129,16 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
   });
 
   it('F71: a report about a real man\'s messages is not marked demo, however he typed the name; one about a made-up name still is', async () => {
-    const him = await join(), reporter = await join();
+    const him = await join();
     const handle = (await op.query('SELECT handle FROM operational.accounts WHERE id = $1', [him.accountId])).rows[0].handle as string;
     const nobody = `nobody_${Date.now()}`;
-    for (const ref of [handle, handle.toUpperCase(), nobody]) expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
-    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows;
-    expect(Object.fromEntries(mine.map((r) => [r.target_ref, r.is_demo_target]))).toEqual({ [handle]: false, [handle.toUpperCase()]: false, [nobody]: true });
+    // a man for each: since F30 a second report from one man about the same conversation joins his first, however he typed the name
+    for (const [ref, demo] of [[handle, false], [handle.toUpperCase(), false], [nobody, true]] as const) {
+      const reporter = await join();
+      expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
+      const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows;
+      expect(mine).toEqual([{ target_ref: ref, is_demo_target: demo }]);
+    }
   });
 
   it('the enforcement module and the moderator page name nothing clinical (the two-queues audit, in-process)', async () => {

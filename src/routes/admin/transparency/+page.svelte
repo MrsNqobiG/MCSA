@@ -63,7 +63,7 @@
   dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   dt { min-width: 0; overflow-wrap: anywhere; }
   dd { margin: 0; font-weight: 700; text-align: right; flex: none; max-width: 45%; }
-  h3 { margin: 18px 0 0; }
+  .plain-page h3 { margin: 26px 0 0; }
   .one { padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .fields { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
   .fields label, .fields input, select { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }

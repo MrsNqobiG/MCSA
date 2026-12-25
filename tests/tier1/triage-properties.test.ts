@@ -50,7 +50,7 @@ describe.skipIf(!HAVE_DB)('triage properties (Tier 1)', () => {
   it('whatever he writes, the post is published — the pre-sort only adds a review item for a person', async () => {
     const r = await id.signUp({ handle: 'PP_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
     if (!r.ok) throw new Error('sign-up failed');
-    const lexicon = JSON.parse((await import('node:fs')).readFileSync('config/lexicon.v1.json', 'utf8')) as { categories: Record<string, { en: string[] }> };
+    const lexicon = JSON.parse((await import('node:fs')).readFileSync('config/lexicon.v2.json', 'utf8')) as { categories: Record<string, { en: string[] }> };
     const terms = Object.values(lexicon.categories).flatMap((c) => c.en ?? []).slice(0, 30);
     await fc.assert(fc.asyncProperty(
       fc.oneof(fc.string({ minLength: 1, maxLength: 200 }), fc.tuple(fc.string({ maxLength: 40 }), fc.constantFrom(...terms), fc.string({ maxLength: 40 })).map(([a, t, b]) => `${a} ${t} ${b}`)),

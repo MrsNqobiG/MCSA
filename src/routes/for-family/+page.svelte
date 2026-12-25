@@ -35,7 +35,7 @@
   }
 </script>
 
-<svelte:head><title>For the people who love him · Men's Conference SA</title></svelte:head>
+<svelte:head><title>For the people who love him · Men's Conference SA</title><meta name="description" content="For partners, family and friends worried about a man in their life. You don't need an account." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

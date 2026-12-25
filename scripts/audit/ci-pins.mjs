@@ -194,6 +194,7 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
       if (/continue-on-error:\s*true/.test(report)) fails.push('ci.yml: report must not continue on error (L736)');
       if (!report.includes("join(needs.*.result, ' ')")) fails.push("ci.yml: report's gate does not read every job's result (L736)");
       if (!/e2e-parts\.mjs "\$RUNNER_TEMP\/ci-out" \|\| bad=1/.test(report)) fails.push("ci.yml: report's gate does not count the browser parts (L736)");
+      if (!/ci-outcomes\.mjs "\$RUNNER_TEMP\/ci-out" \|\| bad=1/.test(report)) fails.push("ci.yml: report's gate does not check every step by name (L786)");
     }
   }
 }

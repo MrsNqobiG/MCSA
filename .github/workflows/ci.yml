@@ -448,8 +448,8 @@ jobs:
           bad=0
           for r in ${{ join(needs.*.result, ' ') }}; do [ "$r" = success ] || { echo "a job did not succeed: $r"; bad=1; }; done
           node scripts/audit/e2e-parts.mjs "$RUNNER_TEMP/ci-out" || bad=1
+          node scripts/audit/ci-outcomes.mjs "$RUNNER_TEMP/ci-out" || bad=1 # L786: every step by name, not a count
           cd "$RUNNER_TEMP/ci-out"
           red=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$red" ] || { echo "not every step succeeded:"; echo "$red"; bad=1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 55 ] || { echo "fewer step outcomes than expected"; bad=1; }
           exit $bad

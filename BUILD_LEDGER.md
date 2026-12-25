@@ -8179,3 +8179,9 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 - DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
 - Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L786 — CI's last gate names every step that must succeed, instead of counting to 55 (25 Dec 2026)
+**Limits first:** not yet run on GitHub. Tried here on main's own saved results (93bd23e7, a green run) and on made-up ones.
+- DEFECT: the gate asked for at least 55 green steps and a full run has 56, so one step could go missing unseen; two steps removed on purpose would have failed with no name.
+- `scripts/audit/ci-outcomes.mjs` now asks for each step by name: a list kept in that file (14 in the main job, 5 in drills, 1 in scorecard, 3 in every browser part), and every other step in `ci.yml` whose failure is held back. Taking a step out of CI means taking it out of the list too. The old check for any "failure", "cancelled", "skipped" or "missing" line stays as well.
+GUARD: `tests/unit/ci-outcomes.test.ts`

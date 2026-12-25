@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 
 /**
- * F237: six more places where a man writes in his own words and was shown no help when they sounded heavy. The plan journal does what
+ * F237: nine more places where a man writes in his own words and was shown no help when they sounded heavy. The plan journal does what
  * the ordinary journal does: the card once it is saved, on his phone only. Everywhere else (the brother's fund is in
  * brothers-fund.spec.ts): the usual offer beside the box, which never stops him sending and stays once his words are gone.
  * Synthetic words only.
@@ -127,5 +127,55 @@ test('sharing how it went', async ({ page }) => {
   await page.locator('#share-to').selectOption('father');
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(page.locator('#share-done')).toBeVisible();
+  await staysAfter(page);
+});
+
+test('a new Plan, and changing its step: kept on his phone, the offer beside the boxes and after', async ({ page }) => {
+  await page.goto('/better-man/plans/new');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
+  await page.getByLabel('Body & fitness').check();
+  await page.getByLabel('Your goal, in your own words').fill('Walk every morning');
+  await page.getByLabel('When…').fill('before work');
+  await page.getByLabel('I will…').fill('walk to the taxi rank');
+  await expect(offer(page)).toHaveCount(0);
+  await page.getByLabel('Your goal, in your own words').fill(HEAVY);
+  await expect(offer(page)).toContainText('A real person is one tap away');
+  await clean(page);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByText('Your Plan has started.')).toBeVisible();
+  await expect(offer(page), 'it goes with him to the Plan').toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: HEAVY })).toBeVisible();
+  await expect(offer(page), 'nothing about it is kept').toHaveCount(0);
+  await page.getByRole('button', { name: 'Change the step' }).click();
+  await page.getByLabel('I will…').fill(HEAVY);
+  await expect(offer(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save the step' }).click();
+  await expect(page.getByRole('button', { name: 'Change the step' })).toBeVisible();
+  await staysAfter(page);
+});
+
+test('my goals: a new goal, and changing its step', async ({ page }) => {
+  await page.goto('/goals');
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Body & fitness').check();
+  await page.getByLabel('Your goal, in your own words').fill('Walk every morning');
+  await page.getByLabel('When (a time or a place)').fill('before work');
+  await page.getByLabel('I will (one tiny step)').fill('walk to the rank');
+  await expect(offer(page)).toHaveCount(0);
+  await page.getByLabel('I will (one tiny step)').fill(HEAVY);
+  await expect(offer(page)).toHaveCount(1);
+  await clean(page);
+  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await expect(page.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
+  await expect(offer(page), 'it stays after the form went').toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Change the step' }).click();
+  await page.getByLabel('When (a time or a place)').fill(HEAVY);
+  await expect(offer(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save the new step' }).click();
+  await expect(page.getByRole('button', { name: 'Change the step' })).toBeVisible();
   await staysAfter(page);
 });

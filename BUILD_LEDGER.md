@@ -6354,9 +6354,10 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
 ## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
-**Limits first:** the full database run and the load run on this change are still to come; only `dm.test.ts` has run on it. An act can still wait for another one on the same messages; it no longer waits both ways.
+**Limits first:** the load run used the notice fix (L763) and this one together, on one machine with synthetic data. An act can still wait for another one on the same messages; it no longer waits both ways.
 - **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.
 - **Fix:** all three (`src/lib/server/dm.ts`) now take the messages in the order of their ids before changing them.
+- **Under load** (notices, reads, removals and deletions on one conversation, 12 seconds): 12 lock-outs, 11 of them shown to the caller as errors, and waits of about a second before; none after, longest lock wait 25.7 ms. Every act got through about four times as often.
 - **GUARD:** `tests/tier1/dm.test.ts` holds the first message and checks that the act waits for it while holding none of the others; it failed for all three acts before the fix.
 
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)

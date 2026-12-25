@@ -7979,6 +7979,25 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
 
+### F163 — The help queue mends an empty leftover store, so "I'm not safe" is kept (25 Dec 2026; found by the Integration/CI builder)
+Limits first: nobody has seen this happen by itself; the empty store is made by hand here too, and what would make one is not shown. Where another tab holds the empty store open, the mend gives up after 1 second and his request goes live only, not kept, as before. The app version before this one cannot open a mended queue, so a rollback would bring the fault back on such a phone. A look (Waiting, log-out) does not mend; only a write does.
+
+**DEFECT:** `mcsa-queue` at version 1 with no tables could keep nothing: not his request, a consent change or a check-in, nor the hint of who is here. With no signal he was told "this phone could not keep it. Please use a number above now", and nothing went later.
+**FIX (`src/lib/offline-queue.js`):** a write that finds tables missing opens the next version, which adds them in one step. It never deletes, unlike F133: a delete could take a request that another tab had just kept. A look treats an empty store as none, so "Nothing is waiting" shows instead of an error. `static/early-help.js` closes an empty store at once, so it can't hold up the mend. A whole queue opens as before, with no added wait; the numbers never wait for any of it.
+**CHECKS:** its 4 tests in all 5 browser projects; 237 neighbouring offline, help, log-out and early-press tests in Chromium and WebKit, 0 failed; 2,208 unit tests; 27 of 27 audits; sizes pass. The full Chromium set and Tier 1 were not run for this change (nothing on the server changed).
+GUARD: `tests/e2e/queue-repair.spec.ts` (on main's code 3 of its 4 fail; the fourth holds the mend's own time limit)
+
+### F164 — The word list knows direct suicide and self-harm wording, and both help cards use it (25 Dec 2026; found by the full build, asked for by the MCSA supervisor)
+Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always miss some wording: spellings and text-speak it does not hold, a double space or line break inside a phrase, hints ("the kids would be better off without me"), and every language but English (isiXhosa and isiZulu stay ⟦NEEDS-SOURCE⟧, Setswana and Afrikaans have no list). The Help button and the report control stay the safety net. A post reaches the queue only with his crisis-features consent, as before. Room and rally replies still show no card, though they do reach the queue. The card still says "Heavy day?", which is the design's wording, not a clinician's.
+
+**DEFECT 1:** the "distress" list held only the design's nine phrases, so "I want to kill myself" matched nothing: no card, no person.
+**DEFECT 2:** the cards in the composer and the design's message screen did not use the config list at all, but the design's own copy of the nine phrases (`src/lib/mockup/logic.js`), so new words alone would have shown no card there.
+**FIX:** `config/lexicon.v2.json`, 47 new English terms after the nine; the last version is kept as `config/lexicon.v1.superseded.json`. Every reader uses version 2, and `src/lib/mockup-runtime/wire.js` decides both cards by it. The matching itself is unchanged.
+**A match does more than ask for a glance:** by the operator's F1 decision it also closes replies on that post, so a false alarm does too.
+**False alarms accepted, for a clinician to read** (all in `tests/fixtures/presort/direct.v2.json`): "kill myself laughing", "wanted to die" from embarrassment, "don't want to die", running "suicides" in training, "Suicide Squad", "take my life seriously", "shoot myself in the foot", "overdose on the pap". Not a false alarm, but the same effect: a man who lost someone to suicide has replies to his post closed. The questions for the clinician are in `docs/quality/signoff/clinician-crisis-path.md`.
+**Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
+GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
+
 ### F221 — After a check-in, nothing that loads late moves the links he is tapping (25 Dec 2026)
 Limits first: with a slow or no signal the links show after one second, where they used to show at once; until then the card shows only its heading. The cards under this one on Majita can still move when it grows. Not tried on a real phone. ⟦COPY-UNREVIEWED⟧ as before; no wording changed.
 

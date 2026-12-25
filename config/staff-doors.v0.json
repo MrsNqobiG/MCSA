@@ -271,6 +271,7 @@
     "expert/check",
     "expert/pause",
     "expert/profile",
+    "expert/reports",
     "expert/welcome",
     "staff/notice",
     "staff/record",

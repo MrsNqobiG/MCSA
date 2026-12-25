@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 190,
-    "partly": 131,
+    "partly": 132,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 199,
+    "not-found": 198,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4917,10 +4917,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/reports, /moderate/report/[id], /ask-expert/report — tests/tier1/report-account.test.ts, tests/e2e/report-account.spec.ts",
+      "note": "F218: a moderator asks for his side, he answers once, both are read before a decision. Not built: the verified-mark line (operator decides), a second look at the decision itself, a second person who decides"
     },
     {
       "code": "N61",

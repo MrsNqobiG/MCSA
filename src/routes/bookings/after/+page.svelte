@@ -38,6 +38,7 @@
       <a class="primary" href="/?screen=experts">Book another</a>
       <p class="small"><a href="/bookings/share">Share how it went</a></p>
     {:else}<p>{whyBooking('not_yet')}</p>{/if}
+    <a class="ghost" href="/ask-expert/report?who={encodeURIComponent(b.expertHandle)}">Report {b.expertHandle}</a>
   {/snippet}
 </OneBooking>
 

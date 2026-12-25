@@ -1478,6 +1478,11 @@
       "status": "partly",
       "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts",
       "note": "F217: Undo on a post (saved, replies, counts) and on where a shoutout shows; the line waits while he is on it. No Undo on a challenge side, following or muting yet; \"saved, not sent yet\" stays on N79"
+    },
+    "PR-54": {
+      "status": "partly",
+      "evidence": "/expert/reports, /moderate/report/[id], /ask-expert/report — tests/tier1/report-account.test.ts, tests/e2e/report-account.spec.ts",
+      "note": "F218: a moderator asks for his side, he answers once, both are read before a decision. Not built: the verified-mark line (operator decides), a second look at the decision itself, a second person who decides"
     }
   }
 }

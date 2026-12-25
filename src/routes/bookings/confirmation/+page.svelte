@@ -31,5 +31,6 @@
       <a class="ghost" href="/bookings/change?id={id}">{BOOKINGS_FLOW.n29.changeCta}</a>
     {:else if canRate(b, now)}<a class="ghost" href="/bookings/after?id={id}">{b.rating ? 'Change my answer' : 'How was it?'}</a>
     {:else}<a class="primary" href="/?screen=experts">{copy.pickAnotherSlot}</a>{/if}
+    <a class="ghost" href="/ask-expert/report?who={encodeURIComponent(b.expertHandle)}">Report {b.expertHandle}</a>
   {/snippet}
 </OneBooking>

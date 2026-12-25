@@ -156,6 +156,7 @@ export async function decideReport(
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
   if (about) void tellPause(about, 'open').catch(() => {});
+  void import('./report-account').then((m) => m.tellSideClosed(reportId)).catch(() => {}); // F218: imported here, it reads this file too
   if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };
 }

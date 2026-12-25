@@ -63,6 +63,21 @@
       {:else}<p>Nothing. No post of his was removed, and he was not warned or paused.</p>{/each}
     {/if}
 
+    {#if r.pro}
+      <h2>His side</h2>
+      {#if data.side}
+        <div class="line"><p>He was asked on <time datetime={data.side.askedAt}>{when(data.side.askedAt)}</time>:</p><p class="words">{data.side.what}</p></div>
+        {#if data.side.answer}<div class="line"><p>He answered on <time datetime={data.side.answeredAt}>{when(data.side.answeredAt ?? data.side.askedAt)}</time>:</p><p class="words">{data.side.answer}</p></div>
+        {:else}<p>He has not answered yet. You can still decide.</p>{/if}
+      {:else}
+        <p>He is a professional here. You can hear his side before you decide. He reads only what you write now, never the reporter's words or name. He sees few men, so leave out a date, a place or anything else that shows who it was.</p>
+        <form method="POST" action="?why={encodeURIComponent(data.why)}&/side" class="fields">
+          <label>What he should answer<textarea name="what" rows="4" required maxlength={data.whatMost}>{kept.what ?? ''}</textarea></label>
+          <button class="ghost">Ask for his side</button>
+        </form>
+      {/if}
+    {/if}
+
     {#if r.mine}<p class="box">This is about you, so a different moderator decides.</p>
     {:else if r.canWarn}
       <h2>Keep it up, but say something</h2>
@@ -93,6 +108,7 @@
 </main>
 
 <style>
+  textarea { padding: 10px 12px; }
   .line { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
   .words { white-space: pre-wrap; overflow-wrap: anywhere; }
   .by { font-size: 14px; color: var(--muted); }

@@ -8831,3 +8831,10 @@ GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/screens-firesides.s
 - **BUILT:** Undo sends the change back to the server and says "Undone." only when the server said yes. With no answer it says so, and the screen keeps showing what the server holds.
 - **DEFECT:** a line with a button left after 6 seconds, also while he was reading it with a finger, pointer or keyboard on it. It has ten seconds now and waits while he is on it. After the press he is back at the button he came from.
 GUARD: `tests/e2e/toast-undo.spec.ts`
+
+### F218 — PR-54 "Reports about you": a professional gives his side (25 Dec 2026)
+- **Limits first:** whether his verified mark stays up while a report is open is not decided, so the page says only that nothing changes by itself. There is no second look at the decision itself, only at a role that ends (F183). A program can catch the reporter's handle in the moderator's question; it can't catch a date or a place that gives him away, so the page warns the moderator. His page does not say when it was reported or in which session. A lawyer has not read the words.
+- **BUILT:** on a report about a professional, a moderator can ask for his side in the moderator's own words. The professional gets a notice, reads it under "Reports about you" on his professional details, and answers once. The moderator reads both and decides as before. When it is decided he is told that it is over. Both texts are encrypted, are in his own export and go with his account. Migration 0140.
+- **DEFECT:** a man could not report a professional: "Report" was on men's pages only. It is on his booking, on "How was it?" and on an answer he got. GUARD: `tests/e2e/report-account.spec.ts`
+- **Open question for the operator:** does his verified mark stay up while a report is open?
+GUARD: `tests/tier1/report-account.test.ts`, `tests/e2e/report-account.spec.ts`

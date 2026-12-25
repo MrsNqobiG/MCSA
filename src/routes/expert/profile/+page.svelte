@@ -37,6 +37,7 @@
     </form>
     <p>What men say about a session is read by MCSA staff only.</p>
   {/if}
+  <a class="back" href="/expert/reports">Reports about you</a>
   <a class="back" href="/expert">Back to the on-call desk</a>
 </main>
 

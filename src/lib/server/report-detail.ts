@@ -27,6 +27,8 @@ export interface ReportDetail {
   canBan: 'yes' | 'asked' | 'banned' | 'staff' | null;
   /** he can be warned while it stays up: a post or shoutout that is still there. `room`: where he could be paused */
   canWarn: { what: 'post' | 'reply' | 'shoutout'; room: string | null } | null;
+  /** F218 (PR-54): it is about a professional, so his side can be asked for; and what he said */
+  pro: boolean;
   earlier: { decision: Decision; at: string; by: string | null; note: string }[];
 }
 
@@ -63,6 +65,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
     .map((n) => ({ kind: n.kind, room: n.room, at: n.created_at.toISOString(), reason: n.reason, undone: !!n.undone_at }));
   const b = man && man !== me.accountId && !r.is_demo_target ? (await op.query(`SELECT a.role, (SELECT b.outcome IS NULL FROM operational.bans b WHERE b.account_id = a.id AND (b.outcome IS NULL OR (b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now()))) LIMIT 1) AS waits FROM operational.accounts a WHERE a.id = $1 AND a.deletion_requested_at IS NULL`, [man])).rows[0] : null;
   const base = {
+    pro: b?.role === 'expert',
     canBan: (!b ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
     canWarn: shout && !shout.removed ? { what: 'shoutout' as const, room: null } : null as ReportDetail['canWarn'],
     earlier: earlier.rows.map((e) => ({ decision: e.status, at: e.decided_at.toISOString(), by: e.handle, note: e.decision_note })) };

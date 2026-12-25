@@ -103,6 +103,7 @@
     "/ask-expert": "a question goes to a pro",
     "/ask-expert/[id]": "an answer from a pro",
     "/ask-expert/mine": "answers from pros",
+    "/ask-expert/report": "a report goes to a moderator",
     "/ask-expert/sent": "follows a send",
     "/better-man/tasks/confirm": "an answer to a pro's task",
     "/bookings/after": "his booking",

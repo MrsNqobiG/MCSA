@@ -30,6 +30,7 @@
         <p class="small">Kept as a record. One answer, no replies. If you need more, ask a new question or book a session.</p>
         <a class="lk-btn wide" href="/ask-expert">Ask a new question</a>
         <a class="lk-btn ghost wide" href="/better-man/pros">Book a session</a>
+        {#if data.q.expert}<a class="quiet" href="/ask-expert/report?who={encodeURIComponent(data.q.expert)}">Report {data.q.expert}</a>{/if}
       {:else}
         <p class="box" role="status">Waiting for an answer. We can't say how soon it comes.</p>
         <p><b>If you need someone now, don't wait for this.</b></p>

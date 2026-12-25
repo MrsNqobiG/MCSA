@@ -124,6 +124,9 @@ export const lines = {
   declined: () => 'A person looked at your file and could not confirm it. Sign in again and open this to read why.',
   postHeld: () => 'Your post is waiting for a person to look at it. Only you can see it for now. Open this to read why.',
   postLive: () => 'A person looked at your post. The other men can see it now.',
+  sideAsked: () => 'The team wants to hear your side of something. Open this to read it and to answer.',
+  sideGiven: () => 'A professional has answered what the team asked.',
+  sideClosed: () => 'The team has finished with what they asked you about. Open this to read it.',
   moreAsked: () => 'The person checking your file needs something more. Open this to read what.'
 };
 
@@ -194,6 +197,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'banAsked': case 'banLook': case 'banDecided': return '/moderate/bans';
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';
     case 'expert_file': return '/expert/check';
+    case 'side_asked': return '/expert/reports';
+    case 'side_given': return '/moderate'; // he gives his reason there first: every reading is logged with one
     case 'breakGlass': return '/admin/break-glass';
     case 'staffThanks': return '/staff/goodbye';
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';

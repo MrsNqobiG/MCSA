@@ -77,7 +77,7 @@
   }
 </script>
 
-<svelte:head><title>Firesides · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Firesides · Men's Conference SA</title><meta name="description" content="Private Firesides: small rooms where men who share something can talk freely. Being in one never shows on your profile." /></svelte:head>
 
 <HelpLink />
 <LookPage>

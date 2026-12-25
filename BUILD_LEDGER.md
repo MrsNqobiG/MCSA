@@ -6391,6 +6391,15 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
 GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
 
+## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
+- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
+- **DEFECT (tests):** bugs like these passed every test: an audit entry lost without a word or a count; "Check the chain" counting entries it never looked at, or running with no time limit; "I'm not safe" answered wrongly when the consent store fails; the words of four consents saved empty, or under the wrong purpose if a screen changed; a care reply saved after the claim went to someone else; two copies of one reply arriving together; a report about a broken address ending in a fault.
+- **Fix:** four new test files. The 98 bugs that got through were planted again: the new tests catch 88 (`audit` 7 of 7, `chain-check` 10 of 10, `crisis-consent` 12 of 12, `consent-wording` 16 of 18, `care` 39 of 46, `reports` 4 of 5).
+- **Still not caught:** the other 10 look harmless on reading: a default that is refused anyway, a ref written in capitals before it is scrambled, an extra look that finds nothing.
+- **OPEN:** `audit-queue` has no score yet; it is being rewritten elsewhere.
+GUARD: `tests/tier1/audit-unwritten.test.ts`, `tests/unit/consent-said-exactly.test.ts`, `tests/tier1/care-edges.test.ts`, `tests/tier1/reports-edges.test.ts`
+
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
 - **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
@@ -8039,3 +8048,8 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
+**Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
+- DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
+GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.

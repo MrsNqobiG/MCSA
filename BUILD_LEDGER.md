@@ -6338,6 +6338,13 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L760 — a browser install could still fail twice, because both tries used the same slow package server (25 Dec 2026)
+**Limits first:** not seen working in CI, where the slow server cannot be produced on demand. That the server crawled, and did not go silent, is worked out from the times. If Ubuntu's own server is slow too, the install still fails.
+- **DEFECT:** job 160049026808 (PR 85, with L757 in) failed before any test ran. The log lines L757 added show the second try downloading packages from `azure.archive.ubuntu.com` when its 5 minutes ran out.
+- **Cause:** tried here with a small package server: `apt` asks again after 30 seconds when a server goes silent, but never gives up on one that sends a little at a time, whatever time limit it is given. The second try went back to the same server.
+- **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
+- **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
@@ -6352,6 +6359,26 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
+- **What was seen:** the first mutation score ever taken for `checkin` is **86.4%** (51 of 59), now its baseline. Its test list in `tools/mutation-run.mjs` had missed `dg1-idempotency` and `map-count`; both are in it now.
+- **DEFECT:** 4 of the 8 bugs that got through were on the audit trail. The entry for a check-in, or for the call for help it raises, could vanish, lose its name or be written again for a repeat, and nothing failed.
+- **Fix:** one test sends a heavy check-in twice and a calm one once, and reads the whole trail in the real database: each entry once, with the ticket's id and never the mood. It caught 5 of 5 bugs planted by hand there.
+- **Still not caught:** the other 4 look harmless: three starting values that are always replaced or never used, and a map count for a repeat, which the map itself refuses.
+- **OPEN:** `crypto`, `auth`, `identity` and `moderation-assist` have no score yet.
+GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
+
+## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
+- **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.
+- **DEFECT:** the other 10 passed 44 test files that touch tickets (454 tests). A heavy check-in, a flagged post or "other danger" could get no level; every help tap or check-in could get the wrong one; the Tier 1 timeout could be in the past; a ticket that is not Tier 1 could be recorded as broadcast.
+- **Fix:** one test gives each setting its own made-up number, because two of the real ones are equal and a mix-up would not show. One checks every route in the real database: level, timeout, events and audit entries. Both read the levels from config. The new tests catch all 10.
+- The mutation list for `triage` now has these two files and three older ones it had missed. Measured again: **81.9%** (204 of 249, no time-outs), now its baseline.
+- One planted bug (the sweep's count) was caught in the first run and missed in the second, so its test depended on what other tests left behind. Its own test now catches it (3 of 3 runs). That test came after the measurement, so the baseline is the measured 81.9, not a guess at the higher score.
+- **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
+- **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
+GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
 
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).

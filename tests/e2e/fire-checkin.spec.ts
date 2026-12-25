@@ -83,6 +83,18 @@ for (const [name, mode, reduced] of [['Offline-ready', 'offline', false], ['Batt
     }
   });
 
+// At 200% on a 320 px phone the tab bar behind is wider than the phone (on main, the Crisis builder's), so Home can be pushed 27 px sideways.
+test('text at 200%: when the page behind is pushed sideways, the check-in stays where he can read it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: 2 })));
+  await page.goto('/?screen=home'); await page.locator('[data-action="openCheckin"]').first().waitFor();
+  const push = () => page.evaluate(() => { const box = document.querySelector('.tabbar')!.parentElement!; box.scrollLeft = 99; });
+  await push(); await page.locator('[data-action="openCheckin"]').first().evaluate((b: HTMLElement) => b.click()); await expect(page.locator(SHEET)).toBeVisible();
+  const left = () => page.locator(SHEET).evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  await expect.poll(left).toBe(0);
+  await push(); await expect.poll(left).toBe(0);
+});
+
 for (const [theme, width, height, text, mode] of [['light', 320, 568, 1, 'best'], ['dark', 320, 640, 2, 'offline'], ['light', 390, 844, 1.5, 'saver']] as const)
   test(`${theme}, ${width}x${height}, text at ${text * 100}%: nothing is cut off, everything can be reached, axe finds nothing`, async ({ page }) => {
     await page.setViewportSize({ width, height });

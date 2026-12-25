@@ -6456,7 +6456,7 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 
 ## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
 **Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
-- **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. With the Screens builder.
+- **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. The fix is in pull request 122 (F221), not merged yet.
 - **OPEN, Firefox's empty store after log-out.** Run 51837280983, firefox 1/3, `tests/e2e/dm.spec.ts:407`: `mcsa-messages` still listed, version 1, no stores, so none of his messages are in it. What makes it is still not known (F116, F125, F133).
 
 ## L779 — every colour scan waits for the screen to stop moving (25 Dec 2026)

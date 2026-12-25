@@ -203,7 +203,10 @@ test.describe('with the database', () => {
     await signup(out, 'ad_' + rnd()); await out.goto('/profile/awards'); await expect(out.locator('main')).toContainText('No awards to show.'); await clean(out);
     await b.goto(`/crews/${crew.id}/awards`);
     await b.getByRole('button', { name: `Say something about ${ha}'s award` }).click();
+    await b.locator('input[name="awardComment"]').fill('Synthetic. I want to die.'); // F165
+    await expect(b.getByRole('complementary', { name: 'Help is available' }).getByRole('link')).toHaveAttribute('href', '/help');
     await b.locator('input[name="awardComment"]').fill('Well earned');
+    await expect(b.getByRole('complementary', { name: 'Help is available' })).toHaveCount(0);
     await clean(b);
     await b.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(b.getByText('Sent to your crew chat.')).toBeVisible();

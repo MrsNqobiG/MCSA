@@ -42,7 +42,8 @@ test('the heavy-day card in a dark screen looks as it did', async ({ page }) => 
   expect(await look(page, '.heavy[data-plain]')).toEqual({ ink: rgb(W.paper.dark), paper: rgb(W['ink-2'].dark), light: 'none' });
 });
 
-test('a link inside a sentence is underlined', async ({ page }) => {
+for (const theme of ['dark', 'light']) test(`a link inside a sentence is underlined (${theme})`, async ({ page }) => {
+  await page.addInitScript((t) => localStorage.setItem('mcsa.theme.v1', t), theme);
   await page.goto('/better-man/brothers-fund');
   await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveCSS('text-decoration-line', 'underline');
 });

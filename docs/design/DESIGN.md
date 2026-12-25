@@ -11,12 +11,12 @@ colors:
   accent: '#6a432b'          # --t-accent · small cognac text/links on tints
   tint: '#dac7b0'            # --t-tint
   wash: '#e6d7c4'            # --t-wash   · ghost-button fill, inactive state
-  ember: '#85573a'           # --w-ember  · the cognac accent — buttons, accent lines
+  ember: '#6a432b'           # --w-ember  · the cognac accent — buttons, accent lines
   on-ember: '#fbf6ef'        # --w-on-ember · text on an ember fill
   glow: '#93603f'            # --w-glow   · hover/highlight of ember
   copper: '#6a432b'          # --w-copper · rings, decorative lines
   copper-deep: '#4f311f'     # --w-copper-deep · soft-shadow tint
-  ember-text: '#85573a'      # --w-ember-text · cognac text on cognac tints
+  ember-text: '#6a432b'      # --w-ember-text · cognac text on cognac tints
 ---
 
 # Design System: MCSA — The Website Look
@@ -40,10 +40,10 @@ colors:
 
 MCSA reads like a **warm, lamplit summit after dark** — or the same room with the curtains open. The app ships a
 single design language in two columns: a **LIGHT theme by default** (warm cream page `#f7f0e6`, near-black ink text
-`#1b120c`) with a **ready DARK theme** (near-black page `#0c0806`, warm paper text `#fbf4ea`). Both are the
+`#1b120c`) with a **ready DARK theme** (near-black page `#0c0806`, warm paper text `#f7f0e6`). Both are the
 *website's own* two columns of one palette — not two different designs. The neutrals are unmistakably **warm**:
-every grey is a tan or a cognac-brown, never a blue-grey or slate. The one accent is **cognac/ember** (`#85573a`
-light, `#d3946a` dark) — used sparingly for buttons, accent lines and links, so a screen is mostly calm tone with a
+every grey is a tan or a cognac-brown, never a blue-grey or slate. The one accent is **cognac/ember** (`#6a432b`
+light, `#cf9c74` dark) — used sparingly for buttons, accent lines and links, so a screen is mostly calm tone with a
 single warm highlight.
 
 The feel is a **summit**: brotherhood front and centre, safety present but never the main attraction. Type carries
@@ -74,7 +74,7 @@ type sitting on a photograph (identical in both themes).
 | Role (token) | Light | Dark | Use |
 |:---|:---|:---|:---|
 | Warm Cream Page (`--t-page`) | `#f7f0e6` | `#0c0806` | App background |
-| Ivory Surface (`--t-surface`) | `#fffaf4` | `#281b13` | Cards, raised surfaces |
+| Ivory Surface (`--t-surface`) | `#fffaf4` | `#2a1f17` | Cards, raised surfaces |
 | Raised Tan (`--w-ink-3`) | `#e6d7c4` | `#38281d` | Secondary surface |
 | Hover Tan (`--w-ink-4`) | `#dac7b0` | `#4a3526` | Hover surface |
 | Wash (`--t-wash`) | `#e6d7c4` | `#38281d` | Ghost-button fill, inactive CTA |
@@ -83,9 +83,9 @@ type sitting on a photograph (identical in both themes).
 
 | Role (token) | Light | Dark | Use |
 |:---|:---|:---|:---|
-| **Cognac Ember** (`--w-ember`) | `#85573a` | `#d3946a` | Primary buttons, accent lines, links |
+| **Cognac Ember** (`--w-ember`) | `#6a432b` | `#cf9c74` | Primary buttons, accent lines, links |
 | On-Ember (`--w-on-ember`) | `#fbf6ef` | `#0c0806` | Text/icon on an ember fill |
-| Warm Glow (`--w-glow`) | `#93603f` | `#e8b084` | Hover / highlight of ember |
+| Warm Glow (`--w-glow`) | `#93603f` | `#e2b78f` | Hover / highlight of ember |
 | Copper (`--w-copper`) | `#6a432b` | `#a87048` | Rings, decorative lines |
 | Deep Copper (`--w-copper-deep`) | `#4f311f` | `#7d5136` | Soft-shadow tint |
 
@@ -93,11 +93,11 @@ type sitting on a photograph (identical in both themes).
 
 | Role (token) | Light | Dark | Use |
 |:---|:---|:---|:---|
-| Ink (`--t-text`) | `#1b120c` | `#fbf4ea` | Headlines, primary text |
+| Ink (`--t-text`) | `#1b120c` | `#f7f0e6` | Headlines, primary text |
 | Sand / Muted (`--t-muted`) | `#4b3a2e` | `#cdbcaa` | Secondary text — held to **AA ≥4.5:1** |
 | Line (`--t-line`) | `#6f5f53` | `#cdbcaa` | Rules, quietest text |
-| Ember Text (`--w-ember-text`) | `#85573a` | `#e8b084` | Small cognac text on cognac tints |
-| Accent (`--t-accent`) | `#6a432b` | `#e8b084` | Links, state text on tints |
+| Ember Text (`--w-ember-text`) | `#6a432b` | `#e2b78f` | Small cognac text on cognac tints |
+| Accent (`--t-accent`) | `#6a432b` | `#e2b78f` | Links, state text on tints |
 
 > **Contrast note.** Three mock-up-era tokens (MUTED, LINE, ACCENT) were darkened by the operator on 23 Sep 2026 to
 > clear WCAG AA 4.5:1 for small text — method and before/after ratios recorded in
@@ -236,21 +236,21 @@ high-contrast, numbers-first for anything on the help/crisis path.
 
 ### Color references (descriptive name + hex, light / dark)
 - Warm Cream Page `#f7f0e6` / `#0c0806`
-- Ivory Surface `#fffaf4` / `#281b13`
-- Ink Text `#1b120c` / `#fbf4ea`
+- Ivory Surface `#fffaf4` / `#2a1f17`
+- Ink Text `#1b120c` / `#f7f0e6`
 - Sand Muted `#4b3a2e` / `#cdbcaa`
-- Cognac Ember (accent) `#85573a` / `#d3946a`
+- Cognac Ember (accent) `#6a432b` / `#cf9c74`
 - On-Ember `#fbf6ef` / `#0c0806`
-- Warm Glow (hover) `#93603f` / `#e8b084`
+- Warm Glow (hover) `#93603f` / `#e2b78f`
 
 ### Component prompts (examples)
 1. "A warm cream mobile card, 3 px corners, no border, soft copper drop-shadow; a Cormorant Garamond 500 title in
    near-black ink, a DM Sans secondary line in sand, and a full-width uppercase Montserrat button filled cognac
-   `#85573a` with cream text."
+   `#6a432b` with cream text."
 2. "A bottom tab bar on an ivory surface, five stacked icon+label tabs in muted brown; the active tab in ink with a
    small cognac pill at the top edge; a quiet status line above it."
-3. "The same screen in dark mode: near-black `#0c0806` page, warm paper `#fbf4ea` text, the accent lifting to
-   `#d3946a`; cards get a thin warm edge over deep black, with one warm light at the top right."
+3. "The same screen in dark mode: near-black `#0c0806` page, warm paper `#f7f0e6` text, the accent lifting to
+   `#cf9c74`; cards get a thin warm edge over deep black, with one warm light at the top right."
 
 ### Incremental iteration
 - Keep colour on the roles above — never introduce a new hue; the one accent is cognac.

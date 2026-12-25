@@ -6377,6 +6377,12 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L768 — the help card says in one line what it is (25 Dec 2026)
+**Limits first:** the line is new wording and no one has signed it off (⟦COPY-UNREVIEWED⟧). English only. It is one of the few changes ever made to the card, so it is its own reviewed step (L90); the operator asked for it as its own PR.
+- DEFECT: the card had no description, the line a search engine or a shared link shows under the title, and Lighthouse gave it 90 of 100 for search. Added in `tools/gen-crisis-card.mjs`: "Crisis lines, police and ambulance in South Africa. Tap a number to call. You don't need an account."
+- Reviewed diff: that one line in the page's head, the same in the served card, the kept copy and the error page. No number, link, colour or visible word changed; no JavaScript; 6,091 bytes of 51,200. Pin updated.
+GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 characters with no phone number; the pinned bytes; the two copies identical).
+
 ## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
 **Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.

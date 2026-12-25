@@ -5,7 +5,7 @@ import type { Awards, Huddle } from './server/crew-huddles';
 import { whyNot } from './post-client';
 
 export type { Awards, CrewCard, Huddle, Picks };
-export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; smallCrew: boolean };
+export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; smallCrew: boolean; /** F131: his heavy words are pre-sorted (he gave the crisis consent) */ heavyRead: boolean };
 export type Mine = Awaited<ReturnType<typeof myCrews>> & { membersOnly?: true };
 const at = (id: string, part = '') => `/api/crews/${encodeURIComponent(id)}${part}`;
 const has = (c: unknown): c is CrewCard => typeof (c as CrewCard | undefined)?.id === 'string';

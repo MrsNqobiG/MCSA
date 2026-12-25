@@ -720,7 +720,8 @@ export function wire(logic, host) {
             save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),
             report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null }),
             // M5.3: asking for a rally for him is real (a toggle; a moderator decides)
-            requestRally: () => { po.requestRally(); host.requestRally(po.id.slice(2), !(logic.state.rallyReqs[po.id]?.mine)); }
+            // F131: what is sent is worked out BEFORE the label flips (it used to send the opposite), and a no puts the label back
+            requestRally: () => { const on = !(logic.state.rallyReqs[po.id]?.mine); po.requestRally(); host.requestRally(po.id.slice(2), on, () => logic.setState((/** @type {any} */ st) => ({ rallyReqs: { ...st.rallyReqs, [po.id]: { ...(st.rallyReqs[po.id] || { n: 0 }), mine: !on } } }))); }
           };
         });
       }

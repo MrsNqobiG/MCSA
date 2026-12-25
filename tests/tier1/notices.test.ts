@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -35,7 +36,6 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
   const remove = async (m: Mod, by: Man, ref: string, o: { timeoutHours?: number; toHim?: string } = {}) => reports.decideReport(m, await report(by, ref), 'removed', 'private staff note', { rule: 'shaming', ...o });
   const mine = (a: Man) => notices.myNotices(a.accountId);
   const visible = async (viewer: Man, p: string) => (await feed.feedFor(viewer.accountId, { limit: 200 })).some((x) => x.id === p);
-  const settled = () => new Promise((r) => setTimeout(r, 150)); // notify() is fire-and-forget
 
   beforeAll(async () => {
     [id, posts, feed, reports, notices, rights, notifs, shout, look] = await Promise.all([
@@ -57,7 +57,7 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     expect(await notices.openNotice(b.accountId, n.id)).toBeNull();
     expect((await notices.openNotice(a.accountId, n.id))?.id).toBe(n.id);
     expect((await mine(a))[0].unread).toBe(false);
-    await settled();
+    await workDone();
     expect((await notifs.listNotifications(a.accountId))[0]).toMatchObject({ kind: 'System', why: 'staff_notice', text: notifs.lines.staffNotice() });
   });
 
@@ -102,7 +102,7 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     const a = await join(), b = await join(), m = await mod();
     const p = await post(a), r = await report(b, p);
     await reports.decideReport(m, r, 'removed', 'n', { rule: 'hate' });
-    await settled();
+    await workDone();
     const list = await notifs.listNotifications(a.accountId);
     expect(list[0]).toMatchObject({ why: 'staff_notice', href: '/messages/notices' });
     expect(JSON.stringify(list)).not.toContain(r);
@@ -146,7 +146,7 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     expect(await notices.decideSecondLook(second, n.id, 'kept', 'again', 1)).toEqual({ ok: false, reason: 'not_found' });
     expect(await visible(b, p)).toBe(true);
     expect((await mine(a))[0]).toMatchObject({ state: 'undone', unread: true, secondLook: { state: 'changed', reason: 'It was a joke between friends.' } });
-    await settled();
+    await workDone();
     expect((await notifs.listNotifications(a.accountId))[0]).toMatchObject({ why: 'second_look' });
     const log = (await owner.query(`SELECT event_type, meta FROM audit.log WHERE meta->>'noticeId' = $1 ORDER BY at`, [n.id]).catch(async () => owner.query(`SELECT event_type, meta FROM audit.log WHERE meta->>'noticeId' = $1`, [n.id]))).rows;
     expect(log.map((e) => e.event_type).sort()).toEqual(['second_look.asked', 'second_look.decided']);

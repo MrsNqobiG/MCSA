@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -98,7 +99,7 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [man.accountId, blocked.accountId]);
     expect(await rally.requestRally(blocked.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' });
     for (const m of [b, c, b]) expect(await rally.requestRally(m.accountId, p, true)).toEqual({ ok: true, asked: 1, mine: true });
-    await new Promise((r) => setTimeout(r, 150));
+    await workDone();
     const lines = (await notifs.listNotifications(man.accountId)).filter((n) => n.why === 'rally_ask');
     expect(lines).toHaveLength(1);
     expect(lines[0].href).toBe('/rally/confirm?post=' + p);
@@ -121,7 +122,7 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     // asks after his no look like any other ask, and he is not asked again
     const late = await account();
     for (const m of [b, late]) expect(await rally.requestRally(m.accountId, p, true)).toEqual({ ok: true, asked: 1, mine: true });
-    await new Promise((r) => setTimeout(r, 100));
+    await workDone();
     expect((await notifs.listNotifications(man.accountId)).filter((n) => n.why === 'rally_ask')).toHaveLength(1);
     expect(await queued(p)).toBeUndefined();
     expect(await inFeed((await account()).accountId)).toMatchObject({ rallyAsked: 0, myRallyRequest: false }); // a man who had no part in it

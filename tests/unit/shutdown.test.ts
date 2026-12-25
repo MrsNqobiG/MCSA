@@ -69,4 +69,39 @@ describe('a clean stop', () => {
       expect(exit).toHaveBeenCalledWith(0);
     } finally { vi.doUnmock('../../src/lib/server/db'); }
   });
+
+  // L788: these two were not waited for, so a man could miss being told of a message when the server restarted
+  it.each(['a new message', 'a challenge'])('the notice of %s is written before the database closes', async (what) => {
+    const done: (() => void)[] = [];
+    vi.doMock('../../src/lib/server/db', () => ({ closePools: async () => {}, getPool: () => ({ query: () => new Promise((r) => { done.push(() => r({ rows: [], rowCount: 1 })); }) }) }));
+    try {
+      vi.resetModules();
+      mod = await import('../../src/lib/server/shutdown');
+      const n = await import('../../src/lib/server/notifications');
+      mod.stopCleanly();
+      void (what === 'a challenge' ? n.notifyRoom(['r'], 'x', 'c', 'challenge', 'a') : n.notifyMessage('a', 't', 'm', { id: 'b', handle: 'x' }));
+      signals.SIGTERM();
+      webServerClosed();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(done).toHaveLength(1);
+      expect(exit, 'the notice is still being written').not.toHaveBeenCalled();
+      done[0]();
+      await vi.advanceTimersByTimeAsync(50);
+      expect(exit).toHaveBeenCalledWith(0);
+    } finally { vi.doUnmock('../../src/lib/server/db'); }
+  });
+
+  it('workDone waits for what is running, and for what that starts', async () => {
+    const ends: (() => void)[] = [], over = vi.fn();
+    const job = () => new Promise<void>((r) => { ends.push(r); });
+    mod.background(async () => { await job(); mod.background(job); });
+    void mod.workDone().then(over);
+    ends[0]();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(over).not.toHaveBeenCalled();
+    ends[1]();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(over).toHaveBeenCalledTimes(1);
+    await mod.workDone(); // nothing running: at once
+  });
 });

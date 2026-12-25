@@ -8179,3 +8179,10 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 - DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
 - Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L788 — a server stop now waits for message and challenge notices, and tests wait for the notice, not for 150 ms (25 Dec 2026)
+**Limits first:** the lost notice was found by reading the code and shown by a test, not seen in use. The message itself was never at risk, only the line that tells him of it. A server that is killed outright, with no signal, can still lose one.
+- **What was seen:** pull request 122, run 51860496397, `tests/tier1/crews.test.ts:82`: a man on the wait list had one notice, not two. The app answers first and sends the notice just after; the test looked after a fixed 150 ms.
+- **DEFECT (tests):** with every notice held back 400 ms, 9 tests in 4 files (`crews`, `notices`, `rally`, `room-prefs`) failed this way, and one more (leaving a crew is silent) once the first ones waited properly. They now wait until the work itself is done (`workDone` in `src/lib/server/shutdown.ts`), so a "he is told nothing" check is also certain. The same 400 ms fails none of them now.
+- **DEFECT (app), found here:** a clean stop waits for work already begun (F42), but not for the notice of a new message or of a challenge. A restart at that moment left him untold. Both are now waited for, like the other notices.
+GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`

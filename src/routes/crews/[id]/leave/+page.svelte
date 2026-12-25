@@ -43,6 +43,7 @@
       <section class="panel" aria-labelledby="mj21-l">
         <h2 id="mj21-l">Leave this crew</h2>
         <p>Nobody is told, and nobody is told why. You won't see the chat any more. What you wrote stays there: delete those messages first if you don't want that.</p>
+        <p>Your crew awards, your ticks on the crew goal and your huddle days in this crew are deleted. That can't be undone.</p>
         <button type="button" class="lk-btn wide" data-action="mj21.leave" disabled={busy} onclick={go}>Leave the crew</button>
       </section>
       <section class="panel" aria-labelledby="mj21-m">

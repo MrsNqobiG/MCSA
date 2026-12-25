@@ -8005,3 +8005,11 @@ Limits first: the Firefox log-out failure (`dm.spec.ts`, F20: the messages store
 **MY FAULT:** `review-pr5-a.spec.ts` "deleting a Plan while signed out…" began waiting for `/api/me` after the page had opened. On Firefox in CI (PR 59) the answer had already come, so the wait never ended and the test ran out its 2 minutes. The wait now starts before the page is opened. Firefox 18 of 18 (the file, three times), Chromium 21 of 21 with `dm.spec.ts`, Safari engine once.
 GUARD: `tests/e2e/review-pr5-a.spec.ts`
 GUARD: `tests/e2e/dm.spec.ts`
+
+### F133 — An empty leftover store no longer stays on the phone or blocks saving (25 Dec 2026)
+Limits first: this removes the harm and the leftover; what makes the empty store on Firefox in CI is still not shown, and the CI failure (`dm.spec.ts` F20, `week-checkins.spec.ts:100`) is only closed if CI now passes. It never showed here. In F132 I read it as a slow delete: that was wrong. The fuller message on the stacked branches read `[{"name":"mcsa-messages","version":1}] then version 1, no stores`: listed before the probe opened it, with no tables.
+
+**FOUND BY THE NEW TEST:** with such a store on the phone, the journal answered "Couldn't save on this phone" for ever: an open at version 1 finds a version 1 with no tables, makes nothing, and every read and write then fails.
+**FIX (`src/lib/private-store.js`):** a store opened without its tables is deleted on the spot: a look then finds nothing, and keeping something makes a whole store once. The clean-up after a given-up look no longer opens a store the browser does not list (that open made one, and a page leaving at log-out might never get to delete it again: my best reading of the cause, not shown).
+**CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
+GUARD: `tests/e2e/empty-store.spec.ts`

@@ -161,7 +161,7 @@
   }
 </script>
 
-<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted. No person and no AI reads it." /></svelte:head>
 
 <HelpLink />
 <LookPage>

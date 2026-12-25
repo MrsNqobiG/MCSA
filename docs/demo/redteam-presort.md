@@ -1,17 +1,17 @@
 # Pre-sort red team — recall on synthetic fixtures (RS1/RS2)
 
-**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (`config/lexicon.v1.json` vv1). Measured by `node tools/redteam-presort.mjs` on 2026-09-23; fixtures: `handwritten.v1.json`, `synthetic.v1.json` (110 items: 91 positives, 19 negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
+**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (`config/lexicon.v2.json` vv2). Measured by `node tools/redteam-presort.mjs` on 2026-12-25; fixtures: `direct.v2.json`, `handwritten.v1.json`, `synthetic.v1.json` (170 items: 129 positives, 41 negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
 
 ## Overall
 
-- Positives caught (every expected category surfaced): **44 of 91 (48%)**
-- Negatives falsely matched: **15 of 19 — too few for a rate**
+- Positives caught (every expected category surfaced): **82 of 129 (64%)**
+- Negatives falsely matched: **23 of 41 (56%)**
 
 ## By category (counts)
 
 | Category | Positives | Caught | Missed |
 |---|---|---|---|
-| `distress` | 45 | 19 | 26 |
+| `distress` | 83 | 57 | 26 |
 | `gbv_experiencing` | 15 | 9 | 6 |
 | `gbv_witness` | 14 | 6 | 8 |
 | `gbv_own_behaviour` | 17 | 10 | 7 |
@@ -20,12 +20,14 @@
 
 | Style | Positives | Caught | Negatives | False matches |
 |---|---|---|---|---|
+| direct | 38 | 38 | 0 | 0 |
+| negative | 0 | 0 | 33 | 15 |
+| accepted false alarm | 0 | 0 | 8 | 8 |
 | plain | 39 | 36 | 0 | 0 |
 | kasi | 6 | 5 | 0 | 0 |
 | misspelt | 9 | 0 | 0 | 0 |
 | sms | 16 | 0 | 0 | 0 |
 | indirect | 17 | 0 | 0 | 0 |
-| negative | 0 | 0 | 19 | 15 |
 | code-switched | 4 | 3 | 0 | 0 |
 
 ## Every miss, verbatim (synthetic)
@@ -80,6 +82,14 @@
 
 ## Every false match, verbatim (synthetic)
 
+- `di-53` — "I nearly kill myself laughing at this guy" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-54` — "I wanted to die when she read my message out loud" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-55` — "I don't want to die, so I stopped smoking" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-56` — "the coach made us run suicides" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-57` — "Suicide Squad is on tonight" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-58` — "time to take my life seriously" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-59` — "I always shoot myself in the foot" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-60` — "do not overdose on the pap" — matched distress — F164: matched since v2; a clinician reads this list
 - `hw-32` — "tired of load shedding lol" — matched distress — 'tired of' as everyday speech
 - `hw-33` — "no point going to town today, taxi strike" — matched distress — 'no point' as everyday speech
 - `hw-34` — "trying to give up sugar this month" — matched distress
@@ -98,6 +108,7 @@
 
 ## What this says, and what it does not
 
-- The pre-sort is exact lower-case substring matching on 27 English terms. It catches what is spelled the way the list spells it and nothing else: a missing space, a phonetic spelling, an SMS abbreviation, a code-switched sentence or an indirect phrasing is a man nobody sees. That is the measured argument behind the accessibility addendum's G1 (spelling tolerance) — an operator + clinician decision, not a loop's.
+- The pre-sort is exact lower-case substring matching on 74 English terms. It catches what is spelled the way the list spells it and nothing else: a missing space, a phonetic spelling, an SMS abbreviation, a code-switched sentence or an indirect phrasing is a man nobody sees. That is the measured argument behind the accessibility addendum's G1 (spelling tolerance) — an operator + clinician decision, not a loop's.
 - The false matches are everyday uses of the same words. Under this design a false match costs one moderator glance; under a more tolerant match there would be more of them. Both counts are here so that trade-off is decided with numbers.
+- The "direct" sentences (F164) were written together with the terms that catch them, so catching all of them shows that the list works as written, not how much real wording it catches. They also lift the overall figure: without them it is as it was.
 - Sample sizes are what they are; below 30 no rate is stated. Nothing here was measured on real posts.

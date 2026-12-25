@@ -29,7 +29,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 | File | What it decides |
 |---|---|
 | `config/triage.v0.json` | The severity tier for each source (e.g. "I'm not safe", a heavy check-in, a lexicon match); which check-in faces escalate (`checkinEscalates`); the Tier-1 timeout before fallback |
-| `config/lexicon.v1.json` | The words and idioms that pre-sort a post to the human queue (they never block a post or decide anything) |
+| `config/lexicon.v2.json` | The words and idioms that pre-sort a post to the human queue (they never block a post or decide anything) |
 | `config/crisis-retry.v0.json` | How often the phone retries "I'm not safe" while open; `lateTicketMaxAgeSeconds` (whether a very late request is still raised) |
 | `config/crisis-ticket-lifecycle.v0.json` | The claim lease (600 s), what "first contact made" and "still with him" mean, and when a lapsed claim returns to the queue |
 | `config/copy-overrides.v0.json` | The plain lines a man sees on the crisis path ("Sent to the on-call team", "Saved on this phone, not sent yet", the heavy-day card) |

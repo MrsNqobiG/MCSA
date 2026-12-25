@@ -8716,7 +8716,7 @@ GUARD: `tests/tier1/held-posts.test.ts`
 GUARD: `tests/e2e/held-posts.spec.ts`
 
 ### F197 — The lost-delete test: the race is forced, not guessed (25 Dec 2026)
-Limits first: F81 read this cause from the code and never reproduced it; the Crisis builder saw it once on CI. The result of the forced run is written here when it has run.
+Limits first: forced in Chromium and Firefox, not in Safari's engine. F81 read this cause from the code; it is now shown. With the signal back while the app was still looking, the old order of steps failed in both: the app had already reached "Done" by itself, and the test then looked for a button that was gone. The app was right and the test was wrong. The corrected file passes 8 of 8 in both.
 - A new test holds the app's look open, gives the signal back, and checks the app: it reaches "Done" with nothing to press, the phone is cleared, and the deletion is planned on the server.
 GUARD: `tests/e2e/delete-reply-lost.spec.ts`
 

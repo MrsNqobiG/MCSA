@@ -37,7 +37,7 @@ env:
   SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
   SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
   ALERT_SENDER: fake # L101: the Tier-1 alert outbox delivers through the fake sender in CI (real Web Push/SMS senders are a §12.3 stop)
-  RATE_LIMIT_MULTIPLIER: '10' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
+  RATE_LIMIT_MULTIPLIER: '20' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
 
 defaults:
   run:
@@ -268,8 +268,8 @@ jobs:
   # L79 (operator, 1 Oct: every test on every browser): one job per browser project, each with its OWN
   # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
   # loosened for tests, so projects cannot share one. Same synthetic setup as the main job.
-  # L736 (operator, 23 Dec: "Split browser jobs"): the long engines run in parts (Playwright --shard, a spec file is never
-  # cut in two), each with its own database and server. `report` proves the parts add up to the engine's full list.
+  # L736 (operator, 23 Dec: "Split browser jobs"): every engine runs in parts (a spec file is never
+  # cut in two; L764: shared out by measured time, tools/e2e-part.mjs), each with its own database and server. `report` proves the parts add up to the engine's full list.
   e2e-browsers:
     name: e2e-browsers (${{ matrix.project }} ${{ matrix.part }}/${{ matrix.parts }})
     runs-on: ubuntu-latest
@@ -283,11 +283,14 @@ jobs:
           - { project: firefox, part: 3, parts: 3 }
           - { project: webkit, part: 1, parts: 2 }
           - { project: webkit, part: 2, parts: 2 }
-          - { project: mobile-safari, part: 1, parts: 2 }
-          - { project: mobile-safari, part: 2, parts: 2 }
-          - { project: mobile-chrome, part: 1, parts: 1 }
+          - { project: mobile-safari, part: 1, parts: 3 }
+          - { project: mobile-safari, part: 2, parts: 3 }
+          - { project: mobile-safari, part: 3, parts: 3 }
+          - { project: mobile-chrome, part: 1, parts: 2 }
+          - { project: mobile-chrome, part: 2, parts: 2 }
           # L744: Chromium was a step of build-audit-test
-          - { project: chromium, part: 1, parts: 1 }
+          - { project: chromium, part: 1, parts: 2 }
+          - { project: chromium, part: 2, parts: 2 }
     services:
       postgres:
         image: postgres:16
@@ -318,8 +321,11 @@ jobs:
           node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/ci-out/07a-playwright-install.log"; exit 1; }
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
-          npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          files=$(node tools/e2e-part.mjs "$RUNNER_TEMP/ci-out/expected-tests.json" ${{ matrix.project }} ${{ matrix.part }} ${{ matrix.parts }}) || exit 1
+          npx playwright test --project=${{ matrix.project }} $files 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          # L765: say so before one slow answer refuses a sign-up at random
+          node scripts/audit/e2e-signups.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-e2e-signups.log"
       - name: collect e2e failure context
         if: always()
         run: |
@@ -406,7 +412,7 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-drills/OUTCOMES.txt ]; then sed "s/^/drills | /" ci-drills/OUTCOMES.txt; else echo "drills | job: missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
-            for p in chromium-1-of-1 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-2 mobile-safari-2-of-2 mobile-chrome-1-of-1; do
+            for p in chromium-1-of-2 chromium-2-of-2 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-2 mobile-chrome-2-of-2; do
               if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
@@ -414,7 +420,8 @@ jobs:
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
             # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
-            if [ -f ci-chromium-1-of-1/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-chromium-1-of-1/interaction-latency.json"; fi
+            lat=$(ls ci-chromium-*/interaction-latency.json 2>/dev/null | head -1) # in whichever part ran it
+            if [ -n "$lat" ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/$lat"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
               if ! ls ci-$p-*/e2e-report.json >/dev/null 2>&1; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" ci-$p-*/e2e-report.json; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" ci-$p-*/e2e-report.json; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
@@ -444,5 +451,5 @@ jobs:
           cd "$RUNNER_TEMP/ci-out"
           red=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$red" ] || { echo "not every step succeeded:"; echo "$red"; bad=1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 46 ] || { echo "fewer step outcomes than expected"; bad=1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 55 ] || { echo "fewer step outcomes than expected"; bad=1; }
           exit $bad

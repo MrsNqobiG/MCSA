@@ -6324,6 +6324,13 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
+## L759 — the image scan is required again, with one finding accepted until 31 January 2027 (25 Dec 2026)
+**Limits first:** a new HIGH or CRITICAL finding, published any day, now stops every PR until it is fixed or accepted. The scan lists the one accepted finding with no fixed version; the Debian and Aqua pages about it could not be opened from here, so what it needs comes from search results for the glibc advisory.
+- **Operator, 25 Dec 2026:** accept CVE-2026-146838 until 31 January 2027 and make the scan required again (it was advisory from 20 Dec, L719).
+- **Why it is accepted:** the fault (a write past a buffer in glibc) needs the CP1255 character set, which only the Yiddish locale `yi_US` uses. All 22 layers of the pinned base image were read: no locale files, and no locale set. The app sets none.
+- **Change:** `trivy-image` is read by the gate of build-audit-test, `ADVISORY_STEPS` in ci-pins is empty, and the finding is in `.trivyignore.yaml` with its reason and end date. After that date the scan fails until it is looked at again. The old test that wanted that list empty now looks only for the finding it was about.
+- **Guards:** `scripts/audit/ci-pins.mjs` (fails if the gate stops reading the scan) and `tests/unit/image-exceptions.test.ts` (fails if the base image or a locale setting changes while this is accepted).
+
 ## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
 DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
 - `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.

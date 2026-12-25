@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 153,
-    "partly": 63,
+    "works": 152,
+    "partly": 64,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts",
       "note": ""
     },
     {
@@ -3333,10 +3333,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "works",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
-      "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
+      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 25 Dec 2026)",
+      "note": "F65: he types a code and that sponsor is saved for him; F136: a sponsor's sessions can't be used for a booking yet (no booking records who paid), and the page says so; sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     {
       "code": "ST-21",

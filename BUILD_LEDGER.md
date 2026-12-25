@@ -8024,3 +8024,10 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F136 — The sponsor code page says only what is true (25 Dec 2026)
+Limits first: using a sponsor's sessions for a booking is still not built; no booking records who paid for it. Found by the supervisor's review of PR 47 and confirmed in the code.
+`mySponsor` counted every confirmed booking he had made since 1 January as a sponsor's session, whoever paid, also those from before he entered the code. A man with 6 bookings who entered a 6-a-year code read "Paid by [sponsor]" and "6 of 6". The count and the "pool empty" line are gone. The page says whose code is on, how many sessions a year that sponsor offers each man, and that a booking made now is not paid for by the sponsor. The admins' desk says the same.
+Open, for the operator: (1) one code per employee would let an employer's list and our database together name a man (`sponsor_members.code_id`); the desk now asks for one code per group, but nothing enforces it. (2) Codes are keyed with `SESSION_SECRET`: changing that secret silently ends every code not used yet; new ones must then be issued. The words are ours and not reviewed.
+GUARD: `tests/tier1/sponsor-codes.test.ts`
+GUARD: `tests/e2e/sponsor-code.spec.ts`

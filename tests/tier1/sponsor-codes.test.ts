@@ -31,7 +31,7 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     expect(JSON.stringify((await owner.query('SELECT * FROM operational.sponsor_codes')).rows)).not.toContain(c.replace(/-/g, ''));
     expect(await s.mySponsor(a)).toBeNull();
     const r = await s.enterCode(a, '  ' + c.toLowerCase().replace(/-/g, ' ') + ' ');
-    expect(r).toMatchObject({ ok: true, mine: { sponsor: 'Synthetic Works', perYear: 6, usedThisYear: 0, poolEmpty: false } });
+    expect(r).toMatchObject({ ok: true, mine: { sponsor: 'Synthetic Works', perYear: 6 } });
     expect((await owner.query('SELECT sponsor_id FROM operational.sponsor_members WHERE account_id = $1', [a])).rows).toEqual([{ sponsor_id: id }]);
     expect(await s.mySponsor(admin)).toBeNull(); // his own only
   });
@@ -71,25 +71,19 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     expect((await owner.query('SELECT 1 FROM operational.sponsor_members WHERE account_id = $1', [a])).rowCount).toBe(0);
   });
 
-  it('an empty pool still takes his code and says the pool is empty; topping it up opens it', async () => {
+  it('an empty pool still takes his code; the admin can set the count again', async () => {
     const admin = await man(), a = await man(), id = await sponsor(admin, 'Synthetic Works', 0);
-    expect(await s.enterCode(a, await code(admin, id))).toMatchObject({ ok: true, mine: { poolEmpty: true } });
+    expect(await s.enterCode(a, await code(admin, id))).toMatchObject({ ok: true, mine: { sponsor: 'Synthetic Works' } });
     expect(await s.setPool(admin, id, 12)).toBe(true);
-    expect((await s.mySponsor(a))?.poolEmpty).toBe(false);
     expect(await s.setPool(admin, '00000000-0000-4000-8000-000000000000', 1)).toBe(false);
   });
 
-  it('sessions this year are his own confirmed bookings since January, nobody else\'s', async () => {
-    const admin = await man(), a = await man(), b = await man(), pro = await man(), id = await sponsor(admin), c = await code(admin, id);
-    await s.enterCode(a, c); await s.enterCode(b, c);
-    const book = (who: string, status: string, at: string) => owner.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status, created_at) VALUES ($1, $2, 'Call', 'Mon', '10:00', $3, ${at})`, [who, pro, status]);
-    const newYear = "(date_trunc('year', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')"; // midnight on 1 January in South Africa: 22:00 the day before in UTC
-    await book(a, 'confirmed', 'now()'); await book(a, 'requested', 'now()'); await book(a, 'confirmed', "now() - interval '2 years'"); await book(b, 'confirmed', 'now()'); await book(b, 'confirmed', 'now()');
-    expect((await s.mySponsor(a))?.usedThisYear).toBe(1);
-    await book(a, 'confirmed', `${newYear} + interval '30 minutes'`); // counts: a boundary in UTC would leave it out
-    await book(a, 'confirmed', `${newYear} - interval '30 minutes'`); // last year
-    expect((await s.mySponsor(a))?.usedThisYear).toBe(2);
-    expect((await s.mySponsor(b))?.usedThisYear).toBe(2);
+  it('bookings he made himself are never counted against the sponsor: no booking records who paid for it (F136)', async () => {
+    const admin = await man(), a = await man(), pro = await man(), id = await sponsor(admin);
+    for (let i = 0; i < 6; i++) await owner.query("INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status) VALUES ($1, $2, 'Call', 'Mon', '10:00', 'confirmed')", [a, pro]);
+    const r = await s.enterCode(a, await code(admin, id));
+    expect(r).toMatchObject({ ok: true });
+    expect(Object.keys((await s.mySponsor(a))!).sort()).toEqual(['joinedAt', 'perYear', 'sponsor']); // what the sponsor offers, and nothing about use
   });
 
   it('the desk shows a total only from 10 men up, never who; a second sponsor of the same name is refused', async () => {

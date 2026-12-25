@@ -16,8 +16,11 @@ describe('box-drafts', () => {
   it('never sends anything: no fetch and no address in the file', () => {
     expect(fs.readFileSync('src/lib/box-drafts.js', 'utf8')).not.toMatch(/fetch\(|\/api\//);
   });
+  it('a question to a professional is NOT kept: it is health information, and the phone keeps none beyond the queue', () => {
+    expect(fs.readFileSync('src/routes/ask-expert/+page.svelte', 'utf8')).not.toMatch(/KeptWords|box-drafts/);
+  });
   it('each page tells it when the server has his words, so they are not offered again', () => {
-    for (const f of ['src/routes/wins/new/+page.svelte', 'src/routes/shoutouts/new/+page.svelte', 'src/routes/posts/[id]/+page.svelte']) {
+    for (const f of ['src/routes/wins/new/+page.svelte', 'src/routes/shoutouts/new/+page.svelte', 'src/routes/posts/[id]/+page.svelte', 'src/routes/posts/report/+page.svelte']) {
       const s = fs.readFileSync(f, 'utf8');
       expect(s, f).toContain('<KeptWords');
       expect(s, f).toContain('keeper?.sent()');

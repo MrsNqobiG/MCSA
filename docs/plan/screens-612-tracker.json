@@ -6020,7 +6020,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "the phone app, /wins/new, /shoutouts/new, /posts/[id] — tests/e2e/kept-words.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 25 Dec 2026)",
-      "note": "F124: an unfinished post, journal words, a win, a shoutout line and a reply are kept on his phone and put back. Not kept yet: a rally request, a question to an expert, a crew charter, a report note, and what he types in an edit box"
+      "note": "F124, F126: an unfinished post, journal words, a win, a shoutout line, a reply and a report note are kept on his phone and put back. Not kept, on purpose: a question to a professional (health information) and an edit (its time window closes). A rally request and a crew charter have no free text"
     },
     {
       "code": "X-03",

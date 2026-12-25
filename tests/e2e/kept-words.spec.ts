@@ -100,6 +100,28 @@ test('a shoutout line and a reply are kept the same way, each in its own place',
   await a.ctx.close(); await b.ctx.close();
 });
 
+test('a report note is kept for that post only, and not once the report has gone', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!), b = await man(browser, baseURL!);
+  const one = (await send(b.page, 'POST', '/api/posts', { roomId: 'father', body: 'synthetic post to report' })).body.postId as string;
+  const two = (await send(b.page, 'POST', '/api/posts', { roomId: 'father', body: 'synthetic other post' })).body.postId as string;
+  const note = a.page.locator('main[data-screen-code="N9"] textarea, main[data-screen-code="N9"] input[type="text"]').first();
+  await a.page.goto(`/posts/report?post=${one}&room=father`);
+  await note.fill('synthetic note: he keeps posting the same advert');
+  await kept(a.page);
+  await a.page.goto(`/posts/report?post=${two}&room=father`);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveValue('');
+  await a.page.goto(`/posts/report?post=${one}&room=father`);
+  await expect(note).toHaveValue('synthetic note: he keeps posting the same advert');
+  await a.page.locator('fieldset button').first().click(); // the rule break that fits
+  await a.page.getByRole('button', { name: /report/i }).last().click();
+  await expect(a.page.locator('main[data-screen-code="N9"] strong').first()).toBeVisible(); // the page says it went (or waits)
+  await a.page.goto(`/posts/report?post=${one}&room=father`);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveValue(''); // the report went: the note is not offered again
+  await a.ctx.close(); await b.ctx.close();
+});
+
 test('a man who is not signed in loses nothing on the page, and nothing is kept on the phone', async ({ page }) => {
   await page.goto('/wins/new');
   await page.getByLabel(/win/i).first().fill('synthetic words, signed out');

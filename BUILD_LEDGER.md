@@ -8024,3 +8024,11 @@ Limits first: the fix is on the top branch only (`build/men-kept-words`), so pul
 **FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
 **CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
 GUARD: `tests/e2e/dm.spec.ts`
+
+### F126 — X-02: a report note is kept too; what is left out is left out on purpose (25 Dec 2026)
+Limits first: X-02 stays "partly", by choice. A question to a professional is not kept on the phone: it is health information, and the storage rule keeps none of that beyond the queue. An edit to a post is not kept: its time window closes, and old words would wait on the phone for nothing. F124's list of "boxes still to do" was wrong about two: a rally request and a crew charter have no free text. Chromium only.
+
+**WHAT:** the note on Report a post (N9) is kept per post with the same piece as F124, and forgotten once the report has gone or waits in the queue.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 4/4; unit test holds that Ask an expert does not use the kept-words piece.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`

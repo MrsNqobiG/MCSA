@@ -961,33 +961,33 @@
     },
     "MJ-03": {
       "status": "partly",
-      "evidence": "tests/e2e/heavy-tap-help.spec.ts (chromium, 25 Dec 2026)",
-      "note": "the numbers show at once after the heaviest face; no Net, breathing, alert line or safety plan on the card"
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "numbers, breathing, the honest line about his check-in, a person, Not now; no Net (N17), safety plan (N24) or encouragement line; words unsigned"
     },
     "HP-13": {
       "status": "partly",
-      "evidence": "tests/e2e/heavy-tap-help.spec.ts (chromium, 25 Dec 2026)",
-      "note": "same card as MJ-03 today; same parts missing"
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "same card as MJ-03; same parts missing"
     },
     "N20": {
-      "status": "partly",
-      "evidence": "tests/e2e/crisis-ask-now.spec.ts (chromium, 25 Dec 2026)",
-      "note": "numbers first, then \"Send this to the on-call team?\" Yes / No; \"Is this you?\" is not asked"
+      "status": "works",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "switch off: one screen, three answers, one with his handle; switch on: it goes at once and \"I'm not <handle>\" takes the name off the same request. The append-only audit log keeps the account id on a request that went first. Clinician and lawyer to confirm"
     },
     "N21": {
       "status": "partly",
-      "evidence": "tests/e2e/crisis-retry.spec.ts (chromium, 25 Dec 2026)",
-      "note": "one true line for sending, sent, kept and failed; nothing says a professional has it, and no call-back"
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "sent, alerted, taken, nobody yet, closed, kept, failed: each only when the server says it, with the time; no call-back (HP-07 needs the operator)"
     },
     "HP-04": {
-      "status": "partly",
-      "evidence": "tests/e2e/crisis-retry.spec.ts (chromium, 25 Dec 2026)",
-      "note": "kept encrypted, never shown as sent, sent first when signal returns; no \"send a text instead\""
+      "status": "works",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "kept encrypted, never shown as sent, sent first when signal returns; the way to write a message himself opens with no signal; words unsigned"
     },
     "HP-14": {
       "status": "partly",
-      "evidence": "tests/e2e/gbv.spec.ts (chromium, 25 Dec 2026)",
-      "note": "one plain card in the composer; not the three variants, and the post goes up at once (see HP-15)"
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer"
     },
     "HP-05": {
       "status": "partly",
@@ -1001,8 +1001,8 @@
     },
     "N23": {
       "status": "partly",
-      "evidence": "tests/e2e/help-numbers.spec.ts (chromium, 25 Dec 2026)",
-      "note": "the WhatsApp line on the list opens with one tap; no text (SMS) line and no words filled in"
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "/help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧"
     },
     "PR-13": {
       "status": "partly",
@@ -1117,8 +1117,9 @@
       "note": "not built"
     },
     "X-29": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "works",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "shown with every request on a site that runs on demo rules and sends no real alerts; words unsigned"
     },
     "N24": {
       "status": "not-started",

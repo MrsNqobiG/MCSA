@@ -19,11 +19,12 @@
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, wipeAllPrivate } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
+import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
   import { wordingVersion } from './consent-version.js';
 
-  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '' } = $props();
+  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '', demo = false } = $props();
 
   let signedIn = $state(false);
   /** @type {null | { payload: any, resume: () => void }} */
@@ -233,11 +234,19 @@
     }
   }
 
+  // N21: where his request is, once it was sent as his. Looks only while the help screen is up and in front of him.
+  const watch = createRequestWatch({
+    atSeconds: retryCfg.statusAtSeconds,
+    up: () => Boolean(v.is?.help) && document.visibilityState === 'visible',
+    set: (where) => logic.setState({ x_where: where })
+  });
+  $effect(() => { if (v.is?.help) untrack(() => void watch.look()); });
+
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
-    setState: (st) => logic.setState({ x_ticket: st }),
+    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
@@ -508,6 +517,7 @@
       // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
       let noConsent = false;
       const sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
+      sent.then((r) => { if (r?.ok) logic.setState({ x_heavyTold: true }); }); // MJ-03: the card's line about the list, only now
       toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
     },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
@@ -537,7 +547,7 @@
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
+    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
@@ -575,6 +585,8 @@
     }
   });
   // svelte-ignore state_referenced_locally
+  if (demo) logic.state.x_demo = true;
+  // svelte-ignore state_referenced_locally
   if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
@@ -600,7 +612,7 @@
   /** @type {(() => void) | undefined} */
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
-  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; } });
+  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -953,6 +965,7 @@
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
+    document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check

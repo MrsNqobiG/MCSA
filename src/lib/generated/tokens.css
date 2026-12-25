@@ -43,6 +43,13 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "MCSA Name";
+  src: url("/fonts/cormorant-garamond-latin-500-italic-name.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
 .phone {
   --t-page: #f7f0e6;
   --t-surface: #fffaf4;

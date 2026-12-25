@@ -60,7 +60,7 @@ function themeCss() {
  */
 function fontsCss() {
   const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'fonts.v0.json'), 'utf8'));
-  const faces = rec.files.map((x) => `@font-face {\n  font-family: "${x.family}";\n  src: url("/fonts/${x.file}") format("woff2");\n  font-weight: ${x.weight};\n  font-style: normal;\n  font-display: swap;\n}\n`).join('');
+  const faces = rec.files.map((x) => `@font-face {\n  font-family: "${x.family}";\n  src: url("/fonts/${x.file}") format("woff2");\n  font-weight: ${x.weight};\n  font-style: ${x.style ?? 'normal'};\n  font-display: swap;\n}\n`).join('');
   const themed = ':not([data-screen="crisis"]):not([data-screen="help"])';
   return {
     faces,

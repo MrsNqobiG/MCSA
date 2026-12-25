@@ -5801,7 +5801,8 @@ LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-pickin
 - **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+Retired in G97: the first page draws no faces now, so the copies, their tool and the test (wall-faces.test.ts) are gone.
+GUARD: `tests/e2e/first-page.spec.ts` (was the wall-faces test: 24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
 
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec; from the Screens branch at the operator's word)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. It is the likely cause of WebKit's `access-settings` and `theme-switch` failures; not proven until CI's WebKit jobs run.
@@ -6715,7 +6716,8 @@ GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e
 - **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+Retired in G97: the first page draws no faces now, so the copies, their tool and the test (wall-faces.test.ts) are gone.
+GUARD: `tests/e2e/first-page.spec.ts` (was the wall-faces test: 24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
 
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. CI on 6bf1651 showed WebKit still failing after G23's fix, so G23's cause was real but not WebKit's; this one is the better candidate. Not proven until CI's WebKit jobs run.
@@ -7996,3 +7998,16 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
 - Changed only in the theme file and the generator; no colour is typed in a component.
 GUARD: `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
+
+### G97 — The first page: the website's logo moment (25 Dec 2026)
+- **Limits first:** not seen on a real phone, and no man has tried it. "Better men. Better nation." is new on this page (the website's own line, in the approved design); its place here is ⟦COPY-UNREVIEWED⟧. The live light was watched in Chromium only.
+- **Asked for (operator, 25 Dec):** "Yes, build it", then: it plays by itself, the reading button matches "I need help now". Design: `design/fire-brief` at `c8c53abd`.
+- **What he sees:** the emblem rises, M C S Λ opens into Men's Conference South Africa, about 4 seconds, in the light colours unless he picked dark. "I need help now" and "MCSA is for men 18 and over" are there from the first moment. "I'm 18 or older" and "Make it easier to read or hear" arrive with the full name. A tap or a key finishes it. Coming back from Help or the reading settings, he finds the finished name.
+- **Built differently from the prototype, on purpose:** the prototype moves it with a script; here it is CSS on the server's own page. It starts with the first paint, and with every app script blocked the buttons still arrive and Help still opens (tested).
+- **Kept:** the 18+ step before any content, I'm under 18, What is MCSA?, I'm here for someone else, the five languages, "Help is always one tap away", the headline and its second line, the form behind the help button. The button still says "I'm 18 or older. Take me to majita": the prototype's "Pull up a chair" leaves the 18+ step out. At 320 px and 200% text, Help is on the first screen.
+- **Gone from this page:** the wall of drawn faces and the photograph (the approved design has neither), with the wall's 24 small pictures, their maker and its test.
+- **Still, with every button at once:** Battery saver, "Motion off", Calm screen, a phone set to less motion.
+- **Licences, read before adding (25 Dec):** the light is a port of "Godrays" from Shaders, MIT, © 2026 Shader Effects Inc.; its notice is in the code and the licence ships at `/licences/shaders-LICENSE.txt`. The italic letters are Cormorant Garamond 500 italic, SIL OFL 1.1, cut to the fifteen letters used (2.0 kB), so the 80 KB font limit stands. Montserrat 500 was not needed as a font: M, C and S are drawn from its shapes.
+- **The light** loads after the page is up (1.4 kB), slows from the ninth second, stops at 45, pauses when hidden or out of view, and gives way to the CSS light if the phone can't draw it, loses it or can't keep up.
+- **Kept on the phone:** one word in this tab only (`mcsa.hi`), that the opening has played. It says nothing about him.
+GUARD: `tests/e2e/first-page.spec.ts`, `tests/unit/fonts.test.ts`

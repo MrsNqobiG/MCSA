@@ -6409,6 +6409,13 @@ GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns i
 - **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
 GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
 
+## L769 — two tests cut the signal before the phone knew who he was (25 Dec 2026)
+**Limits first:** seen once, on main in Firefox (run 51797645489); proven here in Chromium by holding the server's answer back, not in Firefox.
+- **DEFECT:** the two G81 tests waited for "network quiet", which can come before the phone has even asked the server who he is. With the signal cut that early nothing can be kept for him, and the app says so rightly. The test failed; the app did what it should.
+- **Fix, tests only:** both wait for that answer first, as the other tests in those files do since L768. The slow part of the phone they are about comes after it.
+- **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
+- **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
 ## L768 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
 **Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
 - **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.

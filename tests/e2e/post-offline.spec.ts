@@ -297,7 +297,7 @@ test('G81: posted with no signal while a slow phone is still finding out whose i
   const words = 'early ' + name('');
   await signup(page, name('pv_'));
   await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 2500)); return real(...a); }; });
-  await toHome(page);
+  await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet.');

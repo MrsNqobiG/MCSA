@@ -120,6 +120,19 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect((await ask.answerQuestion({ id: q, expertId: p.id, text: 'synthetic' })).ok).toBe(false);
   });
 
+  it('F139: a new yes does not cover what he asked before he took the old one back', async () => {
+    const m = await man(), before = await pro(), later = await pro('Social worker');
+    const old = await asked(m, before);
+    await ask.answerQuestion({ id: old, expertId: before.id, text: 'synthetic answer' });
+    await ask.withdrawAskConsent(m.id);
+    const now = await asked(m, later); // his new yes, for this question
+    expect(await consents(m)).toEqual([true, false, true]);
+    expect(await ask.openQuestion({ id: old, expertId: before.id })).toEqual({ ok: false, reason: 'not_yours' });
+    expect((await ask.questionsFor(later.id)).map((x) => x.id)).toEqual([now]);
+    expect((await ask.openQuestion({ id: now, expertId: later.id })).ok).toBe(true);
+    expect((await ask.myQuestions(m.id)).map((x) => x.id).sort()).toEqual([old, now].sort()); // both stay his to read
+  });
+
   it('one open question per kind of professional, three in all, and he can ask again once one is answered', async () => {
     const m = await man(), gp = await pro(), gp2 = await pro(), psy = await pro('Psychologist'), sw = await pro('Social worker'), pt = await pro('Psychiatrist');
     const first = await asked(m, gp);

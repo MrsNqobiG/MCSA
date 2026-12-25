@@ -8077,3 +8077,13 @@ Limits first: "free sessions left" is not built. It needs a booking to record th
 The page told a man with earlier bookings of his own "You have used the sessions [sponsor] covers this year", and others "4 of 6 free sessions left this year, paid by [sponsor]". Neither was true. It now shows whose code is on, what that sponsor offers, and that a booking made now is not paid for by them. The old test asserted the first line from a booking no sponsor covered; it now has six such bookings and an empty pool, and the page must not change.
 GUARD: `tests/unit/sponsor-sessions.test.ts`
 GUARD: `tests/e2e/pros-free-sessions.spec.ts`
+
+### F139 — A question or an answer that was not sent always comes back (25 Dec 2026)
+Limits first: what happens when a question shows danger is still undecided. Found by the supervisor's review of PR 64 and confirmed: 7 new tests failed first.
+- He sent a question, the clinical store failed, and the page said "Your words are still in the box" with no box: the page's own load had failed too. The same where nobody could be asked any more, and on the professional's answer page. The box now stays in every state, with his words; the button to send is there only when there is somebody to send to.
+- "Not sent" was not certain after a lost answer: the page now says it can't say, and the same send carries the same reference, so it counts once.
+- "Open the question" after a failed answer lost the draft: it now goes along and comes back.
+- He took his yes back and later agreed again, for a new question: professionals he had asked before could open the old, answered ones again. A yes now covers only what he asks from then on (`stillAgreed`). The store file is the Crisis builder's to know about: `docs/plan/needs-crisis.md`.
+Needed before real men use Ask an expert: a clinician must decide what happens when a question shows danger.
+GUARD: `tests/unit/ask-expert-words.test.ts`
+GUARD: `tests/tier1/ask-expert.test.ts`

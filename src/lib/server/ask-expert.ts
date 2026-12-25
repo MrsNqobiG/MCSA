@@ -42,12 +42,15 @@ const words = (t: unknown): { text: string } | { reason: 'empty' | 'too_long' } 
 const isVerified = async (accountId: string) => UUID.test(accountId) && Boolean((await getPool('operational').query(
   `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [accountId])).rowCount);
 
-/** Of these men, the ones whose latest answer is still yes and who have not asked to be deleted. */
-async function stillAgreed(ids: string[]): Promise<Set<string>> {
+/** Of these questions, the ones whose man still says yes and has not asked to be deleted. F139: a yes covers what he asks from then
+ *  on; one he asked before he took an earlier yes back stays closed to the professional, whatever he agrees to later. */
+async function stillAgreed<Q extends { asked_by: string; asked_at: Date }>(qs: Q[]): Promise<Q[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT a.id FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND a.deletion_requested_at IS NULL
-        AND (SELECT c.granted FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' ORDER BY c.id DESC LIMIT 1)`, [ids]);
-  return new Set(rows.map((r) => r.id as string));
+    `SELECT a.id, (SELECT max(c.captured_at) FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' AND NOT c.granted) AS last_no
+       FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND a.deletion_requested_at IS NULL
+        AND (SELECT c.granted FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' ORDER BY c.id DESC LIMIT 1)`, [qs.map((q) => q.asked_by)]);
+  const lastNo = new Map(rows.map((r) => [r.id as string, r.last_no as Date | null]));
+  return qs.filter((q) => { const no = lastNo.get(q.asked_by); return no !== undefined && (no === null || q.asked_at >= no); });
 }
 
 export type AskResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'too_long' | 'consent' | 'not_available' | 'one_open' | 'three_open' | 'withdrawn' };
@@ -132,8 +135,7 @@ export async function questionsFor(expertId: string): Promise<{ id: string; aske
   // ponytail: a plain cap; page it when one professional really has 200 waiting
   const { rows } = await getPool('clinical').query(
     `SELECT id, asked_by, asked_at FROM clinical.expert_questions WHERE expert_ref = $1 AND ${OPEN} ORDER BY asked_at, id LIMIT 200`, [expertId]);
-  const ok = await stillAgreed(rows.map((r) => r.asked_by));
-  return rows.filter((r) => ok.has(r.asked_by)).map((r) => ({ id: r.id, askedAt: r.asked_at }));
+  return (await stillAgreed(rows as { id: string; asked_by: string; asked_at: Date }[])).map((r) => ({ id: r.id, askedAt: r.asked_at }));
 }
 
 /** The question, if it is this professional's and may still be opened. One answer for every "no", so an id tells him nothing. */
@@ -141,7 +143,7 @@ async function his(id: string, expertId: string): Promise<{ asked_by: string; qu
   if (!UUID.test(id) || !(await isVerified(expertId))) return null;
   const r = (await getPool('clinical').query(
     `SELECT asked_by, question_enc, answer_enc, asked_at FROM clinical.expert_questions WHERE id = $1 AND expert_ref = $2 AND withdrawn_at IS NULL`, [id, expertId])).rows[0];
-  return r && (await stillAgreed([r.asked_by])).has(r.asked_by) ? r : null;
+  return r && (await stillAgreed([r])).length ? r : null;
 }
 
 export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'paused' | 'try_later' };

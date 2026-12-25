@@ -153,6 +153,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
+    },
+    {
+      "id": "ask-expert-danger",
+      "title": "What happens when a question to a professional (Ask an expert) shows danger: a clinician decides, then it is built",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "a clinician must decide what happens when a question shows danger" }
     }
   ]
 }

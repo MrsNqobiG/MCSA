@@ -1086,4 +1086,5 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 
 ## 25 Dec — Calls run on our own server (operator, passed on by the parent session)
 - Asked "Which way should men's voice and video calls work?" with "Host our own" and "Use Google Meet". **Answer: "Host our own".** Covers GM-14 (voice call) and N47 (session room). He joins inside the app under his MCSA name, no other account; voice by default, video his choice.
-- **Not approved by this answer:** paying for or creating a server (§12.2), any call program such as Jitsi Meet or coturn (§12.3), and any change to the rule that blocks the microphone and camera (§4). Each needs the operator's own yes. Plan: `docs/plan/calls-plan.md` on branch `docs/calls-plan`. Nothing is built until then.
+- Asked "Use the small relay first, and Jitsi only for group calls?" **Answer, in chat with the MCSA supervisor: "Yes, relay first".** Calls between two people use a small relay on a server in South Africa.
+- **Not approved by these answers:** paying for or creating a server (§12.2), any call program such as Jitsi Meet or coturn (§12.3), and any change to the rule that blocks the microphone and camera (§4). Each needs the operator's own yes. Plan: `docs/plan/calls-plan.md` on branch `docs/calls-plan`. Nothing is built until then.

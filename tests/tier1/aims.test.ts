@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import cfg from '../../config/aims.v0.json';
 import crews from '../../config/crews-community.v0.json';
 import { THEMES } from '../../src/lib/goals.js';
@@ -35,10 +35,10 @@ describe.skipIf(!HAVE_DB)('aims', () => {
   });
 
   it('"men in my crews": a man in the same open crew, nobody else, and not after one of them leaves', async () => {
-    const [m, mate, stranger] = [await man(), await man(), await man()], id = randomUUID(); await a.saveAims(m.id, { picks: ['word'], who: 'crews' });
+    const [m, mate, stranger] = [await man(), await man(), await man()], id = 'k-' + randomBytes(5).toString('hex'); await a.saveAims(m.id, { picks: ['word'], who: 'crews' });
     await (await import('../../src/lib/server/posts')).ensureRooms();
     await owner.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, code, requested_by, status, charter_version, huddle_weekday, huddle_minute) VALUES ($1, $2, 'money', 'English', 'Evening', $3, $4, 'open', 'v0', 1, 1080)`, [id, 'Crew ' + id.slice(0, 6), 'T' + randomBytes(7).toString('hex').toUpperCase().replace(/[01]/g, 'A').slice(0, 7), m.id]);
-    for (const x of [m, mate]) await owner.query(`INSERT INTO operational.crew_members (crew_id, account_id) VALUES ($1, $2)`, [id, x.id]);
+    for (const x of [m, mate]) await owner.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version) VALUES ($1, $2, 'v0')`, [id, x.id]);
     expect(await seen(mate, m)).toEqual(['A man who keeps his word']); expect(await seen(stranger, m)).toEqual([]);
     await owner.query('DELETE FROM operational.crew_members WHERE crew_id = $1 AND account_id = $2', [id, mate.id]); expect(await seen(mate, m)).toEqual([]);
   });

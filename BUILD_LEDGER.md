@@ -6454,6 +6454,11 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 - **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
 - **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 
+## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
+**Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
+- **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. With the Screens builder.
+- **OPEN, Firefox's empty store after log-out.** Run 51837280983, firefox 1/3, `tests/e2e/dm.spec.ts:407`: `mcsa-messages` still listed, version 1, no stores, so none of his messages are in it. What makes it is still not known (F116, F125, F133).
+
 ## L779 — every colour scan waits for the screen to stop moving (25 Dec 2026)
 **Limits first:** run here in Chromium only; Firefox and Safari are left to CI. Text that is too faint only during a fade is no longer found by a lucky scan (L758 was found that way; `tests/unit/no-loading-fade.test.ts` keeps that one).
 - **DEFECT:** 55 browser test files scanned colours without waiting for a fade to end. A scan that landed in the 180 ms ease-in failed with nothing wrong in the app: F79, F94, F106, F118, F134, and main's run 51837220833 (L777). Each was mended in its own file.

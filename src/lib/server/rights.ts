@@ -7,6 +7,7 @@ import { talkExport } from './talk';
 import { listBlocked, receiptsOn } from './dm';
 import { myNotes } from './contact';
 import { fundExport, keepYesesOf } from './brothers-fund';
+import { votesExport } from './course-votes';
 import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
@@ -107,6 +108,7 @@ export async function exportData(accountId: string) {
   const planCosigns = await backersExport(accountId); // F12
   const whatYouWroteToTheTeam = await myNotes(accountId, null); // F38
   const brothersFund = await fundExport(accountId); // F15
+  const courseVotes = await votesExport(accountId); // F55
   const talkRequests = await talkExport(accountId); // F17
   const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
   const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
@@ -169,7 +171,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog

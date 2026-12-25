@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { signedInNoted } from './signed-in-noted';
 
 /**
  * F123, N6: a man whose sign-in ended (it timed out, or it was ended from another phone) is told so and sent to the
@@ -14,7 +15,7 @@ test('N6: his sign-in ended while he was away: the page says so, and the link ta
   await page.goto('/help');
   expect(await page.evaluate(join, 'so_' + randomBytes(4).toString('hex'))).toBe(true);
   await page.goto('/');
-  await expect.poll(() => page.evaluate(() => indexedDB.databases().then((d) => d.map((x) => x.name).join(',')))).toContain('mcsa'); // the phone has noted he is signed in
+  await signedInNoted(page); // the phone has noted he is signed in
   await page.goto('/bookings');
   await expect(page.locator('main[data-state="ok"], main [data-page-state]').first()).toBeAttached();
   await expect(page.locator('[data-page-state="signed_out"]')).toHaveCount(0);

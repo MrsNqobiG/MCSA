@@ -1,0 +1,25 @@
+// F123: the read-only "was he signed in on this phone?" reads the same store, table and row that offline-queue.js writes.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { wasSignedIn } from '../../src/lib/was-signed-in.js';
+
+const names = (f: string) => ['DB', 'KEYS', 'HINT'].map((n) => new RegExp(`^const ${n} = '([^']+)'`, 'm').exec(fs.readFileSync(f, 'utf8'))?.[1]);
+
+describe('was-signed-in', () => {
+  it('uses the same three names as the queue that writes the tag', () => {
+    const mine = names('src/lib/was-signed-in.js');
+    expect(mine.every(Boolean)).toBe(true);
+    expect(mine).toEqual(names('src/lib/offline-queue.js'));
+  });
+  it('only reads: no put, add, delete or new store', () => {
+    expect(fs.readFileSync('src/lib/was-signed-in.js', 'utf8')).not.toMatch(/\.put\(|\.add\(|\.delete\(|createObjectStore|readwrite/);
+  });
+  it('says no where there is no storage at all', async () => {
+    expect(await wasSignedIn()).toBe(false);
+  });
+  it('the shared signed-out state asks it, and does not load the queue', () => {
+    const s = fs.readFileSync('src/lib/look/PageState.svelte', 'utf8');
+    expect(s).toContain('$lib/was-signed-in.js');
+    expect(s).not.toContain('offline-queue');
+  });
+});

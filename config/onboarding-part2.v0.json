@@ -129,7 +129,8 @@
     "title": "You're signed out",
     "expiredReason": "Your session timed out to keep your account safe on this phone.",
     "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
-    "safeDataNote": "Sign in again to pick up right where you were. Help stays open without signing in.",
+    "endedReason": "Your sign-in on this phone has ended. It timed out, or it was ended from another phone, or the passphrase was changed.",
+    "safeDataNote": "Sign in again to carry on. Help stays open without signing in.",
     "signInLabel": "Sign in again",
     "recoverLabel": "Use a recovery code",
     "helpLabel": "Open the help numbers"

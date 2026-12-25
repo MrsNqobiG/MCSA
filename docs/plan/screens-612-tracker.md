@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 166 |
-| partly works | 59 |
+| works (checked) | 168 |
+| partly works | 57 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
@@ -26,7 +26,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 14 | 12 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 15 | 11 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -90,7 +90,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
 | ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N6 | Signed out (session expired or elsewhere) | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
+| N6 | Signed out (session expired or elsewhere) | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123: every page that finds him signed out, on a phone where he was signed in, says his sign-in ended and links here. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 
 ## §2 Majita: the brotherhood
@@ -654,7 +654,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
 | X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
-| N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
+| N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123: every page that finds him signed out, on a phone where he was signed in, says his sign-in ended and links here. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |

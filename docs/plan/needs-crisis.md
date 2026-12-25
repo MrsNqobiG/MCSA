@@ -154,3 +154,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## Game-day drill: the first request after the database drops every connection answered 500 (CI, PR 57, 24 Dec 22:12 UTC)
 - `drills` → gameday "connections dropped mid-claim (as in a database restart)": 5 app connections ended; the next request 500 in 7 ms; help with numbers, the claim and the sweep were all right. Eight other conditions passed. Seen once; not on the men's stack's diff. One reading: the pool hands out a connection the database has already closed, once. Yours to judge whether that first request should be tried again on a fresh connection.
+
+## Sign-in should take a man back to where he was (F123, 25 Dec 2026)
+- **What:** `/session-expired` (N6) builds `/signin?next=<page>` with a checked, same-site path (`validateReturnTarget`). `/signin` ignores `next` and always goes to `/signin/next`.
+- **Asked for:** after a good sign-in, go to `next` when it passes the same check (and only for a member; staff keep their own landing). The MFA step would need to carry it too.
+- **Worked around:** the N6 page no longer promises "right where you were"; it says "Sign in again to carry on."
+- **Also:** the page cannot tell a time-out from "signed out on another phone" or a changed passphrase, because a 401 does not say which. If the server said which, N6 has words ready for each (`?reason=expired`, `?reason=elsewhere`).

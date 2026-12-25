@@ -120,9 +120,9 @@
       "note": ""
     },
     "N6": {
-      "status": "partly",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "nothing links to it yet"
+      "status": "works",
+      "evidence": "/session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "F123: every page that finds him signed out, on a phone where he was signed in, says his sign-in ended and links here. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words"
     },
     "ON-26": {
       "status": "partly",
@@ -139,7 +139,11 @@
       "evidence": "/majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
       "note": "F3: real; Plan steps are added on the phone. \"Can we talk?\" joins the backed count with M18"
     },
-    "A13": {"status": "works", "evidence": "/majita/map — tests/e2e/majita-map.spec.ts (his yes, province, counted once, change, no signal, stop; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/tier1/map-count.test.ts, tests/tier1/profile-and-map-province.test.ts", "note": "F105: the real count from /api/map, rounded, hidden under 10; shown after his check-in or Not today; his yes, province and no are saved. No moods (operator question open). Wording unreviewed; consent words lawyer-unsigned"},
+    "A13": {
+      "status": "works",
+      "evidence": "/majita/map — tests/e2e/majita-map.spec.ts (his yes, province, counted once, change, no signal, stop; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/tier1/map-count.test.ts, tests/tier1/profile-and-map-province.test.ts",
+      "note": "F105: the real count from /api/map, rounded, hidden under 10; shown after his check-in or Not today; his yes, province and no are saved. No moods (operator question open). Wording unreviewed; consent words lawyer-unsigned"
+    },
     "N7": {
       "status": "works",
       "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",
@@ -380,7 +384,11 @@
       "evidence": "/profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
       "note": "F3: real; first crew and finished challenge join with those features"
     },
-    "N35": {"status": "works", "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)", "note": "F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed"},
+    "N35": {
+      "status": "works",
+      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)",
+      "note": "F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed"
+    },
     "N41": {
       "status": "partly",
       "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
@@ -816,7 +824,11 @@
       "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
       "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
     },
-    "HP-30": {"status": "works", "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts", "note": "F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed"},
+    "HP-30": {
+      "status": "works",
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts",
+      "note": "F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed"
+    },
     "A16": {
       "status": "partly",
       "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
@@ -827,7 +839,11 @@
       "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
       "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
     },
-    "N36": {"status": "works", "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/e2e/passphrase-step.spec.ts, tests/e2e/privacy-checkin.spec.ts, tests/tier1/goodbye.test.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)", "note": "F107: the server asks for his passphrase before he deletes (SG3, from main); he can come back within the 30 days and keep his account. The lawyer sets the length"},
+    "N36": {
+      "status": "works",
+      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/e2e/passphrase-step.spec.ts, tests/e2e/privacy-checkin.spec.ts, tests/tier1/goodbye.test.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)",
+      "note": "F107: the server asks for his passphrase before he deletes (SG3, from main); he can come back within the 30 days and keep his account. The lawyer sets the length"
+    },
     "N33": {
       "status": "works",
       "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
@@ -908,7 +924,11 @@
       "evidence": "the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
       "note": "asked when he joins, not at his first post, booking or crew"
     },
-    "N3": { "status": "works", "evidence": "the codes panel — tests/e2e/spare-keys.spec.ts, tests/unit/spare-keys.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts (Chromium, mobile Safari, Firefox, 24 Dec 2026)", "note": "F115: five codes shown once; Copy all (one a line); Read them aloud with a voice on the phone only, a character at a time, Stop; he confirms he saved them. Not checked on a real phone or with TalkBack" },
+    "N3": {
+      "status": "works",
+      "evidence": "the codes panel — tests/e2e/spare-keys.spec.ts, tests/unit/spare-keys.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts (Chromium, mobile Safari, Firefox, 24 Dec 2026)",
+      "note": "F115: five codes shown once; Copy all (one a line); Read them aloud with a voice on the phone only, a character at a time, Stop; he confirms he saved them. Not checked on a real phone or with TalkBack"
+    },
     "X-02": {
       "status": "partly",
       "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",

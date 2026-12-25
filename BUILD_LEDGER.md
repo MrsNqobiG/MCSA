@@ -8229,3 +8229,11 @@ Limits first: a post he takes back from Home's list still goes into the Home box
 GUARD: `tests/e2e/bookings-native.spec.ts`
 GUARD: `tests/tier1/own-post.test.ts`
 GUARD: `tests/tier1/dm.test.ts`
+
+### F141 — A man's unsent words are shown and kept only when he is the man here (25 Dec 2026)
+Limits first. With no signal the phone can only go by the last real answer: where his sign-in has ended and no page has heard it yet, the next person with no signal still sees the words in that box. The words he types before the phone knows who he is are not kept if he leaves in that moment. After signing in straight to a page with a box, his words show with no signal only once Home has opened online. Found by the supervisor's review of PR 81; four new tests failed first.
+- **The fault:** a kept win, shoutout, reply or report note was shown to whoever opened the page, also signed out; and a visitor's words went into the last man's store until a session check answered. Now the page asks the server first (`src/lib/his-phone.js`). Signed in: his own set is opened. Nobody: nothing is shown or written, and the phone forgets that somebody was signed in. No answer: only where the last real answer was that he is.
+- **Twice on the wall:** the reference a post goes with is now kept beside his words before they go. Words that landed while the answer was lost, and are posted again on a later visit, land once. A changed theme or changed words are a new post, as before. The same for a shoutout and a reply.
+- **Joined words:** a milestone's words opened in Post a win were joined to a win he had not finished. They are now alone in the box; his own stays kept, he is told, and it is there the next time. In that one visit, changes to the milestone's words are not kept.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`

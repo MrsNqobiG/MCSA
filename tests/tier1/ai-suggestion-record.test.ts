@@ -86,6 +86,12 @@ describe.skipIf(!HAVE_DB)('the record of a suggestion (Tier 1)', () => {
     expect(await stored(report)).toEqual([expect.objectContaining({ status: 'skipped', skip_reason: 'post_gone', model: null, prompt_version: null, category: null, suggested_decision: null })]);
   });
 
+  it('a post whose row is gone altogether is never sent either', async () => {
+    const { post, report } = await reported();
+    await owner.query('DELETE FROM operational.posts WHERE id = $1', [post]);
+    expect(await ask(report, GOOD, 'live')).toEqual({ sent: [], out: expect.objectContaining({ status: 'skipped', skipReason: 'post_gone' }) });
+  });
+
   it('a real post is sent in live mode; a report already decided, or that never was, is not looked at', async () => {
     const { post, report } = await reported();
     await owner.query('UPDATE operational.posts SET is_demo = false WHERE id = $1', [post]);

@@ -6374,6 +6374,15 @@ GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without 
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
 
+## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
+- **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
+- **DEFECT (tests):** bugs like these passed every test: a session living longer than its 12 hours; a wrong recovery code, a recovery or a change of consent leaving nothing on the audit trail; one recovery code working twice at the same moment; a man's old codes lost when new ones could not be saved; the wrong time on the one-time yes in a crisis; a removed post sent to the AI; "keep" shown to the moderator as nothing.
+- **Fix:** `session-life`, `consent-trail`, `recovery-trail` and `ai-suggestion-record` are new; `signin-step` checks the exact waits. The bugs that got through were planted again: the new tests catch 13 of 18 for `auth`, 78 of 90 for `identity` and 45 of 46 for `moderation-assist`.
+- **Still not caught:** the 10 of `crypto` and the other 18 look harmless on reading: a default written out, one millisecond at a limit, an empty list that finds nothing anyway, a message's wording, or something refused one step later.
+- **OPEN:** `audit`, `chain-check` and `audit-queue` have no score yet.
+GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/recovery-trail.test.ts`, `tests/tier1/ai-suggestion-record.test.ts`.
+
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
 - **What was seen:** the first mutation score ever taken for `checkin` is **86.4%** (51 of 59), now its baseline. Its test list in `tools/mutation-run.mjs` had missed `dg1-idempotency` and `map-count`; both are in it now.

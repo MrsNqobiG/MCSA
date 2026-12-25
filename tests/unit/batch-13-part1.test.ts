@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   BETTER_MAN_TOOLS, toolById, toolHref, toolsByNeed, isSafeSourceUrl, afterToolNext, challengeById,
-  soloChallengeStep, parseChallengeState, TOOL_MINUTES
+  soloStep, soloPhase, soloEnds, soloLength, sameFinish, patternsFrom, type Solo, TOOL_MINUTES
 } from '../../src/lib/better-man-tools.js';
 
 describe('tools (BM-35, BM-37)', () => {
@@ -49,25 +49,62 @@ describe('after a tool (BM-38, spec §2b)', () => {
 });
 
 describe('solo challenges (N94, N95)', () => {
-  const fresh = { status: 'active' as const, days: 0, lastDay: '' };
-  it('Done counts once a day; Not today changes nothing', () => {
-    const a = soloChallengeStep(fresh, 'done', '2026-12-19');
-    expect(a).toEqual({ status: 'active', days: 1, lastDay: '2026-12-19' });
-    expect(soloChallengeStep(a, 'done', '2026-12-19').days).toBe(1);
-    expect(soloChallengeStep(a, 'not_today', '2026-12-20')).toEqual(a);
-    expect(soloChallengeStep(a, 'done', '2026-12-20').days).toBe(2);
+  const ch = { id: 'ch-dads', weeks: 2 }, at = (d: number, h = 9) => new Date(2026, 11, d, h).getTime();
+  const begin = (d = 1): Solo => soloStep(null, 'start', ch, at(d))!;
+  it('Done counts once a day, and only after he starts', () => {
+    expect(soloStep(null, 'done', ch, at(1))).toBeNull();
+    const a = soloStep(begin(), 'done', ch, at(1))!;
+    expect(soloStep(a, 'done', ch, at(1, 22))!.days).toEqual(['2026-12-01']);
+    expect(soloStep(a, 'done', ch, at(2))!.days).toHaveLength(2);
+    expect(soloStep(a, 'start', ch, at(2))).toEqual(a); // a second tap on Start never wipes his days
   });
-  it('leaving is silent and keeps his days; resuming brings him back', () => {
-    const left = soloChallengeStep({ ...fresh, days: 3 }, 'leave', 'x');
-    expect(left).toMatchObject({ status: 'left', days: 3 });
-    expect(soloChallengeStep(left, 'done', 'y').days).toBe(3);
-    expect(soloChallengeStep(left, 'resume', 'y').status).toBe('active');
+  it('leaving is silent and keeps his days; carrying on brings him back', () => {
+    const left = soloStep(soloStep(begin(), 'done', ch, at(1)), 'leave', ch, at(2))!;
+    expect(soloPhase(left, ch, at(3))).toBe('left');
+    expect(soloStep(left, 'done', ch, at(3))!.days).toHaveLength(1);
+    expect(soloPhase(soloStep(left, 'resume', ch, at(3)), ch, at(3))).toBe('active');
   });
-  it('reads stored state defensively', () => {
-    expect(parseChallengeState(null)).toEqual(fresh);
-    expect(parseChallengeState('{bad')).toEqual(fresh);
-    expect(parseChallengeState('{"status":"left","days":"4.7","lastDay":5}')).toEqual({ status: 'left', days: 4, lastDay: '' });
+  it('the weeks are up at midnight, two weeks after the day he started; starting again begins at nothing', () => {
+    const c = soloStep(begin(), 'done', ch, at(1))!;
+    expect(soloEnds(c, ch)).toBe(new Date(2026, 11, 15).getTime());
+    expect(soloPhase(c, ch, at(14, 23))).toBe('active');
+    expect(soloPhase(c, ch, at(15, 0))).toBe('over');
+    expect(soloStep(c, 'done', ch, at(16))).toEqual(c);
+    expect(soloStep(c, 'start', ch, at(16))!.days).toEqual([]);
+    expect(soloPhase(null, ch, at(1))).toBe('new');
+  });
+  it('left, then the time runs out: over, still marked as left; a budget of 30 days runs 30 days', () => {
+    const left = soloStep(begin(), 'leave', ch, at(2))!;
+    expect(soloPhase(left, ch, at(16))).toBe('over');
+    expect(left.left).toBe(true);
+    const month = challengeById('ch-budget')!;
+    expect(soloLength(month)).toBe('30 days');
+    expect(soloPhase(begin(), month, at(30, 23))).toBe('active');
+    expect(soloPhase(begin(), month, at(31, 0))).toBe('over');
+  });
+  it('the challenges on offer', () => {
     expect(challengeById('ch-budget')?.weeks).toBe(4);
     expect(challengeById('ch-alcohol')).toBeNull();
+  });
+});
+
+describe('my patterns (BM-41)', () => {
+  const use = (tool: string, helped: string | undefined, hour: number) => ({ tool, helped, at: new Date(2026, 11, 1, hour).getTime() });
+  it('too few answers say nothing', () => expect(patternsFrom([use('worry-time', 'Yes', 9), use('worry-time', 'Yes', 9), use('worry-time', undefined, 9)])).toEqual([]));
+  it('counts his own answers and gives the reason; a breathing tool is one tool under both its addresses', () => {
+    expect(patternsFrom([use('box', 'Yes', 9), use('box-breathing', 'Yes', 13), use('box', 'A bit', 19)])).toEqual([{ text: 'Box breathing mostly helps you.', why: 'Because you answered 3 times: 2 yes, 1 a bit, 0 not really.' }]);
+    expect(patternsFrom([use('worry-time', 'Not really', 9), use('worry-time', 'Not really', 13), use('worry-time', 'Yes', 19)])[0].text).toMatch(/mostly doesn't help you/);
+  });
+  it('a time of day shows only with enough uses and more than half of them', () => {
+    const late = [23, 0, 2, 9, 13].map((h) => use('gone-tool', undefined, h));
+    expect(patternsFrom(late)).toEqual([{ text: 'You mostly reach for a tool late at night.', why: 'Because 3 of the 5 times were late at night.' }]);
+    expect(patternsFrom([23, 0, 9, 13, 19].map((h) => use('x', undefined, h)))).toEqual([]);
+  });
+  it('a reload or Back within a minute is the same finish; a minute later is a new one', () => {
+    const a = { tool: 'box', at: 1_000_000 };
+    expect(sameFinish(a, { tool: 'box', at: 1_059_999 })).toBe(true);
+    expect(sameFinish(a, { tool: 'box', at: 1_060_000 })).toBe(false);
+    expect(sameFinish(a, { tool: 'sigh', at: 1_000_001 })).toBe(false);
+    expect(sameFinish(undefined, a)).toBe(false);
   });
 });

@@ -1,15 +1,13 @@
-<!-- N10 Block confirm (Batch 08, reviewed 19 Dec 2026). The block is the REAL one: POST /api/dm { block, on: true }
-     (src/lib/server/dm.ts setBlock — the same block A15 and A20 use), with a 12-second timeout. The screen says
-     "blocked" only when the server answers ok; signed out, unknown handle, rate limit, error or timeout each say
-     plainly that nothing changed. Copy states only what the server does today: no more DMs either way, and the
-     two-way post filter (src/lib/server/post-access.ts). Gemini's version kept the block in browser storage only and
-     claimed rallies, Net invites and search — removed. Undo lives on his profile (A15), where Unblock is real. -->
+<!-- N10 Block confirm (Batch 08, reviewed 19 Dec 2026). F30: the real block (POST /api/dm, src/lib/server/dm.ts setBlock)
+     through message-store.ts: kept on this phone first, so with no signal it waits and goes by itself. "Blocked" is said only
+     when the server said so. Words state only what the server does today: no messages and no posts, both ways. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
+  import { actSafe, whoHere } from '$lib/message-store';
   import { blockOutcome, cleanBlockHandle } from '$lib/safety-tools.js';
 
   const handle = $derived(cleanBlockHandle(page.url.searchParams.get('handle')));
@@ -18,33 +16,21 @@
   let open = $state(false);
   let busy = $state(false);
   let result = $state<ReturnType<typeof blockOutcome> | null>(null);
+  let crews = $state<{ id: string; name: string }[]>([]); // MS-13: the crews they share
 
-  onMount(() => { mounted = true; });
+  let who: Promise<string> = Promise.resolve('');
+  onMount(() => { mounted = true; if (handle) who = whoHere(fetch).catch(() => ''); });
 
   async function executeBlock() {
     if (!handle || busy) return;
     busy = true;
     result = null;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
-    let status: number | null = null;
-    let body: unknown = null;
-    try {
-      const res = await fetch('/api/dm', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ block: handle, on: true }),
-        signal: ctrl.signal
-      });
-      status = res.status;
-      body = await res.json().catch(() => null);
-    } catch {
-      status = null; // offline or timed out: nothing changed
-    } finally {
-      clearTimeout(timer);
-      busy = false;
-    }
-    result = blockOutcome(status, body);
+    const r = await actSafe(fetch, { kind: 'block', who: await who, at: Date.now(), handle, on: true }).catch(() => ({ state: 'refused' as const, reason: '', body: {} as Record<string, unknown> }));
+    busy = false;
+    result = blockOutcome(r.state, r.reason);
+    const c = r.body.crews;
+    crews = result.state === 'blocked' && Array.isArray(c) ? c.filter((x) => /^k-[0-9a-f]{10}$/.test(x?.id)) : [];
+    await tick(); document.getElementById('block-h')?.focus();
   }
 
   const confirmProps = $derived({
@@ -60,21 +46,36 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="block-page" data-screen-code="N10" data-block-state={result?.state ?? 'ask'}>
+  <main class="block-page" data-screen-code={crews.length ? 'MS-13' : 'N10'} data-block-state={result?.state ?? 'ask'}>
     {#if !handle}
       <h1>Block someone</h1>
       <p class="lede">Open Block from a brother's profile or a conversation, so we know who you mean.</p>
       <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
     {:else if result?.state === 'blocked'}
-      <h1>@{handle} is blocked</h1>
+      <h1 id="block-h" tabindex="-1">@{handle} is blocked</h1>
       <section class="panel" role="status" aria-live="polite">
         <p class="body">{result.line} Neither of you can message the other, and neither of you sees the other's posts.</p>
-        <p class="meta">To undo it, open his profile and tap Unblock.</p>
-        <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+        <p class="meta">To undo it, open your <a href="/settings/blocked">blocked list</a>.</p>
+        {#if crews.length}
+          <h2>He's in your crew</h2>
+          <p class="body">You won't see his messages there, and he won't see yours. The crew carries on, and nobody in it is told.</p>
+          {#each crews as w (w.id)}
+            <a class="lk-btn wide" href="/crews/{w.id}">Stay in {w.name}</a>
+            <a class="lk-btn ghost wide" href="/crews/{w.id}/leave">Leave or move from {w.name}</a>
+          {/each}
+        {:else}<a class="lk-btn wide" href="/messages">Back to Inbox</a>{/if}
+      </section>
+    {:else if result?.state === 'waits'}
+      <h1 id="block-h" tabindex="-1">The block on @{handle} is waiting</h1>
+      <section class="panel" role="status" aria-live="polite">
+        <p class="body">{result.line} You don't have to do it again.</p>
+        <p class="body">Your inbox on this phone hides him now. Until the block goes, he can still see your posts and write to you.</p>
+        <p class="meta">To take it back, open your <a href="/settings/blocked">blocked list</a>.</p>
+        <a class="lk-btn wide" href="/messages">Back to Inbox</a>
       </section>
     {:else}
       <h1>Block @{handle}?</h1>
-      <p class="lede">Nobody is told. You can undo it from his profile.</p>
+      <p class="lede">Nobody is told. You can undo it in your blocked list.</p>
 
       <section class="panel">
         <ul class="facts">
@@ -94,7 +95,7 @@
           <button type="button" class="lk-btn wide" data-action="n10.block" disabled={!mounted || busy} onclick={() => (open = true)}>
             {busy ? 'Blocking…' : `Block @${handle}`}
           </button>
-          <a class="lk-btn ghost wide" href="/?screen=dms">Cancel</a>
+          <a class="lk-btn ghost wide" href="/messages">Cancel</a>
         </div>
       </section>
     {/if}
@@ -108,6 +109,7 @@
   .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
   .body { margin: 0; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .meta a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .lk-btn:disabled { opacity: 0.6; }
 </style>

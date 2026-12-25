@@ -74,6 +74,7 @@ for (const screen of MOCKUP_SCREENS) {
   test(`numbers within 3 taps from mock-up screen "${screen}"`, async ({ page }) => {
     await page.goto(`/?screen=${screen}`);
     await expect(page.locator('.phone')).toHaveAttribute('data-screen', screen);
+    await expect(page.getByText('Getting this page…')).toHaveCount(0); // F29: count from the screen itself, never from the waiting page's own Help
     const path: string[] = [];
     for (let taps = 0; taps < 3 && !(await numbersVisible(page)); taps++) {
       const tapped = await tapTowardHelp(page);

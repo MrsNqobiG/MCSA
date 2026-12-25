@@ -1,0 +1,22 @@
+{
+  "_note": "F2: the two walls (places to post that are not rooms) and the shoutout rules. dailyCap is OPEN-OPERATOR (N102, 'daily cap reached (OPEN)'); 5 is a stand-in until the operator sets it.",
+  "wins": {
+    "id": "wins",
+    "name": "Wins wall",
+    "desc": "Real steps, shared by choice.",
+    "maxLength": 280,
+    "themes": ["Fatherhood", "Money & hustle", "Steady habits", "Relationships", "Skills & work"]
+  },
+  "passdown": {
+    "id": "pass-it-down",
+    "name": "Pass it down",
+    "desc": "Ask how another man handled something real.",
+    "maxLength": 280
+  },
+  "perPage": 20,
+  "shoutouts": {
+    "maxLength": 200,
+    "dailyCap": 5,
+    "reasons": ["Showed up", "Kept his word", "Helped a brother", "Made us laugh", "Pass-it-down wisdom"]
+  }
+}

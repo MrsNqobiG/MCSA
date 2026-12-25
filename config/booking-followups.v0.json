@@ -1,0 +1,54 @@
+{
+  "version": "v0",
+  "source": "Screens 612 rows HP-26, HP-27, HP-28, HP-29, HP-31. Chips and choices are the build's stand-ins.",
+  "status": "⟦COPY-UNREVIEWED⟧ The operator confirms the words, the 48 hours and the groups of 10. None of the choices asks about his health.",
+  "unansweredHours": 48,
+  "groupOf": 10,
+  "settleHours": 24,
+  "chips": {
+    "listened": "Listened",
+    "on_time": "On time",
+    "clear": "Clear",
+    "respectful": "Respectful",
+    "my_language": "Spoke my language",
+    "useful": "Useful next step"
+  },
+  "stopped": {
+    "cost": "The cost",
+    "time": "Finding the time",
+    "where": "Not knowing where to go",
+    "others": "What others would say",
+    "private": "Worried it wouldn't stay private",
+    "doubt": "Not sure it would help",
+    "nothing": "Nothing did"
+  },
+  "share": {
+    "_note": "HP-30 (Δ177). COPY-UNREVIEWED: starting lines and who-sees-it lines are the build's words.",
+    "sessionLine": "Talking to someone helped me.",
+    "toolLine": "{tool} helped me. It's in Better Man, under Tools.",
+    "shows": "It shows you got help.",
+    "named": "That has the name of a professional you booked. Take it out first. It stays private who you saw.",
+    "kinds": {
+      "brother": {
+        "label": "One brother",
+        "which": "Which brother?",
+        "who": "only {name}, in your messages."
+      },
+      "crew": {
+        "label": "My crew",
+        "which": "Which crew?",
+        "who": "the men in {name}."
+      },
+      "fireside": {
+        "label": "A Fireside",
+        "which": "Which Fireside?",
+        "who": "any man who opens {name}."
+      },
+      "wall": {
+        "label": "The Majita wall",
+        "which": "Under which Fireside?",
+        "who": "every man on MCSA, on the wall and in {name}."
+      }
+    }
+  }
+}

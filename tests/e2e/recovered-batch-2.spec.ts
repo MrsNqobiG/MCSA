@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { PARTS } from '../../src/lib/offline-ready';
 import AxeBuilder from '@axe-core/playwright';
 
 /** G34: MS-05 conversation info, N32 notifications, ON-03 ready without signal, ST-16 backup — recovered from Gemini. */
@@ -38,9 +39,11 @@ test('MS-05: opened from the message screen, names no room, leaves messages unre
   const b = await ctx.newPage();
   await signUp(b, bro);
   await signUp(page, me);
-  for (const [p, body] of [[b, 'bro here'], [page, 'me one'], [page, 'me two']] as const) expect((await send(p, '/api/posts', { roomId: 'father', body })).status).toBe(200);
-  const opened = await send(page, '/api/dm', { handle: bro });
-  const id = opened.body.threadId as string;
+  await send(page, '/api/posts', { roomId: 'father', body: 'me one' });
+  const top = (await send(page, '/api/posts', { roomId: 'father', body: 'me two' })).body.postId;
+  expect((await send(b, '/api/posts', { roomId: 'father', body: 'bro here', parentId: top })).status).toBe(200);
+  const asked = await send(page, '/api/dm/requests', { handle: bro });
+  const id = (await send(b, `/api/dm/requests/${asked.body.requestId}`, { say: 'yes' })).body.threadId as string;
   expect((await send(page, `/api/dm/${id}`, { body: 'howzit' })).status).toBe(200);
 
   await b.goto(`/messages/${id}/info`);
@@ -50,9 +53,9 @@ test('MS-05: opened from the message screen, names no room, leaves messages unre
   expect((await (await b.request.get('/api/dm')).json()).threads[0].unread, 'opening info marks nothing read').toBe(true);
   await ctx.close();
 
-  await page.goto('/?screen=dms');
-  await page.locator('[data-screen-label="A19 DM list"] button', { hasText: bro }).click();
-  await page.locator('[data-dm-info]').click();
+  await page.goto('/messages');
+  await page.getByRole('link', { name: new RegExp(bro) }).click();
+  await page.getByRole('link', { name: /Report, block and more/ }).click();
   await expect(page.getByRole('heading', { name: bro })).toBeVisible();
   await shell(page, 'MS-05');
   await page.locator('[data-action="ms05.report"]').click();
@@ -98,7 +101,7 @@ test.describe('with the service worker', () => {
       await page.getByRole('button', { name: 'Check again' }).click();
       await expect(page.locator('main')).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
     }).toPass();
-    await expect(page.locator('[data-saved="true"]')).toHaveCount(6);
+    await expect(page.locator('[data-saved="true"]')).toHaveCount(PARTS.length);
     await shell(page, 'ON-03');
     await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) await (await caches.open(k)).delete('/goals'); });
     await page.getByRole('button', { name: 'Check again' }).click();

@@ -25,21 +25,13 @@ describe.skipIf(!HAVE_DB)('GH1/GH2 adversarial (Tier 1)', () => {
     return async () => { await owner.end(); };
   });
 
-  it('receipts: a cursor taken from ANOTHER man\'s record never shows his rows', async () => {
+  it('receipts: another man\'s rows never show, and no account id leaves the function', async () => {
     const a = await join(), b = await join();
-    const bTop = (await owner.query(`SELECT max(id)::text AS id FROM operational.consent_records WHERE account_id = $1`, [b.accountId])).rows[0].id;
-    const page = await receipts.consentReceiptsFor(a.accountId, { before: `r${BigInt(bTop) + 1n}` });
+    const page = await receipts.receipts(a.accountId);
     const aRows = (await owner.query(`SELECT count(*)::int n FROM operational.consent_records WHERE account_id = $1`, [a.accountId])).rows[0].n;
-    expect(page.items.length).toBe(aRows);
+    expect(page.length).toBe(aRows);
     expect(JSON.stringify(page)).not.toContain(b.accountId);
     expect(JSON.stringify(page)).not.toContain(a.accountId);
-  });
-
-  it('receipts: an over-long or out-of-range cursor is refused as a bad cursor, not a database error', async () => {
-    const a = await join();
-    for (const c of ['r9999999999999999999', 'r0', 'r-1', 'r1 OR 1=1', 'R5', ' r5']) {
-      await expect(receipts.consentReceiptsFor(a.accountId, { before: c }), c).rejects.toThrow(/bad cursor/);
-    }
   });
 
   it('decisions: a cursor past the bigint range is an honest "bad cursor", never a 500 (DECIDED_CURSOR allows 19 digits)', async () => {

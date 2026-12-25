@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R11: E2 Verify credentials (pro2) in the approved look. ALREADY REAL: v.verifDocs each opens the host file picker
      (d.toggle), v.e2Retention is the real retention line, v.goPro3 submits only when all three are attached (v.pro2Bg/Fg
      carry that gated state). Look only — every data-action/word/order kept. Expert surface: plain copy. Guarded by the

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: L2 Lesson in the approved look. Today's words, steps, "Try tonight", Back / next and every handler (v). -->
 <script>
   import '$lib/look/look.css';
@@ -16,6 +17,7 @@
     <span class="lk-label">{v.lesson.kicker}</span>
     <div class="t" role="heading" aria-level="1">{v.lesson.stepTitle}</div>
     <p class="txt">{v.lesson.body}</p>
+    <div role="status">{#if v.earned}<p class="lk-note" data-earned>+{v.earned.points} Man Power for {v.earned.did}. <a href="/profile/man-power">See it</a></p>{/if}</div>
     {#if v.lesson.hasTry}<div class="try"><span class="lk-label">Try tonight</span><p>{v.lesson.tryIt}</p></div>{/if}
   </div>
   <div class="foot">

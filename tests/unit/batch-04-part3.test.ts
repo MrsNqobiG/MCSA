@@ -56,7 +56,7 @@ describe('static guards: ON-25, N6, ON-26, N104', () => {
   it('keeps help first and no forbidden patterns', () => {
     guard(PAGES);
   });
-  it('ON-25 has no field and leaves recovery to /recover; ON-26 stays plain; N104 sends and stores nothing', () => {
+  it('ON-25 has no field and leaves recovery to /recover; ON-26 stays plain; N104 keeps nothing on the phone and sends only his answer', () => {
     const cant = fs.readFileSync('src/routes/recover/cant-get-in/+page.svelte', 'utf8');
     expect(cant).not.toMatch(/<form|<input|fetch\(/);
     expect(cant).toMatch(/href="\/recover"/);
@@ -65,6 +65,7 @@ describe('static guards: ON-25, N6, ON-26, N104', () => {
     expect(noSignal).not.toMatch(/LookPage/);
     expect(noSignal).toContain('<p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>');
     const bye = fs.readFileSync('src/routes/goodbye/+page.svelte', 'utf8');
-    expect(bye).not.toMatch(/<form|fetch\(|localStorage|toast\(|Days showed up/);
+    expect(bye).not.toMatch(/<form|localStorage|sessionStorage|indexedDB|toast\(/);
+    expect(bye.match(/send\(fetch|read\(fetch|fetch\(/g)).toEqual(['send(fetch']);
   });
 });

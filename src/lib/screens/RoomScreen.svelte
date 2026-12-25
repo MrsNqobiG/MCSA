@@ -2,12 +2,11 @@
      the message box and every handler come from the same view model (v); only the look is new. -->
 <script>
   import { onMount } from 'svelte';
-  import { earlyWords } from '$lib/early-words.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
   // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
-  const early = earlyWords('[data-screen-label="A10 Room"] .compose input');
+  const early = typeof document === 'undefined' ? '' : (/** @type {HTMLInputElement | null} */ (document.querySelector('[data-screen-label="A10 Room"] .compose input'))?.value ?? '');
   let ready = $state(false);
   onMount(() => { if (early && early !== v.roomText) v.onRoomText({ target: { value: early } }); ready = true; });
 </script>
@@ -39,6 +38,7 @@
   {/if}
   {#if v.roomIs.resources}
     <div class="lk-scroll body" tabindex="0">
+      {#if v.roomLinks}<nav class="lk-chips" aria-label="About this Fireside"><a class="lk-chip" href="/firesides/rules?room={v.roomLinks}">Rules and pins</a>{#if v.weeklyFireside}<a class="lk-chip" href="/firesides/ritual?room={v.roomLinks}">Weekly Fireside</a>{/if}</nav>{/if}
       {#each v.roomResources as rs}
         <div class="lk-card lk-pad res"><span class="lk-label">{rs.kind}</span><span class="rt">{rs.title}</span><span class="lk-meta">{rs.by}</span></div>
       {/each}
@@ -47,8 +47,12 @@
   {/if}
   {#if v.roomIs.feed}
     <div class="lk-scroll body msgs" tabindex="0">
+      {#if v.rulesSheet}<nav class="lk-chips now" aria-label="About this Fireside"><a class="lk-chip" href="/firesides/rules?room={v.roomLinks}&first=1">You're in. Read the rules of this Fireside</a></nav>
+      {:else if v.weeklyFireside?.state === 'live'}<nav class="lk-chips now" aria-label="About this Fireside"><a class="lk-chip" href="/firesides/ritual?room={v.roomLinks}">The weekly Fireside is on now</a></nav>{/if}
       <!-- a thread list (operator, 11 Nov: "looks like Twitter/Reddit"): one full-width row per message, his own rows marked
            by the design's own "mine" colour as a quiet background, Report on every row -->
+      {#if v.roomNote}<p class="lk-note" role="status">{v.roomNote}</p>{/if}
+      {#if v.roomRetry}<div class="lk-chips now"><button class="lk-chip" data-action="roomRetry" onclick={v.roomRetry}>Try again</button></div>{/if}
       <div class="thread" role="list">
       {#each v.room.msgs as m}
         <div class="msg" class:mine={m.dir === 'row-reverse'} role="listitem">
@@ -56,7 +60,7 @@
           <div class="col">
             <div class="who">{m.name}</div>
             <div class="txt">{m.text}</div>
-            <div class="rep"><button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button></div>
+            <div class="rep">{#if m.again}<span class="lk-meta" role="status">Not posted.</span><button class="report" data-action="again" onclick={m.again}>Try again</button><button class="report" data-action="drop" onclick={m.drop}>Remove</button>{:else if m.sending}<span class="lk-meta">Sending…</span>{/if}{#if m.open}<button class="report" data-action="m.open" onclick={m.open}><Icon name="message" size={16} />Replies</button>{/if}{#if !m.again && !m.sending}<button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button>{/if}</div>
           </div>
         </div>
       {/each}
@@ -64,10 +68,10 @@
       <p class="lk-note">Report any message with a long press. A room moderator reads reports, not the room.</p>
     </div>
   {/if}
-  <div class="compose">
+  {#if !v.roomClosed}<div class="compose">
     <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" />
     <button class="lk-ibtn fill send" disabled={!ready} data-action="sendRoomMsg" onclick={v.sendRoomMsg} aria-label={v.a11y.send}><Icon name="send" /></button>
-  </div>
+  </div>{/if}
 </div>
 
 <style>
@@ -98,4 +102,6 @@
   .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }
   .compose input:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
+  .now { justify-content: center; padding: 12px 16px; }
+  .now a { text-decoration: none; }
 </style>

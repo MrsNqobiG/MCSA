@@ -33,8 +33,9 @@ test('ON-27 → ON-07: under-18 choice leads to a plain page that links the help
   await expect(page).toHaveURL(/\/welcome\/under-18/);
   await expect(page.locator('main[data-screen-code="ON-07"] form')).toHaveCount(0);
   await expect(page.locator('main[data-screen-code="ON-07"] a[href="/help"]').first()).toBeVisible();
-  const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
-  expect(stored).toBe(0);
+  // only "the help card is kept on this phone" (F24, the same for everyone) may be there: nothing about him or his answer
+  const stored = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+  expect(stored.filter((k) => k !== 'mcsa.kept.v1')).toEqual([]);
 });
 
 test('ON-07 works with JavaScript disabled', async ({ browser }) => {

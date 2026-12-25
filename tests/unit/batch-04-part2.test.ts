@@ -84,14 +84,13 @@ describe('pin-lock.js', () => {
 });
 
 describe('milestones (N101)', () => {
-  it('blocks sharing right after help, leaves the handle off outside cards, awards no Man Power', () => {
-    const id = MILESTONES[0].id;
-    expect(milestoneById(id)?.id).toBe(id);
+  it('the words shared outside MCSA carry no handle and no link; an unknown one is nothing', () => {
     expect(milestoneById('nope')).toBeNull();
-    expect(buildMilestoneShareText({ milestoneId: id, destination: 'crew', from: 'help' })).toEqual({ ok: false, reason: 'blocked_after_help' });
-    const outside = buildMilestoneShareText({ milestoneId: id, destination: 'outside' });
-    expect(outside).toMatchObject({ ok: true, includesHandle: false, trackingEnabled: false, awardsManPower: false });
-    expect(buildMilestoneShareText({ milestoneId: 'nope', destination: 'wins' })).toEqual({ ok: false, reason: 'unknown_milestone' });
+    for (const m of MILESTONES) {
+      expect(milestoneById(m.id)).toBe(m);
+      expect(buildMilestoneShareText(m)).toBe(`${m.title} — Men's Conference SA.`);
+      expect(`${m.title} ${m.line}`).not.toMatch(/help card|crisis|check-?in|Man Power|streak/i);
+    }
   });
 });
 

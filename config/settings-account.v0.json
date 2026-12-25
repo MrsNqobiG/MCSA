@@ -5,7 +5,7 @@
     "n41.infoOfficerLine": "⟦NEEDS-SOURCE: confirmed Information Officer registration details⟧"
   },
   "version": "v0",
-  "status": "⟦COPY-UNREVIEWED⟧ Plain English for N35 (Download my data) and N41 (About and legal), reviewed for facts on 19 Dec 2026 from a Gemini draft. No helpline numbers, no colours. Anything not sourced in docs/ or config/ is marked NEEDS-SOURCE. Section n104 is used by src/routes/goodbye (reviewed in another group) and kept as Gemini wrote it for that reviewer to check.",
+  "status": "⟦COPY-UNREVIEWED⟧ Plain English for N35 (Download my data) and N41 (About and legal), reviewed for facts on 19 Dec 2026 from a Gemini draft. No helpline numbers, no colours. Anything not sourced in docs/ or config/ is marked NEEDS-SOURCE.",
   "n35": {
     "title": "Download my data",
     "warning": "The file stays on this phone after you log out. Anyone using the phone can open it.",
@@ -16,7 +16,7 @@
   },
   "n41": {
     "title": "About and legal",
-    "appVersion": "MCSA prototype build",
+    "appVersion": "MCSA, test version",
     "companyDetails": "Who runs MCSA: the registered company name and number are not here yet.",
     "ageLine": "MCSA is for men 18 and over.",
     "dataNotSoldLine": "Your data is never sold.",
@@ -25,10 +25,5 @@
     "clinicalStatusLine": "The crisis wording and the distress word list are not yet signed off by a clinician.",
     "infoOfficerLine": "Information Officer contact and how to complain to the Information Regulator: see the privacy centre.",
     "demoModeLine": "Demo data is labelled as demo data wherever it appears."
-  },
-  "n104": {
-    "title": "Goodbye",
-    "thankYou": "Thanks for every word you gave the brothers here, mfethu. The door stays open.",
-    "honestDataNote": "Deleting everything also removes the saved help card from this phone. /help still works in any browser with no account."
   }
 }

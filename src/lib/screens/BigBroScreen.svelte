@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A25 My grootman in the approved look. Today's words (still the design's demo state; the grootman screens remain a
      §12.6 design stop for anything new), the Reply handler and the call marks (v). Nothing added. -->
 <script>

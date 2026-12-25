@@ -1,6 +1,6 @@
 <!-- N82 Update available (Gemini batch 20, reviewed 19 Dec 2026). "Reload now" really reloads the page (whether a
      waiting service-worker version takes over on that reload is not verified here). Held on help screens and while typing (?context=help|typing shows those states).
-     Not wired yet: the app does not yet detect a waiting update and send him here. -->
+     F24: in use he is told by a small bar on the page he is on (src/lib/AppNotice.svelte); this page stays for its address. -->
 <script lang="ts">
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';

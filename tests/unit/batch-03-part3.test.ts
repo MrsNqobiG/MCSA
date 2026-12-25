@@ -94,7 +94,7 @@ describe('static guards: ON-12, ON-13, ON-08', () => {
   it('keeps help first and no forbidden patterns', () => {
     guard(PAGES);
   });
-  it('ON-13 keeps only the scene on the phone and names no mood colour; ON-08 uses the one shared settings panel', () => {
+  it('ON-13 before he joins, keeps only the scene on the phone and names no mood colour; ON-08 uses the one shared settings panel', () => {
     const scene = fs.readFileSync('src/routes/avatar/scene/+page.svelte', 'utf8');
     expect(scene.replace(/<!--[\s\S]*?-->/g, '')).not.toMatch(/moodTint|mood ring/i);
     expect(scene).toMatch(/SCENE_CHOICE_KEY/);

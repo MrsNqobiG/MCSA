@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R11: E1 Professional onboarding (pro1) in the approved look. ALREADY REAL: v.professions / v.yearsOpts / v.proLangs
      (seg() selection, border === INK when picked), v.proReg + v.onProReg, and v.goPro2 are the generated screen's own
      handlers — look only, every data-action/word/order kept. Expert surface: plain copy, no kasi. Guarded by the SCREEN

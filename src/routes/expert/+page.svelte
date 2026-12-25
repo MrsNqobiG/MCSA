@@ -122,6 +122,7 @@
       {#if b.status === 'requested'}
         <form method="POST" action="?/book" class="row">
           <input type="hidden" name="id" value={b.id} />
+          <input type="hidden" name="startsAt" value={b.startsAt ? new Date(b.startsAt).toISOString() : ''} />
           <button name="decision" value="confirmed">Confirm {b.memberHandle}</button>
           <button name="decision" value="declined" class="ghost">Decline {b.memberHandle}</button>
         </form>

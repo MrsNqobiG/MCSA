@@ -18,7 +18,7 @@ export const AVATAR_PRESETS = /** @type {AvatarPreset[]} */ (presetsCfg.presets)
 /** @type {readonly SceneDef[]} */
 export const AVATAR_SCENES = /** @type {SceneDef[]} */ (flowCfg.on13.scenes);
 
-/** The scene is kept on this phone only (no server field exists for it yet). Not health data. */
+/** F26: a scene picked before he has an account waits here on this phone; once it is saved to his account it goes. Not health data. */
 export const SCENE_CHOICE_KEY = 'mcsa.avatar-scene.v1';
 
 /**

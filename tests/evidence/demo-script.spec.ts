@@ -162,6 +162,7 @@ test('section 2: joining, and consent that means something', async ({ browser })
   await j.locator('[data-action="goRole"]').click();
   await pause(j);
   await j.locator('[data-action="goPopiaMember"]').click();
+  await j.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   await tour(j);
   for (const c of await j.locator('[data-action="pc.toggle"]').all()) { await c.click(); await pause(j, 0.5); }
   await j.locator('[data-action="popiaContinue"]').click();
@@ -186,7 +187,8 @@ test('section 2: joining, and consent that means something', async ({ browser })
   await j.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await j.locator('[data-host-screen="codes"] button.primary').click();
   await pause(j, 2);
-  await j.locator('[data-action="goHome"]').first().click();
+  await j.locator('[data-action="goHome"]:visible').first().click();
+  await j.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'home');
   await noFalseLine(j);
   await pause(j, 2);
@@ -207,9 +209,7 @@ test('section 3: a check-in, his real switches, and his data downloaded', async 
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   await tour(j);
   const download = j.waitForEvent('download');
-  await j.locator('[data-action="downloadData"]').click();
-  await j.locator('[data-host-screen="delete-export"] input[name="passphrase"]').fill(joiner.passphrase); // SG3
-  await j.locator('[data-host-screen="delete-export"] button.primary').click();
+  await j.locator('[data-action="downloadData"]').click(); await j.getByLabel(/your passphrase/).fill(joiner.passphrase); await j.locator('[data-action="n35.download"]').click(); // SG3, F45: one place to download
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
   expect(JSON.stringify(data)).toContain(joiner.handle);
@@ -515,28 +515,18 @@ test('section 5d: an expert joins and is verified by a person; a booking; a rall
   await pause(mp, 2);
 
   // a message: locked for a new man; after two room posts it opens; Report and Block on the thread
-  await mp.goto('/?screen=dms');
-  await expect(mp.locator('[data-screen-label="A21 DM locked"]')).toBeVisible();
+  await mp.goto('/messages');
+  await expect(mp.locator('[data-screen-code="A21"]')).toBeVisible();
   await caption(mp, tag('5d · messages: locked for a new man (A21), from the server'));
   await pause(mp, 2);
   for (const t of ['evidence two', 'evidence three']) {
     expect(await mp.evaluate(async (body) => (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body }) })).status, t)).toBe(200);
   }
-  const opened = await (await mp.request.post('/api/dm', { headers: { origin: ORIGIN }, data: { handle: MEN.A } })).json();
-  await mp.goto('/?screen=dms');
-  await expect(mp.locator('[data-screen-label="A21 DM locked"]')).toHaveCount(0);
-  if (opened.ok) {
-    await mp.locator('[data-screen-label="A19 DM list"] button', { hasText: MEN.A }).click();
-    const thread = mp.locator('[data-screen-label="A20 DM conversation"]');
-    await expect(thread.getByRole('button', { name: 'Report' })).toBeVisible();
-    await expect(thread.getByRole('button', { name: 'Block' })).toBeVisible();
-    await mp.getByPlaceholder('Message').fill('howzit bra (evidence run, synthetic)');
-    const dm = mp.waitForResponse((r) => /\/api\/dm\/[0-9a-f-]+$/.test(r.url()) && r.request().method() === 'POST');
-    await mp.locator('[data-action="sendDm"]').click();
-    expect((await dm).status()).toBe(200);
-    await expect(thread).toContainText('howzit bra (evidence run, synthetic)');
-  }
-  fs.writeFileSync(path.join(BACKEND, 'section5d-dm-open.json'), JSON.stringify({ ok: opened.ok, reason: opened.reason ?? null, metIn: opened.metIn ?? null }, null, 2));
+  await mp.goto('/messages');
+  await expect(mp.locator('[data-screen-code="A19"]')).toBeVisible();
+  await mp.goto('/messages/ask?handle=' + MEN.A); // nothing opens without an exchange and the other man's yes (tests/e2e/dm.spec.ts proves the rest)
+  const stand = await (await mp.request.get('/api/dm/requests?handle=' + MEN.A)).json();
+  fs.writeFileSync(path.join(BACKEND, 'section5d-dm-open.json'), JSON.stringify({ state: stand.state, reason: stand.reason ?? null }, null, 2));
   await pause(mp, 3);
 });
 

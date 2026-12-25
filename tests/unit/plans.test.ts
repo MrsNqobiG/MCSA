@@ -1,7 +1,7 @@
 // Batch 12 part 2 (N91, N92, BM-09, BM-30, N116, BM-07, BM-08, BM-31): the pure Plan rules in src/lib/plans.js.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { planJournal, cosignState, useTweak, planFromOffer, planIdOf, PLANS_COPY, JOURNAL_FIELDS } from '../../src/lib/plans.js';
+import { planJournal, cosignState, stillAsked, useTweak, planFromOffer, planIdOf, PLANS_COPY, JOURNAL_FIELDS } from '../../src/lib/plans.js';
 import { newGoal, ifThen } from '../../src/lib/goals.js';
 
 const plan = () => newGoal({ theme: 'body', title: 'Walk every morning', when: 'before work', will: 'walk to the taxi rank' }, 0);
@@ -30,6 +30,20 @@ describe('co-sign state from the server shares (matched by title, as /goals does
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null }]).state).toBe('waiting');
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: 'walk with a mate' }]).state).toBe('tweak');
     expect(cosignState(plan(), [{ ...base, cosignedAt: '2026-12-19T00:00:00Z', tweak: 'x' }]).state).toBe('cosigned');
+  });
+  it('F12: a brother is found by the Plan\'s own number, never by its name; what he answered outlives his leaving', () => {
+    const g = { ...plan(), ref: 'r1' }, b = { ...base, ref: 'r1', brother: true, cosignedAt: null, tweak: null };
+    expect(cosignState(plan(), [{ ...b, by: 'Thabo', cosignedAt: 'x' }]).state).toBe('none'); // a new Plan with an old name
+    expect(cosignState(g, [{ ...b, by: 'Thabo', declined: true }]).state).toBe('declined');
+    expect(cosignState(g, [{ ...b, by: null }]).state).toBe('gone');
+    expect(cosignState(g, [{ ...b, by: 'Thabo' }]).state).toBe('waiting');
+    expect(cosignState(g, [{ ...b, by: null, tweak: 'x' }]).state).toBe('tweak');
+    expect(stillAsked(cosignState(g, [{ ...b, by: null, tweak: 'x' }]))).toBe(false);
+    expect(stillAsked(cosignState(g, [{ ...b, by: 'Thabo' }]))).toBe(true);
+    // both asked: the one that got furthest, whichever comes first
+    const groot = { ...base, cosignedAt: null, tweak: null };
+    expect(cosignState(g, [groot, { ...b, by: 'Thabo', cosignedAt: 'x' }]).state).toBe('cosigned');
+    expect(cosignState(g, [{ ...b, by: null }, groot]).state).toBe('waiting');
   });
   it('another Plan\'s share does not count', () => {
     expect(cosignState(plan(), [{ ...base, title: 'Something else', cosignedAt: 'x', tweak: null }]).state).toBe('none');
@@ -70,8 +84,7 @@ describe('honesty of the copy', () => {
     expect(raw).toMatch(/COPY-UNREVIEWED/);
     expect(raw).not.toMatch(/\bproven\b|\btreatment\b/i);
   });
-  it('the demo offer is synthetic and the co-sign options not built say so', () => {
+  it('the demo offer is synthetic', () => {
     expect(PLANS_COPY.taskOffer.demo.fromHandle).toMatch(/^demo_/);
-    expect(PLANS_COPY.cosign.notBuiltNote).toMatch(/not built/);
   });
 });

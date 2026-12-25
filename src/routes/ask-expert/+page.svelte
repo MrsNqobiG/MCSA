@@ -52,8 +52,7 @@
     e.preventDefault();
     errorText = '';
     status = '';
-    // none of his can be open: nothing is ever sent from here. The sample questions are not his.
-    const check = validateExpertQuestion({ proType, question: value, openQuestions: [] });
+    const check = validateExpertQuestion({ proType, question: value, openQuestions: [] }); // F119: nothing of his is saved from this page, and the sample questions are not his
     if (!check.ok) {
       errorText =
         check.reason === 'cap_reached' ? copy.capReachedNotice

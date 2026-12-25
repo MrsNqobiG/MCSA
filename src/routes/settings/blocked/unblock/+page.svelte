@@ -2,35 +2,42 @@
      confirmation (Δ104), so there is no second dialog. It says "unblocked" only when the server did it. Old conversations
      come back for both men (operator, 22 Dec 2026), which replaces the 612 list's "don't reopen". -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { loadBlocks, unblock } from '$lib/blocks-client';
+  import { notYet } from '$lib/safety-tools.js';
+  import { change, loadMen } from '$lib/blocks-client';
 
-  type View = 'loading' | 'ready' | 'missing' | 'signed_out' | 'error' | 'done';
+  type View = 'loading' | 'ready' | 'missing' | 'signed_out' | 'error' | 'waits' | 'done';
   let view = $state<View>('loading');
   let handle = $state('');
   let busy = $state(false);
-  let failed = $state(false);
+  let failed = $state('');
+  let who = '', waits = $state(''), never = false; // never: his block has not reached MCSA yet
 
   async function load() {
     view = 'loading';
     const asked = (page.url.searchParams.get('handle') ?? '').toLowerCase();
-    const r = await loadBlocks(fetch);
+    const r = await loadMen(fetch, 'block');
     if (r.state !== 'ok') { view = r.state; return; }
-    handle = r.handles.find((h) => h.toLowerCase() === asked) ?? '';
-    view = handle ? 'ready' : 'missing';
+    who = r.who;
+    const man = r.men.find((m) => m.handle.toLowerCase() === asked);
+    handle = man?.handle ?? ''; never = man?.waits === 'on';
+    view = handle ? 'ready' : r.old ? 'error' : 'missing'; // an old list can't say he isn't on it
   }
   onMount(load);
 
   async function go() {
     if (busy) return;
     busy = true;
-    failed = false;
-    if (await unblock(fetch, handle)) view = 'done';
-    else failed = true;
+    failed = '';
+    const r = await change(fetch, 'block', who, handle, false).catch(() => ({ state: 'refused', reason: '' }));
     busy = false;
+    if (r.state === 'done') view = 'done';
+    else if (r.state === 'waits') { waits = never ? 'Your block had not gone yet, so it will not go now. MCSA is told as soon as there is an answer.' : notYet(r.reason) + ' Until then he stays blocked.'; view = 'waits'; }
+    else { failed = r.reason === 'signed_out' ? `You are signed out. ${handle} is still blocked.` : r.reason === 'other_man' ? 'Someone else is signed in on this phone. Nothing changed.' : r.state === 'unkept' ? "MCSA didn't answer, so we can't say if he is unblocked. Check your signal and try again." : `That didn't go through. ${handle} is still blocked. Try again in a moment.`; return; }
+    await tick(); document.getElementById('unblock-h')?.focus();
   }
 </script>
 
@@ -39,16 +46,17 @@
 <HelpLink />
 <LookPage>
   <main class="unblock" data-screen-code="MS-14" data-state={view}>
-    <h1>{view === 'ready' ? `Unblock ${handle}?` : view === 'done' ? `${handle} is unblocked` : 'Unblock'}</h1>
+    <h1 id="unblock-h" tabindex="-1">{view === 'ready' ? `Unblock ${handle}?` : view === 'done' ? `${handle} is unblocked` : view === 'waits' ? `Unblocking ${handle} is waiting` : 'Unblock'}</h1>
 
     <div role="status" aria-live="polite">
       {#if view === 'loading'}<p>Checking your list…</p>
       {:else if view === 'signed_out'}<p>Sign in to change your blocked list. Help never needs an account.</p>
       {:else if view === 'error'}<p>Couldn't get your list just now. Nothing changed. Check your signal and try again.</p>
       {:else if view === 'missing'}<p>That man isn't on your blocked list.</p>
+      {:else if view === 'waits'}<p>{waits}</p>
       {:else if view === 'done'}<p>You can see each other's posts again. He was not told.</p>
       {/if}
-      {#if failed}<p>That didn't go through. {handle} is still blocked. Check your signal and try again.</p>{/if}
+      {#if failed}<p>{failed}</p>{/if}
     </div>
 
     {#if view === 'ready'}

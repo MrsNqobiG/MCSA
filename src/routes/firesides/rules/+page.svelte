@@ -1,105 +1,53 @@
-<!-- Batch 05 · MJ-04 Fireside rules and pins [D].
-     Built with LookPage + Icon; HelpLink first and outside LookPage.
-     Shows room holder, rules (house rules fallback [P]), pinned posts & resources (moderator/verified expert only),
-     and "Got it" on first join (?first=1) [P]. -->
+<!-- MJ-04 Fireside rules and pins. F10 (22 Dec 2026): real, /api/rooms/[id]/about; ?room=<id>, ?first=1 after he joins. The room's own
+     rules come first and the house rules always stand under them: a room rule can add, never take away, and never limits help. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
-  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { loadAbout, roomHref } from '$lib/rooms-client';
 
-  const copy = FIRESIDES_CHALLENGES_CONFIG.mj04;
-  const roomName = $derived((page.url.searchParams.get('room') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
-  const holder = $derived((page.url.searchParams.get('holder') ?? 'Mod_demo').trim().slice(0, 40) || 'Mod_demo');
-  const firstJoin = $derived(page.url.searchParams.get('first') === '1');
-  const noCustomRules = $derived(page.url.searchParams.get('custom') === '0');
-  const isOffline = $derived(
-    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
-  );
-
-  const customRules = [
-    'Keep children’s names and schools out of your posts.',
-    'Share what worked for you instead of telling another dad what he must do.'
-  ];
-  const demoPins = [
-    { id: 'pin-1', title: 'Weekly Thursday fatherhood check-in thread', by: 'Moderator', href: '/?screen=room' },
-    { id: 'pin-2', title: 'Free South African services directory', by: 'Verified expert', href: '/directory' }
-  ];
+  let id = $state(''), first = $state(false);
+  let got = $state<Awaited<ReturnType<typeof loadAbout>> | null>(null);
+  const a = $derived(got?.state === 'ok' ? got.about : null);
+  async function load() { got = null; got = id ? await loadAbout(fetch, id) : { state: 'not_found' }; }
+  onMount(() => { id = page.url.searchParams.get('room') ?? ''; first = page.url.searchParams.get('first') === '1'; void load(); });
 </script>
 
-<svelte:head><title>{roomName} · {copy.title}</title></svelte:head>
+<svelte:head><title>Fireside rules · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="rules" data-screen-code="MJ-04">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>{roomName}</h1>
-    <p class="lede">{copy.heldByLabel}: <strong>{holder}</strong></p>
-
-    {#if isOffline}
-      <p class="notice" role="status">{copy.offlineNote}</p>
-    {/if}
-
-    <section class="panel" aria-labelledby="mj04-rules-h">
-      <h2 id="mj04-rules-h">{noCustomRules ? copy.houseRulesHeading : copy.roomRulesHeading}</h2>
-      {#if noCustomRules}
-        <p class="meta">{copy.noCustomRulesNote}</p>
-        <ol class="rule-list">
-          {#each copy.houseRules as r (r)}
-            <li>{r}</li>
-          {/each}
-        </ol>
-      {:else}
-        <ol class="rule-list">
-          {#each [...customRules, ...copy.houseRules] as r (r)}
-            <li>{r}</li>
-          {/each}
-        </ol>
-      {/if}
-    </section>
-
-    <section class="panel" aria-labelledby="mj04-pins-h">
-      <h2 id="mj04-pins-h">{copy.pinsHeading}</h2>
-      <p class="meta">{copy.pinsAuthorityNote}</p>
-      {#if demoPins.length === 0}
-        <p class="meta">{copy.noPinsNote}</p>
-      {:else}
-        <ul class="pins">
-          {#each demoPins as pin (pin.id)}
-            <li>
-              <a class="pin-row" href={pin.href}>
-                <span class="ptxt">
-                  <strong>{pin.title}</strong>
-                  <small>Pinned by {pin.by}</small>
-                </span>
-                <Icon name="arrow-right" size={16}/>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </section>
-
-    {#if firstJoin}
-      <a class="lk-btn wide" href="/?screen=room" data-action="mj04.gotIt">{copy.gotItLabel}</a>
+  <main class="f10" data-screen-code="MJ-04" data-state={got?.state ?? 'loading'}>
+    <h1>{a?.name ?? 'Fireside rules'}</h1>
+    {#if a}
+      <p class="lede">{a.heldBy ? `Held by ${a.heldBy}.` : 'No moderator holds this Fireside yet.'}</p>
+      {#if a.own}<section class="panel" aria-labelledby="mj4-r"><h2 id="mj4-r">Rules of this Fireside</h2><ol>{#each a.rules as r, i (i)}<li>{r}</li>{/each}</ol></section>{/if}
+      <section class="panel" aria-labelledby="mj4-h"><h2 id="mj4-h">House rules</h2>{#if !a.own}<p>This Fireside has no rules of its own yet. These always count.</p>{/if}<ol>{#each a.house as r, i (i)}<li>{r}</li>{/each}</ol></section>
+      <section class="panel" aria-labelledby="mj4-p"><h2 id="mj4-p">Pinned</h2>
+        {#if a.pins.length}<ul class="plain">{#each a.pins as p (p.id)}<li>
+          {#if p.postId}<a href="/posts/{p.postId}">{p.title}</a>{:else if p.url}<a href={p.url} target="_blank" rel="noopener noreferrer">{p.title} (opens outside the app)</a>{:else}{p.title}{/if}
+          <br><span class="small">Pinned by {p.byRole === 'expert' ? 'a verified expert' : 'the moderator'}</span></li>{/each}</ul>
+        {:else}<p>Nothing is pinned yet. Only a moderator or a verified expert can pin.</p>{/if}
+      </section>
+      {#if a.weekly}<a class="lk-btn ghost wide" href="/firesides/ritual?room={encodeURIComponent(id)}">The weekly Fireside</a>{/if}
+      <a class="lk-btn wide" href={roomHref(id)} data-action="mj04.gotIt">{first ? 'Got it' : 'Back to the Fireside'}</a>
     {:else}
-      <p class="small"><a href="/?screen=room">Back to {roomName}</a></p>
+      <PageState state={got?.state ?? 'loading'} what="the rules" retry={load} gone="This Fireside is not here, or it is for its members only."/>
+      <p class="small"><a href="/?screen=rooms">All Firesides</a></p>
     {/if}
   </main>
 </LookPage>
 
 <style>
-  .rules { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .rule-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .pins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  :global(.lk-page) a.pin-row { min-height: 52px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .ptxt { display: flex; flex-direction: column; gap: 2px; }
-  .ptxt strong { font-size: calc(14.5px * var(--lk-a)); }
-  .ptxt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .f10 { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  ol, ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .plain { padding: 0; list-style: none; }
+  .small { font-size: calc(14px * var(--lk-a)); }
+  .small a { display: inline-flex; align-items: center; min-height: 48px; }
+  .panel a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; color: var(--t-text); }
 </style>

@@ -1,15 +1,10 @@
+<svelte:options css="injected" />
 <!-- R9: A12 Rally moment in the approved look. Today's words, the rallied post, the Solidarity cluster, the words thread,
      the comment box and every handler (v). A badge is a word, never a colour alone. -->
 <script>
-  import { onMount } from 'svelte';
-  import { earlyWords } from '$lib/early-words.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
-  // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
-  const early = earlyWords('[data-screen-label="A12 Rally moment"] .compose input');
-  let ready = $state(false);
-  onMount(() => { if (early && early !== v.comment) v.onComment({ target: { value: early } }); ready = true; });
 </script>
 
 <div class="lk" data-screen-label="A12 Rally moment">
@@ -25,7 +20,7 @@
     <p class="post">{v.rallyPost.text}</p>
     <div class="lk-card lk-pad back-him">
       <span class="faces">{#each v.rallyCluster as a}<img src={a} alt="" width="26" height="26" />{/each}</span>
-      <div class="bh"><span class="lk-meta">{v.rallyPost.solN} majita have his back.</span>
+      <div class="bh"><span class="lk-meta">{v.rallyPost.solN === null ? 'Majita have his back.' : `${v.rallyPost.solN} majita have his back.`}</span>
         <button class="lk-btn sm" class:ghost={v.rallyPost.solBorder !== 'var(--t-text)'} data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity}>Solidarity</button></div>
     </div>
     <div class="lk-sec"><h2>Words</h2></div>
@@ -45,7 +40,7 @@
   </div>
   <div class="compose">
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" />
-    <button class="lk-ibtn fill" disabled={!ready} data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill" data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
 </div>
 

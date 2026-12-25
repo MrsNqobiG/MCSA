@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import cfg from '../../config/avatar-presets.v0.json';
-import { matchAvatars, presetSrc, PRESET_KEY } from '../../src/lib/avatar-describe.js';
+import { presetSrc, PRESET_KEY } from '../../src/lib/avatar-describe.js';
+import { matchAvatars } from '../../src/lib/avatar-match.js';
 import { readPng } from '../../tools/png-lite.mjs';
 import { retone, TONES } from '../../tools/gen-avatar-tones.mjs';
 

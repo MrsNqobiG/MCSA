@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R11: E4 Expert dashboard in the approved look. HONEST SHELL (21 Nov seam: in-phone staff = website-look shell; every
      man's words and every decision open the native route; never a copy of server data on the phone). KEPT, all real:
      v.toggleOnCall (→ host.setOnCall when signed in), the queue rows' q.open (→ the real /expert claim view), v.goSession

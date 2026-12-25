@@ -8,12 +8,12 @@
 import cfg from '../../config/goals.v0.json';
 
 export const THEMES = Object.freeze(cfg.themes.map((t) => Object.freeze({ ...t, starters: Object.freeze([...t.starters]) })));
-export const LOOK_BACK = cfg.lookBack;
-export const NOT_BUILT_ON_PAGE = cfg.notBuiltOnPage;
+const LOOK_BACK = cfg.lookBack;
 
 /** @typedef {{ when: string, will: string }} Step */
 /** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
-/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[] }} Goal */
+/** F48: the days (0 Sunday to 6) and the time he picked, by his phone's own clock @typedef {{ days: number[], at: string }} Remind */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind }} Goal */
 
 export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
 const clean = (/** @type {unknown} */ s) => {
@@ -67,14 +67,30 @@ export const doneOn = (g, at) => g.log.some((l) => l.day === dayOf(at) && l.outc
 /** distinct days with at least one Done, across all his goals @param {Goal[]} goals */
 export const daysShowedUp = (goals) => new Set(goals.flatMap((g) => g.log.filter((l) => l.outcome === 'done').map((l) => l.day))).size;
 
-/** @typedef {{ day: string, worked: string, next: string }} LookBack */
+/** the Monday this week began, at midnight @param {number} now */
+export function weekStart(now) {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
+}
+/** @typedef {{ day: string, worked?: string, next?: string }} LookBack that he looked back, and when. His words go to his journal (N93); before F16 they were kept here */
+/** has he looked back this week? @param {LookBack | null} last @param {number} now */
+export const lookedBack = (last, now) => !!last && last.day >= dayOf(weekStart(now));
+/** due on the look-back weekday (Sunday) unless he already did it that week @param {LookBack | null} last @param {number} now */
+export const lookBackDue = (last, now = Date.now()) => new Date(now).getDay() === LOOK_BACK.day && !lookedBack(last, now);
 
-/** due on the look-back weekday (Sunday) unless done that same day @param {LookBack | null} last @param {number} now */
-export const lookBackDue = (last, now = Date.now()) => new Date(now).getDay() === LOOK_BACK.day && last?.day !== dayOf(now);
-
-/** @param {{ worked: string, next: string }} answers @returns {LookBack} */
-export function recordLookBack(answers, now = Date.now()) {
-  const worked = clean(answers.worked), next = clean(answers.next);
-  if (!worked && !next) throw new Error('Answer one of the two, or skip it this week.');
-  return { day: dayOf(now), worked, next };
+/** F48: opt-in, at the days and time he picks; null turns it off. It never leaves his phone. @param {Goal} g @param {{ days: number[], at: string } | null} r @returns {Goal} */
+export function setReminder(g, r) {
+  const { remind: _old, ...rest } = g;
+  if (!r) return rest;
+  const days = [...new Set(r.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b);
+  if (!days.length) throw new Error('Pick at least one day.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.at)) throw new Error('Pick a time.');
+  return { ...rest, remind: { days, at: r.at } };
+}
+/** when today's reminder shows, or null: not on this day, paused, or he has answered today already @param {Goal} g @param {number} now */
+export function reminderToday(g, now) {
+  const d = new Date(now);
+  if (!g.remind || g.status !== 'active' || !g.remind.days.includes(d.getDay()) || g.log.some((l) => l.day === dayOf(now))) return null;
+  const [h, m] = g.remind.at.split(':').map(Number);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
 }

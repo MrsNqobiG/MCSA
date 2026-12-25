@@ -21,17 +21,14 @@ describe('N10 block helpers', () => {
     expect(cleanBlockHandle(null)).toBeNull();
   });
 
-  it('reports "blocked" only for a 200 with ok:true, and says nothing changed otherwise', () => {
-    expect(blockOutcome(200, { ok: true, blocked: true }).state).toBe('blocked');
-    expect(blockOutcome(200, { ok: false }).state).toBe('failed');
-    expect(blockOutcome(401, { ok: false, reason: 'signed_out' }).state).toBe('signed_out');
-    expect(blockOutcome(400, { ok: false, reason: 'not_found' }).state).toBe('not_found');
-    expect(blockOutcome(429, { ok: false, reason: 'rate_limited' }).state).toBe('failed');
-    expect(blockOutcome(500, null).state).toBe('failed');
-    expect(blockOutcome(null, null).state).toBe('failed');
-    for (const [s, b] of [[401, null], [404, null], [500, null], [null, null]] as const) {
-      expect(blockOutcome(s, b).line).toMatch(/nothing was changed/i);
-    }
+  it('says "blocked" only when the server did it, "waits" when it is kept, and what is known otherwise', () => {
+    expect(blockOutcome('done', '').state).toBe('blocked');
+    expect(blockOutcome('waits', 'offline').state).toBe('waits');
+    expect(blockOutcome('waits', 'offline').line).not.toMatch(/^Blocked/);
+    expect(blockOutcome('refused', 'signed_out').state).toBe('signed_out');
+    expect(blockOutcome('refused', 'not_found').state).toBe('not_found');
+    for (const why of ['signed_out', 'other_man', 'not_found', 'error']) expect(blockOutcome('refused', why).line).toMatch(/nothing was changed/i);
+    expect(blockOutcome('unkept', 'offline').line).toMatch(/can't say/); // no answer and not kept: nothing is claimed
   });
 });
 
@@ -45,27 +42,30 @@ describe('N9 report helpers', () => {
     expect(REPORT_CATEGORIES.map((c) => c.id)).not.toContain('worried_safety');
   });
 
-  it('reports "sent" only for a 200 with ok:true', () => {
-    expect(reportOutcome(200, { ok: true }).state).toBe('sent');
-    expect(reportOutcome(200, {}).state).toBe('failed');
-    expect(reportOutcome(401, null).state).toBe('signed_out');
-    expect(reportOutcome(404, { ok: false, reason: 'not_found' }).state).toBe('not_found');
-    expect(reportOutcome(429, null).state).toBe('rate_limited');
-    expect(reportOutcome(null, null).line).toMatch(/nothing was sent/i);
+  it('says "sent" only when the server has it', () => {
+    expect(reportOutcome('done', '').state).toBe('sent');
+    expect(reportOutcome('done', '', { already: true }).line).toMatch(/^Already reported, thanks/);
+    expect(reportOutcome('waits', 'offline').state).toBe('waits');
+    expect(reportOutcome('waits', 'rate_limited').line).toMatch(/goes later/);
+    expect(reportOutcome('refused', 'signed_out').state).toBe('signed_out');
+    expect(reportOutcome('refused', 'not_found').state).toBe('not_found');
+    for (const why of ['signed_out', 'other_man', 'not_found', 'error']) expect(reportOutcome('refused', why).line).toMatch(/nothing was sent/i);
   });
 });
 
 describe('Batch 08 part 2 screens: static guards (string checks, not behaviour evidence)', () => {
   it('the block page and report sheet call the real endpoints with a timeout; /worried sends nothing and stays plain', () => {
     const block = fs.readFileSync('src/routes/safety/block/+page.svelte', 'utf8');
-    expect(block).toContain("fetch('/api/dm'");
-    expect(block).toContain('AbortController');
+    expect(block).toContain('actSafe(fetch,'); // F30: the one road for a block (message-store.ts; send() has the timeout)
     expect(block).not.toMatch(/localStorage|sessionStorage/);
     expect(block.indexOf('<HelpLink')).toBeLessThan(block.indexOf('<LookPage>'));
 
     const sheet = fs.readFileSync('src/lib/components/ReportSheet.svelte', 'utf8');
-    expect(sheet).toContain("fetch('/api/reports'");
-    expect(sheet).toContain('AbortController');
+    expect(sheet).toContain('fileReport(fetch,');
+    const road = fs.readFileSync('src/lib/message-store.ts', 'utf8');
+    expect(road).toContain("send(f, 'POST', '/api/reports'");
+    expect(road).toContain("send(f, 'POST', '/api/dm', { block:");
+    expect(fs.readFileSync('src/lib/recovered-client.ts', 'utf8')).toContain('AbortSignal.timeout(TIMEOUT_MS)');
 
     const worried = fs.readFileSync('src/routes/worried/+page.svelte', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     expect(worried).toContain('data-plain=""');

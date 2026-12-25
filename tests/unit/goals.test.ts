@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/goals.v0.json';
-import { THEMES, MAX_WORDS, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, doneOn, lookBackDue, recordLookBack } from '../../src/lib/goals.js';
+import { THEMES, MAX_WORDS, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, doneOn, lookBackDue, lookedBack, weekStart } from '../../src/lib/goals.js';
 
 const day = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const g0 = () => newGoal({ theme: 'family', title: 'One honest conversation', when: 'after supper on Sunday', will: 'ask my son how school is going' }, day(2026, 11, 9));
@@ -58,22 +58,21 @@ describe('ticking it off: no streaks, no loss', () => {
 });
 
 describe('the Sunday look-back', () => {
-  it('due on a Sunday when not done that day; recorded once', () => {
+  it('due on a Sunday unless he already looked back that week (Monday to Sunday)', () => {
     const sunday = day(2026, 11, 15);
     expect(new Date(sunday).getDay()).toBe(0);
+    expect(new Date(weekStart(sunday)).getDate()).toBe(9);
+    expect(weekStart(day(2026, 11, 9, 0))).toBe(new Date(2026, 10, 9).getTime());
     expect(lookBackDue(null, sunday)).toBe(true);
     expect(lookBackDue(null, day(2026, 11, 14))).toBe(false);
-    const lb = recordLookBack({ worked: 'mornings', next: 'same time' }, sunday);
-    expect(lookBackDue(lb, sunday)).toBe(false);
-    expect(lookBackDue(lb, day(2026, 11, 22))).toBe(true);
+    expect(lookBackDue({ day: '2026-11-15' }, sunday)).toBe(false);
+    expect(lookBackDue({ day: '2026-11-11' }, sunday)).toBe(false); // midweek counts
+    expect(lookBackDue({ day: '2026-11-08' }, sunday)).toBe(true);
+    expect(lookedBack({ day: '2026-11-15' }, day(2026, 11, 16))).toBe(false);
   });
 });
 
 describe('L431 review fixes', () => {
-  it('an empty look-back is refused (it would hide the prompt for the day with nothing said)', () => {
-    expect(() => recordLookBack({ worked: ' ', next: '' }, day(2026, 11, 15))).toThrow(/Answer one/);
-    expect(recordLookBack({ worked: '', next: 'same time' }, day(2026, 11, 15)).next).toBe('same time');
-  });
   it('a goal, a when or a step longer than the cap is refused with a plain reason', () => {
     expect(() => newGoal({ theme: 'body', title: 'x'.repeat(MAX_WORDS + 1), when: 'b', will: 'c' })).toThrow(/under/);
   });

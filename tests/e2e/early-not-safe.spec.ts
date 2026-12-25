@@ -140,7 +140,7 @@ test('log-out removes it with everything else of his', async ({ page, context })
   const other = await context.newPage();
   await pressEarly(other);
   expect(await noteKept(page)).toBe(true);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); // F93: on this branch log-out asks first (F20)
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await stored(page)).exists).toBe(false);
 });

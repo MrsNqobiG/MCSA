@@ -52,7 +52,7 @@ test('a moderator: asks why; his decision shows in the log with his note; no rep
     await expect(card, 'the report is on the queue (oldest 50 first)').toHaveCount(1);
     const note = 'gh2 note ' + Math.random().toString(36).slice(2, 8);
     await card.locator('input[name="note"]').fill(note);
-    await card.getByRole('button', { name: 'Keep' }).click();
+    await card.getByRole('button', { name: 'Close this report' }).click(); // F17: nothing here takes a man away, so there is no "Remove" for a profile
     await expect(m.locator('p.ok[role="status"]')).toContainText('Recorded: kept.');
 
     await m.goto('/moderate/decisions?why=' + encodeURIComponent('e2e decision log'));

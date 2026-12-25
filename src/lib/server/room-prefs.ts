@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { detailsOf } from './profile-details';
 import notifCfg from '../../../config/notifications.v0.json';
 import { roomConfig, knownRoom } from './posts';
 
@@ -17,7 +18,7 @@ const COLUMN: Record<PrefKey, string> = { notify: 'notify', moodRing: 'mood_ring
  * Never named on a profile, whatever his switch says: a private Fireside, a sensitive room, and the rooms whose names state
  * special personal information (config/notifications.v0.json roomsNeverNamed: Mental Health, Faith). Safety review of L616.
  */
-export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
+export const neverOnProfile = (roomId: string) => roomId.startsWith('k-') || roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
 
 /** security review (11 Nov): a room members asked for may be named for something health-adjacent ("After the Loss"), so it is
  *  off his profile until he turns it on; the design's own rooms keep the design's default */
@@ -35,7 +36,7 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
   Promise<{ ok: true; prefs: Prefs } | { ok: false; reason: 'bad_room' | 'bad_switch' }> {
   if (!Object.hasOwn(COLUMN, key)) return { ok: false, reason: 'bad_switch' };
   const cfg = await knownRoom(roomId);
-  if (!cfg) return { ok: false, reason: 'bad_room' };
+  if (!cfg || cfg.wall) return { ok: false, reason: 'bad_room' };
   // safety review of L616: a sensitive room or a private Fireside has settings only for its members (never a row that says
   // he looked at one), and a room that has no row yet is refused cleanly, never a database error
   const op0 = getPool('operational');
@@ -61,7 +62,7 @@ export async function myRoomSwitches(accountId: string): Promise<RoomSwitches[]>
     `SELECT m.room_id, p.notify, p.mood_ring, p.show_on_profile FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
+      WHERE m.account_id = $1 AND r.tier NOT IN ('private', 'crew') ORDER BY m.joined_at`, [accountId]);
   const out: RoomSwitches[] = [];
   for (const r of rows) {
     const cfg = await knownRoom(r.room_id);
@@ -78,11 +79,25 @@ export async function notifyAllowed(accountId: string, roomId: string): Promise<
   try { return (await getPrefs(accountId, roomId)).notify; } catch { return DEFAULT_PREFS.notify; }
 }
 
+/** The rooms each man lets show on his profile, for several men in one query: the one rule, for A15 and the welcome cards (F11). */
+export async function shownRooms(accountIds: string[]): Promise<Map<string, string[]>> {
+  const men = new Map<string, string[]>();
+  if (!accountIds.length) return men;
+  const { rows } = await getPool('operational').query(
+    `SELECT m.account_id, m.room_id FROM operational.room_members m
+       JOIN operational.rooms r ON r.id = m.room_id
+       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
+      WHERE m.account_id = ANY($1::uuid[]) AND r.tier = 'open' AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
+      ORDER BY m.joined_at`, [accountIds, notifCfg.roomsNeverNamed]);
+  for (const r of rows) if (!neverOnProfile(r.room_id)) men.set(r.account_id, [...(men.get(r.account_id) ?? []), r.room_id]);
+  return men;
+}
+
 /**
  * What another man sees of him on A15: the open rooms he is in and shows. Never a sensitive room or a private Fireside.
  * A man who blocked the viewer, or who asked for deletion, is not found (the design: "men who blocked you never appear").
  */
-export async function profileRooms(viewerId: string, handle: string): Promise<{ ok: true; rooms: string[]; blockedByMe: boolean } | { ok: false; reason: 'not_found' }> {
+export async function profileRooms(viewerId: string, handle: string): Promise<{ ok: true; rooms: string[]; blockedByMe: boolean; province: string | null; languages: string[]; scene: string | null } | { ok: false; reason: 'not_found' }> {
   if (!/^[A-Za-z0-9_]{3,24}$/.test(handle)) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
   const acc = (await op.query(
@@ -90,13 +105,8 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
       WHERE lower(a.handle) = lower($1) AND a.deletion_requested_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = a.id AND b.blocked_id = $2)`, [handle, viewerId])).rows[0];
   if (!acc) return { ok: false, reason: 'not_found' };
-  const { rows } = await op.query(
-    `SELECT m.room_id FROM operational.room_members m
-       JOIN operational.rooms r ON r.id = m.room_id
-       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND r.tier = 'open' AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
-      ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
+  const rooms = (await shownRooms([acc.id])).get(acc.id) ?? [];
   // U11 (A15): whether HE blocked this man, so his Block button shows the truth. Never whether the other man blocked him.
   const blockedByMe = (await op.query(`SELECT 1 FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [viewerId, acc.id])).rowCount === 1;
-  return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)), blockedByMe };
+  return { ok: true, rooms, blockedByMe, ...(await detailsOf(acc.id)) }; // F23: what he chose to show, and nothing until he does
 }

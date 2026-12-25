@@ -18,6 +18,7 @@
         <p class="lk-sub">Written by verified experts. Three minutes. No tests, no scores.</p>
       </div>
     </header>
+    <div role="status">{#if v.earned}<p class="lk-note" data-earned>+{v.earned.points} Man Power for {v.earned.did}. <a href="/profile/man-power">See it</a></p>{/if}</div>
     {#each v.tracks as tr}
       <button class="lk-card track" data-action="tr.open" onclick={tr.open}>
         <span class="who"><img class="lk-av" src={tr.av} alt="" width="42" height="42" /><span><span class="tt">{tr.title}</span><span class="lk-meta">{tr.by}</span></span></span>

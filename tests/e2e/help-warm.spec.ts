@@ -90,3 +90,12 @@ test('on HELP itself nothing is warmed (it is already laid out)', async ({ page 
   await runHeldIdle(page); // the phone is idle now: the warm-up's turn, and it must do nothing on HELP
   expect(await seen(page)).toEqual([]);
 });
+
+test('F73: on the crisis screen his next tap is the numbers, so the warm-up waits for no idle moment', async ({ page }) => {
+  await watch(page, { holdIdle: true }); // the phone is never idle here
+  await page.goto('/?screen=crisis');
+  await expect.poll(() => seen(page).then((s) => s.filter((x) => x.removed).length), { timeout: 10_000, message: 'the warm-up ran without an idle moment' }).toBe(1);
+  await runHeldIdle(page);
+  expect((await seen(page)).filter((x) => x.added), 'still once per page').toHaveLength(1);
+  expect(await page.locator('[data-warm]').count(), 'nothing left behind').toBe(0);
+});

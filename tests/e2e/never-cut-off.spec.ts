@@ -18,7 +18,7 @@ for (const width of [320, 390]) {
       expect(box, `${action} ${i}`).not.toBeNull();
       expect((box?.x ?? -1), `${action} ${i} left edge`).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0), `${action} ${i} right edge`).toBeLessThanOrEqual(width);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(48); // §9 touch target kept
+      expect(Math.round((box?.height ?? 0) * 1000) / 1000).toBeGreaterThanOrEqual(48); // to a thousandth: Firefox reads 48 as 47.99997 (§9 touch target kept)
       const label = await r.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
       expect(label.sw, 'its word is not clipped').toBeLessThanOrEqual(label.cw);
     }

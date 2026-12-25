@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A23 Expert profile in the approved look. Today's words, facts, Book a session, Message and handlers (v). The
      council and registration line is never cut off (7 Nov). -->
 <script>

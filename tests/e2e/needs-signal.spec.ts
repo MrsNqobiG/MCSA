@@ -48,7 +48,7 @@ test('no signal: asking for a grootman, a break, stepping back and asking for a 
 });
 
 test('connected, but no answer ever comes: the button stops waiting by itself and he can press again', async ({ browser, baseURL }) => {
-  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(60_000);
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(90_000);
   const ctx = await browser.newContext({ ...VP, baseURL });
   try {
     await signUp(ctx, baseURL!, 'nh_' + randomBytes(4).toString('hex')); const page = await ctx.newPage();
@@ -56,6 +56,11 @@ test('connected, but no answer ever comes: the button stops waiting by itself an
     await page.getByRole('button', { name: 'Ask for a grootman' }).click(); await expect(page.getByRole('button', { name: 'One moment…' })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: "MCSA didn't answer" })).toBeVisible({ timeout: 20_000 }); await told(page, 'A25');
     await mend(page); await page.getByRole('button', { name: 'Ask for a grootman' }).click(); await expect(page.getByRole('button', { name: 'Stop looking' })).toBeVisible();
+    // the form kit's pages, the same
+    await page.goto('/firesides/request', { waitUntil: 'networkidle' }); await page.getByLabel('Fireside name').fill('Night Shift'); await page.getByLabel('What is this Fireside for?').fill('For men who work nights.');
+    await page.locator('select[name="language"]').selectOption('English'); await page.route('**/firesides/request**', (r) => (r.request().method() === 'POST' ? new Promise(() => {}) : r.fallback()));
+    await page.getByRole('button', { name: 'Send request' }).click(); await expect(page.getByRole('alert').filter({ hasText: "MCSA didn't answer" })).toBeVisible({ timeout: 20_000 }); await told(page, 'N7');
+    await expect(page.getByLabel('Fireside name')).toHaveValue('Night Shift'); await mend(page); await page.getByRole('button', { name: 'Send request' }).click(); await expect(page.locator('[data-request-status="pending"]')).toBeVisible();
   } finally { await ctx.close(); }
 });
 
@@ -69,6 +74,8 @@ test('the pages with no app code: with no signal his picks stay on the page and 
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.context().setOffline(false); await save.dblclick(); await expect(page.getByRole('status')).toContainText('Saved'); expect(posts).toHaveLength(1);
+  // an old "Saved." never stands beside a press that did not go
+  await page.context().setOffline(true); await save.click(); await expect(page.getByRole('alert')).toContainText('Nothing was sent'); await expect(page.getByText('Saved.')).toHaveCount(0); await page.context().setOffline(false);
   await page.goto('/profile/aims'); await expect(pick).toBeChecked();
 });
 

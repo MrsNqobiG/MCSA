@@ -14,6 +14,8 @@
     if (asking) return;
     asking = true;
     if (was) was.remove();
+    // "Saved." from the press before says nothing about this one
+    document.querySelectorAll('main [role="status"]').forEach(function (s) { if (/^\s*(Saved|Sent|Done)\b/.test(s.textContent)) { s.textContent = ''; s.hidden = true; } });
     if (by) by.setAttribute('aria-busy', 'true');
     var over = function () { asking = false; if (by) by.removeAttribute('aria-busy'); };
     fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(function () {

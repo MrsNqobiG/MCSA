@@ -3,6 +3,7 @@
      yet, so there is no player and no "save for offline" (Gemini's button saved nothing). The transcript can be read
      aloud by the phone's own speech engine. Copy and demo talks live in config/onboarding.v0.json (another review group). -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -40,6 +41,7 @@
     }
     reading = false;
   }
+  onDestroy(stopReading); // F156: also when he leaves by a link inside the app
 </script>
 
 <svelte:window onpagehide={stopReading} />

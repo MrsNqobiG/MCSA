@@ -1,9 +1,10 @@
 // ST-17 Dead-zone forecast (F66; operator 19 Oct, and 23 Dec: "Forecast only"). The phone notes, hour by hour, whether MCSA
 // answered it, and from that says when its signal usually drops. It promises nothing more: a web app cannot wake itself to
 // save things ahead. Kept on this phone only, never sent, no location. On unless he switches it off (the 612 list: "men who
-// leave the forecast on"). It is about the phone, not about a man, so log-out leaves it; "Forget what it learned" clears it.
+// leave the forecast on"). Log-out clears it with everything else on this phone (MockupApp wipeDevice), so it then starts learning
+// again and is switched on again; "Forget what it learned" clears it any time.
 // What is kept is small on purpose (a shared phone): today's hours, and for each hour of the day a count of days. No list of
-// dates, so it cannot be read as a diary of when the app was opened. ⟦OPEN-OPERATOR: clear it at log-out as well?⟧
+// dates, so it cannot be read as a diary of when the app was opened.
 const DEAD_ZONE_KEY = 'mcsa.deadzone.v1';
 /** older days fade once it has this many, so the forecast follows a change of routine */
 export const DAYS_KEPT = 28;

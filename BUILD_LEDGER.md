@@ -8285,3 +8285,22 @@ GUARD: `tests/e2e/my-grootman.spec.ts`
 GUARD: `tests/e2e/journal.spec.ts`
 GUARD: `tests/e2e/spare-keys.spec.ts`
 GUARD: `tests/e2e/signed-out.spec.ts`
+
+### F156 — A page left open can't write after a log-out in another tab, and four smaller points (25 Dec 2026)
+Limits first. This was a real fault in F124, F128 and F141, found by the supervisor's review, not by our tests. The same fault is on main for his journal, goals, courses and growth: they use the same store file, which was unchanged. Until this lands there, a journal page left open can still write one entry back after a log-out. The queue of unsent check-ins (`mcsa-queue`) is not changed: a page left open can still put a check-in there after a log-out, but it carries his name inside the encryption, is never shown, and is deleted unsent when another man signs in. A page that hears of the log-out loads again, so words he had typed there and not sent are lost: that is what logging out means here. Not tried on a real phone.
+- **The fault:** the open page asked once whose phone it was and believed that for as long as it was open. After a log-out in another tab, typing, Post or leaving made the store again, in the place the next man gets.
+- **Now, at the one place every private store goes through** (`private-store.js`): a page belongs to one signed-in life. Before each read or write it checks that the marker log-out clears is still the same and that the man is still the same. If not, it writes nothing. If the log-out comes while a write is under way, that one record is taken out again and nothing else.
+- An answer from the server that was asked for before the log-out names nobody after it.
+- An open page notices the log-out and starts again, so his words also leave the screen. Its boxes are emptied first: Firefox puts typed words back into a page that loads again, and our first run there caught it. The app's own page goes on as a phone nobody has used.
+- The week and the messages: the messages have had their own check since F20, and an old answer no longer names a man there either; the week writes nothing unless it is still switched on, and goes through the same check now.
+- **Red first:** on the old code all six two-tab tests failed (typing, Post, leaving, the journal, the picks, and noticing the log-out).
+- The store's part is a commit of its own with its own test, so it can go to main sooner if the operator wants that.
+- **65:** a goal he shared with an earlier grootman was still shown with the new one's name on his Plans and his co-sign list, and his goals page said "Shared with your grootman" and hid the share form. It now says that he shared it with the grootman he had before, and he can share it again.
+- **68, 75:** "This phone has no voice" could be said before the browser had listed its voices. Both pages now wait for them, for 2 seconds at most; the same button stops the wait.
+- **57:** the comment in `dead-zone.ts` said log-out leaves the forecast's notes. The code has always cleared them; the comment now says so.
+- The webinar page's voice also stops when he leaves by a link inside the app, and both ways out have a test.
+GUARD: `tests/e2e/logout-other-tab.spec.ts`
+GUARD: `tests/e2e/logout-other-tab-words.spec.ts`
+GUARD: `tests/e2e/late-voices.spec.ts`
+GUARD: `tests/e2e/grootman.spec.ts`
+GUARD: `tests/unit/plans.test.ts`

@@ -48,7 +48,7 @@ describe('G70', () => {
     expect(fs.existsSync('src/routes/challenges/join/+page.svelte')).toBe(false);
   });
   it('a copy is known by its title, so it is left alone while another Plan has the same one', () => {
-    const c = { backers: [], shares: [{ shareId: 's1', title: 'Walk', cosignedAt: null, tweak: null }] };
+    const c = { backers: [], shares: [{ shareId: 's1', title: 'Walk', cosignedAt: null, tweak: null, by: 'Thabo' }] };
     expect(copiesOf({ title: 'Walk' }, [], c)).toEqual(['s1']);
     expect(copiesOf({ title: 'Walk' }, [{ title: 'Walk' }], c)).toEqual([]);
     expect(copiesOf({ title: 'Read' }, [], c)).toEqual([]);

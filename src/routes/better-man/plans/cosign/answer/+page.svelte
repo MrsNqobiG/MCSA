@@ -22,7 +22,7 @@
   let busy = $state(false);
   let error = $state('');
   const cs = $derived(row ? cosignState(row.goal, data.shares) : { state: 'none' as const });
-  const who = $derived(cs.state === 'none' ? '' : (cs.share.by ?? (cs.share.brother ? 'A brother' : 'Your grootman')));
+  const who = $derived(cs.state === 'none' ? '' : (cs.share.by ?? (cs.share.brother ? 'A brother' : 'The grootman you had then')));
 
   onMount(async () => {
     if (id === null) { view = 'missing'; return; }

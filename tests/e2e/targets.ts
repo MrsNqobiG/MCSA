@@ -201,6 +201,8 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/moderate/edits (signed in)', url: '/moderate/edits?why=a%20synthetic%20check', group: 'staff' }, // F227, MD-16
   { name: '/staff/look-again (signed in)', url: '/staff/look-again', group: 'staff' }, // F228, N57
   { name: '/admin/clinical (signed in)', url: '/admin/clinical', group: 'staff' }, // F229, N71
+  { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66
+  { name: '/staff/rota (signed in)', url: '/staff/rota', group: 'staff' }, // F238
   { name: '/admin/incidents (signed in)', url: '/admin/incidents', group: 'staff' }, // F237, N63
   { name: '/admin/transparency (signed in)', url: '/admin/transparency', group: 'staff' }, // F230, N69
   { name: '/staff/comfort (signed in)', url: '/staff/comfort', group: 'staff' }, // F224, X-37

@@ -1572,7 +1572,7 @@
     "N62": {
       "status": "partly",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
-      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents are counted (F237). Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     },
     "X-38": {
       "status": "partly",
@@ -1588,6 +1588,11 @@
       "status": "works",
       "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
       "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer"
+    },
+    "N66": {
+      "status": "partly",
+      "evidence": "/admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts",
+      "note": "F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself"
     }
   }
 }

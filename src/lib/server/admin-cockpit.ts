@@ -12,6 +12,7 @@ import { incidentsOpen } from './incidents';
 import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
+import { rotaNos } from './rota';
 import { reportsWaiting } from './transparency';
 
 /** N62 (F234) — how many of each thing wait for an admin. Counts only: no names, no words. Each is counted on its own; one that fails is null ("we can't tell"), never 0. */
@@ -25,6 +26,7 @@ const COUNTS = {
   checks: () => count(`FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`), // who /verify lists
   rechecks: () => count(`FROM operational.accounts a WHERE ${RECHECK_DUE}`),
   looks: looksWaiting,
+  rota: rotaNos,
   sessions: sessionsWaiting,
   contact: contactWaiting,
   fund: fundWaiting,

@@ -116,6 +116,7 @@
   <p class="alerts-link">{#if data.signDue}<b>Please read and sign this again. </b>{/if}<a href="/expert/agreement" data-sveltekit-reload>How professionals work here</a></p>
   <p class="alerts-link"><a href="/expert/profile" data-sveltekit-reload>What men read about you</a></p>
   <p class="alerts-link"><a href="/expert/huddle" data-sveltekit-reload>Professionals' huddle</a></p>
+  <p class="alerts-link"><a href="/staff/rota" data-sveltekit-reload>Your planned shifts</a></p>
   <p class="alerts-link"><a href="/expert/breaks" data-sveltekit-reload>Your day, and a break</a></p>
   <p class="alerts-link"><a href="/expert/pause" data-sveltekit-reload>Pause for a while, or come back</a></p>
   <p class="alerts-link"><a href="/staff/record" data-sveltekit-reload>My record: what is written down about your work</a></p>

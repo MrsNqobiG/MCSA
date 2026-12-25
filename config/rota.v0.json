@@ -1,0 +1,6 @@
+{
+  "_note": "N66 (F238). How many people each hour needs, and the longest shift. STAND-INS: nobody has decided them. `needs` 1 and 1 because an urgent request goes to the backup when nobody takes it in time (CLAUDE.md §2). The database holds 12 hours too (0150). The cap on open cases and the limit for moderators are OPEN (clinical lead) and are not here.",
+  "status": "STAND-IN",
+  "needs": { "first": 1, "backup": 1, "moderator": 0 },
+  "longestHours": 12
+}

@@ -8951,3 +8951,8 @@ GUARD: `tests/e2e/applicant-wall.spec.ts`
 - **BUILT:** migration 0149, `/admin/incidents`: what is wrong and since when, who leads and who mends, each step with its time and name, and whether men's data may be touched. It can't be closed before that is answered, nor without what now stops it (CLAUDE.md §6, the ratchet). The words are scrambled in the store and never in the log; no step can be changed. The other admins are told. It counts on `/admin`, is in his data copy and in the staff notice.
 - **FOUND BY ITS OWN TEST:** a refused press took him back to the list and lost what he had typed. The forms now keep the record's id.
 GUARD: `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F238 — The plan of who is on duty (N66, partly) (26 Dec 2026)
+- **Limits first:** it is a plan. It does not put anybody on call: the decision that a planned shift does so by itself touches who is alerted, which is the crisis builder's. One on call and one backup for every hour is a stand-in nobody has decided. The cap on open cases and the limit for moderators wait for the clinical lead. There is no forecast; the simulation (`tools/roster-sim.mjs`) uses made-up people only.
+- **BUILT:** migration 0150, `/admin/rota` (a week at a time: the hours nobody covers, the plan, put somebody on, take off) and `/staff/rota` (his shifts, his yes or no until it starts, no reason asked). Only a checked professional can be planned as on call or backup. Nobody is planned in two places, also when two admins press at once. A no counts as an uncovered hour, tells the one who planned it, and waits on `/admin` until somebody deals with it.
+GUARD: `tests/tier1/rota.test.ts`, `tests/e2e/rota.spec.ts`

@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 199 |
-| partly works | 144 |
+| partly works | 145 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 177 |
+| not found in code | 176 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 5 | 12 | 0 | 0 | 1 | 1 | 0 | 31 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 5 | 13 | 0 | 0 | 1 | 1 | 0 | 30 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -574,7 +574,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts — F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents are counted (F237). Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's |
+| N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts — F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's |
 | N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not |
 | AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
@@ -602,7 +602,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |
 | AD-14 | Config | [P] changed | partly works | set by hand | /admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built |
 | N67 | System health [B monitors; D views] | [-] keep | partly works | set by hand | /admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts — F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page |
-| N66 | Roster and staffing | [D] changed | not found in code | text search |  |
+| N66 | Roster and staffing | [D] changed | partly works | set by hand | /admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts — F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself |
 | AD-15 | Load-shedding plan [D design; R build] | [-] keep | not found in code | text search |  |
 | AD-16 | Demo and hallway-test controls | [D] changed | not found in code | text search |  |
 | CP-01 | Partner verification review [D role; R screen] | [-] keep | not found in code | text search |  |

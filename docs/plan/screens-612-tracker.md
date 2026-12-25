@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 87 |
+| partly works | 89 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 247 |
+| not found in code | 245 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 4 | 0 | 53 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 7 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 2 | 9 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -561,8 +561,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
 | MD-18 | Shift handover | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued |
 | N59 | Moderators' room (private peer space) | [D] changed | not found in code | text search |  |
-| MD-19 | Policy library and runbook | [P] keep | not found in code | text search |  |
-| MD-20 | Practice shift | [P] keep | not found in code | text search |  |
+| MD-19 | Policy library and runbook | [P] keep | partly works | set by hand | /staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician |
+| MD-20 | Practice shift | [P] keep | partly works | set by hand | /staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built |
 | MD-21 | What the system watches you for | [P] changed | partly works | set by hand | /staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts — F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31) |
 | MD-22 | My record | [P] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
 | MD-23 | Moderation log (audit trail view) | [P] keep | not found in code | text search |  |

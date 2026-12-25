@@ -25,3 +25,15 @@ test('start, a note that names a man is refused with his words kept, then the en
   await page.getByLabel('A note for the next moderator').fill(note); await page.getByRole('button', { name: 'End shift' }).click();
   await expect(page.getByRole('status')).toContainText('Your shift has ended'); await expect(page.locator('main')).toContainText('You are not on shift.'); await expect(page.locator('main')).toContainText(note); await clean(page);
 });
+
+test('F170: he looks a rule up, then practises on made-up reports to the end', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  test.skip(!(await signInAsDemoModerator(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await page.goto('/staff/shift'); await page.getByRole('link', { name: 'Rules and guidance' }).click(); await expect(page.locator('main')).toContainText('Nothing here is policy until the operator signs it.'); await clean(page);
+  await page.getByLabel('Look for a word').fill('scam'); await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByRole('status')).toContainText('What holds "scam"'); await expect(page.getByRole('heading', { name: 'What you never do' })).toHaveCount(0); await clean(page);
+  await page.getByRole('link', { name: 'Practise on made-up reports' }).click(); await expect(page.locator('main')).toContainText('PRACTICE. Not a real person.');
+  await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.locator('[data-last]')).toContainText('The guidance says: Remove it.'); await clean(page);
+  while (await page.getByRole('button', { name: 'Keep it' }).isVisible()) { const h = await page.getByRole('heading', { name: /^Report \d/ }).innerText(); await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('heading', { name: h })).toHaveCount(0); }
+  await expect(page.getByRole('heading', { name: /^Done/ })).toBeVisible(); await clean(page);
+});

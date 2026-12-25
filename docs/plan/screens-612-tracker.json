@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 87,
+    "partly": 89,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 247,
+    "not-found": 245,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -5280,10 +5280,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician"
     },
     {
       "code": "MD-20",
@@ -5291,10 +5291,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
     },
     {
       "code": "MD-21",

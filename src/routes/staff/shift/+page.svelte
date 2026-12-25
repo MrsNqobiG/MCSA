@@ -47,6 +47,8 @@
       </form>
     {/if}
   {/if}
+  <a class="back" href="/staff/guide">Rules and guidance</a>
+  <a class="back" href="/staff/practice">Practise on made-up reports</a>
   <a class="back" href="/staff/record">My record</a>
   <a class="back" href="/moderate">Reports</a>
 </main>

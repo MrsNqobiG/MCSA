@@ -8513,3 +8513,10 @@ Limits first. It is for reading: he still decides on the reports page. There is 
 - Never shown: who reported it, anything else the man wrote, a private message, or a post shared only with trusted men. He must have given a reason first, the opening is logged, and every man whose words were on the page can see that a moderator read them.
 GUARD: `tests/tier1/report-detail.test.ts`
 GUARD: `tests/e2e/report-detail.spec.ts`
+
+### F170 — Rules, guidance and practice for moderators (MD-19, MD-20) (25 Dec 2026)
+Limits first. All of it is a draft: the operator signs the guidance, the moderation lead confirms the practice answers, and a clinician looks at the one about a man who is not coping. There is no safe-messaging guidance yet. Both pages need signal. Practice keeps no log.
+- `/staff/guide`: the house rules, the words a man reads for each rule, and the draft guidance, with a search.
+- `/staff/practice`: six made-up reports in turn, each with what the guidance says and why. Nothing is stored and no real queue is read, so practice and real work can't mix.
+GUARD: `tests/unit/moderator-guide.test.ts`
+GUARD: `tests/e2e/staff-shift.spec.ts`

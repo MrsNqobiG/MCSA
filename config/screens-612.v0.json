@@ -1223,6 +1223,16 @@
       "status": "partly",
       "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
       "note": "F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided"
+    },
+    "MD-19": {
+      "status": "partly",
+      "evidence": "/staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician"
+    },
+    "MD-20": {
+      "status": "partly",
+      "evidence": "/staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
     }
   }
 }

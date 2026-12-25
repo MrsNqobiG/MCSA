@@ -67,8 +67,9 @@ test('"Is this normal?" says that no clinician has signed its cards', async ({ p
 test('deleting a Plan while signed out says the other man keeps his copy, and where to take it back', async ({ browser, baseURL, request }) => {
   test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
   const a = await man(browser, baseURL!);
-  await a.page.goto('/?screen=home'); // the phone notes that a man is signed in here
-  await a.page.waitForResponse((r) => r.url().includes('/api/me')).catch(() => {});
+  // the phone notes that a man is signed in here, once the app has asked who he is. F132: the wait starts BEFORE the page is
+  // opened (on Firefox the answer had already come, and a wait begun afterwards never ended)
+  await Promise.all([a.page.waitForResponse((r) => r.url().endsWith('/api/me')), a.page.goto('/?screen=home')]);
   await a.page.waitForTimeout(1000);
   await a.page.goto('/better-man/plans/new');
   await a.page.getByLabel('Body & fitness').check();

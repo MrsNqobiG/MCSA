@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 194,
+    "works": 195,
     "partly": 141,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 185,
+    "not-found": 184,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5588,10 +5588,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts",
+      "note": "F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built"
     },
     {
       "code": "N70",

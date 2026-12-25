@@ -1548,6 +1548,11 @@
       "status": "works",
       "evidence": "/staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts",
       "note": "F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score"
+    },
+    "N71": {
+      "status": "works",
+      "evidence": "/admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts",
+      "note": "F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built"
     }
   }
 }

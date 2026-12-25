@@ -1,0 +1,153 @@
+{
+  "_note": "N71 (F229). Every set of rules or words that waits for a clinician, in plain words for the admin page. The build never signs. A signature is one entry in `signed`, added by hand after a real clinician has signed: {\"file\": the file name with its version, \"by\": their name and profession, \"on\": the date, \"words\": the mark the page shows for that file on the day they read it}. If the file changes later, the mark no longer fits and the page says so. `notRules`: files that only talk about the marker. tests/unit/clinical-status.test.ts holds the list to the files. ⟦COPY-UNREVIEWED⟧",
+  "groups": {
+    "help": "When a man is in danger",
+    "care": "Care and learning",
+    "men": "Between the men",
+    "staff": "For people who work here"
+  },
+  "sets": [
+    {
+      "file": "lexicon",
+      "name": "The words that send a post to a person first",
+      "what": "How a post that may be about danger gets read sooner. The words never decide anything.",
+      "group": "help"
+    },
+    {
+      "file": "triage",
+      "name": "How urgent a request for help is, and how long we wait",
+      "what": "The levels, the waiting times before the backups are called, and which check-in answers reach a person.",
+      "group": "help"
+    },
+    {
+      "file": "crisis-ticket-lifecycle",
+      "name": "The steps a request for help goes through",
+      "what": "What happens from \"I'm not safe\" until it is closed.",
+      "group": "help"
+    },
+    {
+      "file": "crisis-retry",
+      "name": "Trying again when a request did not get through",
+      "what": "How often the phone tries, and what happens to a request that arrives late.",
+      "group": "help"
+    },
+    {
+      "file": "help-safety",
+      "name": "The words on the help pages",
+      "what": "What to say to a man in danger, and when to stay with him.",
+      "group": "help"
+    },
+    {
+      "file": "copy-overrides",
+      "name": "The lines under the help numbers",
+      "what": "What he reads after he says he is not safe.",
+      "group": "help"
+    },
+    {
+      "file": "safety-plan",
+      "name": "The six steps of his safety plan",
+      "what": "Every title and question in it.",
+      "group": "help"
+    },
+    {
+      "file": "ask-expert",
+      "name": "Questions to a professional",
+      "what": "What is said when a question shows danger.",
+      "group": "care"
+    },
+    {
+      "file": "tools",
+      "name": "The tools for a hard moment",
+      "what": "The timings, the words and what is said to back them up.",
+      "group": "care"
+    },
+    {
+      "file": "better-man-tools",
+      "name": "The Better Man tools",
+      "what": "Every step, and what is said to back it up.",
+      "group": "care"
+    },
+    {
+      "file": "better-man-core",
+      "name": "The courses",
+      "what": "These are made-up courses. No professional wrote or checked one.",
+      "group": "care"
+    },
+    {
+      "file": "goals",
+      "name": "Goals about drinking",
+      "what": "One starter goal is about alcohol.",
+      "group": "care"
+    },
+    {
+      "file": "onboarding",
+      "name": "The first-visit pages",
+      "what": "The pages a man reads before he joins.",
+      "group": "care"
+    },
+    {
+      "file": "onboarding-part2",
+      "name": "The first-visit pages, part two",
+      "what": "What he is asked in his first days.",
+      "group": "care"
+    },
+    {
+      "file": "majita-part2",
+      "name": "The Majita pages",
+      "what": "Words around the feed and hard topics.",
+      "group": "men"
+    },
+    {
+      "file": "posts-rally-wins",
+      "name": "Posts, rallies and wins",
+      "what": "Words around replies, reports and rallies.",
+      "group": "men"
+    },
+    {
+      "file": "firesides-challenges",
+      "name": "Firesides and challenges",
+      "what": "Words around the rooms where men talk.",
+      "group": "men"
+    },
+    {
+      "file": "brotherhood-map",
+      "name": "Moods on the map",
+      "what": "The smallest number shown, and the rounding, so nobody can be picked out.",
+      "group": "men"
+    },
+    {
+      "file": "grootman",
+      "name": "Goals he shares with his grootman",
+      "what": "What is asked when a goal is a sensitive one.",
+      "group": "men"
+    },
+    {
+      "file": "grootman-rules",
+      "name": "The rules for grootmen",
+      "what": "What a grootman does, and what he hands on.",
+      "group": "staff"
+    },
+    {
+      "file": "moderator-guide",
+      "name": "The guide for moderators",
+      "what": "One example is about a man who is not coping.",
+      "group": "staff"
+    },
+    {
+      "file": "staff-huddles",
+      "name": "The questions in the staff huddle",
+      "what": "How the team asks each other how they are.",
+      "group": "staff"
+    }
+  ],
+  "signed": [],
+  "notRules": [
+    "settings-account.v0.json",
+    "clinical-rules.v0.json",
+    "screens-612.v0.json",
+    "plan-tracker.v0.json",
+    "gemini-batches.v0.json",
+    "prelaunch-gates.v0.json",
+    "lexicon.v0.superseded.json"
+  ]
+}

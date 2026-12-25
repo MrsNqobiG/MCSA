@@ -39,3 +39,6 @@ test('N4: the PIN submit is disabled before JavaScript runs', async ({ browser }
   await expect(page.locator('main[data-screen-code="N4"] button[type="submit"]')).toBeDisabled();
   await ctx.close();
 });
+
+// G71's "N101: the milestone share says only what really happened" ran on the sample page. On this branch N101 is the real page, which opens only
+// for a signed-in man who reached the milestone; the same four endings are checked there in tests/e2e/progress.spec.ts (F130).

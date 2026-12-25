@@ -80,6 +80,10 @@ export async function exportData(accountId: string) {
     awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
     missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
   };
+  const avatarVote = { // F199: when he asked and how it ended; which men he said yes to is their ask, so only the day is his
+    asked: await rowsOf(`SELECT asked_at AS at, closes_at AS "closesAt", passed_at AS "brothersSaidYesAt", ended_at AS "endedAt" FROM operational.avatar_asks WHERE account_id = $1 ORDER BY asked_at`),
+    yesYouGave: await rowsOf(`SELECT captured_at AS at FROM operational.avatar_yes WHERE account_id = $1 ORDER BY captured_at`)
+  };
   const manPower = {
     switch: (await rowsOf(`SELECT is_on AS "on", changed_at AS "changedAt" FROM operational.man_power WHERE account_id = $1`))[0] ?? null,
     earned: await rowsOf(`SELECT day::text, kind, points, earned_at AS at FROM operational.man_power_earned WHERE account_id = $1 ORDER BY day, kind`)
@@ -169,7 +173,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    account, profile, consentHistory, rooms, roomSettings, avatarVote, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog

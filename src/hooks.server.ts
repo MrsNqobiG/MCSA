@@ -8,6 +8,7 @@ import { settle } from '$lib/server/challenges';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
+import { endAsks } from './lib/server/avatar-vote';
 import { sweepTalk } from './lib/server/talk';
 import { sweepShoutouts } from './lib/server/shoutouts';
 import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
@@ -72,6 +73,7 @@ function initOnce() {
     every(60 * 60 * 1000, () => wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     every(60 * 60 * 1000, () => sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     every(60 * 60 * 1000, () => closeGroups().catch(() => { log.error('rating_groups_failed', {}); })); // F21
+    every(60 * 60 * 1000, () => endAsks().catch(() => { log.error('avatar_vote_sweep_failed', {}); })); // F199
     every(60 * 60 * 1000, () => sweepTalk().catch(() => { log.error('talk_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     every(60 * 60 * 1000, () => sweepGoodbyes().catch(() => { log.error('goodbye_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); })); // F34
     // L96: ended rate-limit windows go too (run once at a time, like every sweep here)

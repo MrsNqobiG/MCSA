@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 150,
-    "partly": 63,
+    "works": 151,
+    "partly": 65,
     "demo": 7,
     "listed-built": 8,
-    "code+test": 15,
+    "code+test": 14,
     "code-only": 23,
     "test-only": 11,
-    "not-found": 292,
+    "not-found": 290,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -462,10 +462,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: he asks, reads how it stands, takes it back. No description or reason is asked: no picture can be made yet, so there is nothing to describe"
     },
     {
       "code": "ON-22",
@@ -473,10 +473,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/votes — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: three different men within 7 days. The card is on its own page; the one on Home is the Screens builder's. A yes with no signal is not kept to send later"
     },
     {
       "code": "ON-23",
@@ -484,10 +484,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: yes or not this time, and he is told. 'Make my new avatar' waits for a picture provider (operator)"
     },
     {
       "code": "ON-24",
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts",
       "note": ""
     },
     {

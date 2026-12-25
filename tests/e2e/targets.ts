@@ -111,6 +111,8 @@ export const TARGETS: Target[] = [
   { name: '/pass-it-down', url: '/pass-it-down', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/held', url: '/posts/held', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/avatar/ask', url: '/avatar/ask', group: 'native' }, // F199, ON-21, ON-23
+  { name: '/avatar/votes', url: '/avatar/votes', group: 'native' }, // F199, ON-22
   { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
   { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

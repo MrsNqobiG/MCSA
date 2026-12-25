@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 150 |
-| partly works | 63 |
+| works (checked) | 151 |
+| partly works | 65 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 15 |
+| named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 23 |
 | named in a test only | 11 |
-| not found in code | 292 |
+| not found in code | 290 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -26,7 +26,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 14 | 15 | 0 | 0 | 3 | 2 | 8 | 1 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
@@ -83,9 +83,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
 | N101 | First milestone | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
-| ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
-| ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
-| ON-23 | Do-over result | [P] keep | not found in code | text search |  |
+| ON-21 | Ask the brothers for a new avatar | [D] changed | works (checked) | set by hand | /avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts — F199: he asks, reads how it stands, takes it back. No description or reason is asked: no picture can be made yet, so there is nothing to describe |
+| ON-22 | Do-over vote card | [D] changed | partly works | set by hand | /avatar/votes — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts — F199: three different men within 7 days. The card is on its own page; the one on Home is the Screens builder's. A yes with no signal is not kept to send later |
+| ON-23 | Do-over result | [P] keep | partly works | set by hand | /avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts — F199: yes or not this time, and he is told. 'Make my new avatar' waits for a picture provider (operator) |
 | ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
@@ -256,7 +256,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
 | N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
 | HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
-| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
+| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts |
 | HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |

@@ -55,6 +55,8 @@ export const lines = {
   message: (handle: string) => `${handle} sent you a message.`,
   contact: () => 'MCSA answered what you wrote to us.',
   fund: () => `The brother's fund has news for you.`,
+  avatarYes: () => 'The brothers said yes to a new avatar for you. Open this to see what you can do now.',
+  avatarNotNow: () => 'Your ask for a new avatar has ended. Not this time. The ready-made gallery is always open.',
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
   backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
@@ -136,6 +138,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
+    case 'avatar_vote': return '/avatar/ask';
     case 'backAsked': return '/cosign';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';

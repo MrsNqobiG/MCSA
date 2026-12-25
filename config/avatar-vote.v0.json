@@ -1,0 +1,6 @@
+{
+  "note": "ON-21 to ON-23. Operator, 25 Dec 2026: three different men say yes within 7 days of his asking (OPERATOR_DECISIONS, 'Avatar maker'). OPEN: how soon he may ask again (now: once the last one has ended), and where the card shows on Home. canMakeOne stays false until the operator approves a picture provider and its cost.",
+  "yesNeeded": 3,
+  "days": 7,
+  "canMakeOne": false
+}

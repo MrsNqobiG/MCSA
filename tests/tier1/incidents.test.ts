@@ -1,85 +1,44 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { randomBytes } from 'node:crypto';
 
-/**
- * AD5/AD6 (resilience addendum v1.1) — the monitor records, a person decides. A net-health alert
- * opens exactly one incident (no duplicates on the next tick); a chain break opens an evidence pack
- * with the first broken row id and a running clock; nothing in either carries content; the monitor
- * still changes no ticket. Real database, monitor credential.
- */
-const HAVE_DB = Boolean(process.env.PG_URL_MONITOR && process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
-if (!HAVE_DB) console.error('TIER-1 incidents SKIPPED: database not configured.');
-
-describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
-  let monitor: typeof import('../../src/lib/server/monitor');
-  let mon: pg.Pool, op: pg.Pool, cl: pg.Pool;
-
+/** F237 (N63) — the incident record: nothing is closed without a guard, no step is ever changed, the words are scrambled and never in the log. Real database. */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
+if (!HAVE_DB) console.error('TIER-1 incidents SKIPPED: databases not configured. Not closable on a skip.');
+describe.skipIf(!HAVE_DB)('the incident record (Tier 1)', () => {
+  let I: typeof import('../../src/lib/server/incidents'), owner: pg.Client, a: { accountId: string; role: string }, b: typeof a, hb: string, id: string;
+  const person = async (role: string) => { const h = 'in_' + randomBytes(4).toString('hex'); return { h, id: (await owner.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, [h, role])).rows[0].id as string }; };
   beforeAll(async () => {
-    monitor = await import('../../src/lib/server/monitor');
-    mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
-    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
-    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
-    return async () => { await Promise.all([mon.end(), op.end(), cl.end()]); };
+    I = await import('../../src/lib/server/incidents'); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+    const x = await person('admin'), y = await person('admin'); a = { accountId: x.id, role: 'admin' }; b = { accountId: y.id, role: 'admin' }; hb = y.h; return async () => { await owner.end(); };
   });
-
-  it('a net-health alert opens ONE incident; the next tick adds none; it carries counts only', async () => {
-    await mon.query(`DELETE FROM monitor.incidents WHERE detector = 'roster_empty'`);
-    const tickets = async () => (await cl.query(`SELECT md5(coalesce(string_agg(id::text || status, ',' ORDER BY id), '')) h FROM clinical.crisis_tickets`)).rows[0].h;
-    const before = await tickets();
-    await op.query('UPDATE operational.on_call SET active = false');
-    try {
-      await monitor.monitorTick(new Date());
-      await monitor.monitorTick(new Date(Date.now() + 30_000));
-      const { rows } = await mon.query(`SELECT * FROM monitor.incidents WHERE detector = 'roster_empty' AND status = 'open'`);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ class: 'net-health', severity: 'page' });
-      expect(Object.keys(rows[0].alert_summary).sort()).toEqual(['activeBackup', 'activePrimary', 'required']);
-    } finally {
-      await op.query('UPDATE operational.on_call SET active = true');
-    }
-    expect(await tickets()).toBe(before); // recording never touches a ticket
-    const status = await monitor.monitorStatus();
-    expect(status.incidentsOpen).toBeGreaterThanOrEqual(1);
+  it('one admin opens it: he leads, the other admins are told, and it counts on the admin page', async () => {
+    const before = await I.incidentsOpen();
+    expect(await I.openIncident(a, '  ', new Date())).toEqual({ ok: false, reason: 'bad_words' }); expect(await I.openIncident(a, 'x', new Date(Date.now() + 3_600_000))).toEqual({ ok: false, reason: 'bad_time' });
+    const r = await I.openIncident(a, 'SECRETWORD alerts are late', new Date(Date.now() - 600_000)); expect(r.ok).toBe(true); id = (r as { id: string }).id;
+    const got = (await I.incident(b, id))!; expect(got.it).toMatchObject({ title: 'SECRETWORD alerts are late', data: 'unknown', closed: null, ops: null }); expect(got.steps.map((s) => s.kind)).toEqual(['opened']); expect(await I.incidentsOpen()).toBe(before + 1);
+    const n = await import('../../src/lib/server/notifications'); await expect.poll(async () => (await n.listNotifications(b.accountId)).map((x) => x.why)).toContain('incidentOpened'); expect(JSON.stringify(await n.listNotifications(b.accountId))).not.toContain('SECRETWORD');
   });
-
-  // L55: this test makes its OWN break and restores it. Before, it relied on the break the crisis-spine
-  // tamper test left behind and silently returned when the chain was intact — so it could pass without
-  // ever checking an evidence pack.
-  it('a chain break opens an evidence pack with the broken row id and a running clock', async () => {
-    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
-    await owner.connect();
-    const target = (await owner.query('SELECT id, actor FROM audit.log ORDER BY id DESC LIMIT 1')).rows[0];
-    expect(target, 'the audit log has at least one row by now').toBeTruthy();
-    await mon.query(`DELETE FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'`);
-    await owner.query('ALTER TABLE audit.log DISABLE TRIGGER audit_no_update');
-    try {
-      await owner.query(`UPDATE audit.log SET actor = 'tampered-by-incidents-test' WHERE id = $1`, [target.id]);
-      const broken = (await mon.query('SELECT monitor.audit_chain_broken_at() AS id')).rows[0].id;
-      expect(broken).not.toBeNull();
-      await monitor.monitorTick(new Date());
-      await monitor.monitorTick(new Date(Date.now() + 30_000));
-      const { rows } = await mon.query(`SELECT * FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken' AND status = 'open'`);
-      expect(rows).toHaveLength(1); // one pack, even after a second tick
-      expect(rows[0].affected_record_ids).toEqual([{ auditLogId: Number(broken) }]);
-      expect(rows[0].containment_actions).toEqual([]);
-      expect(JSON.stringify(rows[0])).not.toMatch(/actor|meta|reason|handle|tampered/);
-      const status = await monitor.monitorStatus();
-      expect(status.evidencePacksOpen).toBeGreaterThanOrEqual(1);
-      expect(status.oldestOpenPackSeconds).toBeGreaterThanOrEqual(0);
-    } finally {
-      await owner.query('UPDATE audit.log SET actor = $2 WHERE id = $1', [target.id, target.actor]);
-      await owner.query('ALTER TABLE audit.log ENABLE TRIGGER audit_no_update');
-      await owner.end();
-    }
-    expect((await mon.query('SELECT monitor.audit_chain_broken_at() AS id')).rows[0].id).toBeNull(); // restored: intact again
+  it('it can\'t be closed before somebody says if men\'s data is touched, nor without what stops it now', async () => {
+    expect(await I.closeIncident(a, id, 'tests/x.test.ts')).toBe('say_data'); expect(await I.sayData(b, id, true)).toBe('ok'); expect(await I.sayData(b, id, true)).toBe('same');
+    expect(await I.closeIncident(a, id, '   ')).toBe('bad_words'); expect((await I.incident(a, id))!.it.closed).toBeNull();
+    expect(await I.addNote(b, id, 'SECRETWORD queue restarted')).toBe('ok'); expect(await I.giveRole(a, id, 'ops', hb.toUpperCase())).toBe('ok'); const man = await person('member'); expect(await I.giveRole(a, id, 'ops', man.h)).toBe('no_such');
+    expect(await I.closeIncident(a, id, 'tests/x.test.ts')).toBe('ok'); expect(await I.addNote(a, id, 'late')).toBe('gone');
+    expect((await I.incident(a, id))!.it).toMatchObject({ guard: 'tests/x.test.ts', ops: hb, data: 'maybe' }); expect(await I.reopenIncident(b, id, 'it came back')).toBe('ok'); expect(await I.reopenIncident(b, id, 'again')).toBe('gone');
+    expect((await I.incident(a, id))!.steps.map((s) => s.kind)).toEqual(['opened', 'data_maybe', 'note', 'ops', 'closed', 'reopened']);
   });
-
-  it('an incident cannot be closed without a guard; a pack cannot be assessed without a person and a decision (database CHECKs)', async () => {
-    await expect(mon.query(`UPDATE monitor.incidents SET status = 'closed' WHERE detector = 'roster_empty' AND status = 'open'`)).rejects.toThrow();
-    const { rows } = await mon.query(`SELECT id FROM monitor.incidents WHERE detector = 'roster_empty' AND status = 'open' LIMIT 1`);
-    if (rows.length) {
-      await mon.query(`UPDATE monitor.incidents SET status = 'guarded', guard = 'tests/tier1/incidents.test.ts', ledger_ref = 'L37' WHERE id = $1`, [rows[0].id]);
-    }
-    await expect(mon.query(`UPDATE monitor.evidence_packs SET status = 'assessed' WHERE status = 'open'`)).rejects.toThrow();
+  it('two who close it at once: one close', async () => {
+    const r = await Promise.all([I.closeIncident(a, id, 'one'), I.closeIncident(b, id, 'two')]); expect(r.sort()).toEqual(['gone', 'ok']); expect((await I.incident(a, id))!.steps.filter((s) => s.kind === 'closed')).toHaveLength(2);
   });
+  it('the words are scrambled in the store and never in the log, and no step can be changed or taken out', async () => {
+    expect(JSON.stringify((await owner.query(`SELECT encode(title_enc, 'escape') AS t FROM operational.incidents WHERE id = $1`, [id])).rows)).not.toContain('SECRETWORD');
+    const log = (await owner.query(`SELECT meta::text AS m FROM audit.log WHERE event_type LIKE 'incident.%' AND meta->>'incident' = $1`, [id])).rows; expect(log.length).toBeGreaterThan(5); expect(JSON.stringify(log)).not.toMatch(/SECRETWORD|came back/);
+    const op = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL }); await op.connect();
+    for (const q of [`UPDATE operational.incident_steps SET kind = 'note'`, 'DELETE FROM operational.incident_steps', 'DELETE FROM operational.incidents']) await expect(op.query(q)).rejects.toThrow(/permission denied/); await op.end();
+  });
+  it('his steps are in his data copy, and stay without his name when his account is gone', async () => {
+    expect((await (await import('../../src/lib/server/rights')).exportData(b.accountId)).incidentStepsYouWrote.map((s: { kind: string }) => s.kind)).toContain('note');
+    await owner.query('DELETE FROM operational.accounts WHERE id = $1', [b.accountId]); const s = (await I.incident(a, id))!; expect(s.steps.find((x) => x.kind === 'note')!.by).toBeNull(); expect(s.it.ops).toBeNull();
+  });
+  it('nobody but an admin', async () => { for (const role of ['member', 'moderator', 'expert']) { const me = { accountId: a.accountId, role }; for (const f of [I.incidents(me), I.incident(me, id), I.openIncident(me, 'x', new Date()), I.addNote(me, id, 'x'), I.sayData(me, id, false), I.closeIncident(me, id, 'x')]) await expect(f).rejects.toThrow('forbidden'); } });
 });

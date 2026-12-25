@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 198,
+    "works": 199,
     "partly": 144,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 178,
+    "not-found": 177,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5371,7 +5371,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
-      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Not built: incidents (N63), rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents are counted (F237). Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     },
     {
       "code": "N72",
@@ -5511,10 +5511,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
+      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer"
     },
     {
       "code": "N64",

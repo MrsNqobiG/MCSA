@@ -8945,3 +8945,9 @@ GUARD: `tests/e2e/expert-check.spec.ts`, `tests/unit/applicant-tour.test.ts`
 - **FIXED:** the server closes the community to a professional until a person has verified him, by the same closed-by-default list as a ban (F200): help, his care, his own data, settings and his own file stay open. A page sends him to `/expert/check`; the data behind it answers 403.
 - **For the operator:** the 26 Oct decision says a man who applies uses the men's side while he waits. An account made as a professional does not say if he is a man, so for now he needs a member account of his own for that.
 GUARD: `tests/e2e/applicant-wall.spec.ts`
+
+### F237 — The incident record (N63) (26 Dec 2026)
+- **Limits first:** a person opens it; an alert from the monitor does not open one yet. The steps the law asks for after a breach (N64) are not written: the page says to phone our lawyer and that the app sends nothing. Nothing stops somebody from typing a man's name; the page asks them not to. It needs signal and the database, so the page tells them to write on paper when it can't load. How long records are kept is not decided.
+- **BUILT:** migration 0149, `/admin/incidents`: what is wrong and since when, who leads and who mends, each step with its time and name, and whether men's data may be touched. It can't be closed before that is answered, nor without what now stops it (CLAUDE.md §6, the ratchet). The words are scrambled in the store and never in the log; no step can be changed. The other admins are told. It counts on `/admin`, is in his data copy and in the staff notice.
+- **FOUND BY ITS OWN TEST:** a refused press took him back to the list and lost what he had typed. The forms now keep the record's id.
+GUARD: `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`

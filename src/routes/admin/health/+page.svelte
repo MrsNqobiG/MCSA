@@ -40,6 +40,7 @@
   <a class="back" href="/admin/health">Check again</a>
   <a class="back" href="/staff/status">How MCSA is doing, in short</a>
   <a class="back" href="/admin/security">Security console</a>
+  <a class="back" href="/admin/incidents">Something is wrong: write it down</a>
   <a class="back" href="/admin">Admin home</a>
 </main>
 

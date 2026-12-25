@@ -1572,7 +1572,7 @@
     "N62": {
       "status": "partly",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
-      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Not built: incidents (N63), rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents are counted (F237). Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     },
     "X-38": {
       "status": "partly",
@@ -1583,6 +1583,11 @@
       "status": "works",
       "evidence": "/expert/tour — tests/e2e/expert-check.spec.ts, tests/unit/applicant-tour.test.ts",
       "note": "F235: five stops, made-up posts under DEMO DATA, leave at any stop"
+    },
+    "N63": {
+      "status": "works",
+      "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
+      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer"
     }
   }
 }

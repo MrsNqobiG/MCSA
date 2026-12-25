@@ -292,6 +292,7 @@
     "admin/grootmen/settings",
     "admin/sponsors",
     "admin/clinical",
+    "admin/incidents",
     "admin/transparency",
     "staff/guide",
     "staff/practice",

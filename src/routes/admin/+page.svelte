@@ -8,6 +8,7 @@
 
   const groups: { id: string; name: string; tools: Tool[] }[] = [
     { id: 'safety', name: 'Safety and trust', tools: [
+      { href: '/admin/incidents', title: 'When something goes wrong', what: 'Write down what happened, who leads, and what stops it now.', waits: [['incidents', (n) => `${n} open.`]] },
       { href: '/admin/decrypt', title: 'Decryption monitor', what: 'Who opened scrambled words, and how often.', waits: [['holds', (n) => `${are(n, 'staff member is', 'staff members are')} stopped from reading until you look.`]] },
       { href: '/admin/break-glass', title: 'Opened when normally closed', what: 'Times staff opened something in an emergency.', waits: [['breakGlass', (n) => `${n} to look at.`], ['breakGlassLate', () => 'One has waited too long.']] },
       { href: '/moderate/bans', title: 'Bans', what: 'Who is banned, and why.', waits: [['bans', (n) => `${n} waiting for an admin.`]] },

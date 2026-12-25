@@ -9,6 +9,7 @@ import { decryptMonitor } from './decrypt-guard';
 import { goodbyes } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
+import { incidentsOpen } from './incidents';
 import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
@@ -17,6 +18,7 @@ import { reportsWaiting } from './transparency';
 /** N62 (F234) — how many of each thing wait for an admin. Counts only: no names, no words. Each is counted on its own; one that fails is null ("we can't tell"), never 0. */
 const count = async (sql: string): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${sql}`)).rows[0].n;
 const COUNTS = {
+  incidents: incidentsOpen,
   holds: async () => (await decryptMonitor()).held.length,
   breakGlass: async () => (await breakGlassWaiting()).n,
   breakGlassLate: async () => Number((await breakGlassWaiting()).late),

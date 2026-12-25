@@ -61,6 +61,33 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     expect((await notifs.listNotifications(a.accountId))[0]).toMatchObject({ kind: 'System', why: 'staff_notice', text: notifs.lines.staffNotice() });
   });
 
+  it('F194 (MD-10, MD-11): warned or paused while it stays up; the second look reads the note; what he was told before is there for the next one', async () => {
+    const a = await join(), b = await join(), m = await mod(), other = await mod(), { reportDetail } = await import('../../src/lib/server/report-detail'), p = await post(a, 'father', 'stays up'), r = await report(b, p);
+    expect((await reportDetail(m, r))?.report).toMatchObject({ canWarn: { what: 'post', room: 'Fatherhood' }, told: [], mine: false });
+    expect(await reports.decideReport(m, r, 'kept', 'n', { rule: '', warn: true })).toEqual({ ok: false, reason: 'bad_request' }); expect(await mine(a)).toEqual([]); // no rule: nothing at all happened
+    expect(await reports.decideReport(m, r, 'kept', 'first time, a word is enough', { rule: 'shaming', toHim: 'Say it kinder.', warn: true })).toEqual({ ok: true });
+    const [w] = await mine(a); expect(w).toMatchObject({ kind: 'warning', what: 'post', room: 'Fatherhood', until: null, note: 'Say it kinder.', state: 'active' }); expect(await visible(b, p)).toBe(true); expect(await notices.pausedIn(a.accountId, 'father')).toBe(false);
+    expect((await reports.decidedReports(m, { limit: 200 })).items.find((d) => d.id === r)).toMatchObject({ decision: 'kept', warned: true, pausedUntil: null });
+
+    // paused, and the post is still up; only this room
+    const p2 = await post(a), r2 = await report(b, p2); expect((await reportDetail(m, r2))?.report.told).toEqual([{ kind: 'warning', room: 'Fatherhood', at: expect.any(String), reason: 'It insulted or shamed another man.', undone: false }]);
+    expect(await reports.decideReport(m, r2, 'kept', 'again', { rule: 'shaming', timeoutHours: 24 })).toEqual({ ok: true }); expect(await notices.pausedIn(a.accountId, 'father')).toBe(true); expect(await visible(b, p2)).toBe(true); expect((await mine(a)).map((n) => n.kind)).toEqual(['timeout', 'warning']);
+
+    // the warning is taken back by somebody else, who read the first moderator's note
+    expect(await notices.askSecondLook(a.accountId, w.id, { answers: [] })).toEqual({ ok: true }); expect((await notices.openSecondLooks(m)).items.map((l) => l.id)).not.toContain(w.id);
+    const l = (await notices.openSecondLooks(other)).items.find((x) => x.id === w.id)!; expect(l).toMatchObject({ kind: 'warning', staffNotes: ['first time, a word is enough'] });
+    expect(await notices.decideSecondLook(other, w.id, 'changed', 'It was a joke between friends.', 1)).toEqual({ ok: true }); expect((await mine(a)).find((n) => n.id === w.id)?.state).toBe('undone'); expect(await visible(b, p)).toBe(true);
+  });
+
+  it('F194: nobody decides a report about himself; what is already down can not be "kept up"; a shoutout has no room to be paused in', async () => {
+    const m = await mod(), n = await mod(), b = await join(), own = await post(m as Man), r = await report(b, own);
+    for (const d of ['kept', 'removed'] as const) expect(await reports.decideReport(m, r, d, 'fine', { rule: 'shaming' })).toEqual({ ok: false, reason: 'own' });
+    expect((await reports.openReportsWithSubjects(200, m.accountId)).items.find((x) => x.id === r)?.mine).toBe(true); expect((await reports.openReportsWithSubjects(200, n.accountId)).items.find((x) => x.id === r)?.mine).toBe(false);
+    await reports.fileReport(b.accountId, { kind: 'member', ref: m.handle.toUpperCase(), reason: 'x' }); const about = (await owner.query(`SELECT id FROM operational.reports WHERE lower(target_ref) = lower($1)`, [m.handle])).rows[0].id;
+    expect(await reports.decideReport(m, about, 'kept', 'fine')).toEqual({ ok: false, reason: 'own' }); expect(await reports.decideReport(n, about, 'kept', 'warn', { rule: 'hate', warn: true })).toEqual({ ok: false, reason: 'bad_request' });
+    const c = await join(), r2 = await report(c, own); expect(await reports.decideReport(n, r, 'removed', 'n', { rule: 'hate' })).toEqual({ ok: true }); expect(await reports.decideReport(n, r2, 'kept', 'n', { rule: 'hate', warn: true })).toEqual({ ok: false, reason: 'bad_request' }); expect(await reports.decideReport(n, r2, 'kept', 'seen')).toEqual({ ok: true });
+  });
+
   it('a removal needs a real rule, and "another rule" needs words he can read; keeping a post tells him nothing', async () => {
     const a = await join(), b = await join(), m = await mod();
     const p = await post(a), r = await report(b, p);

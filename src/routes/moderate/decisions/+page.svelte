@@ -46,8 +46,9 @@
             <p><strong>{d.decision === 'removed' ? 'Removed' : 'Kept'}</strong>: {what(d.kind)}{#if d.room} in {d.room}{/if}{#if d.isDemo} (demo){/if}</p>
             <p>Decided by {d.decidedBy ?? 'a moderator whose account is gone'}, <time datetime={d.decidedAt}>{when(d.decidedAt)}</time></p>
             <p>Note: {d.note}</p>
+            {#if d.warned}<p>He was warned. It stayed up.</p>{/if}
             {#if d.pausedUntil}<p>Paused in that room until <time datetime={d.pausedUntil}>{when(d.pausedUntil)}</time>.</p>{/if}
-            {#each d.secondLooks as l, i (i)}<p data-second-look={l.outcome}>Second look at the {l.about === 'timeout' ? 'pause' : 'removal'}: {l.outcome === 'changed' ? 'changed' : 'kept'} by {l.by ?? 'a moderator whose account is gone'}, <time datetime={l.at}>{when(l.at)}</time>. Reason: {l.reason}</p>{/each}
+            {#each d.secondLooks as l, i (i)}<p data-second-look={l.outcome}>Second look at the {l.about === 'timeout' ? 'pause' : l.about === 'warning' ? 'warning' : 'removal'}: {l.outcome === 'changed' ? 'changed' : 'kept'} by {l.by ?? 'a moderator whose account is gone'}, <time datetime={l.at}>{when(l.at)}</time>. Reason: {l.reason}</p>{/each}
             {#if d.reason}<p>Reason given when filed: {d.reason}</p>{/if}
             <p class="ref">Reported item: {d.ref}</p>
           </li>

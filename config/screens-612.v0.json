@@ -1211,13 +1211,18 @@
     },
     "MD-11": {
       "status": "partly",
-      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts",
-      "note": "One room, a length, the reason he reads. Only together with removing a post; a pause on its own is not built. The lengths wait for the moderation lead"
+      "evidence": "/moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts",
+      "note": "One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead"
     },
     "MD-12": {
       "status": "partly",
       "evidence": "/moderate — tests/e2e/rally.spec.ts",
       "note": "The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided)"
+    },
+    "MD-10": {
+      "status": "partly",
+      "evidence": "/moderate/report/[id] — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts",
+      "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. No ban and no referral for one: who may ban a man, for what and for how long is not decided"
     },
     "PR-45": {
       "status": "partly",

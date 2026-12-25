@@ -25,9 +25,16 @@ test('the reported reply is read with the post it answers, and the men whose wor
     await expect(main).toContainText(`synthetic reply ${tag}`); await expect(main).toContainText(`synthetic first post ${tag}`); await expect(main).toContainText(`synthetic reason ${tag}`);
     await expect(main).not.toContainText(`rdc_${tag}`); await clean(page); // who reported it is never shown
     const here = new URL(page.url()).pathname; expect((await men[2].request.get(`${here}?why=me`)).status()).toBe(403);
-    await page.getByRole('link', { name: 'Decide, on the reports page' }).click(); await expect(page.locator('article.item', { hasText: `synthetic reply ${tag}` })).toBeVisible();
+    await page.getByRole('link', { name: 'Keep or remove it, on the reports page' }).click(); await expect(page.locator('article.item', { hasText: `synthetic reply ${tag}` })).toBeVisible();
     await page.goto(here); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
 
     const a = await men[0].newPage(); await a.goto('/privacy/access'); await expect(a.locator('main')).toContainText('read something of yours, while checking posts and profiles'); // the author of the first post sees the read too
+
+    // F194 (MD-10, MD-11): it stays up and he is warned; what he picked is kept when something is missing
+    await page.goto(`${here}?why=e2e`); await expect(main).toContainText('he was not warned or paused'); await page.getByLabel('What happens').selectOption('warn'); await page.getByLabel('The rule').selectOption('other'); await page.getByLabel('Your note').fill('synthetic staff note'); const press = page.getByRole('button', { name: 'Tell him, and close this report' });
+    await press.click(); await expect(page.getByRole('alert')).toContainText('needs a line to him'); await expect(page.getByLabel('Your note')).toHaveValue('synthetic staff note'); await expect(page.getByLabel('What happens')).toHaveValue('warn'); await clean(page);
+    await page.getByLabel('A line to him').fill('Leave his family out of it.'); await press.click(); await expect(page.getByRole('status')).toContainText('He is warned, and told why. It stays up.'); await clean(page);
+    const b = await men[1].newPage(); await b.goto('/messages/notices'); await b.locator('[data-notice="warning"] a').click(); const his = b.locator('main[data-screen-code="MS-19"]'); await expect(his).toContainText('A moderator warned you about your reply in Fatherhood. It stays up, and you can still post.'); await expect(his).toContainText('Leave his family out of it.'); await expect(his).not.toContainText('synthetic staff note'); await expect(his.getByRole('link', { name: /second look/i })).toBeVisible();
+    await page.goto('/moderate/decisions?why=e2e'); await expect(page.locator('[data-decision="kept"]', { hasText: 'synthetic staff note' })).toContainText('He was warned. It stayed up.');
   } finally { await Promise.all(men.map((m) => m.close())); }
 });

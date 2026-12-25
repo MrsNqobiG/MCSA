@@ -2,7 +2,11 @@
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
   import { WHEN } from '$lib/sa-time';
-  let { data } = $props();
+  import mod from '../../../../../config/moderation.v0.json';
+  let { data, form } = $props();
+  const kept = $derived((form && 'kept' in form ? form.kept : {}) as Record<string, string>);
+  const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
+  const TOLD = { removal: 'Removed', timeout: 'Paused', warning: 'Warned' };
   const r = $derived(data.report), when = (at: string) => WHEN.format(new Date(at));
   const what = { post: 'a post', member: 'a member profile', shoutout: 'a shoutout', dm: 'a private message thread' };
 </script>
@@ -12,7 +16,9 @@
 <HelpLink />
 <main class="plain-page" data-screen-code="MD-08">
   <h1>{r ? `Report about ${what[r.kind]}` : 'One report'}</h1>
-  {#if data.down}
+  {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
+  {#if form && 'done' in form && form.done}<p class="box" role="status">{form.done}</p>
+  {:else if data.down}
     <p class="box" role="alert">This report could not be loaded. Open this page again in a moment.</p>
   {:else if !r}
     <p>This report is not open any more. Someone may have decided it already.</p>
@@ -47,8 +53,27 @@
     <h2>Decided before</h2>
     {#each r.earlier as e, i (i)}<div class="line"><p><b>{e.decision === 'removed' ? 'Removed' : 'Kept'}</b> by {e.by ?? 'a moderator whose account is gone'}, <time datetime={e.at}>{when(e.at)}</time></p><p class="words">{e.note}</p></div>
     {:else}<p>Nobody has decided about this before.</p>{/each}
+
+    {#if r.told}
+      <h2>What he was told before</h2>
+      {#each r.told as t, i (i)}<div class="line"><p><b>{TOLD[t.kind]}</b>{t.room ? ` in ${t.room}` : ''}, <time datetime={t.at}>{when(t.at)}</time>{t.undone ? '. Taken back after a second look' : ''}</p><p>{t.reason}</p></div>
+      {:else}<p>Nothing. No post of his was removed, and he was not warned or paused.</p>{/each}
+    {/if}
+
+    {#if r.mine}<p class="box">This is about you, so a different moderator decides.</p>
+    {:else if r.canWarn}
+      <h2>Keep it up, but say something</h2>
+      <p>His {r.canWarn.what} stays. He reads the rule's words, then your line. He can ask for a second look, and Help stays open to him. He never sees who decided, or your note.</p>
+      <form method="POST" action="?why={encodeURIComponent(data.why)}&/step" class="fields">
+        <label>What happens<select name="step" required><option value="">Pick one</option><option value="warn" selected={kept.step === 'warn'}>Warn him</option>{#if r.canWarn.room}{#each mod.timeoutHours as h (h)}<option value={h} selected={kept.step === String(h)}>Pause his posting in {r.canWarn.room} for {span(h)}</option>{/each}{/if}</select></label>
+        <label>The rule (he reads these words)<select name="rule" required><option value="">Pick one</option>{#each mod.rules as x (x.id)}<option value={x.id} selected={kept.rule === x.id}>{x.id === 'other' ? x.label : x.words}</option>{/each}</select></label>
+        <label>A line to him (optional)<input name="toHim" maxlength="300" value={kept.toHim ?? ''} /></label>
+        <label>Your note (other moderators read it, he does not)<input name="note" required maxlength="300" value={kept.note ?? ''} /></label>
+        <button>Tell him, and close this report</button>
+      </form>
+    {/if}
   {/if}
-  <a class="back" href={r ? `${data.back}#report-${r.id}` : data.back}>{r ? 'Decide, on the reports page' : 'Back to the reports'}</a>
+  <a class="back" href={r ? `${data.back}#report-${r.id}` : data.back}>{r ? 'Keep or remove it, on the reports page' : 'Back to the reports'}</a>
 </main>
 
 <style>

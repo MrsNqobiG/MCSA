@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if (!why) return { needsWhy: true, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
-  const [reports, rallies, words, requests, held, looks, crews, moves, crewsAlone, crewPlaces, waits, names] = await Promise.all([openReportsWithSubjects(), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me), openSecondLooks(me), crewRequests(me), moveRequests(me), crewsWithoutHolder(me), crewsWithRoom(me), waitingFor(me), awardNames(me)]);
+  const [reports, rallies, words, requests, held, looks, crews, moves, crewsAlone, crewPlaces, waits, names] = await Promise.all([openReportsWithSubjects(50, me.accountId), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me), openSecondLooks(me), crewRequests(me), moveRequests(me), crewsWithoutHolder(me), crewsWithRoom(me), waitingFor(me), awardNames(me)]);
   const items = reports.items;
   // L350: each man whose post, profile, report or rally words are on this screen sees the read (N33); the ids stay here
   await recordStaffRead(me, reports.subjects, 'report_review');
@@ -167,7 +167,7 @@ export const actions: Actions = {
     if (decision !== 'kept' && decision !== 'removed') return fail(400, { message: 'Keep or remove — nothing else exists here.' });
     const ruling = { rule: String(form.get('rule') ?? ''), toHim: String(form.get('toHim') ?? ''), timeoutHours: Number(form.get('timeout') ?? 0) };
     const res = await decideReport({ accountId: me.accountId, role: me.role }, id, decision, note, ruling);
-    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'own' ? 'This is about you, so a different moderator decides. Nothing changed.' : res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
     await recordDecision(id, decision).catch(() => {}); // L75: did it match the AI suggestion? never blocks the decision
     return { decided: decision };
   }

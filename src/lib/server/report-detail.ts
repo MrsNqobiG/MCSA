@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { MODERATORS, type Decision, type TargetKind } from './reports';
+import type { Notice } from './notices';
 import { rulesAndPins } from './fireside-community';
 
 /**
@@ -18,6 +19,12 @@ export interface ReportDetail {
   answers: ThreadLine | 'trusted' | null;
   replies: ThreadLine[]; more: boolean;
   room: { name: string; rules: string[] } | null;
+  /** F194 (MD-10): what the man was told before, newest first. Null: no such account */
+  told: { kind: Notice['kind']; room: string | null; at: string; reason: string; undone: boolean }[] | null;
+  /** the one reading it is the one it is about: he does not decide it */
+  mine: boolean;
+  /** he can be warned while it stays up: a post or shoutout that is still there. `room`: where he could be paused */
+  canWarn: { what: 'post' | 'reply' | 'shoutout'; room: string | null } | null;
   earlier: { decision: Decision; at: string; by: string | null; note: string }[];
 }
 
@@ -35,8 +42,14 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
     op.query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open' AND target_kind = $1 AND lower(target_ref) = lower($2) AND id <> $3`, [...same, id]),
     r.target_kind !== 'post' ? null : op.query(`SELECT p.*, a.handle FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id WHERE p.id::text = $1 AND p.deleted_at IS NULL`, [r.target_ref])
   ]);
-  const p = post?.rows[0], subjects: string[] = p ? [p.account_id] : [];
-  const base = { id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n,
+  const p = post?.rows[0];
+  const shout = r.target_kind === 'shoutout' ? (await op.query('SELECT from_id AS id, removed FROM operational.shoutouts WHERE id::text = $1 AND deleted_at IS NULL', [r.target_ref])).rows[0] : null;
+  const man = (p?.account_id ?? shout?.id ?? (r.target_kind === 'member' || r.target_kind === 'dm' ? (await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND created_at <= $2', [r.target_ref, r.created_at])).rows[0]?.id : null) ?? null) as string | null;
+  const subjects: string[] = man ? [man] : [];
+  const told = man && (await op.query(`SELECT n.kind, n.created_at, n.reason, n.undone_at, o.name AS room FROM operational.staff_notices n LEFT JOIN operational.rooms o ON o.id = n.room_id WHERE n.account_id = $1 ORDER BY n.created_at DESC LIMIT 20`, [man])).rows
+    .map((n) => ({ kind: n.kind, room: n.room, at: n.created_at.toISOString(), reason: n.reason, undone: !!n.undone_at }));
+  const base = { id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
+    canWarn: shout && !shout.removed ? { what: 'shoutout' as const, room: null } : null as ReportDetail['canWarn'],
     earlier: earlier.rows.map((e) => ({ decision: e.status, at: e.decided_at.toISOString(), by: e.handle, note: e.decision_note })) };
   if (!p) return { report: { ...base, post: null, gone: r.target_kind === 'post', answers: null, replies: [], more: false, room: null }, subjects, reporter: r.reporter };
 
@@ -57,7 +70,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   subjects.push(...near.map((t) => t.account_id as string));
   const line = (t: { handle: string; body: string; created_at: Date }, reported = false): ThreadLine => ({ handle: t.handle, body: t.body, at: t.created_at.toISOString(), reported });
   return {
-    report: { ...base, gone: false,
+    report: { ...base, gone: false, canWarn: p.hidden || p.is_demo ? null : { what: p.parent_id ? 'reply' : 'post', room: room.rows[0]?.name ?? null },
       post: { handle: p.handle, body: p.body, at: p.created_at.toISOString(), editedAt: p.edited_at?.toISOString() ?? null, hidden: p.hidden, before: edits.rows.map((e) => ({ body: e.old_body, at: e.edited_at.toISOString() })) },
       answers: up ? (hiddenUp ? 'trusted' : line(up)) : null,
       replies: near.map((t) => line(t, t.id === p.id)), more: thread.rows.length > THREAD_MOST,

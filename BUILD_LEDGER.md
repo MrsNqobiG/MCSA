@@ -8685,3 +8685,11 @@ Limits first. MD-09 stays partly: with no signal the press still ends on the bro
 - It says so when nobody is told: demo content, or a post that is already down because of another report.
 GUARD: `tests/e2e/notices.spec.ts`
 GUARD: `tests/tier1/reports.test.ts`
+
+### F194 — Warn or pause a man while his post stays up, and nobody judges himself (25 Dec 2026)
+Limits first. MD-10 and MD-11 stay partly. There is no ban and no way to ask for one: who may ban, for what and for how long is not decided. A warning can only come from a report about something he wrote, never from his name alone. The lengths of a pause and the rules' words are drafts for the moderation lead. The page shows his last 20 notices, for every room, to every moderator. The browser test has not run yet.
+- On one report: what he was told before (removed, paused, warned, taken back), and a form to warn him or pause him in this one room. It closes the report and tells him why, in the rule's words and a line to him. What the moderator picked is kept when something is missing.
+- A warning is a staff notice like the others, so the second look works for it, answered by somebody else who can read the first moderator's note. The decision log says he was warned.
+- **A hole closed:** a moderator could decide a report about his own post, his own shoutout, or himself, and close it. Now the server refuses, and the queue says a different moderator decides.
+GUARD: `tests/tier1/notices.test.ts`
+GUARD: `tests/e2e/report-detail.spec.ts`

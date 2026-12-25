@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 112 |
+| partly works | 113 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 226 |
+| not found in code | 225 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 11 | 0 | 2 | 0 | 5 | 0 | 48 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 16 | 0 | 0 | 0 | 1 | 0 | 18 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 2 | 17 | 0 | 0 | 0 | 1 | 0 | 17 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -545,8 +545,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |
 | MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | partly works | set by hand | /moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts — Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. Pressing with no signal still shows the browser's own error page; what he typed is not kept |
-| MD-10 | Member actions panel [D/P] | [-] keep | not found in code | text search |  |
-| MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. Only together with removing a post; a pause on its own is not built. The lengths wait for the moderation lead |
+| MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/report/[id] — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts — F194: what he was told before, warn, pause in this room, and remove on the reports page. No ban and no referral for one: who may ban a man, for what and for how long is not decided |
+| MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
 | MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |

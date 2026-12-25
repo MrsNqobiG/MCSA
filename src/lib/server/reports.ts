@@ -68,6 +68,8 @@ export type OpenReport = {
   id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
   /** F160: it is about a man who walks with others as their grootman, whose role is paused until it is decided */
   grootman: boolean;
+  /** F194: it is about the moderator who is reading; a different one decides */
+  mine: boolean;
   /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
   /** F193: `what`, `room` and `told` are for the notice he would read; demo content tells nobody, and what is down already was told before */
   target: { body: string; handle: string; before: string[]; what: 'post' | 'reply' | 'shoutout'; room: string | null; told: 'yes' | 'demo' | 'already' } | null;
@@ -79,13 +81,14 @@ export async function openReports(limit = 50): Promise<OpenReport[]> {
 }
 
 /** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
-export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
+export async function openReportsWithSubjects(limit = 50, me: string | null = null): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
   const op = getPool('operational');
   // operator Q42: reports about grootmen come first, then the oldest
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
             ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
             COALESCE(p.body, s.line) AS post_body, p.parent_id, pr.name AS post_room, p.is_demo AS post_demo, COALESCE(p.hidden, s.removed) AS post_gone, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter,
+            r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts z WHERE z.id = $2 AND lower(z.handle) = lower(r.target_ref)) AS mine,
             r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts g JOIN operational.mentorship n ON n.grootman_id = g.id AND n.status = 'active' WHERE lower(g.handle) = lower(r.target_ref) AND g.created_at <= r.created_at AND g.id <> r.reporter_account_id) AS grootman
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
@@ -94,11 +97,11 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
        LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
       WHERE r.status = 'open' ORDER BY grootman DESC, r.created_at LIMIT $1`,
-    [Math.min(limit, 200)]
+    [Math.min(limit, 200), me]
   );
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, grootman: r.grootman, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before, what: r.target_kind === 'shoutout' ? 'shoutout' as const : r.parent_id ? 'reply' as const : 'post' as const, room: r.post_room, told: r.post_demo ? 'demo' as const : r.post_gone ? 'already' as const : 'yes' as const } : null
+    reason: r.reason, isDemo: r.is_demo_target, grootman: r.grootman, mine: r.mine || (!!me && r.subject === me), target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before, what: r.target_kind === 'shoutout' ? 'shoutout' as const : r.parent_id ? 'reply' as const : 'post' as const, room: r.post_room, told: r.post_demo ? 'demo' as const : r.post_gone ? 'already' as const : 'yes' as const } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
@@ -107,10 +110,10 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
-): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
   const told = readRuling(ruling); // F5: the rule and the words he will read
-  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
+  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || ((decision === 'removed' || ruling.warn || ruling.timeoutHours) && !told)) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
   const client = await op.connect();
   let about: string | null = null; // F160: the man a report about a man was about
@@ -127,13 +130,21 @@ export async function decideReport(
     if (kind === 'member' || kind === 'dm') about = ref;
     // nothing here takes away a private message or a man, so a decision never says it did (F17)
     if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
-    if (decision === 'removed' && told) {
+    const step = decision === 'kept' && !!told && (!!ruling.warn || !!told.hours); // F194: it stays up, and he is warned or paused
+    const own = kind === 'post' || kind === 'shoutout'
+      ? await client.query(`SELECT 1 FROM operational.${kind === 'post' ? 'posts' : 'shoutouts'} WHERE id::text = $1 AND ${kind === 'post' ? 'account_id' : 'from_id'} = $2`, [ref, moderator.accountId])
+      : await client.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1) AND id = $2', [ref, moderator.accountId]);
+    if (own.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'own' }; } // F194: nobody decides a report about himself
+    if (step && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+    if ((decision === 'removed' || step) && told) {
       const was = (await client.query(kind === 'post'
         ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
         : `SELECT from_id AS account_id, NULL AS room_id, removed AS gone, false AS is_demo FROM operational.shoutouts WHERE id::text = $1 FOR UPDATE`, [ref])).rows[0];
-      await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = true WHERE id::text = $1' : 'UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [ref]);
+      // a warning says it stays up, so there must be something up; a pause needs a room
+      if (step && (!was || was.gone || (told.hours && !was.room_id))) { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+      if (!step) await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = true WHERE id::text = $1' : 'UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [ref]);
       // already down from another report: he has that notice, and only a new timeout is news
-      if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !was.gone, ruling: told }))) man = was.account_id;
+      if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !step && !was.gone, warned: step && !told.hours, ruling: told }))) man = was.account_id;
     }
     await client.query('COMMIT');
   } catch (e) {
@@ -158,7 +169,9 @@ export type DecidedReport = {
   decision: Decision; decidedAt: string; decidedBy: string | null; note: string;
   /** F179 (MD-23): the room it was in, if any; the pause that came with it; and what a second look said. Never the man's own words to it. */
   room: string | null; pausedUntil: string | null;
-  secondLooks: { about: 'removal' | 'timeout'; outcome: 'kept' | 'changed'; at: string; by: string | null; reason: string }[];
+  /** F194: it stayed up and he was warned */
+  warned: boolean;
+  secondLooks: { about: 'removal' | 'timeout' | 'warning'; outcome: 'kept' | 'changed'; at: string; by: string | null; reason: string }[];
 };
 const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
@@ -183,7 +196,7 @@ export async function decidedReports(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.reason, r.is_demo_target, r.status, r.decided_at,
             r.decision_note, d.handle AS decided_by,
             (extract(epoch FROM r.decided_at) * 1000000)::bigint::text AS k,
-            COALESCE(p.account_id::text, m.id::text, x.account_id) AS subject, o.name AS room, x.until_at,
+            COALESCE(p.account_id::text, m.id::text, x.account_id) AS subject, o.name AS room, x.until_at, COALESCE(x.warned, false) AS warned,
             COALESCE((SELECT json_agg(json_build_object('about', n.kind, 'outcome', l.outcome, 'at', l.decided_at, 'by', b.handle, 'reason', l.outcome_reason) ORDER BY l.decided_at)
                FROM operational.staff_notices n JOIN operational.second_looks l ON l.notice_id = n.id LEFT JOIN operational.accounts b ON b.id = l.decided_by
               WHERE n.derived_from = r.id::text AND l.outcome IS NOT NULL), '[]') AS looks
@@ -191,7 +204,7 @@ export async function decidedReports(
        LEFT JOIN operational.accounts d ON d.id = r.decided_by
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
-       LEFT JOIN LATERAL (SELECT min(n.account_id::text) AS account_id, min(n.room_id) AS room_id, max(n.until_at) AS until_at FROM operational.staff_notices n WHERE n.derived_from = r.id::text) x ON true
+       LEFT JOIN LATERAL (SELECT min(n.account_id::text) AS account_id, min(n.room_id) AS room_id, max(n.until_at) AS until_at, bool_or(n.kind = 'warning') AS warned FROM operational.staff_notices n WHERE n.derived_from = r.id::text) x ON true
        LEFT JOIN operational.rooms o ON o.id = COALESCE(p.room_id, x.room_id)
       WHERE r.status <> 'open' AND ($4::text IS NULL OR o.id = $4)
         AND ($1::bigint IS NULL OR ((extract(epoch FROM r.decided_at) * 1000000)::bigint, r.id) < ($1::bigint, $2::uuid))
@@ -204,7 +217,7 @@ export async function decidedReports(
     id: r.id, filedAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, reason: r.reason,
     isDemo: r.is_demo_target, decision: r.status, decidedAt: (r.decided_at as Date).toISOString(),
     decidedBy: r.decided_by ?? null, note: r.decision_note,
-    room: r.room ?? null, pausedUntil: r.until_at ? (r.until_at as Date).toISOString() : null,
+    room: r.room ?? null, pausedUntil: r.until_at ? (r.until_at as Date).toISOString() : null, warned: r.warned,
     secondLooks: (r.looks as DecidedReport['secondLooks']).map((l) => ({ ...l, at: new Date(l.at).toISOString() }))
   }));
   const last = page[page.length - 1] as Record<string, any> | undefined;

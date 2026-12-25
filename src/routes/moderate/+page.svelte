@@ -203,7 +203,7 @@
     {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
     {#each data.looks.items as l (l.id)}
       <article class="item" data-look={l.id}>
-        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
+        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : l.kind === 'warning' ? `warned about his ${l.what}${l.room ? ` in ${l.room}` : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
         <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
         {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
@@ -237,7 +237,8 @@
         {/if}
         {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, an admin can end it on the Grootmen page. Speak to one before you decide.</p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
-        <p><a href="/moderate/report/{item.id}?why={encodeURIComponent(data.why)}" aria-describedby="report-{item.id}">{item.kind === 'post' ? 'Read it in its thread' : 'What was decided before'}</a></p>
+        <p><a href="/moderate/report/{item.id}?why={encodeURIComponent(data.why)}" aria-describedby="report-{item.id}">{item.kind === 'post' ? 'Read it in its thread, or warn him and keep it up' : 'What was decided before'}</a></p>
+        {#if item.mine}<p class="meta" data-mine><strong>This is about you, so a different moderator decides.</strong></p>{/if}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
@@ -261,7 +262,7 @@
             {/if}
           </section>
         {/if}
-        <form method="POST" action={act('decide')} class="decide">
+        {#if !item.mine}<form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
@@ -280,7 +281,7 @@
               <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
             {:else}<button name="decision" value="kept">Close this report</button>{/if}
           </div>
-        </form>
+        </form>{/if}
       </article>
     {/each}
   {/if}

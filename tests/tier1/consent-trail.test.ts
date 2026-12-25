@@ -114,4 +114,55 @@ describe.skipIf(!HAVE_DB)('what sign-up and consent leave behind (Tier 1)', () =
     const typed = me.recoveryCodes[0].toLowerCase().replaceAll('-', ' ');
     expect((await id.recoverWithCode({ handle: me.handle, code: typed, newPassphrase: 'another horse battery' })).ok).toBe(true);
   });
+
+  it('every letter of a recovery code counts: the right digits with one wrong letter do not open the account', async () => {
+    const me = await join();
+    const code = me.recoveryCodes.find((c) => /[A-Z]/.test(c))!;
+    const wrong = code.replace(/[A-Z]/, (c) => (c === 'A' ? 'B' : 'A'));
+    expect((await id.recoverWithCode({ handle: me.handle, code: wrong, newPassphrase: 'another horse battery' })).ok).toBe(false);
+  });
+
+  it('new words are kept the first time a man agrees to them, at sign-up and later', async () => {
+    const ws = words.wordings();
+    const now = ws.get('research')!;
+    const text = async (version: string) => (await owner.query('SELECT purpose, wording FROM operational.consent_wordings WHERE version = $1', [version])).rows;
+    const fresh = () => { const w = { purpose: 'research' as const, wording: 'new words (test) ' + randomUUID(), version: randomBytes(8).toString('hex') }; ws.set('research', w); return w; };
+    try {
+      const a = fresh();
+      const { accountId } = await join();
+      expect(await text(a.version)).toEqual([{ purpose: 'research', wording: a.wording }]);
+      const b = fresh();
+      await id.recordConsent(accountId, 'research', true);
+      expect(await text(b.version)).toEqual([{ purpose: 'research', wording: b.wording }]);
+      expect((await last(accountId)).wording_version).toBe(b.version);
+    } finally { ws.set('research', now); }
+  });
+
+  it('answers of one man are taken one at a time', async () => {
+    const { accountId } = await join();
+    const other = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await other.connect();
+    let done = false;
+    try {
+      await other.query('BEGIN');
+      await other.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR NO KEY UPDATE', [accountId]); // an answer of his is being decided
+      const mine = id.recordConsent(accountId, 'research', true).then(() => { done = true; });
+      await new Promise((r) => setTimeout(r, 400));
+      expect(done).toBe(false);
+      await other.query('COMMIT');
+      await mine;
+    } finally { await other.end(); }
+    expect((await id.currentConsents(accountId)).research).toBe(true);
+  });
+
+  it('nobody can sign up while the age policy is anything but 18 and over', async () => {
+    vi.resetModules();
+    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, AGE_POLICY: 'INCLUDE_16_17' } }));
+    try {
+      const young = await import('../../src/lib/server/identity');
+      const f = form();
+      await expect(young.signUp(f)).rejects.toThrow('INCLUDE_16_17');
+      expect(await accounts(f.handle)).toBe(0);
+    } finally { vi.doUnmock('$lib/server/private-env.js'); vi.resetModules(); }
+  });
 });

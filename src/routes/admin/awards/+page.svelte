@@ -27,6 +27,7 @@
 <main class="desk" data-screen-code="AD-awards">
   <h1>Course awards</h1>
   <p class="lede">Men vote for one course. Nobody sees who voted for what, and men never see a count.</p>
+  <p class="meta" role="note"><b class="lk-label">Demo data</b> These are demo courses. No expert has written or checked them yet.</p>
   {#if lost}<p id="desk-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that was saved. Load this page again to see.</p>
   {:else if form?.message}<p id="desk-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 

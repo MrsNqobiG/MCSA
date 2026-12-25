@@ -60,14 +60,26 @@ describe.skipIf(!HAVE_DB)('F55: course awards', async () => {
     expect(Object.keys(after).sort()).toEqual(['closesAt', 'courses', 'mine', 'periodId', 'state']);
   });
 
-  it('the audit log says that he voted, never for which course', async () => {
+  it('F154: the audit log does not say that he voted, or that he took it back', async () => {
     const admin = await man(), a = await man(), id = await open(admin);
-    await v.castVote(a, id, A);
+    await v.castVote(a, id, A); await v.castVote(a, id, B); await v.takeBackVote(a, id);
     const au = new pg.Client({ connectionString: process.env.PG_URL_AUDIT }); await au.connect();
-    const { rows } = await au.query("SELECT meta::text AS d FROM audit.log WHERE actor = $1 AND event_type = 'award.voted'", [a]);
+    const { rows } = await au.query("SELECT event_type, meta::text AS d FROM audit.log WHERE (actor = $1 OR meta::text LIKE '%' || $1 || '%') AND event_type LIKE 'award.%'", [a]);
     await au.end();
-    expect(rows.length).toBe(1);
-    expect(rows[0].d).not.toContain(A);
+    expect(rows).toEqual([]);
+  });
+
+  it('F154: he takes his vote back until the close: the row is gone, he can vote again; after the close it stays', async () => {
+    const admin = await man(), a = await man(), b = await man(), id = await open(admin);
+    await v.castVote(a, id, A); await v.castVote(b, id, B);
+    expect(await v.takeBackVote(a, id)).toEqual({ ok: true });
+    expect(await v.takeBackVote(a, id), 'a second press is the same answer').toEqual({ ok: true });
+    expect((await owner.query('SELECT account_id FROM operational.course_votes WHERE period_id = $1', [id])).rows).toEqual([{ account_id: b }]);
+    expect(await v.awardsNow(a)).toMatchObject({ state: 'open', mine: null });
+    expect(await v.castVote(a, id, B)).toEqual({ ok: true });
+    await end(id);
+    expect(await v.takeBackVote(a, id)).toEqual({ ok: false, reason: 'closed' });
+    expect((await owner.query('SELECT 1 FROM operational.course_votes WHERE period_id = $1', [id])).rowCount).toBe(2);
   });
 
   it('after the close: no more votes; the course with the most is named, both on a tie, none with no votes', async () => {

@@ -8002,3 +8002,10 @@ Limits first: the page cannot tell why his sign-in ended (a time-out, a sign-out
 **CHECKS:** RED first (the ended words were missing). `tests/e2e/signed-out.spec.ts` 3/3; with every spec that reads the signed-out state, a11y, scan-steps and the N6 batch spec: 390/390 Chromium. Unit 2,230 passed. First load 133.67 kB of 140.
 GUARD: `tests/e2e/signed-out.spec.ts`
 GUARD: `tests/unit/was-signed-in.test.ts`
+### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
+Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
+
+**THE FAILURE:** CI, pull request 80, mobile Safari 2 of 2: 633 passed, and the gate failed on "1 of 634 tests did not pass": `spare-keys.spec.ts`, "N3 (Chromium): Copy all really puts the codes on the clipboard", skipped. The gate is right: a skip is not a pass.
+**FIX:** that test moved, unchanged, to `tests/e2e/spare-keys-clipboard.spec.ts`, listed for Chromium alone in `playwright.config.ts` with the reason (only Chromium lets a test read the clipboard). The other engines still run the rest of the spare-keys tests with a stand-in clipboard. No `test.skip` on a browser name is left in the e2e tests.
+GUARD: `tests/e2e/spare-keys-clipboard.spec.ts`
+GUARD: `tests/unit/no-browser-skips.test.ts`

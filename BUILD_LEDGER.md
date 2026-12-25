@@ -6338,6 +6338,7 @@ GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
 **DEFECT (found by the guard's own list before this was pushed):** the review page opened reviewers' notes by itself, up to 50 a load, uncounted. Now one at a time, with a reason, through `beforeDecrypt` (kind 'review', its own count).
 **Lists extended, not loosened:** the closed list of sealed fields has three new names; the list of files that may use the read guard has `desk.ts`, held to the same order check as the others.
+**Checks on 42a0047e:** 2,247 unit tests; 27 of 27 audits; the whole Chromium set 1,368 passed, 0 failed, 1 skipped; this piece's page tests and their neighbours in Firefox, WebKit, mobile Chrome and mobile Safari 104 passed, 0 failed; full Tier 1 on a real database 954 passed, 0 failed. All on one build machine, not in CI. The other four browsers did not run the whole set.
 GUARD: `tests/tier1/decrypt-guard.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/e2e/crisis-desk.spec.ts`, `tests/e2e/care-thread.spec.ts`.
 
 ### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")

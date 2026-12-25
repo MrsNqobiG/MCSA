@@ -6391,11 +6391,26 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L768 — the help card says in one line what it is (25 Dec 2026)
+**Limits first:** the line is new wording and no one has signed it off (⟦COPY-UNREVIEWED⟧). English only. It is one of the few changes ever made to the card, so it is its own reviewed step (L90); the operator asked for it as its own PR.
+- DEFECT: the card had no description, the line a search engine or a shared link shows under the title, and Lighthouse gave it 90 of 100 for search. Added in `tools/gen-crisis-card.mjs`: "Crisis lines, police and ambulance in South Africa. Tap a number to call. You don't need an account."
+- Reviewed diff: that one line in the page's head, the same in the served card, the kept copy and the error page. No number, link, colour or visible word changed; no JavaScript; 6,091 bytes of 51,200. Pin updated.
+GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 characters with no phone number; the pinned bytes; the two copies identical).
+
 ## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
 **Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
+- **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
+- **DEFECT (tests):** bugs like these passed every test: a session living longer than its 12 hours; a wrong recovery code, a recovery or a change of consent leaving nothing on the audit trail; one recovery code working twice at the same moment; a man's old codes lost when new ones could not be saved; the wrong time on the one-time yes in a crisis; a removed post sent to the AI; "keep" shown to the moderator as nothing.
+- **Fix:** `session-life`, `consent-trail`, `recovery-trail` and `ai-suggestion-record` are new; `signin-step` checks the exact waits. The bugs that got through were planted again: the new tests catch 13 of 18 for `auth`, 78 of 90 for `identity` and 45 of 46 for `moderation-assist`.
+- **Still not caught:** the 10 of `crypto` and the other 18 look harmless on reading: a default written out, one millisecond at a limit, an empty list that finds nothing anyway, a message's wording, or something refused one step later.
+- **OPEN:** `audit`, `chain-check` and `audit-queue` have no score yet.
+GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/recovery-trail.test.ts`, `tests/tier1/ai-suggestion-record.test.ts`.
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.

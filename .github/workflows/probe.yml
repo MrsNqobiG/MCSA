@@ -36,12 +36,12 @@ jobs:
   probe:
     name: stall (${{ matrix.order }} ${{ matrix.n }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        order: [first, seventh]
-        n: [1, 2]
+        order: [log, decrypt]
+        n: [1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -61,11 +61,19 @@ jobs:
       - run: node tools/install-browser.mjs firefox --with-deps > /dev/null 2>&1
       - name: probe
         run: |
-          # each round is a fresh server and a fresh Firefox; the first round is cold, like a real job
-          [ "${{ matrix.order }}" = first ] && t="access-log.spec.ts access-settings.spec.ts:19 admin-decrypt.spec.ts" || t="a11y.spec.ts:38 access-log.spec.ts access-settings.spec.ts:19"
-          for i in $(seq 12); do
-            [ "${{ matrix.order }}" = seventh ] && [ $i -gt 4 ] && break
-            timeout 240 npx playwright test $t --project=firefox --trace off --timeout 45000 --max-failures 3 > out.log 2>&1 || true
-            echo "ROUND $i: $(grep -E '(✓|✘) +[0-9]+ .*access-settings' out.log | cut -c1-140)"
-            grep -A45 "NEVER QUIET" out.log | grep -vE "✓|WebServer" | cut -c1-260 | head -120 || true
+          # each round: a fresh server, a fresh Firefox, and nothing kept in the machine's memory, as at the start of a real job
+          [ "${{ matrix.order }}" = log ] && t="access-log.spec.ts access-settings.spec.ts:19" || t="access-settings.spec.ts:19 admin-decrypt.spec.ts:29"
+          end=$((SECONDS + 600))
+          for i in $(seq 25); do
+            [ $SECONDS -gt $end ] && break
+            sync; echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
+            export E2E_REQUEST_LINES=$PWD/ev/$i.log E2E_FIREFOX_LOGS=$PWD/ev/ff$i; mkdir -p $E2E_FIREFOX_LOGS
+            timeout 120 npx playwright test $t --project=firefox --timeout 45000 > out.log 2>&1 || true
+            echo "ROUND $i: $(grep -E '(✓|✘|-) +[0-9]+ .*access-settings' out.log | cut -c1-140) $(grep -E '^ +[0-9]+ (passed|failed)' out.log | xargs)"
+            if grep -q "NEVER QUIET" out.log; then
+              grep -A60 "NEVER QUIET" out.log | grep -vE "✓|WebServer" | cut -c1-260 | head -130
+              grep "NO ANSWER" out.log | cut -c1-200 | head -40
+              f=$(grep -l "localhost:4173/directory" $E2E_FIREFOX_LOGS/* | head -3); echo "FIREFOX $f"
+              grep -hE "localhost:4173" $f | cut -c1-230 | sort | head -120
+            fi
           done

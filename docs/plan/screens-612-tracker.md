@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 99 |
+| partly works | 100 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 9 |
-| not found in code | 237 |
+| not found in code | 236 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 8 | 0 | 2 | 0 | 5 | 0 | 51 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 10 | 0 | 0 | 0 | 1 | 0 | 23 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 2 | 11 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 3 | 0 | 0 | 1 | 2 | 0 | 43 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -531,7 +531,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | N61 | Moderator onboarding and training [D/P] | [-] changed | not found in code | text search |  |
 | MD-26 | Join by invite link | [D] NEW | not found in code | text search |  |
-| MD-01 | Staff notice (read and acknowledge) | [P] changed | not found in code | text search |  |
+| MD-01 | Staff notice (read and acknowledge) | [P] changed | partly works | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts — F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open |
 | MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
 | MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

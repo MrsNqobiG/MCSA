@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 99,
+    "partly": 100,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 9,
-    "not-found": 237,
+    "not-found": 236,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4950,10 +4950,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts",
+      "note": "F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open"
     },
     {
       "code": "MD-02",

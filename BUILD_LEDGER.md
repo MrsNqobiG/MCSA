@@ -8582,3 +8582,10 @@ Limits first. It is read from the reports and notices, not from the hash-chained
 - His access log now also shows this page was opened when his post is gone but the notice stands.
 GUARD: `tests/tier1/notices.test.ts`
 GUARD: `tests/e2e/moderate-decisions.spec.ts`
+
+### F180 — What is written down about staff (MD-01) (25 Dec 2026)
+Limits first. The wording waits for a lawyer, and how long each thing is kept is not decided, so the page says that. Nobody is made to read it: nothing is closed until he does. It is a link, not a step, because the way a moderator is invited (MD-26) isn't built.
+- `/staff/notice`: what is kept about staff, who sees each thing, and their rights. Checked against the code: it says that an admin can export the whole log with account ids and every reason.
+- "I have read this" is written down with the hash of the exact words. When the words change he sees what changed and is asked again; words that changed while his page was open are not taken as read. In his data copy. Migration 0104.
+GUARD: `tests/tier1/staff-notice.test.ts`
+GUARD: `tests/e2e/staff-notice.spec.ts`

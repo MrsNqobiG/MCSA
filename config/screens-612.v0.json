@@ -1283,6 +1283,11 @@
       "status": "partly",
       "evidence": "/admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/e2e/grootman-support.spec.ts",
       "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37), training (GM-39) and settings (GM-46), which wait on who may apply (GM-01)"
+    },
+    "MD-01": {
+      "status": "partly",
+      "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts",
+      "note": "F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open"
     }
   }
 }

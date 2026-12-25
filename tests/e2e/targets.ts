@@ -202,6 +202,7 @@ export const STAFF_TARGETS: Target[] = [
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/staff/guide (signed in)', url: '/staff/guide', group: 'staff' }, // F170, MD-19
   { name: '/staff/practice (signed in)', url: '/staff/practice', group: 'staff' }, // F170, MD-20
+  { name: '/staff/notice (signed in)', url: '/staff/notice', group: 'staff' }, // F180, MD-01
   { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },

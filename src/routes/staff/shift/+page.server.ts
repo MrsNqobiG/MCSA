@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { z } from 'zod';
 import { requireStaff } from '$lib/server/authz';
 import { endShift, NOTE_MOST, shiftNow, startShift } from '$lib/server/shifts';
+import { noticeRead } from '$lib/server/staff-notice';
 import { staffSummary } from '$lib/server/staff-summary';
 
 // plain page: the app's own code is not loaded here
@@ -15,8 +16,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = mod(locals), base = { most: NOTE_MOST, ended: url.searchParams.has('ended') };
   // one failing never hides the other: a man can end his shift when the counts are away
-  const [shift, waiting] = await Promise.all([shiftNow(me.accountId).catch(() => null), staffSummary(me).then((s) => s?.moderate && { reports: s.moderate.reports, rallies: s.moderate.rallies, words: s.moderate.words, distress: s.review?.open ?? 0, files: s.verify?.pending ?? 0 }).catch(() => null)]);
-  return { ...base, shift, waiting: waiting ?? null };
+  const [shift, read, waiting] = await Promise.all([shiftNow(me.accountId).catch(() => null), noticeRead(me.accountId).catch(() => undefined), staffSummary(me).then((s) => s?.moderate && { reports: s.moderate.reports, rallies: s.moderate.rallies, words: s.moderate.words, distress: s.review?.open ?? 0, files: s.verify?.pending ?? 0 }).catch(() => null)]);
+  return { ...base, shift, notice: read === undefined || read?.current ? 'read' : read ? 'changed' : 'new', waiting: waiting ?? null };
 };
 export const actions: Actions = {
   start: async ({ locals }) => {

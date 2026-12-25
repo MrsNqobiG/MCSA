@@ -93,7 +93,7 @@ test.describe('while the co-sign news is on its way', () => {
     await expect(item.locator('.badge')).toHaveCount(0);
     await item.click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByText('If you shared a copy, it goes too.')).toBeVisible();
+    await expect(page.getByText('If you shared a copy, we try to take it back too, and tell you if that did not work.')).toBeVisible(); // F131: no promise before the answer
     await page.getByRole('button', { name: 'Yes, delete it' }).click();
     await expect(page).toHaveURL(/\/better-man\/plans$/); // he is signed out: nobody has a copy, and he is not sent to sign in
     await expect(page.getByText('No Plans yet. Want a small one?')).toBeVisible();

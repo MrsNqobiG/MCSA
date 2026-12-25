@@ -18,7 +18,7 @@
  * in. Open to it?". It ships OFF (askOn). Only his yes opens a private thread (care.ts), after his consent is stored; "not now" ends
  * it. He is never told there was a worry. His side has its own id for the question, so no log or page of his names the case.
  *
- * NOT built: the pages; the same question after a rally request or an unasked ticket; what a professional does when he does not answer
+ * NOT built: the same question after a rally request or an unasked ticket; what a professional does when he does not answer
  * (the plan's guess, writing to him in the thread, would be contact without his yes: for the clinician); reminders; how urgent a worry is.
  */
 import { randomUUID } from 'node:crypto';
@@ -208,7 +208,7 @@ export async function askHim(input: { id: string; expertId: string }): Promise<{
   const { rowCount } = await cl.query(`UPDATE clinical.worries SET ask_id = $3, asked_at = now() WHERE id = $1 AND ${HIS} AND asked_at IS NULL`, [input.id, input.expertId, randomUUID()]);
   if (!rowCount) return { ok: false, reason: 'already_asked' };
   await auditEvent(input.expertId, 'worry.asked', { worryId: input.id });
-  await notify(w.about_ref, 'System', lines.checkIn(), null);
+  await notify(w.about_ref, 'System', lines.checkIn(), null, 'check_in');
   return { ok: true };
 }
 

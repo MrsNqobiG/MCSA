@@ -150,7 +150,7 @@ describe.skipIf(!HAVE_DB)('"Open to it?"', () => {
   it('his notice says nothing about a worry, and his page gets only the question and its time', async () => {
     const { him, c } = await asked();
     const [n] = await lines(him);
-    expect(n).toMatchObject({ why: null, ref: null });
+    expect(n).toMatchObject({ why: 'check_in', ref: null });
     expect(n.text).not.toMatch(/worr|check in|help|crisis|concern|safe/i);
     const a = await w.myCheckInAsk(him.id);
     expect(Object.keys(a!).sort()).toEqual(['at', 'id', 'question']);

@@ -141,6 +141,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
+    case 'check_in': return '/care/question'; // HP-06
     case 'booking': return '/profile/pros';
     case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;

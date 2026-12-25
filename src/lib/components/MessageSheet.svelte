@@ -20,7 +20,7 @@
       <button type="button" onclick={pick(oncopy)}><Icon name="copy" size={18} /><span>Copy the words</span></button>
     {:else}
       <button type="button" onclick={pick(oncopy)}><Icon name="copy" size={18} /><span>Copy the words</span></button>
-      <a href="/worried"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
+      <a href="/worried?from=message&handle={encodeURIComponent(handle)}"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
       <button type="button" onclick={pick(onreport)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
     {/if}
   </div>

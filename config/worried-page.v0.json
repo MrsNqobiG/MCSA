@@ -1,0 +1,32 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧",
+  "note": "What a man reads when he tells the on-call team he is worried about another man: MJ-14 (from a post), MS-16 (from a message), GM-23 (a grootman), then MS-17 / GM-24 once it is sent. No line may promise that someone was told, has read it or will come, or say when.",
+  "send": {
+    "brother": { "code": "MJ-14", "title": "I'm worried about him", "lead": "This is care, not a report. You won't be punished." },
+    "message": { "code": "MS-16", "title": "I'm worried about him", "lead": "This isn't a report. It goes to a trained person on our on-call team, never to the moderators' reports." },
+    "grootman": { "code": "GM-23", "title": "I'm worried about him", "lead": "This goes to a trained MCSA professional. It is not a report. You don't have to carry this alone." }
+  },
+  "sent": {
+    "brother": { "code": "MS-17", "title": "Sent" },
+    "message": { "code": "MS-17", "title": "Sent" },
+    "grootman": { "code": "GM-24", "title": "Sent" }
+  },
+  "onDuty": "Someone will look. We can't say when.",
+  "nobodyOnDuty": "It is kept for the on-call team, but nobody is on call right now. We can't say when someone will look.",
+  "after": "We won't tell him it came from you, and we won't tell you what happens next.",
+  "lookAfterYourself": "Look after yourself too. The numbers on this page are for you as well.",
+  "danger": "If he may be in danger right now",
+  "numbers": "Numbers for you, or to share with him",
+  "refused": {
+    "signedOut": "Not sent: you are signed out. Sign in, then send it again.",
+    "noName": "Not sent. Write his name in MCSA first.",
+    "not_found": "Not sent. We found nobody with that name in MCSA. Check the spelling.",
+    "yourself": "Not sent. That is your own name. If you need someone yourself, use a number on this page.",
+    "too_long": "Not sent: that is over 1000 letters. Make it shorter, then send it again.",
+    "limit": "Not sent. You have sent as many as one man can in 24 hours. If he may be in danger, use a number on this page.",
+    "failed": "Not sent. Please try again, or use a number on this page.",
+    "noSignal": "Not sent: there is no answer from our side. Your words are still here, on this page only. Try again, or use a number on this page.",
+    "unknown": "We don't know if it was sent: our side did not answer in time. Send it again. It will not count twice."
+  }
+}

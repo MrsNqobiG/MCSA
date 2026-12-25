@@ -3,6 +3,7 @@ import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { myClaimedWorries, waitingWorries } from '$lib/server/worried';
 import { THREAD_SQL } from '$lib/server/care';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
@@ -75,8 +76,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     `SELECT id, created_at, severity_tier, lease_until, ${THREAD_SQL} AS care FROM clinical.crisis_tickets t
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
+  // PR-11: how many worries wait. Never in the way of the queue: null = not known
+  const worries = await Promise.all([waitingWorries(me.accountId), myClaimedWorries(me.accountId)])
+    .then(([w, m]) => ({ waiting: w.length, mine: m.length })).catch(() => null);
   return {
-    mark,
+    mark, worries,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4

@@ -29,7 +29,7 @@ for (const [url, code] of ROUTES) {
 }
 
 test('N9 Report: without a post it says so instead of faking a report; the worry link splits off to /worried', async ({ page }) => {
-  // Reviewed 19 Dec: /worried is now a plain not-connected page owned by another group; only the split link is checked.
+  // Reviewed 19 Dec: only the split link is checked here; the page itself is in worried.spec.ts.
   await page.goto('/posts/report?handle=Member001_demo');
   await expect(page.locator('[data-report-state="no-post"]')).toBeVisible();
   await page.locator('[data-action="n9.worried"]').click();

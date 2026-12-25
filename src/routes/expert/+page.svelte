@@ -81,6 +81,9 @@
     <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
   {/if}
 
+  <!-- PR-11: worries about a man; shown to a professional on call -->
+  <p class="alerts-link"><a href="/expert/worries" data-sveltekit-reload data-worries>Worried about a man: {data.worries ? `${data.worries.waiting} waiting, ${data.worries.mine} yours` : 'could not be counted, open the list'}</a></p>
+
   <!-- M3.7: the on-call switch (the design's E4 toggle, as a plain form). Never removed from the roster by anything but this. -->
   <form method="POST" action="?/oncall" class="oncall">
     <input type="hidden" name="active" value={data.onCall?.active ? 'false' : 'true'} />

@@ -1,8 +1,7 @@
 <!-- Batch 06 · MJ-10 (someone else's post) & MJ-11 (your own post) actions sheet (C18), reviewed 19 Dec 2026.
      F1 (22 Dec): used for a reply too; Edit shows only while it can still be edited.
      A menu only: every action is the caller's callback or a link, so whether it is real is decided by the page that
-     mounts it (src/routes/posts/[id], another group). Review: "care team" wording removed — /worried is not connected to
-     anyone yet and says so; the description no longer promises it. -->
+     mounts it (src/routes/posts/[id], another group). "I'm worried about him" goes to the on-call team (/worried), never to the reports. -->
 <script lang="ts">
   import Icon from '$lib/look/Icon.svelte';
   import { Sheet } from '$lib/look/kit/index.js';
@@ -117,7 +116,7 @@
         <Icon name="message-square-text" {...icon18}/>
         <span>Ask if you can talk</span>
       </a>
-      <a class="act" href="/worried" data-action="mj10.worried">
+      <a class="act" href="/worried?handle={encodeURIComponent(authorHandle)}" data-action="mj10.worried">
         <Icon name="heart-handshake" {...icon18}/>
         <span>I'm worried about him</span>
       </a>

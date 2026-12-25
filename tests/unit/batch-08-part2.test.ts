@@ -54,7 +54,7 @@ describe('N9 report helpers', () => {
 });
 
 describe('Batch 08 part 2 screens: static guards (string checks, not behaviour evidence)', () => {
-  it('the block page and report sheet call the real endpoints with a timeout; /worried sends nothing and stays plain', () => {
+  it('the block page and report sheet call the real endpoints with a timeout; /worried stays plain and never reaches the reports', () => {
     const block = fs.readFileSync('src/routes/safety/block/+page.svelte', 'utf8');
     expect(block).toContain('actSafe(fetch,'); // F30: the one road for a block (message-store.ts; send() has the timeout)
     expect(block).not.toMatch(/localStorage|sessionStorage/);
@@ -69,8 +69,9 @@ describe('Batch 08 part 2 screens: static guards (string checks, not behaviour e
 
     const worried = fs.readFileSync('src/routes/worried/+page.svelte', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     expect(worried).toContain('data-plain=""');
-    expect(worried).not.toMatch(/fetch\(|<form|LookPage|look\/kit|PlainNumbersBlock/);
-    expect(worried).toContain('href="/help"');
+    expect(worried).not.toMatch(/fetch\(|LookPage|look\/kit|localStorage|private-store|waiting-list/); // 25 Dec: it sends now; his words stay off the phone
+    expect(worried).toContain('<PlainNumbersBlock');
+    expect(fs.readFileSync('src/routes/worried/+page.server.ts', 'utf8')).not.toMatch(/reports/);
     expect(worried.indexOf('<HelpLink')).toBeLessThan(worried.indexOf('<main'));
     for (const src of [block, sheet, worried]) {
       expect(src).not.toContain('{@html');

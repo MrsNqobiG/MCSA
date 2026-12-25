@@ -1,7 +1,6 @@
 <!-- Batch 12 part 2 · N117 Co-sign request (co-signer's view) [D]. Built by the Screens builder, 19 Dec 2026. "@handle asked
      you to back a goal." → the Plan and only what he shared → "You can't change or stop his goal." → Co-sign → Suggest a
-     tweak (one line) → "I'm worried about him" goes to the help numbers (a grootman never handles a crisis alone: NODE
-     A14 → A7; the grootman worry card is the Crisis team's). "Not me this time" is not built: the server has no decline.
+     tweak (one line) → "I'm worried about him" (GM-23: a grootman never handles a crisis alone, NODE A14 → A7). "Not me this time" is not built: the server has no decline.
      Both forms post to the server, so they work with JavaScript off. -->
 <script lang="ts">
   import { enhance } from '$app/forms';
@@ -43,7 +42,7 @@
     </form>
   {/if}
 
-  <p class="worry"><a href="/help" data-sveltekit-reload>I'm worried about him: open the help numbers</a></p>
+  <p class="worry"><a href="/worried?from=grootman&handle={encodeURIComponent(data.handle)}">I'm worried about him</a></p>
   <p><a href="/grootman">Back to your men</a></p>
 </main>
 </LookPage>

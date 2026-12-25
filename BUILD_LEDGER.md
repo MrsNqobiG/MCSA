@@ -6269,6 +6269,15 @@ GUARD: `tests/tier1/map-count.test.ts`.
 - **Changed on the crisis path:** `claimTicket`, `recordProgress` and the sweep in `triage.ts` also handle a claim that came from his yes. Tier 1 is as it was.
 - **Checked:** ten deliberate breaks. Eight failed the tests at once; two did not (two asks at the same moment, and a claim that ran out before his yes), so the tests were made stricter and both now fail. The stricter test also found a wrong answer: of two asks at once, the later could be told "too soon" instead of "already asked". Fixed. The tests were not run before the code existed.
 GUARD: `tests/tier1/check-in-ask.test.ts`, `tests/unit/notification-lines.test.ts`.
+### F81 — The pages for "I'm worried about him" and "Open to it?" (25 Dec; operator, "Build pieces 1 and 2")
+- **Limits first:** all words are unsigned (clinician, lawyer). "Open to it?" stays switched off, so a professional can read a worry but can't reach the man yet; his page says so. With no signal a worry is not kept to send later: his words about another man would stay on the phone (for the operator). No page sends one from a crew yet, though the server knows that kind. The live banner on the expert desk does not count worries; the phone alert and the desk's own line do. Not tried on a real phone or with a screen reader.
+- **Built:** `/worried` (MJ-14, MS-16, GM-23, then MS-17 / GM-24): help link, numbers, then the form; works without scripts; a send repeated after a lost answer counts once; never cut off when the server is busy. `/expert/worries` (PR-11, PR-12), `/moderate/worried/[report]` (MD-14: its own page, so the reports queue still touches nothing of the on-call side), `/care/question` (HP-06).
+- **DEFECT (found by the tests, never shipped):** on a slow phone, what he typed before the page's script arrived was wiped. Now kept.
+- **DEFECT (found by the tests, never shipped):** the notice that leads to his question opened a blank page inside the app, numbers and all, because plain pages need a full load.
+- **Changed on purpose:** the old tests that pinned "/worried is not connected"; the notice "MCSA has a question for you." now has somewhere to lead.
+- **Checked:** see the commit. The switched-on journey ran in Chromium, Firefox and WebKit from a copy of the app; its browser test starts running by itself the day `askOn` is turned on.
+GUARD: `tests/tier1/worried-pages.test.ts`, `tests/e2e/worried.spec.ts`, `tests/unit/plain-page-links.test.ts`.
+
 ### F80 — In a lockdown, a professional may re-read a worry he already claimed (25 Dec; operator, in chat)
 - **Limits first:** if his account is the one broken into, the worries he has claimed could be read (accepted by the operator; for the auditor). "Before the lockdown" compares times from two databases, so their clocks must agree, as for the 23 Dec rule.
 - **Built:** the 23 Dec rule for a conversation he already held, used for a worry; no second rule. Each read is logged with its reason, marked as made during the lockdown. Everywhere else an entry that can't be written is kept and written later; here the read is refused.

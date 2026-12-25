@@ -232,6 +232,7 @@
           <p class="body muted">Target: {item.ref}</p>
           {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
+        {#if data.staffModerator && item.kind !== 'dm'}<p><a href="/moderate/worried/{item.id}" data-sveltekit-reload>Is there a worried flag for him? (report {i + 1})</a></p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}

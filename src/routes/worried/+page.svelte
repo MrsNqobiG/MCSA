@@ -1,44 +1,72 @@
-<!-- MJ-14 "I'm worried about him" (Batch 06/08, reviewed 19 Dec 2026). Crisis-adjacent, so plain: no kit, no kasi
-     voice, system fonts, help link first and outside the main element. Honest state: there is no care-team route for a worry yet
-     (no server endpoint exists, and a worry must never go into the abuse/report queue — two queues, CLAUDE.md §8 M6),
-     so this page sends nothing and says so. It only points to the help numbers on /help. Gemini's version claimed a
-     clinician on an on-call rota would claim the flag, showed a "sent" state for a request that went nowhere, and used
-     the Crisis team's numbers component and a /help/someone-else route that does not exist — all removed. Nothing here
-     decides anything about him. -->
+<!-- MJ-14, MS-16, GM-23 "I'm worried about him", then MS-17 / GM-24 once sent. Care, never a report: it goes to the on-call
+     professionals (src/lib/server/worried.ts), never to the moderators' queue. Plain crisis page: help link first, numbers
+     before anything else and still there after every answer, the phone's own fonts. Works without scripts.
+     It opens with no signal, but keeps nothing on the phone: his words about another man are not stored there. -->
 <script lang="ts">
+  import '$lib/plain-page.css';
+  import { enhance } from '$app/forms';
+  import { page } from '$app/state';
+  import type { SubmitFunction } from '@sveltejs/kit';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import copy from '../../../config/worried-page.v0.json';
+
+  const WAIT_MS = 15_000;
+  let { form } = $props();
+  const from = $derived((['message', 'grootman'] as const).find((f) => f === page.url.searchParams.get('from')) ?? 'brother');
+  const view = $derived(form?.sent ? copy.sent[from] : copy.send[from]);
+  const ref = crypto.randomUUID(); // the same send, sent again, counts once
+  // bound, so what he typed before the script arrived on a slow phone is kept, not wiped
+  // svelte-ignore state_referenced_locally
+  let handle = $state(form?.handle ?? page.url.searchParams.get('handle') ?? ''), note = $state(form?.note ?? '');
+  let busy = $state(false), lost = $state('');
+
+  const send: SubmitFunction = ({ controller }) => {
+    busy = true; lost = '';
+    const late = setTimeout(() => { controller.abort(); busy = false; lost = copy.refused.unknown; }, WAIT_MS);
+    return async ({ result, update }) => {
+      clearTimeout(late);
+      busy = false;
+      if (result.type === 'error') { lost = result.status ? copy.refused.failed : copy.refused.noSignal; return; }
+      await update({ reset: false });
+      if (result.type === 'success') document.querySelector('h1')?.focus();
+    };
+  };
 </script>
 
-<svelte:head><title>Worried about a brother · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Worried about him · Men's Conference SA</title></svelte:head>
 
-<HelpLink/>
-<main class="help-plain" data-plain="" data-screen-code="MJ-14" data-connected="false">
-  <h1>Worried about a brother?</h1>
-  <p class="lead">Thank you for looking out for him.</p>
+<HelpLink />
+<main class="plain-page" data-plain="" data-screen-code={view.code}>
+  <h1 tabindex="-1">{view.title}</h1>
+  {#if form?.sent}
+    <p role="status">{form.onDuty ? copy.onDuty : copy.nobodyOnDuty}</p>
+    <p>{copy.after}</p>
+  {:else}
+    <p>{view.lead}</p>
+    <a class="back" href="#tell">Go to the message</a>
+  {/if}
+  <a class="back danger" href="/help/someone-else">{copy.danger}</a>
+  <PlainNumbersBlock heading={copy.numbers} />
 
-  <section class="danger-box" aria-labelledby="mj14-danger-h">
-    <h2 id="mj14-danger-h">If he might be in danger right now</h2>
-    <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
-  </section>
-
-  <section class="panel" aria-labelledby="mj14-send-h">
-    <h2 id="mj14-send-h">Telling our team</h2>
-    <p class="note" role="status">This is not connected yet. Nothing on this page is sent to anyone, and nobody is told you looked.</p>
-    <p class="note">Please don't use Report for this. Report is only for rule breaks.</p>
-  </section>
-
-  <a class="btn" href="/?screen=home">Back to Majita</a>
+  <div id="tell"></div>
+  {#if form?.sent}
+    {#if from === 'grootman'}<p>{copy.lookAfterYourself}</p>{/if}
+  {:else}
+    {#if lost || form?.message}<p class="box" role="alert">{lost || form?.message}</p>{/if}
+    <form method="POST" action="?/send{from === 'brother' ? '' : `&from=${from}`}#tell" class="fields" use:enhance={send}>
+      <input type="hidden" name="ref" value={ref} />
+      <label>His name in MCSA<input name="handle" required maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={handle} /></label>
+      <label>What worries you? (you can leave this empty)<textarea name="note" rows="4" maxlength="1000" bind:value={note}></textarea></label>
+      <p>Only an on-call professional can read it. We never tell him who sent it.</p>
+      <button disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
+    </form>
+    <a class="back" href="/signin">Not signed in? Sign in first</a>
+  {/if}
+  <a class="back" href="/">Back to MCSA</a>
 </main>
 
 <style>
-  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
-  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
-  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
-  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
-  .note { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
-  .danger-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
-  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
-  .help-out { margin: 0; }
-  .help-out a, .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
-  .help-out a { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  h1:focus { outline: none; }
+  .danger { border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; }
 </style>

@@ -16,7 +16,7 @@
     "lead": "Every notification comes from something you did or chose.",
     "changeLabel": "Change what you get",
     "sources": {
-      "your_post": "You see this because you wrote that post and left \"Notify me\" on for that room.",
+      "check_in": "You see this because you have an account here and MCSA staff sent you a question. Open it to read it.", "your_post": "You see this because you wrote that post and left \"Notify me\" on for that room.",
       "your_rally": "You see this because you wrote the post this rally is for.",
       "crew_yours": "You see this because you asked to start this crew.",
       "crew_asked": "You see this because you asked to start this crew.",

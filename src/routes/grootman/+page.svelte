@@ -1,7 +1,6 @@
 <script lang="ts">
   // L433 — Grootman home, website look (tokens + .gm- prefix; switched to .lk- on the final merge). Help first. His men
-  // by handle only. The "worried he's not safe" card opens the help options — it never alerts a team about another man
-  // (that would be new crisis behaviour with no consent basis; config.notBuilt lists it).
+  // by handle only. The "worried he's not safe" card opens the help options; "I'm worried about him" (GM-23) is beside it.
   import HelpLink from '$lib/HelpLink.svelte';
   let { data } = $props();
 </script>
@@ -37,6 +36,7 @@
     <p id="gm-oncall-t" class="gm-oncall-title">{data.onCall.title}</p>
     <p class="gm-oncall-note">{data.onCall.note}</p>
     <a class="gm-oncall-go" href="/help" data-sveltekit-reload>{data.onCall.label}</a>
+    <p class="gm-links"><a href="/worried?from=grootman">Tell our on-call team about him</a></p>
   </aside>
 
   <p class="gm-links"><a href="/">Back to the app</a></p>

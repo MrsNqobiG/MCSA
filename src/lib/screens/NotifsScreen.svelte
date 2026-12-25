@@ -31,7 +31,7 @@
           <i class="dot" style:background={n.dot} aria-hidden="true"></i>
           {#if n.hasAv}<img class="lk-av" src={n.av} alt="" width="40" height="40" />{/if}
           {#if n.isSystem}<span class="sys"><Icon name="shield" size={20} /></span>{/if}
-          <span class="tx">{#if n.href}<a class="t" href={n.href} data-notif-open>{n.text}</a>{:else}<span class="t">{n.text}</span>{/if}
+          <span class="tx">{#if n.href}<a class="t" href={n.href} data-sveltekit-reload={n.href.startsWith('/care') ? true : 'off'} data-notif-open>{n.text}</a>{:else}<span class="t">{n.text}</span>{/if}
             {#if n.id}<a class="why" href="/messages/why?n={n.id}">Why am I seeing this?</a>{/if}</span>
           <span class="lk-meta time">{n.time}</span>
         </div>

@@ -109,7 +109,7 @@
           {:else}<li class="none">No messages yet. Say hello.</li>{/each}
         </ol>
         <form class="lk-form" onsubmit={send} novalidate>
-          <Field name="crewMessage" label="Message your crew" hint="The men in this crew see it. Our team reads it only if it is reported or sounds heavy." multiline maxlength={1000} error={error || undefined} bind:value/>
+          <Field name="crewMessage" label="Message your crew" hint={crew.heavyRead ? 'The men in this crew see it. Our team reads it only if a man reports it, or if its words sound heavy.' : 'The men in this crew see it. Our team reads it only if a man reports it. Nobody at MCSA is alerted by what you write here: if you need a person now, open Help.'} multiline maxlength={1000} error={error || undefined} bind:value/>
           <HeavyOffer text={value}/>
           <button type="submit" class="lk-btn wide" disabled={busy === 'send'}>{busy === 'send' ? 'Sending…' : 'Send to crew'}</button>
         </form>

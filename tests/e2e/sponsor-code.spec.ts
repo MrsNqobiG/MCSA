@@ -24,7 +24,7 @@ test('signed out: the page asks him to sign in, help first; the code and the des
   expect(await page.evaluate(async () => Promise.all(['POST', 'DELETE', 'GET'].map(async (method) => (await fetch('/api/sponsor-code', { method, headers: { 'content-type': 'application/json' }, ...(method === 'POST' ? { body: JSON.stringify({ code: 'ABCD-EFGH-JKMN' }) } : {}) })).status)))).toEqual([401, 401, 401]);
 });
 
-test('an admin adds a sponsor and issues a code; he types it and it is saved; pool empty, no signal and Remove are each said as they are', async ({ page: a, browser, baseURL }) => {
+test('an admin adds a sponsor and issues a code; he types it and it is saved; no signal and Remove are each said as they are', async ({ page: a, browser, baseURL }) => {
   test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
   test.setTimeout(90_000);
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
@@ -42,15 +42,15 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     test.skip(!(await signInAsSyntheticAdmin(ad)), 'NO ADMIN — this test DID NOT RUN');
     await ad.goto('/admin');
     await ad.getByRole('link', { name: /Sponsors/ }).click();
-    await expect(ad.getByLabel("Sponsor's name (men see it as \"Paid by\")")).toBeVisible(); // F91: the Sponsors page itself, not the moment between two pages
+    await expect(ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)")).toBeVisible(); // F91: the Sponsors page itself, not the moment between two pages
     await clean(ad);
-    await ad.getByLabel("Sponsor's name (men see it as \"Paid by\")").fill(name);
+    await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('99');
     await ad.getByLabel('Sessions paid for').fill('40');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
     await expect(ad.getByRole('alert')).toContainText('Nothing changed.');
     expect((await db.query('SELECT 1 FROM operational.sponsors WHERE name = $1', [name])).rowCount).toBe(0);
-    await ad.getByLabel("Sponsor's name (men see it as \"Paid by\")").fill(name);
+    await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('6');
     await ad.getByLabel('Sessions paid for').fill('40');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
@@ -69,7 +69,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     await expect(ad.locator('main')).not.toContainText(code);
     await expect(ad.locator('main')).toContainText('Code 1: live, until');
     // a second sponsor, for "one at a time" and for the take-back
-    await ad.getByLabel("Sponsor's name (men see it as \"Paid by\")").fill(name2);
+    await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name2);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('4');
     await ad.getByLabel('Sessions paid for').fill('10');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
@@ -79,11 +79,14 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     const code2 = (await ad.locator('[data-new-code]').textContent())!;
     expect(code2).not.toBe(code);
 
+    // F136: he already has bookings of his own this year. The sponsor had nothing to do with them, and no page may say it had.
+    await db.query("INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status) SELECT id, id, 'Call', 'Mon', '10:00', 'confirmed' FROM operational.accounts, generate_series(1, 6) WHERE handle = $1", [`sa_${tag}`]);
     // the man: from Settings, wrong code, then no signal, then the right one
     await a.goto('/?screen=settings');
     await a.locator('[data-sponsor-link]').click();
     await expect(a.locator('main[data-screen-code="ST-20"][data-sponsor="none"]')).toBeVisible();
     await expect(a.locator('main')).toContainText('Your sponsor never learns who joined. They only get group totals.');
+    await expect(a.locator('main')).not.toContainText('opens their free sessions');
     await clean(a);
     await a.getByRole('button', { name: 'Use this code' }).click();
     await expect(a.getByRole('alert')).toContainText('Type the code you were given.');
@@ -113,7 +116,9 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     await expect(a.locator('#sc-done')).toHaveText('Code accepted.');
     await expect(a.locator('#sc-done')).toBeFocused();
     await expect(a.locator('main[data-sponsor="on"]')).toContainText(name);
-    await expect(a.locator('main')).toContainText('0 of 6');
+    await expect(a.locator('main')).toContainText('6 a year for each man');
+    await expect(a.locator('main')).toContainText("You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.");
+    await expect(a.locator('main')).not.toContainText(/Paid by|of 6|used up|left this year/);
     expect(await mine()).toEqual([name]);
     await clean(a);
     // the other tab: the same code again is said as on (a lost answer, tried again); another sponsor's is refused, and his own is shown
@@ -129,12 +134,13 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     await expect(a.getByLabel('Sponsor code')).toHaveCount(0);
     await expect(a.locator('main')).not.toContainText('used up');
 
-    // the pool runs out: the desk says so, his page says so, and help is still one step away
+    // the pool runs out: the desk says so; free services are one step away for him, as before
     await ad.getByLabel(`Sessions left for ${name}`).fill('0');
     await ad.getByRole('button', { name: `Save sessions left for ${name}` }).click();
     await expect(ad.locator('#desk-said')).toHaveText('Saved. Sessions left: 0.');
     await a.reload();
-    await expect(a.locator('main')).toContainText("This sponsor's sessions are used up for now. Your code stays saved");
+    await expect(a.locator('main')).toContainText('6 a year for each man'); // the count is the admins' own: nothing is said to him about it
+    await expect(a.locator('main')).not.toContainText('used up');
     await expect(a.getByRole('link', { name: 'See free services near you' })).toHaveAttribute('href', '/directory');
     await clean(a);
 
@@ -151,7 +157,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     await a.unroute('**/api/sponsor-code');
     await clean(a);
     await a.getByRole('button', { name: 'Remove code' }).click();
-    await expect(a.locator('#sc-done')).toHaveText('Code removed. You are back on the general pool.');
+    await expect(a.locator('#sc-done')).toHaveText('Code removed.');
     await expect(a.locator('main[data-sponsor="none"]')).toBeVisible();
     expect(await mine()).toEqual([]);
 

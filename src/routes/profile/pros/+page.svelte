@@ -1,14 +1,14 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is real since F95 (its own pages). Left out until
-     it exists: refer a brother. Free sessions left: his own count from GET /api/sponsor-code (ST-20, F65); booking does not
-     draw on the sponsor's pool yet, and the page claims nothing about that. ⟦COPY-UNREVIEWED⟧ -->
+     it exists: refer a brother, and free sessions left (F136: no booking records who paid). His sponsor and what it offers:
+     GET /api/sponsor-code (ST-20, F65). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { bookingLine, canRate, groupBookings, loadMyBookings, when } from '$lib/bookings-flow.js';
-  import { coverFrom, coveredLine, type Covered } from '$lib/sponsor-sessions';
+  import { offerFrom, offerLine, type Offer } from '$lib/sponsor-sessions';
 
   type Loaded = Awaited<ReturnType<typeof loadMyBookings>>;
   type Row = Extract<Loaded, { state: 'ok' }>['bookings'][number];
@@ -16,15 +16,14 @@
   let now = $state(0);
   const groups = $derived(result?.state === 'ok' ? groupBookings(result.bookings, now) : null);
 
-  /** his sponsor's cover: not shown / none / his / no answer. Asked only once his bookings say he is signed in. */
-  let cover = $state<'idle' | 'none' | 'error' | Covered>('idle'), asking = $state(false), turn = 0;
-  const line = $derived(typeof cover === 'object' ? coveredLine(cover) : null);
+  /** his sponsor: not shown / none / his / no answer. Asked only once his bookings say he is signed in. */
+  let cover = $state<'idle' | 'none' | 'error' | Offer>('idle'), asking = $state(false), turn = 0;
   async function loadCover(mine = turn) {
     if (asking && mine === turn) return;
     asking = true;
     const r = await fetch('/api/sponsor-code', { signal: AbortSignal.timeout(12_000) }).catch(() => null);
     // 401: his session ended since the bookings came. 403: this account is not a member's (staff have no sponsor). Neither is "try again".
-    const next = !r ? 'error' : r.status === 401 || r.status === 403 ? 'idle' : !r.ok ? 'error' : coverFrom(await r.json().catch(() => null));
+    const next = !r ? 'error' : r.status === 401 || r.status === 403 ? 'idle' : !r.ok ? 'error' : offerFrom(await r.json().catch(() => null));
     if (mine !== turn) return; // a newer load of the page has taken over
     cover = next; asking = false;
   }
@@ -99,20 +98,20 @@
     </section>
 
     {#if cover !== 'idle' || asking}
-      <section class="panel" aria-labelledby="pf07-free" data-cover={asking ? 'loading' : typeof cover === 'object' ? line?.kind : cover}>
-        <h2 id="pf07-free">Free sessions</h2>
+      <section class="panel" aria-labelledby="pf07-free" data-cover={asking ? 'loading' : typeof cover === 'object' ? 'on' : cover}>
+        <h2 id="pf07-free">Your sponsor</h2>
         <div role="status">
-          {#if asking}<p>Getting your free sessions…</p>
-          {:else if cover === 'error'}<p>Couldn't get your free sessions just now. Your bookings above are not affected.</p>
-          {:else if cover === 'none'}<p>No sponsor code saved. If your employer or a sponsor gave you one, add it and their sessions show here.</p>
-          {:else if line}<p>{line.text}</p>
+          {#if asking}<p>Getting your sponsor…</p>
+          {:else if cover === 'error'}<p>Couldn't get your sponsor just now. Your bookings above are not affected.</p>
+          {:else if cover === 'none'}<p>No sponsor code saved. If your employer or a sponsor gave you one, add it and what they offer shows here.</p>
+          {:else if typeof cover === 'object'}<p>{offerLine(cover)}</p><p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>
           {/if}
         </div>
         <!-- it stays while it is asking again, so his place on the page is not lost -->
         {#if cover === 'error'}<button type="button" class="lk-btn ghost wide" aria-disabled={asking} onclick={() => void loadCover()}>Try again</button>
         {:else if cover === 'none'}<a class="lk-btn ghost wide" href="/settings/sponsor-code">Add a sponsor code</a>
         {:else if typeof cover === 'object'}
-          {#if line?.kind !== 'left'}<a class="lk-btn ghost wide" href="/directory">See free services near you</a>{/if}
+          <a class="lk-btn ghost wide" href="/directory">See free services near you</a>
           <a class="back" href="/settings/sponsor-code">Your sponsor code</a>
         {/if}
       </section>

@@ -29,12 +29,12 @@ describe.skipIf(!HAVE_DB)('his Net', () => {
     [op, au, cl] = ['OPERATIONAL', 'AUDIT', 'CLINICAL'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
   });
   beforeEach(() => Object.assign(c, { on: true, invitesPerDay: 20, callsPerDay: 5, alertsPerMemberPerWeek: 5 }));
-  afterAll(async () => { Object.assign(c, { on: false, invitesPerDay: null, callsPerDay: null, alertsPerMemberPerWeek: null }); await Promise.all([op, au, cl].map((p) => p?.end())); });
+  afterAll(async () => { Object.assign(c, { on: false, invitesPerDay: 5, callsPerDay: 3, alertsPerMemberPerWeek: 10 }); await Promise.all([op, au, cl].map((p) => p?.end())); });
 
   it('ships closed; one missing limit keeps it closed, and then nothing is written', async () => {
-    expect(JSON.parse(fs.readFileSync('config/net.v0.json', 'utf8'))).toMatchObject({ on: false, invitesPerDay: null, callsPerDay: null, alertsPerMemberPerWeek: null });
+    expect(JSON.parse(fs.readFileSync('config/net.v0.json', 'utf8'))).toMatchObject({ on: false, invitesPerDay: 5, callsPerDay: 3, alertsPerMemberPerWeek: 10 }); // operator, 25 Dec
     const a = await man(), b = await man();
-    for (const off of [{ on: false }, { on: true, callsPerDay: null }]) {
+    for (const off of [{ on: false }, { on: true, callsPerDay: null }, { on: true, callsPerDay: 5, invitesPerDay: null }, { on: true, invitesPerDay: 20, alertsPerMemberPerWeek: null }]) {
       Object.assign(c, off);
       expect(net.netOpen()).toBe(false);
       expect(await net.invite(a.id, b.handle)).toEqual({ ok: false, reason: 'closed' });

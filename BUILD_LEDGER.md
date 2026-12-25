@@ -6351,7 +6351,7 @@ GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, 
 
 ### F162 — FEAT: his Net (25 Dec; operator: "Build pieces 3 to 9", piece 8)
 **Limits first.**
-- **Switched OFF** (`config/net.v0.json`). It opens only when it is on AND all three limits are numbers: asks a day, calls a day, and calls one man can get in a week. [OPEN-OPERATOR]. Until then the pages say so and show the help numbers.
+- **Switched OFF** (`config/net.v0.json`) until a clinician signs its wording. The limits are the operator's (25 Dec): 5 invites a day, 3 calls a day, 10 calls a week to any one man. They are the build's recommendation, a judgement and not research. If one is ever missing, the Net stays closed. Until it opens, the pages say so and show the help numbers.
 - The invite and call forms have not been seen in a browser, because the Net is closed. Their rules are tested on a real database.
 - A call is a notice inside MCSA. **Nobody's phone rings or lights up**, and the page says he sees it when he next opens the app. It is not an emergency route.
 - With no signal nothing is kept to send later, and he sees the browser's own error, not our words (HP-17 "not sent yet" is not built). His grootman is not added by himself: he counts as one of the five if he is asked.

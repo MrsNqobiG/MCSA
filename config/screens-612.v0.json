@@ -1095,7 +1095,7 @@
     "N15": {
       "status": "partly",
       "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
-      "note": "/net: his Net, who asked him, the Nets he is in; switched off until the limits are decided"
+      "note": "/net: his Net, who asked him, the Nets he is in; switched off until a clinician signs its wording"
     },
     "N16": {
       "status": "partly",
@@ -1105,7 +1105,7 @@
     "N17": {
       "status": "partly",
       "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
-      "note": "/net/call: numbers first; the form is switched off until the limits are decided and has not been seen in a browser"
+      "note": "/net/call: numbers first; the form is switched off until a clinician signs its wording and has not been seen in a browser"
     },
     "N18": {
       "status": "partly",
@@ -1115,7 +1115,7 @@
     "HP-16": {
       "status": "partly",
       "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
-      "note": "/net/invite: switched off until the limits are decided; the form has not been seen in a browser"
+      "note": "/net/invite: switched off until a clinician signs its wording; the form has not been seen in a browser"
     },
     "HP-17": {
       "status": "partly",

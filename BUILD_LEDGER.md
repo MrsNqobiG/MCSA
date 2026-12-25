@@ -8030,6 +8030,16 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
 
+### F123 — N6 "You're signed out" is reached for real (25 Dec 2026)
+Limits first: the page cannot tell why his sign-in ended (a time-out, a sign-out from another phone, a changed passphrase), so it names all three. Signing in again lands him on the home screen, not the page he was on: that is the sign-in code, which is the Crisis builder's (`docs/plan/needs-crisis.md`). The home screen itself still shows its usual sign-in with no "ended" words, on purpose: nothing is put in front of the help button at start-up. Checked on Chromium only.
+
+**WHAT:** N6 existed but nothing linked to it. Now every page that uses the shared "signed out" state (59 pages) asks one thing: was a man signed in on this phone? The phone already keeps a tag while he is signed in (L309, never his handle; cleared by Log out). If yes: "Your sign-in on this phone has ended. Sign in again to see …" and the button goes to `/session-expired?reason=ended&next=<this page>`. If no: the plain "Sign in to see …", as before.
+**ON THE PAGE:** a third reason, `ended`, with honest words; "pick up right where you were" is gone because it was not true. The `next` link stays checked to this site only.
+**NO NEW STORAGE:** nothing new is kept on the phone; the existing tag is read.
+**CAUGHT ON THE WAY:** the first version read the tag through `offline-queue.js`, so `tests/unit/saved-pages.test.ts` counted 44 more pages as keeping his words. The read now lives in `src/lib/was-signed-in.js`, which only reads and never makes the store; a unit test holds its three names equal to the queue's.
+**CHECKS:** RED first (the ended words were missing). `tests/e2e/signed-out.spec.ts` 3/3; with every spec that reads the signed-out state, a11y, scan-steps and the N6 batch spec: 390/390 Chromium. Unit 2,230 passed. First load 133.67 kB of 140.
+GUARD: `tests/e2e/signed-out.spec.ts`
+GUARD: `tests/unit/was-signed-in.test.ts`
 ### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
 Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
 

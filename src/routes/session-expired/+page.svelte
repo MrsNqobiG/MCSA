@@ -1,6 +1,7 @@
 <!-- N6 Signed out, session expired or signed out elsewhere (Gemini batch 04 part 3, reviewed 19 Dec 2026). Words and
      links only. ?reason=elsewhere picks the second line; ?next= is checked (no open redirect) before it goes to /signin.
-     Nothing in the app sends a man here yet: it is reachable by its address only. -->
+     F123: every page that finds him signed out, on a phone where he was signed in, links here with ?reason=ended (PageState).
+     Sign-in does not take him back to ?next= yet (docs/plan/needs-crisis.md), so the page does not promise it. -->
 <script lang="ts">
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';

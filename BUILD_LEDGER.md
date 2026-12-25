@@ -8782,7 +8782,7 @@ GUARD: `tests/tier1/expert-breaks.test.ts`, `tests/e2e/expert-breaks.spec.ts`
 
 ### F210 — The About page says what kind of company runs MCSA (X-27) (25 Dec 2026)
 - **Limits first:** the registered name and number are still unknown and are not made up. The privacy notice says "company registration in progress", as it did.
-- **DEFECT:** the operator decided the company is a (Pty) Ltd, and that the "NPC" line is wrong. The wrong line had been replaced where men read it, but the About page never said (Pty) Ltd. It does now, and a test opens seven pages and looks for "NPC" on each.
+- **DEFECT:** the operator decided the company is a (Pty) Ltd, and that the "NPC" line is wrong. The wrong line had been replaced where men read it, but the About page never said (Pty) Ltd. It does now, and says it is still being registered. A unit test from 19 Dec refused the words "(Pty) Ltd" because they had no source then; it now asks for them, and refuses "NPC" or a company number. A test opens seven pages and looks for "NPC" on each.
 GUARD: `tests/e2e/who-runs-it.spec.ts` (failed before)
 
 ### F211 — Connected, but nothing gets through (X-05) (25 Dec 2026)

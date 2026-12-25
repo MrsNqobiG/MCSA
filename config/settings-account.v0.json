@@ -17,7 +17,7 @@
   "n41": {
     "title": "About and legal",
     "appVersion": "MCSA, test version",
-    "companyDetails": "A private company, a (Pty) Ltd, runs MCSA. Its registered name and number are not here yet.",
+    "companyDetails": "MCSA's company is a private one, a (Pty) Ltd. It is still being registered, so its registered name and number are not here yet.",
     "ageLine": "MCSA is for men 18 and over.",
     "dataNotSoldLine": "Your data is never sold.",
     "dataNotSoldSource": "docs/converted/MCSA-Business-Audit.md: 'user data never sold' (one of three fixed non-negotiables).",

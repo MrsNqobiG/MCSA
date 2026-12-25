@@ -27,7 +27,8 @@ describe('kept settings pages (batches 10-11, reviewed)', () => {
 
   it('N41 invents no company facts and links only to screens that exist', () => {
     const text = JSON.stringify(cfg.n41);
-    expect(text).not.toMatch(/\(Pty\) Ltd|NPC/); // no unsourced company form
+    // the form is the operator's (decisions file: "Legal entity: (Pty) Ltd"; NPC is wrong). A name or a number has no source yet.
+    expect(text).not.toMatch(/NPC|\b\d{4}\/\d{6}\/\d{2}\b/); expect(cfg.n41.companyDetails).toContain('(Pty) Ltd');
     expect(cfg._refs['n41.companyDetails']).toContain('⟦NEEDS-SOURCE');
     expect(cfg._refs['n41.infoOfficerLine']).toContain('⟦NEEDS-SOURCE');
     expect(cfg.n41.companyDetails).toContain('not here yet');

@@ -12,12 +12,12 @@
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
+import { mark as theMark } from './phone-mark';
 import { PRIVATE_DBS, SLOTS, WHOSE, cleared, slotName, tagOf, wipeDb } from './private-wipe.js';
 
 const OPEN_MS = 2500;
 const RECORDS = 'entries';
 const KEYS = 'keys';
-const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its name is kept from L430)
 
 /** Resolves when the change is really on the phone: a full phone can accept the request and still fail to keep it. @param {IDBTransaction} tx @returns {Promise<void>} */
 const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('not kept')); });
@@ -34,15 +34,6 @@ export function inTurn(name, job) {
 
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
-
-/** this phone's marker (localStorage); null when storage is blocked */
-function phoneMark() {
-  try {
-    let m = localStorage.getItem(MARK);
-    if (!m) { m = crypto.randomUUID(); localStorage.setItem(MARK, m); }
-    return m;
-  } catch { return null; }
-}
 
 /** F37: whose stores these are: a short hash per man (never the handle), when he was last here, and who is here now. The messages store sorts its own (onlyFor). */
 /** set by the server as he signs in (/signin/next): the same short hash, so every way of signing in names him before a store is opened */
@@ -207,7 +198,7 @@ export function privateStore(name) {
     if (name !== 'mcsa-messages') { await named(); await settle(bound ??= whose().now); }
     let db = await rawOpen(make);
     if (!db) return null; // nothing here, and a visit leaves nothing on the phone, the marker included
-    const mark = phoneMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
+    const mark = theMark(); // one marker for every private store; null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
     try {
       const stored = await done(db.transaction(KEYS).objectStore(KEYS).get('mark'));
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.

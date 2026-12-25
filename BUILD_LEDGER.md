@@ -8046,3 +8046,10 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### G100 — "Checking if your delete went through" does not come back over what he does next (25 Dec 2026)
+- **Limits first:** tried in Chromium here only, not on a real phone. The words on these panels are still unreviewed copy.
+- **What was wrong:** his Delete got no reply, he closed the "checking" panel while the app was still looking, and pressed Delete again. When the first look ended with no answer, "checking" replaced the box he was typing his passphrase in. If he had gone on without it, it opened by itself again.
+- **Now:** with no clear answer, "checking" shows only if it is still open, or when the app has just started and looks by itself. A sure answer (deleted, or signed out) still shows. His first press still counts, and the next opening of the app finds out.
+- Found by the CI builder. Both new tests failed on the old code.
+- GUARD: `tests/e2e/delete-reply-lost.spec.ts`

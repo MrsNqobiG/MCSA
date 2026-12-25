@@ -64,13 +64,14 @@ async function leave(api: Api, handle: string, checking: () => void, passphrase?
  * `at` is read after the answer came: he may have closed the panel or opened Help meanwhile, and nothing ever covers the numbers.
  */
 export async function run(api: Api, handle: string | null, me: Me | undefined, at: () => [Panel, string], checking: () => void, wipe: () => Promise<unknown>, passphrase?: string): Promise<[Panel, string]> {
+  const opening = !at()[0]; // nothing was open: the app has just started and looks by itself
   const is = handle === null ? await look(api, me) : await leave(api, handle, checking, passphrase);
   if (is === 'gone') await wipe().catch(() => {});
   const [del, screen] = at();
   if (screen === 'crisis' || screen === 'help') return [null, ''];
   if (is === 'gone') return ['done', ''];
   if (refused(is)) return del ? ['confirm', REFUSED[is]] : [null, '']; // he closed it meanwhile
-  if (is === 'unknown') return ['checking', ''];
+  if (is === 'unknown') return (del ? del === 'checking' : opening) ? ['checking', ''] : [del, '']; // G100: he closed it: it never comes back over what he does now
   if (is === 'signin') return ['signin', ''];
   if (is === 'not' && del) return ['confirm', 'We have no request from you, so nothing is deleted yet. Try again.']; // ⟦COPY-UNREVIEWED⟧
   return [null, ''];

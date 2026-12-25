@@ -243,7 +243,7 @@ export const actions = {
     // I'm worried about him (F74): the same order for the one way to read a worry
     const worried = 'src/lib/server/worried.ts';
     const wq = strip(fs.readFileSync(worried, 'utf8')).match(/export async function openWorry\([\s\S]*?\n\}/)?.[0] ?? '';
-    const steps = ['if (!(await his())) return', "{ kind: 'worry', subject: input.id", 'if (!d.ok) return', 'open(NOTE'].map((x) => wq.indexOf(x));
+    const steps = ['const since = await his();', 'if (!since) return', "{ kind: 'worry', subject: input.id", 'if (!d.ok) return', 'open(NOTE'].map((x) => wq.indexOf(x));
     expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${worried}: ${steps}`).toBe(true);
     for (const p of importers) {
       if (p === care || p === ask || p === worried) continue;

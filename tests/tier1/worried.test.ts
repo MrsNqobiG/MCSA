@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import cfg from '../../config/worried.v0.json';
@@ -264,11 +265,78 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     expect(await caseOf(c)).toHaveLength(1);
   });
 
-  it('held or in a lockdown he reads nothing; too many worries pauses worries only, never help requests', async () => {
+  // operator, 25 Dec: "a professional can re-read a worry he has already claimed during a lockdown, every read is logged, and unclaimed worries stay closed"
+  const lockdown = () => owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic') RETURNING id`).then((r) => r.rows[0].id as string);
+  const reads = async (c: string) => (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'worry.decrypt' AND meta->>'worryId' = $1 ORDER BY id`, [c])).rows.map((r) => r.meta);
+
+  it('lockdown: he keeps reading a worry he claimed before it began, every read logged as made during it, with no words', async () => {
+    const p = await pro(), { c } = await raised();
+    await w.claimWorry(c, p.id); await read(c, p);
+    const lock = await lockdown();
+    try {
+      for (let i = 0; i < 3; i++) expect(await read(c, p, `again ${i}`)).toMatchObject({ ok: true, reports: [{ note: WORDS }] });
+      const during = (await reads(c)).slice(1);
+      expect(during).toEqual([0, 1, 2].map((i) => ({ worryId: c, reason: `again ${i}`, role: 'expert', breakGlass: true, lockdownId: lock })));
+      expect(await read(c, p, ' ')).toEqual({ ok: false, reason: 'reason_required' });
+    } finally { await owner.query(END); }
+  });
+
+  it('lockdown: a worry nobody claimed stays closed to everyone; one whose claim began after it cannot be read', async () => {
+    const p = await pro(), p2 = await pro(), one = await raised(), late = await raised(), old = await raised();
+    await w.claimWorry(old.c, p.id);
+    await lockdown();
+    try {
+      expect(await w.claimWorry(one.c, p.id)).toBe('lockdown');
+      expect(await read(one.c, p)).toEqual({ ok: false, reason: 'not_yours' });
+      expect(await w.claimWorry(old.c, p.id), 'the one he holds is still his').toBe('yours');
+      expect(await read(old.c, p2), 'never another man\'s').toEqual({ ok: false, reason: 'not_yours' });
+      // claimed in the same moment it began: the claim stands, the words wait
+      await cl.query(`UPDATE clinical.worries SET claimed_by = $2, claimed_at = now(), claimed_until = now() + interval '1 hour' WHERE id = $1`, [late.c, p.id]);
+      expect(await read(late.c, p)).toEqual({ ok: false, reason: 'lockdown' });
+    } finally { await owner.query(END); }
+    expect(await w.claimWorry(one.c, p.id)).toBe('won');
+  });
+
+  it('only the worry code asks whether a lockdown is on: claiming a help request never does (source check)', () => {
+    const using = (fs.readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.(ts|js|svelte)$/.test(f) && fs.readFileSync(`src/${f}`, 'utf8').includes('worriesLocked')).sort();
+    expect(using).toEqual(['lib/server/decrypt-guard.ts', 'lib/server/worried.ts']);
+  });
+
+  it('lockdown: the claim ends or is put back, and he loses the read at once; a held account reads nothing', async () => {
+    const p = await pro(), one = await raised(), two = await raised(), three = await raised();
+    for (const x of [one, two, three]) { await w.claimWorry(x.c, p.id); await read(x.c, p); }
+    await lockdown();
+    try {
+      await cl.query(`UPDATE clinical.worries SET claimed_until = now() - interval '1 second' WHERE id = $1`, [one.c]);
+      expect(await read(one.c, p)).toEqual({ ok: false, reason: 'not_yours' });
+      await w.putBackWorry(two.c, p.id);
+      expect(await read(two.c, p)).toEqual({ ok: false, reason: 'not_yours' });
+      await owner.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 1)`, [p.id]);
+      expect(await read(three.c, p)).toEqual({ ok: false, reason: 'held' });
+    } finally {
+      await owner.query(END);
+      await owner.query(`UPDATE operational.staff_holds SET released_at = now(), released_by = gen_random_uuid(), release_note = 'test cleanup' WHERE released_at IS NULL AND account_id = $1`, [p.id]);
+    }
+  });
+
+  it('lockdown: if the log cannot be written, the read is refused, and nothing is marked read', async () => {
+    const p = await pro(), { c } = await raised();
+    await w.claimWorry(c, p.id);
+    await lockdown();
+    const pool = (await import('../../src/lib/server/db')).getPool('audit'), real = pool.query;
+    const spy = vi.spyOn(pool, 'query').mockImplementation(function (this: pg.Pool, ...a: unknown[]) {
+      return String(a[0]).startsWith('INSERT') ? Promise.reject(new Error('synthetic: down')) : (real as (...x: unknown[]) => unknown).apply(pool, a);
+    } as never);
+    try {
+      expect(await read(c, p)).toEqual({ ok: false, reason: 'try_later' });
+      expect(spy.mock.calls.some((x) => String((x as unknown[])[0]).startsWith('INSERT'))).toBe(true);
+      expect((await caseOf({ id: (await cl.query('SELECT about_ref FROM clinical.worries WHERE id = $1', [c])).rows[0].about_ref, handle: '' }))[0].read_at).toBeNull();
+    } finally { spy.mockRestore(); await owner.query(END); }
+  });
+
+  it('held, he reads nothing; too many worries pauses worries only, never help requests', async () => {
     const p = await pro(), { c } = await raised(), rate = guard.decryptRate().perWindow;
     await w.claimWorry(c, p.id);
-    await owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic')`);
-    try { expect(await read(c, p)).toEqual({ ok: false, reason: 'lockdown' }); } finally { await owner.query(END); }
     for (let i = 0; i < rate; i++) await au.query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, 'worry.decrypt', $2)`, [p.id, { worryId: randomUUID() }]);
     expect(await read(c, p)).toEqual({ ok: false, reason: 'paused' });
     const help = () => guard.beforeDecrypt({ accountId: p.id, role: 'expert' }, { ticketId: randomUUID(), reason: 'synthetic', claimed: true });

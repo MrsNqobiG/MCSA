@@ -1065,3 +1065,10 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+## 25 Dec — Lockdown: a worry he already claimed may be read again (operator)
+- **The operator, in chat with the Crisis and security builder:** "Yes to the lockdown rule: a professional can re-read a worry he has already claimed during a lockdown, every read is logged, and unclaimed worries stay closed." The MCSA supervisor had passed on the same yes earlier that day ("yes to dark mode and the lockdown rule").
+- **It works as the 23 Dec rule for a conversation he already held:** only for a claim that is his, still running, and began before the lockdown. Every read is logged with its reason, as made during a lockdown, without any of the worry's words. If the log can't be written, the read is refused.
+- **Nobody can claim a worry during a lockdown.** If his claim ends or he puts it back, he can no longer read it. A held account reads nothing.
+- **The build's reading, for the operator to correct:** a worry he claimed before the lockdown but had not opened yet can also be opened.
+- **Accepted risk, as told to the operator:** if his account is the one broken into, the worries he has claimed could be read. For the auditor to confirm.

@@ -34,7 +34,7 @@
 </main>
 
 <style>
-  .words { overflow-wrap: anywhere; border-left: 3px solid var(--line); padding-left: 12px; }
+  .words { overflow-wrap: anywhere; border: 1px solid var(--line); padding: 10px 12px; }
   .picks { display: flex; flex-direction: column; gap: 10px; }
   .picks button { width: 100%; }
   .line { border-bottom: 1px solid var(--line); padding-bottom: 10px; }

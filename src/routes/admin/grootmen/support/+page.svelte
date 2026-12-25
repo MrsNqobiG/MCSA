@@ -40,6 +40,6 @@
 <style>
   .rows { list-style: none; padding: 0; margin: 0; }
   .rows li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-  blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--line); white-space: pre-line; }
+  blockquote { margin: 0; padding: 10px 12px; border: 1px solid var(--line); white-space: pre-line; }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
 </style>

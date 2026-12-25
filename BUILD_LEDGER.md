@@ -8609,3 +8609,8 @@ Limits first. One admin is enough (operator, 25 Dec, passed on by the supervisor
 - `/staff/ended`: he reads what changed and the reason, and can write to the team. In his data copy. Migration 0106.
 GUARD: `tests/tier1/role-removal.test.ts`
 GUARD: `tests/e2e/role-removal.spec.ts`
+
+### F184 — No line down one side of quoted words (25 Dec 2026)
+Limits first. My own slip on two pages (F170 and F175): the full unit run caught it, not the runs of single tests before each commit. So the quick unit tests about looks now run before every commit too.
+- `/staff/practice` and `/admin/grootmen/support` drew a 3 px line on the left of quoted words, which the operator ruled out on 23 Dec (G43). Both have a thin full outline now.
+GUARD: `tests/unit/no-accent-strips.test.ts`

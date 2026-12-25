@@ -28,10 +28,42 @@
       "note": "With the replies around the post. Asks for rallies and Firesides wait here too.",
       "doors": [
         "moderate",
-        "moderate/bans",
         "moderate/decisions",
         "moderate/held",
         "moderate/report/[id]"
+      ]
+    },
+    {
+      "name": "Bans that were asked for",
+      "men": "He sees his own ban, once it holds, and never who asked.",
+      "expert": "no",
+      "moderator": "own",
+      "admin": "yes",
+      "note": "A moderator sees only the bans he asked for. Each opening is written down.",
+      "doors": [
+        "moderate/bans"
+      ]
+    },
+    {
+      "name": "What moderators write to each other",
+      "men": "No man sees it.",
+      "expert": "no",
+      "moderator": "yes",
+      "admin": "no",
+      "note": "Their huddle. There is also one huddle for everyone who serves, with grootmen and professionals in it.",
+      "doors": [
+        "moderate/huddle"
+      ]
+    },
+    {
+      "name": "What professionals write to each other",
+      "men": "No man sees it.",
+      "expert": "yes",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Their huddle.",
+      "doors": [
+        "expert/huddle"
       ]
     },
     {
@@ -231,7 +263,7 @@
   ],
   "ownAccount": [
     "expert/alerts",
-        "expert/check",
+    "expert/check",
     "expert/pause",
     "expert/profile",
     "expert/welcome",

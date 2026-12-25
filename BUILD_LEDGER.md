@@ -8742,3 +8742,11 @@ GUARD: `tests/e2e/ban.spec.ts`
 - **He sees nothing more than any man in the crew.** Being the backup counts only while he walks with a man, is on no break and is not paused. It ends when he leaves the crew. It is in the copy of his data and in his own record.
 - **Test note:** my first version of the test said a man on a break never opens. That was wrong: on a break he is an ordinary man in the crew, so the turn can come to him.
 GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`
+
+### F203 — The staff huddles: moderators, grootmen, professionals, and one for all three (GM-48, PR-53, N59, X-42; 25 Dec 2026)
+- **Limits first:** words written with no signal stay in the box and are not kept on the phone, so none of the four counts as fully working. How long the words are kept is OPEN. The monthly questions are ⟦CLINICIAN-UNSIGNED⟧ and the other words unreviewed, except the purpose line, which is the operator's. The outside support line is not set up and the page says so. Pinned guidance and supervision times for moderators are not built. The professionals' page has no browser test of its own; it is the same page as the others.
+- **Built:** one shared page (`src/lib/look/StaffHuddle.svelte`) and one server file (`src/lib/server/staff-huddle.ts`), migration 0117. Who may enter is worked out on every read and write. A grootman on a break may enter; one whose role is paused may not. An admin is in none of them: the operator named three groups.
+- **No names that could point to a man:** anyone in the huddle can take words down. They are erased from the store; the log keeps only that it was done, and the writer is not told who did it.
+- **The monthly question:** optional. A skip is his own: no log, no count, nobody told (operator, 26 Oct).
+- **DEFECT (F200, on an unmerged branch):** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table now says that.
+GUARD: `tests/tier1/staff-huddle.test.ts`, `tests/e2e/staff-huddle.spec.ts`, `tests/tier1/staff-doors.test.ts`

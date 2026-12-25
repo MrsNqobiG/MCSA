@@ -20,6 +20,7 @@ export const DID: Record<string, string> = {
   'expert.more_asked': 'You asked a professional for more before you decide', 'expert.second_look_asked': 'You asked for a second look at your check',
   'break_glass.reviewed': 'You looked at why a colleague opened something closed',
   'role.look_answered': 'You answered a second look at a role',
+  'huddle.taken_down': "You took down a colleague's words in a huddle", 'huddle.own_taken_down': 'You took down your own words in a huddle',
   'ban.asked': 'You asked for a ban', 'ban.agreed': 'You agreed to a ban', 'ban.refused': 'You said no to a ban', 'ban.withdrawn': 'You took back a ban you asked for', 'ban.lifted': 'You ended a ban', 'ban.look_answered': 'You answered a second look at a ban', 'ban.look_asked': 'You asked for a second look at your ban',
   'approval.asked': 'You asked for something that needs two admins', 'approval.approved': "You said yes to another admin's request", 'approval.declined': "You said no to another admin's request", 'approval.withdrawn': 'You took your own request back',
   'role.taken_away': 'You took a staff role away', 'access.list_viewed': 'You opened the list of who has access', 'expert.rechecked': "You looked up a professional's registration again",

@@ -1167,7 +1167,7 @@
     "GM-30": {
       "status": "partly",
       "evidence": "/grootman/support — tests/e2e/grootman-goodbye.spec.ts",
-      "note": "F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator"
+      "note": "F161: write to the team (seen first), help, a professional, a break; the grootmen's huddle (F203); the outside line is not set up and the page says so; hours for messages wait on the operator"
     },
     "N106 · Goodbye (moderator)": {
       "status": "partly",
@@ -1378,6 +1378,26 @@
       "status": "partly",
       "evidence": "/moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
       "note": "F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview"
+    },
+    "GM-48": {
+      "status": "partly",
+      "evidence": "/grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+    },
+    "PR-53": {
+      "status": "partly",
+      "evidence": "/expert/huddle — tests/tier1/staff-huddle.test.ts",
+      "note": "F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+    },
+    "X-42": {
+      "status": "partly",
+      "evidence": "/staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+    },
+    "N59": {
+      "status": "partly",
+      "evidence": "/moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
     }
   }
 }

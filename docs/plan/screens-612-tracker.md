@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 182 |
-| partly works | 119 |
+| partly works | 123 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 219 |
+| not found in code | 215 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -32,11 +32,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 11 | 17 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 13 | 0 | 2 | 0 | 5 | 0 | 46 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 19 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 |
+| §7 Grootman (mentor) journey | 11 | 18 | 0 | 0 | 0 | 1 | 0 | 23 | 0 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 6 | 14 | 0 | 2 | 0 | 5 | 0 | 45 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 20 | 0 | 0 | 0 | 1 | 0 | 14 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 9 | 5 | 0 | 4 | 0 | 1 | 0 | 30 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -424,8 +424,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-27 | Grootman rules | [P] changed | partly works | set by hand | /grootman/rules — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/unit/grootman-rules.test.ts — F158: the decided rules, what is not settled, and a versioned "I've read them"; the rest of the rules is OPEN for the operator; needs signal |
 | GM-28 | Grootman awards ("most likely to") | [P] changed | named in code, no test (unchecked) | text search | src/routes/crews/[id]/awards/suggest/+page.svelte |
 | GM-29 | My pay | [P] keep | not found in code | text search |  |
-| GM-30 | My support | [P] changed | partly works | set by hand | /grootman/support — tests/e2e/grootman-goodbye.spec.ts — F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator |
-| GM-48 | Grootman huddle | [D] NEW | not found in code | text search |  |
+| GM-30 | My support | [P] changed | partly works | set by hand | /grootman/support — tests/e2e/grootman-goodbye.spec.ts — F161: write to the team (seen first), help, a professional, a break; the grootmen's huddle (F203); the outside line is not set up and the page says so; hours for messages wait on the operator |
+| GM-48 | Grootman huddle | [D] NEW | partly works | set by hand | /grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | GM-31 | What's recorded about me | [P] changed | partly works | set by hand | /grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts — F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal |
 | GM-32 | Pairing ended or he asked for another | [P] changed | partly works | set by hand | the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts — F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own |
 | GM-33 | Paused while a report is reviewed | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts — F160: paused while a report about him is open, told both times, a way to write to the team; no "second look" (nothing is decided about him yet) |
@@ -513,7 +513,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-39 | Host a live talk (Indaba) | [P] keep | not found in code | text search |  |
 | PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N48 | Supervision | [P] keep | not found in code | text search |  |
-| PR-53 | Pro huddle | [D] NEW | not found in code | text search |  |
+| PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
 | PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
 | PR-43 | Exposure and breaks | [D] keep | not found in code | text search |  |
@@ -560,7 +560,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
 | MD-18 | Shift handover | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued |
-| N59 | Moderators' room (private peer space) | [D] changed | not found in code | text search |  |
+| N59 | Moderators' room (private peer space) | [D] changed | partly works | set by hand | /moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | MD-19 | Policy library and runbook | [P] keep | partly works | set by hand | /staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician |
 | MD-20 | Practice shift | [P] keep | partly works | set by hand | /staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built |
 | MD-21 | What the system watches you for | [P] changed | partly works | set by hand | /staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts — F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31) |
@@ -677,7 +677,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-39 | Demo tour (applicants) | [D] NEW | not found in code | text search |  |
 | X-40 | Public Majita wall (read-only, applicants) | [D] NEW | not found in code | text search |  |
 | X-41 | Flexes (team board, opt-in) | [D] NEW | not found in code | text search |  |
-| X-42 | Cross-role huddle | [D] NEW | not found in code | text search |  |
+| X-42 | Cross-role huddle | [D] NEW | partly works | set by hand | /staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | X-26 | "Not an emergency service" notice [P app; D website] | [-] changed | not found in code | text search |  |
 | X-27 | Who runs this app [D fix] | [-] keep | not found in code | text search |  |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |

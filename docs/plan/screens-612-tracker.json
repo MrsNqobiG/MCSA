@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 182,
-    "partly": 119,
+    "partly": 123,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 219,
+    "not-found": 215,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -3886,7 +3886,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/grootman/support — tests/e2e/grootman-goodbye.spec.ts",
-      "note": "F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator"
+      "note": "F161: write to the team (seen first), help, a professional, a break; the grootmen's huddle (F203); the outside line is not set up and the page says so; hours for messages wait on the operator"
     },
     {
       "code": "GM-48",
@@ -3894,10 +3894,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
     },
     {
       "code": "GM-31",
@@ -4807,10 +4807,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/huddle — tests/tier1/staff-huddle.test.ts",
+      "note": "F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
     },
     {
       "code": "PR-41",
@@ -5269,10 +5269,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
     },
     {
       "code": "MD-19",
@@ -6446,10 +6446,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
+      "note": "F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
     },
     {
       "code": "X-26",

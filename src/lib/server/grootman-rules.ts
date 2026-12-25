@@ -51,6 +51,8 @@ export const DID: Record<string, string> = {
   'grootman.break_ended': 'You came back from a break',
   'grootman.step_back': 'You stepped back',
   'grootman.step_back_undone': 'You undid stepping back',
+  'huddle.taken_down': 'You took down words in a huddle, because they could point to a man',
+  'huddle.own_taken_down': 'You took down your own words in a huddle',
   'grootman.crew_backup_on': 'You offered to be a crew\'s backup',
   'grootman.crew_backup_off': 'You stopped being a crew\'s backup',
   'grootman.rules_read': 'You read the grootman rules'

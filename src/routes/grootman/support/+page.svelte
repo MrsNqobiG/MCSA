@@ -1,4 +1,4 @@
-<!-- GM-30 My support (F161): what holds the grootman up. The outside line and the grootman huddle are not set up, and it says so. ⟦COPY-UNREVIEWED⟧ -->
+<!-- GM-30 My support (F161): what holds the grootman up. The outside line is not set up, and it says so. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -27,6 +27,13 @@
       <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help options</a>
       <a class="lk-btn wide ghost" href="/ask-expert">Ask a professional</a>
     </section>
+    {#if data.huddle}
+      <section class="lk-card lk-pad" aria-labelledby="su-g">
+        <h2 id="su-g">Other grootmen</h2>
+        <p>Men who carry the same thing you do. No names of the men you walk with.</p>
+        <a class="lk-btn wide ghost" href="/grootman/huddle">Open the grootmen's huddle</a>
+      </section>
+    {/if}
     <section class="lk-card lk-pad" aria-labelledby="su-b">
       <h2 id="su-b">You may rest</h2>
       <p>No reason needed. The team hears first, so your men are not left alone.</p>
@@ -37,7 +44,6 @@
       <h2 id="su-n">Not set up yet</h2>
       <ul>
         <li>A support line outside MCSA, only for the men who carry others. When it opens, we won't be told that you used it.</li>
-        <li>A huddle with other grootmen.</li>
       </ul>
     </section>
     <p><a href="/grootman">Your men</a></p>

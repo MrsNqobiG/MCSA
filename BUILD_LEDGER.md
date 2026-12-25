@@ -8252,3 +8252,10 @@ Limits first: picks with no answer are not sent from any other page, so a provin
 - When he came back, a later signal sent the old picks without his tap, although the page said "tap Save". Now only picks he tapped Save on in this visit go by themselves, and never a change made after that tap.
 - The kept picks follow F141: shown and kept only for the man who is here.
 GUARD: `tests/e2e/profile-picks-kept.spec.ts`
+### F147 — What his phone keeps of unsent words is approved, listed and said (25 Dec 2026)
+Limits first: the risk stays. If his sign-in ended and the phone has had no signal since, the next person on it could still see his unsent words. The page says so. Wording not reviewed.
+- The operator said yes on 25 Dec ("Keep them encrypted"). It is in the decisions file with that risk, and in the device storage policy, where this store was missing.
+- Settings → Shared phone check-up did not say it. It does now, and the log-out line there names unsent words.
+- A test holds the list of boxes that may keep words. A new one fails it until the operator has said yes to it.
+GUARD: `tests/unit/box-drafts.test.ts`
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`

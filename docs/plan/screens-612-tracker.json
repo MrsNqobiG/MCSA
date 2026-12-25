@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 152,
+    "works": 153,
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
     "code-only": 22,
     "test-only": 11,
-    "not-found": 291,
+    "not-found": 290,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3333,10 +3333,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
+      "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     {
       "code": "ST-21",

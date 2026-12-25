@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 172,
-    "partly": 59,
+    "works": 173,
+    "partly": 62,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 283,
+    "not-found": 279,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3619,10 +3619,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built"
     },
     {
       "code": "GM-10",
@@ -3641,10 +3641,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet"
     },
     {
       "code": "N53",
@@ -3938,10 +3938,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/break — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: until he comes back, or a day; his men are told; the team sees who has nobody"
     },
     {
       "code": "GM-35",
@@ -4070,10 +4070,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: the breaks list only; handing a man to another grootman and stepping back are not built"
     },
     {
       "code": "GM-46",

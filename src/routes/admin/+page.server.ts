@@ -3,6 +3,7 @@ import { requireStaff } from '$lib/server/authz';
 import { fundWaiting } from '$lib/server/brothers-fund';
 import { sessionsWaiting } from '$lib/server/booking-followups';
 import { contactWaiting } from '$lib/server/contact';
+import { menWithoutGrootman } from '$lib/server/grootman-break';
 import { goodbyes } from '$lib/server/goodbye';
 import { getPool } from '$lib/server/db';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
     pendingExperts,
     fundWaiting: await fundWaiting(),
     contactWaiting: await contactWaiting(),
+    menWithoutGrootman: await menWithoutGrootman(),
     goodbyes: (await goodbyes()).length,
     sessionsWaiting: await sessionsWaiting(),
     readsToday: monitor.today.reduce((n, r) => n + r.reads, 0),

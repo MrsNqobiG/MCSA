@@ -1043,6 +1043,26 @@
       "status": "partly",
       "evidence": "src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts",
       "note": "F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause"
+    },
+    "N52": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built"
+    },
+    "GM-11": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet"
+    },
+    "GM-34": {
+      "status": "works",
+      "evidence": "/grootman/break — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: until he comes back, or a day; his men are told; the team sees who has nobody"
+    },
+    "GM-45": {
+      "status": "partly",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148: the breaks list only; handing a man to another grootman and stepping back are not built"
     }
   }
 }

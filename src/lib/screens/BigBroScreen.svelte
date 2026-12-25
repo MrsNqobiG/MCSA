@@ -12,7 +12,7 @@
 
   /** @type {'loading' | 'demo' | 'error' | 'none' | 'has'} */
   let view = $state('loading');
-  /** @type {{ handle: string, since: string } | null} */
+  /** @type {{ handle: string, since: string, away: { backOn: string | null } | null } | null} */
   let groot = $state(null);
   let shared = $state(0), signed = $state(0);
   let inboxOpen = $state(false);
@@ -66,6 +66,13 @@
         <p class="lk-meta">Your grootman since {day(groot.since)}</p>
         <p class="intro">He has walked this road and walks beside you. He is not a counsellor.</p>
       </div>
+      {#if groot.away}
+        <div class="lk-card lk-pad last" data-away>
+          <p><b>He is on a break{groot.away.backOn ? ` until ${day(groot.away.backOn)}` : ''}.</b> It is not about you. What you shared stays, and your goals carry on.</p>
+          <p>If you want somebody to walk with in the meantime, tell the team.</p>
+          <div class="btns"><a class="lk-btn sm" href="/settings/contact" data-sveltekit-reload>Write to the team</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
+        </div>
+      {/if}
       <div class="lk-card lk-pad last">
         <span class="lk-meta">What he can see</span>
         <p data-shared>{shared === 0 ? 'Nothing yet. He sees a goal only when you share it.' : `${shared} ${shared === 1 ? 'goal' : 'goals'} you shared. He has co-signed ${signed}.`}</p>

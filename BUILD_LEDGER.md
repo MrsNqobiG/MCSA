@@ -8290,3 +8290,15 @@ Limits first: the risk stays. If his sign-in ended and the phone has had no sign
 - A test holds the list of boxes that may keep words. A new one fails it until the operator has said yes to it.
 GUARD: `tests/unit/box-drafts.test.ts`
 GUARD: `tests/e2e/recovered-batch-3.spec.ts`
+
+### F148 — A grootman can take a break, and his men are not left guessing (25 Dec 2026)
+Limits first: who is a grootman, and for whom, is still set outside the app, so only made-up pairs exist. The team can see which men have nobody, but the app can't give a man another grootman yet. When a break ends on its day, his man's page changes by itself but he gets no notice. The wording is not reviewed. Longest break, 180 days, is a stand-in for the operator. How long an ended break is kept is OPEN (lawyer).
+- **GM-34, `/grootman/break`:** until he comes back, or until a day. No reason is asked or kept. One tap to come back. He can change the day; that is the same break, and his men are not told twice.
+- **His man (A25):** "He is on a break until …. It is not about you", with two places to turn: write to the team, or his crew. The co-signer page says an answer can wait.
+- **While he rests** Home does not ask him to co-sign. The goals wait on his own page.
+- **The team, `/admin/grootmen` (first part of GM-45):** who is resting, since when, and which men that leaves. Handles and days only. Everyone named sees the read in his own log.
+- **N52 and GM-11, `/grootman`:** rebuilt in today's look: his men, together since when, what waits, and the start limit of 3.
+- Migration `0086_grootman_breaks.sql`, operational store. In his copy of his data; gone with his account.
+GUARD: `tests/tier1/grootman-break.test.ts`
+GUARD: `tests/e2e/grootman-break.spec.ts`
+GUARD: `tests/unit/plan-news-away.test.ts`

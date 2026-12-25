@@ -55,6 +55,8 @@ export const lines = {
   message: (handle: string) => `${handle} sent you a message.`,
   contact: () => 'MCSA answered what you wrote to us.',
   fund: () => `The brother's fund has news for you.`,
+  grootAway: (handle: string) => `${handle} is on a break. Your goals carry on.`,
+  grootBack: (handle: string) => `${handle} is back.`,
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
   backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
@@ -133,6 +135,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
+    case 'grootAway': case 'grootBack': return '/?screen=bigbro';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';

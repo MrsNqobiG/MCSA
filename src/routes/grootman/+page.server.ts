@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { breakNow } from '$lib/server/grootman-break';
 import { myMen } from '$lib/server/grootman';
 import grootman from '../../../config/grootman.v0.json';
 
@@ -11,5 +12,6 @@ import grootman from '../../../config/grootman.v0.json';
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (!locals.session) throw redirect(303, '/signin');
   setHeaders({ 'cache-control': 'no-store' });
-  return { men: await myMen(locals.session.accountId), onCall: grootman.onCallCard };
+  const me = locals.session.accountId, [men, away] = await Promise.all([myMen(me), breakNow(me)]);
+  return { men, away, most: grootman.startsWithAtMost, onCall: grootman.onCallCard };
 };

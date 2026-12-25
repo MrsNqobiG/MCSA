@@ -10,7 +10,7 @@ import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
 import { lines, notify } from './notifications';
 
-export interface Mentee { mentorshipId: string; handle: string; sharedGoals: number; toCosign: number; lastSharedAt: string | null }
+export interface Mentee { mentorshipId: string; handle: string; since: string; sharedGoals: number; toCosign: number; lastSharedAt: string | null }
 export interface SharedGoal {
   shareId: string; mentorshipId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
   createdAt: string; cosignedAt: string | null; declinedAt: string | null; tweak: string | null;
@@ -30,7 +30,7 @@ export async function myGrootman(memberId: string): Promise<{ handle: string; si
 /** The men this grootman walks beside, each with how many goals they've shared and how many still need co-signing. */
 export async function myMen(grootmanId: string): Promise<Mentee[]> {
   const r = await getPool('operational').query(
-    `SELECT m.id AS mentorship_id, a.handle,
+    `SELECT m.id AS mentorship_id, a.handle, m.created AS since,
             count(s.id)::int AS shared,
             count(s.id) FILTER (WHERE s.answered_at IS NULL)::int AS to_cosign,
             max(s.created) AS last_shared
@@ -39,8 +39,8 @@ export async function myMen(grootmanId: string): Promise<Mentee[]> {
        LEFT JOIN operational.goal_shares s ON s.mentorship_id = m.id AND s.declined_at IS NULL
       WHERE m.grootman_id = $1 AND m.status = 'active'
       GROUP BY m.id, a.handle ORDER BY a.handle`, [grootmanId]);
-  return r.rows.map((x: { mentorship_id: string; handle: string; shared: number; to_cosign: number; last_shared: Date | null }) => ({
-    mentorshipId: x.mentorship_id, handle: x.handle, sharedGoals: x.shared, toCosign: x.to_cosign,
+  return r.rows.map((x: { mentorship_id: string; handle: string; since: Date; shared: number; to_cosign: number; last_shared: Date | null }) => ({
+    mentorshipId: x.mentorship_id, handle: x.handle, since: x.since.toISOString(), sharedGoals: x.shared, toCosign: x.to_cosign,
     lastSharedAt: x.last_shared ? x.last_shared.toISOString() : null
   }));
 }

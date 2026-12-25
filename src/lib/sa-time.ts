@@ -1,2 +1,8 @@
 /** one way to write a moment in South African time */
 export const FMT_DATE_TIME = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' });
+/** a day, for a moment in time */
+export const FMT_DAY = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'long', year: 'numeric' });
+/** a day written YYYY-MM-DD, as words */
+export const dayOf = (iso: string) => FMT_DAY.format(new Date(`${iso}T12:00:00+02:00`));
+/** today in South Africa and `n` days on, as YYYY-MM-DD */
+export const dayFromNow = (n: number) => new Date(Date.now() + 2 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);

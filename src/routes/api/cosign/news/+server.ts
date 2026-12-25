@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { myGrootman, mySharedGoals } from '$lib/server/grootman';
+import { grootmanAway } from '$lib/server/grootman-break';
 import { myBackers, whoCanBack } from '$lib/server/plan-backers';
 import { limited } from '$lib/server/ratelimit';
 
@@ -16,9 +17,9 @@ export const GET: RequestHandler = async ({ locals }) => {
   const me = locals.session.accountId;
   if (await limited(`cosign-news:${me}`, 120, 10 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429, headers });
   try {
-    const [groot, shares, backers, brothers] = await Promise.all([myGrootman(me), mySharedGoals(me), myBackers(me), whoCanBack(me)]);
+    const [groot, shares, backers, brothers, away] = await Promise.all([myGrootman(me), mySharedGoals(me), myBackers(me), whoCanBack(me), grootmanAway(me)]);
     return json({
-      signedIn: true, sharesFailed: false, grootman: groot ? groot.handle : null, brothers,
+      signedIn: true, sharesFailed: false, grootman: groot ? groot.handle : null, ...(groot && away ? { grootmanAway: true } : {}), brothers,
       shares: [...shares.map(({ shareId, title, cosignedAt, declinedAt, tweak, by }) => ({ shareId, title, cosignedAt, tweak, brother: false, by, seen: false, declined: !!declinedAt })), ...backers.map((b) => ({ ...b, brother: true }))]
     }, { headers });
   } catch {

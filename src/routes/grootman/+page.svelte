@@ -1,8 +1,10 @@
+<!-- N52 Grootman home, GM-11 My men (L433; rebuilt F148). Help first. Where he stands (walking, or on a break), his men by
+     handle only, and what waits. The "not safe" card opens the help options: it never alerts a team about another man (new
+     crisis behaviour with no consent basis; config.notBuilt lists it). Men are in name order, never by activity. -->
 <script lang="ts">
-  // L433 — Grootman home, website look (tokens + .gm- prefix; switched to .lk- on the final merge). Help first. His men
-  // by handle only. The "worried he's not safe" card opens the help options — it never alerts a team about another man
-  // (that would be new crisis behaviour with no consent basis; config.notBuilt lists it).
   import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { FMT_DAY, dayOf } from '$lib/sa-time';
   let { data } = $props();
   const waiting = $derived(data.men.reduce((n, m) => n + m.toCosign, 0));
 </script>
@@ -10,62 +12,51 @@
 <svelte:head><title>Your men · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
-
-<div class="phone page">
-<main class="gm">
-  <p class="gm-eyebrow">Grootman</p>
-  <h1 class="gm-h1">Your men</h1>
-  <p class="gm-lede">Walk beside them. You check in and co-sign goals. You never carry a crisis alone, and you never see a man's journal or his check-ins.</p>
-
-  {#if data.men.length === 0}
-    <p class="gm-empty">You're not set up as a grootman yet. A grootman mentors a small circle of men; the team sets that up. When you are, your men show here.</p>
+<LookPage>
+<main class="home" data-screen-code="N52" data-break={data.away ? 'on' : 'off'}>
+  <h1>Your men</h1>
+  {#if !data.men.length}
+    <p role="status">You're not set up as a grootman yet. A grootman mentors a small circle of men; the team sets that up. When you are, your men show here.</p>
   {:else}
-    <p class="gm-links"><a href="/grootman/requests">Co-sign requests{waiting ? ` (${waiting} waiting)` : ''}</a></p>
-    <ul class="gm-rows">
+    {#if data.away}
+      <section class="lk-card lk-pad" aria-labelledby="gm-b">
+        <h2 id="gm-b">You're on a break</h2>
+        <p>{data.away.backOn ? `Until ${dayOf(data.away.backOn)}.` : 'Until you come back.'} Your men know, and nothing here needs you now.</p>
+        <a class="lk-btn wide" href="/grootman/break">I'm back, or change the day</a>
+      </section>
+    {/if}
+    <p class="lede">Walk beside them. You check in and co-sign goals. You never carry a crisis alone, and you never see a man's journal or his check-ins.</p>
+    <p class="small">You walk with {data.men.length === 1 ? 'one man' : `${data.men.length} men`}. A grootman starts with at most {data.most}.</p>
+    <ul>
       {#each data.men as m (m.mentorshipId)}
-        <li><a class="gm-row" href="/grootman/{m.mentorshipId}" data-sveltekit-reload>
-          <span class="gm-tx">
-            <b>{m.handle}</b>
-            <span>{m.sharedGoals === 0 ? 'No goals shared yet' : `${m.sharedGoals} goal${m.sharedGoals === 1 ? '' : 's'} shared`}</span>
-          </span>
-          {#if m.toCosign > 0}<span class="gm-badge">{m.toCosign} to co-sign</span>{/if}
-          <svg class="gm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        <li><a class="lk-card lk-pad" href="/grootman/{m.mentorshipId}" data-sveltekit-preload-data="off">
+          <b>{m.handle}</b>
+          <span>Together since {FMT_DAY.format(new Date(m.since))}</span>
+          <span>{m.sharedGoals === 0 ? 'No goals shared yet' : `${m.sharedGoals} goal${m.sharedGoals === 1 ? '' : 's'} shared`}{m.toCosign ? ` · ${m.toCosign} to co-sign` : ''}</span>
         </a></li>
       {/each}
     </ul>
+    <a class="lk-btn wide ghost" href="/grootman/requests">Co-sign requests{waiting ? ` (${waiting} waiting)` : ''}</a>
+    {#if !data.away}<a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>{/if}
   {/if}
 
-  <aside class="gm-oncall" aria-labelledby="gm-oncall-t">
-    <p id="gm-oncall-t" class="gm-oncall-title">{data.onCall.title}</p>
-    <p class="gm-oncall-note">{data.onCall.note}</p>
-    <a class="gm-oncall-go" href="/help" data-sveltekit-reload>{data.onCall.label}</a>
-  </aside>
-
-  <p class="gm-links"><a href="/">Back to the app</a></p>
+  <section class="lk-card lk-pad" aria-labelledby="gm-o">
+    <h2 id="gm-o">{data.onCall.title}</h2>
+    <p>{data.onCall.note}</p>
+    <a class="lk-btn wide" href="/help" data-sveltekit-reload>{data.onCall.label}</a>
+  </section>
+  <p><a class="back" href="/">Back to the app</a></p>
 </main>
-</div>
+</LookPage>
 
 <style>
-  .page { min-height: 100vh; background: var(--w-ink); }
-  .gm { max-width: 640px; margin: 0 auto; padding: 8px 18px 48px; font-family: 'DM Sans', system-ui, sans-serif; color: var(--w-paper); }
-  .gm-eyebrow { font-family: 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 0.16em; font-size: 12px; color: var(--w-ember-text); margin: 18px 0 0; }
-  .gm-h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 40px; line-height: 1; margin: 0.12em 0 0; }
-  .gm-lede { color: var(--w-sand); font-size: 15px; line-height: 1.5; margin: 0.5em 0 0; }
-  .gm-empty { color: var(--w-sand); font-size: 16px; line-height: 1.55; margin-top: 24px; }
-  .gm-rows { list-style: none; padding: 0; margin: 22px 0 0; }
-  .gm-row { display: flex; align-items: center; gap: 12px; padding: 16px 2px; border-bottom: 1px solid var(--t-line); text-decoration: none; color: inherit; min-height: 48px; }
-  .gm-tx { flex: 1; min-width: 0; }
-  .gm-tx b { display: block; font-size: 17px; color: var(--w-paper); }
-  .gm-tx span { display: block; font-size: 14px; color: var(--w-sand); margin-top: 2px; }
-  .gm-badge { font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--w-ember-text); white-space: nowrap; }
-  .gm-chev { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--w-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-  .gm-row:hover { background: var(--w-ink-2); }
-  .gm-row:focus-visible { outline: 2.5px solid var(--w-ember); outline-offset: -2px; }
-  /* the always-present route to help: a prominent website-look card. The help content itself stays plain at /help. */
-  .gm-oncall { margin-top: 30px; padding: 16px; border-radius: 3px; background: var(--w-ink-2); border: 1px solid var(--w-ember); }
-  .gm-oncall-title { font-weight: 700; font-size: 17px; margin: 0; color: var(--w-paper); }
-  .gm-oncall-note { font-size: 14px; line-height: 1.45; margin: 6px 0 12px; color: var(--w-sand); }
-  .gm-oncall-go { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 3px; background: var(--w-ember); color: var(--w-on-ember); font-weight: 700; font-size: 15px; text-decoration: none; }
-  .gm-links { margin-top: 24px; }
-  .gm-links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--w-sand); }
+  .home { display: flex; flex-direction: column; gap: 14px; }
+  p { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+  section { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  li a { margin: 0; display: flex; flex-direction: column; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; overflow-wrap: anywhere; font-size: calc(17px * var(--lk-a)); }
+  li span { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+  .back { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

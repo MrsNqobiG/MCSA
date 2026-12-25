@@ -149,6 +149,7 @@ export const TARGETS: Target[] = [
   { name: '/settings/language', url: '/settings/language', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/phone-mode', url: '/settings/phone-mode', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/grootman/requests', url: '/grootman/requests', group: 'native' }, // F144: GM-19
+  { name: '/grootman/break', url: '/grootman/break', group: 'native' }, // F148: GM-34
   { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)
   { name: '/shoutouts', url: '/shoutouts', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/shoutouts/new', url: '/shoutouts/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -202,6 +203,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/sponsors (signed in)', url: '/admin/sponsors', group: 'staff' }, // F65
   { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
+  { name: '/admin/grootmen (signed in)', url: '/admin/grootmen', group: 'staff' }, // F148
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home

@@ -72,7 +72,7 @@
       <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={() => { busy = true; return async ({ update }) => { await update({ reset: false }); busy = false; }; }}>
         <fieldset class="who">
           <legend>Co-signer</legend>
-          {#if groot}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{groot}</strong></span></label>{/if}
+          {#if groot}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{groot}</strong>{#if data.grootmanAway}<small>He is on a break, so his answer can wait a while.</small>{/if}</span></label>{/if}
           {#each data.brothers as b (b)}<label class="pick"><input type="radio" name="who" checked={to === b} onchange={() => (picked = b)} /> <span>{b}<small>From your crew</small></span></label>{/each}
         </fieldset>
         <p class="meta">{PLANS_COPY.cosign.whatTheySee} {PLANS_COPY.cosign.brother.note}</p>

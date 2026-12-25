@@ -34,6 +34,8 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   shoutout: () => [lines.shoutout('Thabo_Rise')],
   contact: () => [lines.contact()],
   fund: () => [lines.fund()],
+  grootAway: () => [lines.grootAway('Thabo_Rise')],
+  grootBack: () => [lines.grootBack('Thabo_Rise')],
   backAsked: () => [lines.backAsked('Thabo_Rise')],
   backed: () => [lines.backed('Thabo_Rise')],
   backTweak: () => [lines.backTweak('Thabo_Rise')],

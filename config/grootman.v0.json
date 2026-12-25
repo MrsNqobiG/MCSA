@@ -6,6 +6,7 @@
     "wording": "Share this goal and how many days you showed up with your grootman, so he can co-sign it. He never sees your journal, your check-ins, or anything else about you. You can stop sharing any time, and the shared copy is deleted.",
     "yes": "Share this goal with my grootman"
   },
+  "startsWithAtMost": 3,
   "notBuilt": [
     "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically).",
     "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."

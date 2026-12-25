@@ -1,7 +1,7 @@
 // F54: the co-sign news for his Plans pages, asked for after the page opens (GET /api/cosign/news). His Plans are on his
 // phone and must open with no signal, so no Plans page waits for the server before it shows.
 type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; brother: boolean; by: string | null; seen: boolean; declined: boolean; ref?: string };
-export type PlanNews = { waiting: boolean; signedIn: boolean; sharesFailed: boolean; grootman: string | null; brothers: string[]; shares: Share[] };
+export type PlanNews = { waiting: boolean; signedIn: boolean; sharesFailed: boolean; grootman: string | null; /** F148: he is on a break */ grootmanAway?: boolean; brothers: string[]; shares: Share[] };
 
 // checked by hand: a validation library here would be saved on every phone (23 kB)
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -18,7 +18,7 @@ function read(v: unknown): PlanNews | null {
   if (!a || typeof a !== 'object' || !yesNo(a.signedIn) || !yesNo(a.sharesFailed) || !orNull(a.grootman) || !Array.isArray(a.brothers) || !a.brothers.every(text) || !Array.isArray(a.shares)) return null;
   const shares = a.shares.map(share);
   if (shares.some((s) => !s)) return null;
-  return { waiting: false, signedIn: a.signedIn, sharesFailed: a.sharesFailed, grootman: a.grootman, brothers: a.brothers, shares: shares as Share[] };
+  return { waiting: false, signedIn: a.signedIn, sharesFailed: a.sharesFailed, grootman: a.grootman, ...(a.grootmanAway === true ? { grootmanAway: true } : {}), brothers: a.brothers, shares: shares as Share[] };
 }
 
 const NONE = { grootman: null, brothers: [], shares: [] };

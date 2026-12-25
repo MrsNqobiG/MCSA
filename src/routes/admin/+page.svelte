@@ -23,6 +23,7 @@
     { href: '/admin/sponsors', title: 'Sponsors', what: 'Add a sponsor, issue codes, count sessions left.', live: false },
     { href: '/admin/sessions', title: 'Sessions', what: data.sessionsWaiting ? `${data.sessionsWaiting} waiting too long for a professional.` : 'No request is waiting too long.', live: data.sessionsWaiting > 0 },
     { href: '/admin/contact', title: 'Messages to the team', what: data.contactWaiting ? `${data.contactWaiting} waiting for an answer.` : 'Nobody is waiting.', live: data.contactWaiting > 0 },
+    { href: '/admin/grootmen', title: 'Grootmen on a break', what: data.menWithoutGrootman ? `${data.menWithoutGrootman} ${data.menWithoutGrootman === 1 ? 'man has' : 'men have'} nobody walking with them for now.` : 'Nobody is on a break.', live: data.menWithoutGrootman > 0 },
     { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true },
     { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }

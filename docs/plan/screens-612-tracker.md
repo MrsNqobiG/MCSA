@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 172 |
-| partly works | 59 |
+| works (checked) | 173 |
+| partly works | 62 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 283 |
+| not found in code | 279 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 47 | 0 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 43 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
@@ -400,9 +400,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-07 | Training module | [P] keep | not found in code | text search |  |
 | GM-08 | Training check | [P] keep | not found in code | text search |  |
 | GM-09 | You're a grootman | [P] keep | not found in code | text search |  |
-| N52 | Grootman home | [P] changed | not found in code | text search |  |
+| N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built |
 | GM-10 | Match suggestion | [D] changed | not found in code | text search |  |
-| GM-11 | My men | [P] changed | not found in code | text search |  |
+| GM-11 | My men | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet |
 | N53 | Mentee view (limited) | [P] changed | not found in code | text search |  |
 | GM-12 | Mentee conversation | [D] changed | not found in code | text search |  |
 | GM-13 | Plan a check-in | [P] keep | not found in code | text search |  |
@@ -429,7 +429,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-31 | What's recorded about me | [P] changed | not found in code | text search |  |
 | GM-32 | Pairing ended or he asked for another | [P] changed | not found in code | text search |  |
 | GM-33 | Paused while a report is reviewed | [P] changed | not found in code | text search |  |
-| GM-34 | Take a break | [P] keep | not found in code | text search |  |
+| GM-34 | Take a break | [P] keep | works (checked) | set by hand | /grootman/break — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: until he comes back, or a day; his men are told; the team sees who has nobody |
 | GM-35 | Step back | [P] changed | not found in code | text search |  |
 | N106 | Goodbye (grootman) | [P] changed | not found in code | text search |  |
 | GM-36 | Coordinator home | [P] changed | not found in code | text search |  |
@@ -441,7 +441,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-42 | "Ask for another" requests | [D] keep | not found in code | text search |  |
 | GM-43 | Grootman support log | [P] keep | not found in code | text search |  |
 | GM-44 | Reports about grootmen | [P] changed | not found in code | text search |  |
-| GM-45 | Breaks and step-back handovers | [P] keep | not found in code | text search |  |
+| GM-45 | Breaks and step-back handovers | [P] keep | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: the breaks list only; handing a man to another grootman and stepping back are not built |
 | GM-46 | Grootman settings (open values) | [P] changed | not found in code | text search |  |
 
 ## §8 Professional (pro) journey

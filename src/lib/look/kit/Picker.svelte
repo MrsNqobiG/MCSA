@@ -6,6 +6,12 @@
   /** @type {{ value?: string, label: string, name?: string, placeholder?: string, hint?: string, error?: string, items: { value: string, label: string }[], required?: boolean }} */
   let { value = $bindable(''), label, name, placeholder = 'Choose one', hint, error, items, required = false } = $props();
   const id = $props.id();
+  // F76: the control is a real <select>, so he can pick before this code arrives. When it does arrive, keep what he
+  // picked instead of putting the list back to where the server drew it (the F72 fault, here for every page that uses this).
+  if (typeof document !== 'undefined') {
+    const picked = /** @type {HTMLSelectElement | null} */ (document.getElementById(id))?.value;
+    if (picked && picked !== value) value = picked;
+  }
 </script>
 
 <div class="lk-field" data-kit="picker">

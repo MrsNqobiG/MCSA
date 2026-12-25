@@ -7592,6 +7592,13 @@ GUARD: `tests/e2e/app-notice.spec.ts`
 - **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
+### F76 — DEFECT: the shared pick-list forgot a choice made before the page's code arrived (24 Dec 2026)
+- **Limitation first:** fixed in the shared control (`src/lib/look/kit/Picker.svelte`), which the Screens builder first wrote; no change to it is waiting on `gemini/screens-build`. Proven on the two pages that draw it on the server (partners, Start a Fireside); the profile's province list is drawn only after the code has come, so it was never at risk. Not tried on a real phone.
+- **The fault:** the same one as F72, found by looking for it. On a slow line a man can use the list before the code arrives. When the code took the page over it put the list back to "Choose one". On the partners page his filter vanished; on Start a Fireside his language was lost and the form then refused to send.
+- **Fix:** when the code arrives, the control reads what the list already shows and keeps it.
+- **Other lists checked:** the raw lists in the help directory and the moderators' page post as plain forms and are not touched by the code; the one on Share a booking is drawn only after the code has come.
+- **Checks:** `tests/e2e/early-pick.spec.ts` (new, 2): both failed before the fix ("Received: ''"), pass after; Safari's engine 6 of 6. Chromium on the pages that use the control and the access checks: 241 passed. Before this change the whole Chromium suite on the branch below passed 1,305 of 1,305.
+GUARD: `tests/e2e/early-pick.spec.ts`
 ### F77 — DEFECT: what a man did in a phone's first moment with no signal was not kept (24 Dec 2026)
 - **Limitation first:** found from three Firefox failures on CI (`protect-offline.spec.ts:134` and `:207`, `today-card.spec.ts:89`). Firefox is not installed here, so the proof is in Chromium, where the same moment is held open on purpose. For `today-card` the cause is inferred, not proven: its fix is a wait in the test only. The same one line was added for messages (`act`), which has no test of its own.
 - **The fault:** the first time a man opens the app on a phone (or after a log-out), the phone asks the server who he is and records it. Until that record is written, nothing can be kept. A report, block, mute or post made in that moment with no signal was answered "we can't say if it was sent" or "Not posted", when waiting a few hundredths of a second would have kept it. Slow Firefox on CI stretched the moment enough to hit it.

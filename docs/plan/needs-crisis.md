@@ -88,6 +88,33 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 ## A test of yours that can fail by chance (seen on CI, 24 Dec 2026)
 - `tests/tier1/ask-expert.test.ts:86` checks that the sealed bytes do not match `/synthetic|knee|gp/i`. Sealed bytes are random, and the two letters "gp" turn up in them now and then: on PR 43 (`131c190`) the bytes held "£GPrj" and the test failed. Nothing was leaked.
 - **Suggested:** check for the whole words that were typed (longer than two letters), or check the bytes are not the plain text. I have not changed your test.
+
+## A Help-screen test of yours failed once on CI (24 Dec 2026)
+- `tests/e2e/signed-out-help.spec.ts:82` ("no signal at start, then signal, the start-up answer landing first"), mobile Chrome, PR 57 commit `cc679cc`: waited 120 s for `[data-host="help-not-safe"] button` after `goto('/?screen=help')` with `/api/me` aborted. The button never appeared.
+- The page snapshot shows the help numbers were on screen. Only the "not safe" part was missing.
+- Seen once, not reproduced here, nothing of yours changed. That branch does not touch the Help screen or this test.
+
+## The claim-button test failed once on Safari's engine (24 Dec 2026)
+- `tests/e2e/claim-repeat.spec.ts:11` (L127), WebKit, PR 47 commit `d58d76f`: after the press the Claim button was still enabled; the test expects it disabled with "Claiming…".
+- A reading, not measured: the test presses right after `goto('/expert')`; if the press lands before the page's script has attached, nothing marks the button as waiting. A real press in that moment still sends the plain form. Yours to confirm, since it is the claim step of a help request. Seen once; nothing of yours changed.
+
+## The Help-screen test above failed a second time, and the speed budget once (24 Dec 2026)
+- `tests/e2e/signed-out-help.spec.ts:82` again, now Firefox 3/3 on PR 43 commit `69fca22` (first: mobile Chrome on PR 57). Same line 95: the "not safe" button never appeared within 120 s. Two browsers, two branches, so less likely the machine.
+- Where to look: `src/lib/mockup-runtime/wire.js:863` shows the button only when `host.signedIn()` or `host.hintedOffline()` is true (and no ticket is sending or queued). The test aborts `/api/me`, so it depends on `hintedOffline()`. If the hint that someone was signed in on this phone is written only after some earlier answer has landed, the test can reach the Help screen before it exists. A reading of your code, not measured; nothing of yours was changed.
+- If that reading is right it also matters for a real man: with no signal at start-up, whether he is offered "I'm not safe" depends on that hint being on the phone.
+- `tests/e2e/interaction-latency.spec.ts:54` ("I'm not safe right now": tap to numbers within 200 ms at 4× CPU slowdown) measured 216 ms once (Chromium, PR 47 commit `d58d76f`). It passed on every other Chromium run that day. One reading on a shared machine; listed so a second one is recognised.
+
+## The "I'm not safe" speed check read 216 ms a second time (24 Dec 2026)
+- `tests/e2e/interaction-latency.spec.ts:54`, Chromium, PR 59 commit `53b3633`: 216 ms against the 200 ms limit, the same figure as on PR 47 commit `d58d76f` earlier that day. Passed on every other Chromium run of the day (about a dozen).
+- Two readings of exactly 216 suggest the figure moves in steps (the browser reports these times in 8 ms steps, and a painted frame is about 16 ms), so the screen normally sits one step under the limit and one late frame puts it over. That is a thin margin on the crisis path, whatever the machine.
+- Not from this stack: against PR 5's head, the men's branches change one line in `src/lib/MockupApp.svelte` (the Learn "what you earned" line, F87, after the first reading) and nothing else under `src/lib/mockup*`.
+- Yours and the CI builder's to judge: is the tap really that close to 200 ms on a normal run (the test writes the figures to `test-results/interaction-latency.json`), and if so, what on the crisis screen can be made cheaper. Nothing of yours was changed; the limit was not raised and the job was not re-run.
+
+## Ask an expert: the same send twice at once can be told "one open" (24 Dec 2026)
+- `tests/tier1/ask-expert.test.ts:162` failed on CI (build-audit-test, PR 43 commit `fbe1c63`): of two identical sends made together with the same `clientRef`, one got `{ ok: true, id }` and the other `{ ok: false, reason: 'one_open' }`. The test expects both to get the same answer. 1 failed, 2,910 passed. Not the chance "gp" match noted above (that was line 86).
+- Where, read from your code (`src/lib/server/ask-expert.ts`): the second send runs `sent()` at line 72 before the first has inserted, so it finds nothing; the first then inserts; the second's open-types query at line 75 now sees an open question of that type and returns `one_open` at line 77 without asking `sent()` again. The catch at line 90 already does the right thing for the insert race (`(await sent()) ?? one_open`); line 77 does not.
+- Suggested, yours to judge: at line 77 return `(await sent()) ?? { ok: false, reason: 'one_open' }`.
+- Why it matters to the screens I build on this store: a man on a poor line whose phone sends his question twice would be told he already has one open, as if his question had not gone. I will build the Ask screens to treat `one_open` straight after a send with the same `clientRef` as "check my questions", and say so here when done. Nothing of yours was changed.
 ## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
 - How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
 - What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.

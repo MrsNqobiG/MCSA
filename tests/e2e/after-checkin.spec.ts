@@ -148,6 +148,33 @@ test('F221: the number arriving while his finger is down does not move the link 
   await expect(page).toHaveURL(/\/journal/);
 });
 
+test('F221: his crews coming late never move "Talk to a professional" or "Not now"; the links wait for them a second at most', async ({ page }) => {
+  await join(page);
+  let arrive = () => {}; const held = new Promise<void>((ok) => { arrive = ok; });
+  await page.route('**/api/crews', async (r) => { await held; await r.fulfill({ json: { ok: true, crews: [{ id: 'k-late', name: 'Sunday men' }] } }); });
+  await page.route('**/api/checkin/today', (r) => r.fulfill({ json: { ok: true, mine: true, men: null } }));
+  await tap(page, 2);
+  const pro = row(page).getByRole('button', { name: 'Talk to a professional' }), notNow = row(page).getByRole('button', { name: 'Not now' });
+  await expect(pro).toBeVisible({ timeout: 2500 }); // the crews have not answered
+  await expect(asked(page)).toBeVisible();
+  await notNow.scrollIntoViewIfNeeded();
+  const [p, n] = [(await pro.boundingBox())!, (await notNow.boundingBox())!];
+  await page.mouse.move(p.x + 40, p.y + 6); await page.mouse.down();
+  arrive();
+  await expect(row(page).getByRole('link', { name: 'My crew: Sunday men' })).toBeVisible();
+  expect([await pro.boundingBox(), await notNow.boundingBox()]).toEqual([p, n]);
+  await page.mouse.up();
+  await expect(row(page)).toHaveCount(0); // the tap was his: he has left Majita for the professionals
+});
+
+test('F221: crews that answer in time stand in their usual place, and nothing shows before them', async ({ page }) => {
+  await join(page);
+  await page.route('**/api/crews', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); await r.fulfill({ json: { ok: true, crews: [{ id: 'k-soon', name: 'Sunday men' }] } }); });
+  await tap(page, 2);
+  await expect(asked(page)).toBeVisible();
+  expect((await row(page).locator('ul').first().locator('li').allInnerTexts()).map((t) => t.trim())).toEqual(['Write it in my journal', 'My crew: Sunday men', 'Talk to a professional']);
+});
+
 test('words he takes out of the journal start are not kept on his phone', async ({ page }) => {
   await join(page); await page.goto('/journal?start=1');
   const box = page.getByLabel('Write what you want');

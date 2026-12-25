@@ -7723,3 +7723,12 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 **CHECKS:** unit and tier-1, all of it: 2,994 passed. Audits 27 of 27 after the fix above. Chromium: `honest-pages`, `early-tap-held`, bookings, plans, cosign, goals, onboarding 73/73; a11y, early-tap, scan-steps, crisis-path, progress, crew-huddles, waiting 447/447. First load 132.39 kB.
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
+### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
+Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
+
+**THE FAULT (open since F116):** after log-out Firefox sometimes still listed `mcsa-messages`: version 1, no tables, no rows. Nothing of his was left, but the check "the store is gone" failed. F116 guessed at it and did not cure it (CI, pull request 59, 25 Dec).
+**SHOWN HERE:** `dm.spec.ts:410` on Firefox, six runs at once: 2 failed with exactly CI's words.
+**CAUSE:** a page that only looks for a store opens it and gives the new one up when it turns out not to exist. Chromium and Safari then keep nothing. Firefox can keep the empty shell. Just after log-out the browser may still list the old store while it is being deleted, so the F116 "not listed: do not open" check lets the look through, and the shell is what is left.
+**FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
+**CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
+GUARD: `tests/e2e/dm.spec.ts`

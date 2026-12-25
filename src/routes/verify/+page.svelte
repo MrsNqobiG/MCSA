@@ -1,6 +1,7 @@
 <script lang="ts">
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   import AppLink from '$lib/AppLink.svelte';
   // Verification staff surface: plain copy, no kasi voice. Shows what a verifier needs and nothing
@@ -13,6 +14,7 @@
 <svelte:head><title>Verify experts</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <LookPage>
 <main class="native">

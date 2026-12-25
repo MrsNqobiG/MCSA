@@ -1,12 +1,15 @@
-/* F215 (N80): the pages with no app code send their forms the browser's own way. With no signal that swaps the page for the
+/* F215 (N80): some pages send their forms the browser's own way. With no signal that swaps the page for the
    browser's error page, and what was typed can be gone. So a press first asks MCSA for a sign of life (a few hundred bytes).
    An answer, any answer: the form goes as it always did. None in 8 seconds: nothing is sent, the page stays, and it says so.
    Without this file the form still works. */
 (function () {
+  if (window.mcsaPlainForms) return; // the app can add this file again when he comes back to a page: one listener only
+  window.mcsaPlainForms = true;
   var alive = false, asking = false;
   document.addEventListener('submit', function (e) {
     var form = e.target, by = e.submitter, was = form.querySelector('[data-no-answer]');
-    if (alive || e.defaultPrevented || form.method !== 'post' || !form.requestSubmit || !window.AbortSignal || !AbortSignal.timeout) return;
+    // only while a page that asked for this is open (PlainForms.svelte): a help form is never held up
+    if (alive || e.defaultPrevented || !document.querySelector('meta[name="plain-forms"]') || form.method !== 'post' || !form.requestSubmit || !window.AbortSignal || !AbortSignal.timeout) return;
     e.preventDefault();
     if (asking) return;
     asking = true;

@@ -1222,7 +1222,7 @@
     "MD-09": {
       "status": "partly",
       "evidence": "/moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts",
-      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. Pressing with no signal still shows the browser's own error page; what he typed is not kept"
+      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. F215: pressing with no signal keeps his note; what he typed is not kept"
     },
     "MD-11": {
       "status": "partly",
@@ -1456,8 +1456,23 @@
     },
     "N80": {
       "status": "partly",
-      "evidence": "every form but sign-in — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts",
-      "note": "F215: he stays on the page, his words stay, and he is told. Sign-in, passkeys, the second step and recovery belong to the Crisis builder"
+      "evidence": "every form but the Crisis builder's nine pages — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts",
+      "note": "F215: he stays on the page, his words stay, and he is told. Left: sign-in, the second step, recovery, the distress queue and a professional's help desk"
+    },
+    "N73": {
+      "status": "works",
+      "evidence": "/admin/chain — tests/e2e/admin-chain.spec.ts, tests/tier1/chain-check.test.ts",
+      "note": "an admin presses Check the chain: intact or broken, how many entries, when; anyone else is refused by the server"
+    },
+    "N60": {
+      "status": "partly",
+      "evidence": "/moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts",
+      "note": "approve with a named moderator, or decline with a note he reads. No \"Ask for changes\" yet"
+    },
+    "X-16": {
+      "status": "works",
+      "evidence": "the first page and Settings — tests/e2e/languages.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "five languages, the unfinished ones marked \"· EN\"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker"
     }
   }
 }

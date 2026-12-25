@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 187 |
-| partly works | 130 |
+| works (checked) | 189 |
+| partly works | 131 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 203 |
+| not found in code | 200 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,9 +34,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 2 | 9 | 0 | 0 | 1 | 1 | 0 | 37 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 12 | 8 | 0 | 4 | 0 | 1 | 0 | 24 | 0 | 1 | 0 | 1 |
+| §9 Moderators | 3 | 21 | 0 | 0 | 0 | 1 | 0 | 12 | 0 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 13 | 8 | 0 | 4 | 0 | 1 | 0 | 23 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -540,11 +540,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-07 | Held posts (approve or remove) | [D] changed | partly works | set by hand | /moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no lock while another moderator reads |
 | MD-27 | Spam burst: hold all | [D] NEW | works (checked) | set by hand | /moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts — F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them |
-| N60 | Room requests approval | [P] changed | not found in code | text search |  |
+| N60 | Room requests approval | [P] changed | partly works | set by hand | /moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts — approve with a named moderator, or decline with a note he reads. No "Ask for changes" yet |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |
-| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | partly works | set by hand | /moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts — Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. Pressing with no signal still shows the browser's own error page; what he typed is not kept |
+| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | partly works | set by hand | /moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts — Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. F215: pressing with no signal keeps his note; what he typed is not kept |
 | MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts — F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's |
 | MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
@@ -585,7 +585,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N112 | Professional ratings oversight | [D] changed | partly works | set by hand | /admin/sessions — tests/tier1/booking-followups.test.ts — F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
 | AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188) |
-| N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
+| N73 | Audit chain verify [B tool; P screen] | [-] keep | works (checked) | set by hand | /admin/chain — tests/e2e/admin-chain.spec.ts, tests/tier1/chain-check.test.ts — an admin presses Check the chain: intact or broken, how many entries, when; anyone else is refused by the server |
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
 | N63 | Incident doc | [D] keep | not found in code | text search |  |
 | N64 | Breach flow | [D] keep | not found in code | text search |  |
@@ -642,7 +642,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-03 | Status line | [D] keep | partly works | set by hand | the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — says what waits and links to it; no "up to date" claim |
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
 | X-04 | Encrypted offline queue and sync | [D] changed | not found in code | text search |  |
-| N80 | Needs signal | [D] keep | partly works | set by hand | every form but sign-in — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts — F215: he stays on the page, his words stay, and he is told. Sign-in, passkeys, the second step and recovery belong to the Crisis builder |
+| N80 | Needs signal | [D] keep | partly works | set by hand | every form but the Crisis builder's nine pages — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts — F215: he stays on the page, his words stay, and he is told. Left: sign-in, the second step, recovery, the distress queue and a professional's help desk |
 | X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | partly works | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet |
 | X-06 | Cold open with no signal [D fix] | [-] changed | not found in code | text search |  |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
@@ -662,7 +662,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | works (checked) | set by hand | 27 lists a man has — tests/e2e/empty-states.spec.ts — F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own |
-| X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |
+| X-16 | Language switcher and its effects [B/D] | [-] changed | works (checked) | set by hand | the first page and Settings — tests/e2e/languages.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts — five languages, the unfinished ones marked "· EN"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker |
 | X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause |
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |

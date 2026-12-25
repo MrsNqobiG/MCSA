@@ -1,6 +1,7 @@
 <!-- F38: what men wrote to the team, and the one place it is answered. Plain words. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { TOPICS } from '$lib/contact-topics';
   let { data, form } = $props();
@@ -9,6 +10,7 @@
 <svelte:head><title>Messages to the team · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="desk" data-screen-code="AD-CONTACT">
   <h1>Messages to the team</h1>

@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { changeGoal } from '$lib/goals-store.js';
@@ -44,6 +45,7 @@
 <svelte:head><title>Co-sign answer · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="ans" data-screen-code="BM-08">
   <h1>Co-sign answer</h1>

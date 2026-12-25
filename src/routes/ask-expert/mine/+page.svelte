@@ -2,6 +2,7 @@
      (no tabs: nothing here needs the page's code). His yes is taken back here. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { KIND_NAME, when } from '$lib/ask-labels.js';
   let { data, form } = $props();
@@ -12,6 +13,7 @@
 <svelte:head><title>My questions · Ask an expert</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
   <main data-screen-code="HP-23">
     <h1>My questions</h1>

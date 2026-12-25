@@ -4,6 +4,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import { CONSENT, KIND_NAME, MAX_LETTERS } from '$lib/ask-labels.js';
@@ -25,6 +26,7 @@
 <svelte:head><title>Ask an expert · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
   <main data-screen-code="HP-20">
     <h1>Ask an expert</h1>

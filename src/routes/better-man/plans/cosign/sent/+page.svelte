@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { planIdOf, cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
@@ -29,6 +30,7 @@
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="sent" data-screen-code="BM-07">
   <h1>Co-sign request</h1>

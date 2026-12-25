@@ -1,6 +1,7 @@
 <!-- HP-22 The expert's answer (MS-22 merged in). ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ One question, one answer, no thread. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { KIND_NAME, when } from '$lib/ask-labels.js';
   let { data, form } = $props();
@@ -9,6 +10,7 @@
 <svelte:head><title>{data.q?.answer ? 'The answer' : 'My question'} · Ask an expert</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
   <main data-screen-code="HP-22" data-state={data.q ? (data.q.answer ? 'answered' : 'waiting') : 'none'}>
     <h1>{data.q?.answer ? 'The answer' : 'My question'}</h1>

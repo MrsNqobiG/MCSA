@@ -26,6 +26,7 @@
   const tags = (all: Kept[]) => new Map(all.flatMap((w) => (w.kind === 'send' ? [[w.thread, w.no ? 'Not sent' : 'Not sent yet'] as const] : [])));
   let stuck = $state<Extract<Kept, { kind: 'send' }>[]>([]); // a clear no: shown here, because the conversation may not be in the list any more
   function show(all: Kept[]) { waits = tags(all); stuck = all.flatMap((w) => (w.kind === 'send' && w.no ? [w] : [])); }
+  let sure = $state(0); // F215: his own words are never gone on one press
   async function letGo(id: number) {
     const ok = await takeBack(id).then(() => true, () => false);
     if (ok) stuck = stuck.filter((w) => w.id !== id);
@@ -87,7 +88,10 @@
     {#if stuck.length}
       <section aria-labelledby="stuck"><h2 id="stuck">Not sent</h2>
         <ul class="list">{#each stuck as w (w.id)}<li class="panel"><p><b>To {w.handle}</b></p><p class="words">{w.body}</p><p class="small">{why(w.no ?? '')}</p>
-          <button type="button" class="lk-btn ghost sm" onclick={() => letGo(w.id)}>Remove<span class="vh"> what you wrote to {w.handle}</span></button></li>{/each}</ul>
+          {#if sure === w.id}<p id="sure-{w.id}" tabindex="-1">Remove these words from this phone? They can't be brought back.</p>
+            <button type="button" class="lk-btn ghost sm" onclick={() => letGo(w.id)}>Yes, remove them</button>
+            <button type="button" class="lk-btn ghost sm" onclick={async () => { sure = 0; await tick(); document.getElementById(`go-${w.id}`)?.focus(); }}>Keep them</button>
+          {:else}<button type="button" class="lk-btn ghost sm" id="go-{w.id}" onclick={async () => { sure = w.id; await tick(); document.getElementById(`sure-${w.id}`)?.focus(); }}>Remove<span class="vh"> what you wrote to {w.handle}</span></button>{/if}</li>{/each}</ul>
       </section>
     {/if}
     {#if asks.length}

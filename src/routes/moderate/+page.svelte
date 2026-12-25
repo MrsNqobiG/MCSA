@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import NoticePreview from '$lib/look/NoticePreview.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
@@ -29,6 +30,7 @@
 <svelte:head><title>Reports queue</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <LookPage>
 <main class="native">

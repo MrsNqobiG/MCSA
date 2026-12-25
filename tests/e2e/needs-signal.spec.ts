@@ -80,3 +80,16 @@ test("a staff member's typed reason stays when the signal goes; the press that w
   await page.context().setOffline(true); await ask.click(); await expect(page.getByRole('alert')).toContainText('This needs signal. Nothing was sent.'); await expect(why).toHaveValue('Screened on Monday, said yes');
   await page.context().setOffline(false); await ask.click(); await expect(page.getByRole('alert')).not.toContainText('needs signal'); await expect(why).toHaveValue('Screened on Monday, said yes'); // the server's own answer: no such man
 });
+
+test('the moderator desk, after moving around inside the app: his note stays with no signal, and one press sends once', async ({ page, baseURL }) => {
+  test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); void baseURL;
+  await page.goto('/verify', { waitUntil: 'networkidle' }); await page.goto('/moderate', { waitUntil: 'networkidle' });
+  expect(await page.evaluate(() => document.querySelectorAll('meta[name="plain-forms"]').length)).toBe(1);
+  // a form of the page's own kind, with no action behind it that changes anything
+  await page.evaluate(() => { const f = document.createElement('form'); f.method = 'POST'; f.action = '/moderate?/nothing'; f.innerHTML = '<label>Note<textarea name="note"></textarea></label><button name="go" value="1">Press</button>'; document.querySelector('main')!.append(f); for (const s of [1, 2]) { const e = document.createElement('script'); e.src = '/plain-forms.js?again=' + s; document.head.append(e); } });
+  await page.waitForLoadState('networkidle'); const posts: (string | null)[] = []; page.on('request', (r) => { if (r.method() === 'POST') posts.push(r.postData()); });
+  await page.getByLabel('Note', { exact: true }).fill('words he typed'); await page.context().setOffline(true); await page.getByRole('button', { name: 'Press' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Nothing was sent' })).toBeVisible(); await expect(page.getByLabel('Note', { exact: true })).toHaveValue('words he typed'); expect(posts).toEqual([]);
+  await page.context().setOffline(false); await page.getByRole('button', { name: 'Press' }).click(); await expect.poll(() => posts.length).toBe(1); await page.waitForTimeout(500);
+  expect(posts).toHaveLength(1); expect(posts[0]).toContain('go=1');
+});

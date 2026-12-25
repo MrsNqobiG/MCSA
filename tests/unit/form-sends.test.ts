@@ -9,10 +9,10 @@ describe('forms with no signal', () => {
     const direct = files('src').filter((f) => /\.(svelte|ts|js)$/.test(f) && /import \{[^}]*\benhance\b[^}]*\} from '\$app\/forms'/.test(fs.readFileSync(f, 'utf8')));
     expect(direct).toEqual([path.join('src', 'lib', 'enhance.ts')]);
   });
-  it('a page with no app code and a form carries the guard', () => {
-    const plain = files('src/routes').filter((f) => f.endsWith('+page.svelte') && /method="POST"/.test(fs.readFileSync(f, 'utf8')))
-      .filter((f) => ['+page.server.ts', '+page.ts'].some((n) => { const p = path.join(path.dirname(f), n); return fs.existsSync(p) && /csr = false/.test(fs.readFileSync(p, 'utf8')); }));
-    expect(plain.length).toBeGreaterThan(20);
-    expect(plain.filter((f) => !/<PlainForms \/>/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
+  // the Crisis builder's: help requests, the distress queue, sign-in, recovery. Asked for in docs/plan/needs-crisis.md
+  const THEIRS = ['care/Body', 'expert/+page', 'expert/alerts/Body', 'expert/care/[id]/Body', 'mfa/+page', 'mfa/enrol/+page', 'recover/+page', 'review/+page', 'signin/+page'].map((p) => path.join('src', 'routes', p + '.svelte'));
+  it('every other page with a form has one of the two guards', () => {
+    const open = files('src').filter((f) => f.endsWith('.svelte')).filter((f) => { const s = fs.readFileSync(f, 'utf8'); return /method="POST"/.test(s) && !/<PlainForms \/>|use:enhance/.test(s); });
+    expect(open.sort()).toEqual(THEIRS.sort());
   });
 });

@@ -419,14 +419,21 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
     await expect(page.getByRole('listitem').filter({ hasText: words })).toContainText('Not sent yet');
     await page.unrouteAll();
   };
-  await hold('too late for this');
+  await hold('too late for this'); await hold('and this one');
   // he is blocked before it goes: it is refused, and says no more than any refusal does
   expect((await send(b, '/api/dm', { block: me, on: true })).status).toBe(200);
   await page.getByRole('button', { name: 'Check for new messages' }).click();
   const line = page.getByRole('listitem').filter({ hasText: 'too late for this' });
   await expect(line).toContainText("Not sent. You can't message this person now.");
   await expect(page.locator('body')).not.toContainText(/blocked/i);
-  await line.getByRole('button', { name: /^Take back/ }).click();
+  // the inbox shows both, and asks before his words go (F215)
+  await page.goto('/messages'); const lost = page.getByRole('region', { name: 'Not sent' }), other1 = lost.getByRole('listitem').filter({ hasText: 'and this one' });
+  await other1.getByRole('button', { name: `Remove what you wrote to ${bro}` }).click();
+  await expect(other1.getByText("Remove these words from this phone? They can't be brought back.")).toBeFocused();
+  await other1.getByRole('button', { name: 'Keep them' }).click(); await expect(lost.getByRole('listitem')).toHaveCount(2);
+  await other1.getByRole('button', { name: `Remove what you wrote to ${bro}` }).click(); await other1.getByRole('button', { name: 'Yes, remove them' }).click();
+  await expect(lost.getByRole('listitem')).toHaveCount(1); await expect(page.getByText('Gone from this phone.')).toBeVisible();
+  await page.goto(url); await line.getByRole('button', { name: /^Take back/ }).click();
   await expect(line).toHaveCount(0);
   expect((await send(b, '/api/dm', { block: me, on: false })).status).toBe(200);
   await hold('mine alone');

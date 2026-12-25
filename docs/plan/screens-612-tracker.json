@@ -641,7 +641,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
-      "note": "F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty"
+      "note": "F40: journal, crew, professional, Fireside and majita work. F103: a man with a grootman is offered him by name, and the link opens My grootman (nothing about the check-in is sent to him). Left: the majita box opens empty"
     },
     {
       "code": "MJ-23",

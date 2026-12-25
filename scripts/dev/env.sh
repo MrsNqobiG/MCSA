@@ -19,7 +19,7 @@ reset_db() {
   npm run migrate --silent >/dev/null || return 1
   npm run provision:db --silent >/dev/null || return 1
   (node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs) >/dev/null || return 1
-  rm -f data/audit-queue.jsonl
+  rm -f data/audit-queue.jsonl data/audit-queue.jsonl.draining
 }
 export RATE_LIMIT_MULTIPLIER=10
 export ALERT_SENDER=fake

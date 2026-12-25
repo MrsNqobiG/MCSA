@@ -6315,6 +6315,14 @@ DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: 
 - Looked for the same pattern in the other tests that make codes. The browser tests reserve a step each (`tests/e2e/targets.ts`); the demo and evidence runs type a code once and check no replay.
 GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards taken out of mfa.ts three checks go red; with only the database one out, the same-moment check does. With only the first (`afterTimeStep`) out it stays green, because the database one still refuses every used code.
 
+## L761 — in Firefox an accessibility check could hang for its whole two minutes (25 Dec 2026)
+**Limits first:** why Firefox stalls is not known, and 67 checks here did not reproduce it. The change takes away the step that stalled; whether anything else can stall will show in later runs.
+- **DEFECT:** five Firefox jobs in two days (159352821576, 159689074111, 159689151473, 159924375985, and 160048130397 on main) ran out of time in axe, each on a different page. The page itself was fine each time.
+- **Where:** `finishRun`. axe checks the page, then opens a second, blank tab to finish the report, and that tab never answered.
+- **Fix:** `tests/e2e/axe-in-page.ts`, loaded by `playwright.config.ts`, makes every check finish inside the page (axe's own setting for this). No test file changed, no time limit raised, no retry. The answers were compared both ways in Chromium on 18 pages at 320 px, with faults planted: every fault, pass and skipped rule was the same.
+- **What it cannot see:** frames from other sites. The app has none.
+- **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
+
 ## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
 DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
 - Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
@@ -6324,6 +6332,13 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
+## L759 — the image scan is required again, with one finding accepted until 31 January 2027 (25 Dec 2026)
+**Limits first:** a new HIGH or CRITICAL finding, published any day, now stops every PR until it is fixed or accepted. The scan lists the one accepted finding with no fixed version; the Debian and Aqua pages about it could not be opened from here, so what it needs comes from search results for the glibc advisory.
+- **Operator, 25 Dec 2026:** accept CVE-2026-146838 until 31 January 2027 and make the scan required again (it was advisory from 20 Dec, L719).
+- **Why it is accepted:** the fault (a write past a buffer in glibc) needs the CP1255 character set, which only the Yiddish locale `yi_US` uses. All 22 layers of the pinned base image were read: no locale files, and no locale set. The app sets none.
+- **Change:** `trivy-image` is read by the gate of build-audit-test, `ADVISORY_STEPS` in ci-pins is empty, and the finding is in `.trivyignore.yaml` with its reason and end date. After that date the scan fails until it is looked at again. The old test that wanted that list empty now looks only for the finding it was about.
+- **Guards:** `scripts/audit/ci-pins.mjs` (fails if the gate stops reading the scan) and `tests/unit/image-exceptions.test.ts` (fails if the base image or a locale setting changes while this is accepted).
+
 ## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
 DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
 - `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
@@ -6331,12 +6346,70 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L760 — a browser install could still fail twice, because both tries used the same slow package server (25 Dec 2026)
+**Limits first:** not seen working in CI, where the slow server cannot be produced on demand. That the server crawled, and did not go silent, is worked out from the times. If Ubuntu's own server is slow too, the install still fails.
+- **DEFECT:** job 160049026808 (PR 85, with L757 in) failed before any test ran. The log lines L757 added show the second try downloading packages from `azure.archive.ubuntu.com` when its 5 minutes ran out.
+- **Cause:** tried here with a small package server: `apt` asks again after 30 seconds when a server goes silent, but never gives up on one that sends a little at a time, whatever time limit it is given. The second try went back to the same server.
+- **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
+- **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
+
+## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
+**Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
+- **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
+- **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
+- **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
+- **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
+- **Still open, older than this and not fixed here:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **GUARD:** `tests/tier1/dm.test.ts`
+
+## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
+**Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
+- **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
+- **DEFECT:** L748 stopped the hung try by its process group. apt runs as root through sudo, in a group of its own, so it lived on and kept its lock. L748 named this as its limit.
+- **Shown here:** a user with sudo, as on CI's machine, and a root process holding a lock: the old script failed the second try and left the process running; the new one stopped it, and the second try worked.
+- **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
+GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
+
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
 - **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
+**Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
+- **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
+- **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
+GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
+- **What was seen:** the first mutation score ever taken for `checkin` is **86.4%** (51 of 59), now its baseline. Its test list in `tools/mutation-run.mjs` had missed `dg1-idempotency` and `map-count`; both are in it now.
+- **DEFECT:** 4 of the 8 bugs that got through were on the audit trail. The entry for a check-in, or for the call for help it raises, could vanish, lose its name or be written again for a repeat, and nothing failed.
+- **Fix:** one test sends a heavy check-in twice and a calm one once, and reads the whole trail in the real database: each entry once, with the ticket's id and never the mood. It caught 5 of 5 bugs planted by hand there.
+- **Still not caught:** the other 4 look harmless: three starting values that are always replaced or never used, and a map count for a repeat, which the map itself refuses.
+- **OPEN:** `crypto`, `auth`, `identity` and `moderation-assist` have no score yet.
+GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
+
+## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
+- **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.
+- **DEFECT:** the other 10 passed 44 test files that touch tickets (454 tests). A heavy check-in, a flagged post or "other danger" could get no level; every help tap or check-in could get the wrong one; the Tier 1 timeout could be in the past; a ticket that is not Tier 1 could be recorded as broadcast.
+- **Fix:** one test gives each setting its own made-up number, because two of the real ones are equal and a mix-up would not show. One checks every route in the real database: level, timeout, events and audit entries. Both read the levels from config. The new tests catch all 10.
+- The mutation list for `triage` now has these two files and three older ones it had missed. Measured again: **81.9%** (204 of 249, no time-outs), now its baseline.
+- One planted bug (the sweep's count) was caught in the first run and missed in the second, so its test depended on what other tests left behind. Its own test now catches it (3 of 3 runs). That test came after the measurement, so the baseline is the measured 81.9, not a guess at the higher score.
+- **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
+- **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
+GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
+
+## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
+**Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
+- **What was seen:** main's run after PR 2 (job 159859632070, WebKit) and `build/men-dead-zone` (job 159788100477, Mobile Safari) each failed one contrast check on `/for-family`; the same check passed on other runs.
+- **DEFECT:** "Share MCSA with him" is off until the page's code runs, and was shown at 60% until then. When it came on, the look's 0.15 s opacity change was still running, so for that moment a working button had too little contrast. The check failed only when it landed in that moment.
+- **Shown here:** with the change held, the button is on, at 60%, and axe reads 2.55:1 (4.5:1 is needed). Without the fade the same check passes.
+- **Fix:** the fade is gone from `/for-family` and from the Block page, which had the same line. "Blocking…" still says when that one is busy.
+GUARD: `tests/unit/no-loading-fade.test.ts` (failed first).
 
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
@@ -7874,6 +7947,36 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F138 — Main's report test and the one-open-report rule agree (25 Dec 2026)
+Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
+F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
+GUARD: `tests/tier1/reports.test.ts`
+
+### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
+Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
+- The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
+- The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
+GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
+- **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
+- **FIX (`src/routes/journal/+page.svelte`):** the press takes his words, the page and the word "Journal" in the tab's title off the screen at once; Help stays. Then the page waits for whatever is being written, up to two seconds, and leaves.
+- PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
+GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
+
+### G81 — What he does just after the app opens is kept: report, block, mute, post, message (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report and the post are tested in the browser; block, mute and a message on the store's own functions with a stand-in store. A phone that needs longer than the wait still says it could not keep it.
+- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". A post read "Not posted" and a message "not sent"; those words stayed in the box. Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`) and a red Firefox job on PR 84 (`post-offline.spec.ts:110`).
+- **FIX (`src/lib/message-store.ts`):** `actSafe()`, `act()` and `share()` (`post-store.ts`) wait for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
+- **DEFECT (older, found by the new tests):** once the server had named another man, a page still open for the first could keep his report there. The server would have refused it. Now nothing is kept for a man who is not the one last named.
+GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e2e/protect-offline.spec.ts` and `tests/e2e/post-offline.spec.ts` (both G81 tests failed before)
+
+### G82 — The passphrase test waits for the panel before it reads its colours (25 Dec 2026)
+Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
+The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
+GUARD: `tests/e2e/passphrase-step.spec.ts`
 
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".

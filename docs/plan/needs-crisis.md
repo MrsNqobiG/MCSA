@@ -160,3 +160,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **Asked for:** after a good sign-in, go to `next` when it passes the same check (and only for a member; staff keep their own landing). The MFA step would need to carry it too.
 - **Worked around:** the N6 page no longer promises "right where you were"; it says "Sign in again to carry on."
 - **Also:** the page cannot tell a time-out from "signed out on another phone" or a changed passphrase, because a 401 does not say which. If the server said which, N6 has words ready for each (`?reason=expired`, `?reason=elsewhere`).
+## On Safari in CI the member never saw "Sent to the on-call team" (PR 83, 25 Dec 03:18 UTC)
+- `tests/e2e/demo-rehearsal.spec.ts:75` on WebKit, part 1 of 2: after he tapped "not safe" the help numbers showed, but `[data-host="ticket-status"]` never appeared within 15 seconds. The server log at that minute shows `tier1_timeouts_swept` (3) and `tier1_unclaimed`/`fallback_fired` alerts, so tickets were being made around then.
+- Not shown locally: 4 of 4 on WebKit on the same head. The pull request it showed on touches only Edit profile picks. Cause not found. Seen once; listed here so it is not lost.

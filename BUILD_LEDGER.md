@@ -7032,3 +7032,10 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts` (a tap under way when the check end
 - **CORRECTION to G66:** it waited for fades already running when the contrast check began. On a slow start the button switched on after that, so mobile Safari failed again on `bf463b0d` ("supervision"). G66's wait stays; the cause is now gone from the app.
 - **Now:** `look.css` no longer animates the opacity of buttons and chips. How a press looks is unchanged, and so are rows, cards and page changes.
 GUARD: `tests/unit/buttons-do-not-fade.test.ts` (no rule animates a button's opacity), `tests/e2e/demo-pages.spec.ts` (G75: full strength the moment it switches on); both failed first
+
+### G76 — The accessibility check no longer hangs in Firefox on CI (25 Dec 2026)
+- **Limits first:** only tests changed, nothing in the app. The hang itself could not be reproduced here (Firefox is not installed); what was removed is the step it always hung in.
+- **DEFECT:** axe opens a second, blank page only to add up its results, and in Firefox on CI that page sometimes never answered. One test then timed out after two minutes: on `34b5aa81` (`directory.spec.ts`), and on 24 Dec on `build/men-early-pick` and `build/men-sponsor-code`, on different pages each time.
+- **Now:** on a page with no frames, `tests/e2e/axe.ts` lets axe do the whole check in the page itself, with every rule on. A page with a frame keeps the full check. The app has no frames.
+- The other branches have the same fault until this reaches `main`: they import axe directly.
+GUARD: `tests/e2e/axe-tool.spec.ts` (no page is opened, faults are still found, also inside a frame; the first failed on the old helper)

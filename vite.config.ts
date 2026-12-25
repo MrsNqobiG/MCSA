@@ -2,6 +2,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-node';
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
+import { testKitDir } from './tools/vite/test-kit-dir.mjs';
 import { clientCopy } from './tools/vite/client-copy.mjs';
 import { clientNotes } from './tools/vite/client-notes.mjs';
 import { savedFilesPlugin } from './tools/vite/saved-files.mjs';
@@ -25,6 +26,8 @@ export default defineConfig({
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.
     sveltekit({
       adapter: adapter(),
+      // L752: test runs on different databases must not share SvelteKit's generated folder
+      outDir: testKitDir(process.env),
       // L722: SvelteKit 3 removed the $lib shortcut (new default: #lib). Kept by alias so this upgrade touches no import;
       // moving 138 files to #lib is its own change.
       alias: { $lib: 'src/lib' },

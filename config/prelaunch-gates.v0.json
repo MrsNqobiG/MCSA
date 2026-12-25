@@ -145,6 +145,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "the Running Costs doc flagged the Consumer Protection Act s35 rules for loyalty credits that can be redeemed" }
+    },
+    {
+      "id": "privacy-contact",
+      "title": "A privacy email and notice page the operator controls, shown on the consent notice",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
     }
   ]
 }

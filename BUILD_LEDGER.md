@@ -8185,4 +8185,5 @@ GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
 - **DEFECT:** `/moderate` shows the oldest 50 open reports and said nothing of any others. The staff summary's count stopped at 200, whatever the real number.
 - **The same fault** in seven more lists there (new crews, moves, crews nobody holds, Fireside requests, rally requests, rally words, second looks): each stopped at 50 or 100 in silence. A full one now says so.
 - **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
-GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts`
+- **DEFECT (test):** `tests/e2e/ai-assist.spec.ts` looked for its reported post by its first 40 letters, the same in every run, so a second run on one database found the first run's post and waited three minutes for a button that was used. It now looks for the whole text.
+GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts` (failed first), `tests/e2e/ai-assist.spec.ts` (run twice on one database)

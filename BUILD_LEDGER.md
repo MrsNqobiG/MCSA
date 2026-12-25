@@ -6280,6 +6280,23 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")
+- **Limits first:** every new word is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧; the home-safety lines also need a lawyer and a GBV-sector reviewer. Not tried on a real phone or with a screen reader. Not built because they belong to later pieces: "Call my net", the safety plan, a call-back. The post under the home-safety card still goes up at once (HP-15 waits for the operator).
+- **N20:** with his Crisis-features switch off, one screen asks both questions with three answers. With it on, the request goes at once as before, because an unanswered question must not hold up help; "I'm not <handle>" then takes the name off the same request, unless it already has messages. **Limit:** the audit log can't be changed, so its entry for a request that had already gone still holds the account id.
+- **N21:** the line follows what the server says: sent, alerted (a real alert to an on-call professional was accepted, never a pretend one, never one to an admin only), taken (a claim is live now), nobody yet, closed. The list's words "A counsellor is here" and "is free" say more than the server knows, so they are not used. His phone looks six times in ten minutes, only with the help screen in front of him, then only when he asks or comes back.
+- **N23:** `/help/write` has no scripts and opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧: no source names one, so the SMS goes to someone he picks and the page says why.
+- **HP-14:** three short lines, each beginning "If", because the word list can be wrong about him. "Not now" did nothing on this card or on the ordinary heavy one until today; it now closes them.
+- **X-29:** shown with every request where the site runs on demo rules and sends no real alerts.
+- **DEFECT (mine, found by `tests/e2e/one-request-per-action.spec.ts` in the full run):** after "I'm not safe" the phone asked the server where the request was in a loop, 138 times in 2 seconds: each answer redrew the page, and each redraw asked again. My tests checked the timer list, not the page. It now looks once per visit, and the checker itself refuses a look within 4 seconds unless he taps "Check again". Both new tests failed first.
+- **DEFECT (mine, found by the slow-network tests):** the demo label used the word "alerted", which no line may hold while nothing is confirmed. Reworded; the rule was not changed.
+- **DEFECT (mine, found on review):** "I'm not him" with no signal, then the button again: the screen said the waiting request carried the name. It did not. Fixed; the test failed first.
+GUARD: `tests/tier1/request-status.test.ts`, `tests/unit/request-watch.test.ts`, `tests/unit/showcase.test.ts`, `tests/e2e/help-card.spec.ts`.
+
+### F79 — The 55 help screens checked against the code (25 Dec)
+- **Limits first:** nothing was built. No screen is marked "works": 13 partly work, one page is not connected, 35 are not built, 6 wait for the operator. Chrome only. The written tracker (`docs/plan/screens-612-tracker.md`) was already out of date and was not remade here.
+- Marks and tests: `config/screens-612.v0.json`. Plan and open decisions: `docs/plan/help-55-2026-12-25.md`.
+- **Checked:** the browser tests cited (45 passed) and the four Tier 1 files closest to them (50 passed).
+
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
 - **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.
@@ -6425,6 +6442,15 @@ GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 charac
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+### F156 — DEFECT: four more ways the audit queue could lose, double or hold up entries (25 Dec; asked by the supervisor, on top of L764)
+- **Limits first:** shown by tests, not seen in use; nothing says whether it ever happened, and lost entries can't be recovered. The queue is still a file on one server's disk: if that disk is lost, so are its waiting entries (S-010). Entries queued by the old code carry no `queueId`, so a stop at the wrong moment can still write those twice. A process that opens the file just before a replay takes it, and writes to it only after that replay has finished, could still lose that one line; this needs it to be held up for the whole replay, and no test shows it.
+- **DEFECT, two server processes on one file:** both replayed it (30 entries were written as 60), and one could wipe what the other had just added. Now the queue file is only ever added to; a replay renames it first, and a lock in the audit database lets one replay run at a time.
+- **DEFECT, a stop after the insert and before the file was rewritten:** the entry was written twice. Each entry now carries a random `queueId`, kept in the log too, and the replay skips those already there.
+- **DEFECT, one half-written line:** nothing drained again and the depth read 0, so no alert. The line is now set aside in `<queue>.damaged` for a person, counted as lost (which alerts), and the rest goes on. A file that can't be read at all also alerts.
+- **DEFECT (found here), an entry the store will never take,** such as one holding a zero character: it stopped every entry behind it for good. Set aside and counted in the same way.
+- **Tests changed:** the shape test allows `queueId` and checks it is random. The L764 test now adds its entry while the store is really holding up the insert; what it expects is unchanged.
+GUARD: `tests/tier1/audit-queue.test.ts` (the F156 tests failed first).
 
 ## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
@@ -8056,6 +8082,20 @@ Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always mis
 **Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
 GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
+### F221 — After a check-in, nothing that loads late moves the links he is tapping (25 Dec 2026)
+Limits first: with a slow or no signal the links show after one second, where they used to show at once; until then the card shows only its heading. The cards under this one on Majita can still move when it grows. Not tried on a real phone. ⟦COPY-UNREVIEWED⟧ as before; no wording changed.
+
+**DEFECT:** two things came in above links he was already looking at. "You're one of 10 majita who checked in today" pushed them all down 36 px. His crews pushed "Talk to a professional" and "Not now" down. When that came between finger down and finger up, the tap did nothing. The number needs enough men checked in to show, so it was seen only on a used database: `tests/e2e/after-checkin.spec.ts:117` on PR 113 (mobile-safari 1/2, CI run 51837280983) stayed on Home. That this is what happened in that run is the likely reading, not proven.
+**FIX** (`src/lib/look/AfterCheckin.svelte`): the number is last in the card. The links wait for his crews for a second at most and then show together, in the same order as before. Crews that come later stand under "Not now", so nothing he can tap in the card moves.
+GUARD: `tests/e2e/after-checkin.spec.ts` (its F221 tests fail on the code before this)
+
+### F166 — "Not now" on the composer's help card covers only the words he had written (25 Dec 2026)
+Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse words the list does not know do not bring the card back. The same term written again does not either.
+
+**DEFECT:** found in review before PR 102 was merged. "Not now" was remembered by kind of card, and all distress words are one kind. A man who wrote "tired of load shedding", tapped Not now, then added "I want to kill myself" got no card. A test expected this.
+**FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
+GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
@@ -8065,6 +8105,13 @@ GUARD: `tests/e2e/profile-details.spec.ts`
 Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
 GUARD: `tests/tier1/reports.test.ts`
+
+### F157 — DEFECT: one page that never answered kept the help card from working without signal (25 Dec; found while looking for the cause of a failed offline test on the help-screen branch)
+- **Limits first:** the failure that led here ("the service worker must install", once in a full Chrome run, `tests/e2e/help-csp.spec.ts`) shows exactly what this fault shows, but that run's record of which file was slow is gone, so this is the likely cause and not the proven one. The app's own files must still all arrive first, with no time limit: without them the app would not open offline. On a slow line, some of the other pages may now be kept on the next open instead of the first.
+- **DEFECT:** when the worker installs it saves the card, the app's files, the app page and about fourteen other pages, and it took over only when every one had answered. With one page held back it never did, so with no signal there was no card.
+- **Now:** the app page and the others get five seconds together. The card and the app's files come first, as before.
+- **Ruled out:** load-shedding (it never refuses help, the worker or the app's files) and the status loop of F82 on its own (measured on one machine, 10 installs each: 0.9 to 1.5 s with it and 0.6 to 1.1 s without; under heavy load 1.6 to 2.4 s and 1.1 to 1.8 s; the test allows 8).
+GUARD: `tests/e2e/install-wait.spec.ts` (both tests failed first).
 
 ### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
 Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
@@ -8090,6 +8137,22 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
+Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
+Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
+- Log-out writes down who is leaving before anything else, so closing the app half-way clears the right man's records later. His name comes off the phone's list; his place is marked until its delete has finished.
+- Found reading the change again, before any push: a first version trusted a man's name on a place. After a whole-phone clear that had not finished, the next man was shown the last man's words (`leftovers of a whole-phone clear` failed). A kept set is now proved by the marker it was made under, written down at the log-out; anything else is deleted.
+- The log-out panel no longer says that the other man's records go. "Delete your data" still does.
+GUARD: `tests/e2e/shared-phone.spec.ts`
+GUARD: `tests/e2e/log-out.spec.ts`
+
+### F206 — A delete still waiting when he logs out is not forgotten; what F132 really was (25 Dec 2026)
+- **Limits first:** the CI failure was not caught in the act. Its exact message was made on purpose, in Firefox and Chromium. Why a delete took over 5 seconds on that CI machine is not known. If a new man signs up on the open page before the next open, the note is dropped as before; the old store then goes when the messages are next opened, before anything in it is read.
+- **F132 answered:** a browser lists a store until its delete has finished. The test's own look waited for that delete, then made a new empty store: "version 1, no stores". So his messages were already deleted when it looked. The test now asks the open itself: it had to make the store (gone), or it found one (left behind: that fails, empty or not). It no longer fails only because a delete is slow.
+- **DEFECT (on main):** log-out waits 3 seconds for the deletes, then leaves the page. It crossed off "this phone still needs clearing" either way. A waiting delete does finish after the page has left, but not if the browser is closed first: then his messages stayed on the phone (1 of 1 in Firefox and in Chromium), encrypted, their key beside them, until somebody opened the messages page.
+- **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
+GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 
 ## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).

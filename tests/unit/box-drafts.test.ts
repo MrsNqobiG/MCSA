@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { PRIVATE_DBS } from '../../src/lib/private-wipe.js';
 import { loadBox, keepBox } from '../../src/lib/box-drafts.js';
 
+const KEPT_BY = ['lib/look/KeptWords.svelte', 'routes/posts/[id]/+page.svelte', 'routes/posts/report/+page.svelte', 'routes/shoutouts/new/+page.svelte', 'routes/wins/new/+page.svelte'];
 describe('box-drafts', () => {
   it('its store is on the list Log out and Delete my data wipe', () => {
     expect(PRIVATE_DBS).toContain('mcsa-drafts');
@@ -25,5 +26,16 @@ describe('box-drafts', () => {
       expect(s, f).toContain('<KeptWords');
       expect(s, f).toContain('keeper?.sent()');
     }
+  });
+  it('only the boxes the operator said yes to are kept (25 Dec 2026); another one needs its own yes', () => {
+    const users = (fs.readdirSync('src', { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => /\.(svelte|ts|js)$/.test(f) && /<KeptWords|from '[^']*box-drafts/.test(fs.readFileSync(`src/${f}`, 'utf8'))).sort();
+    expect(users).toEqual(KEPT_BY);
+  });
+  it('the shared phone page says it, with the risk, and the storage policy lists it', () => {
+    const said = fs.readFileSync('src/routes/settings/shared-phone/+page.svelte', 'utf8');
+    expect(said).toContain('the next person could still see them');
+    expect(said).toContain('A question to a professional is never kept');
+    expect(fs.readFileSync('docs/gate0/05-device-storage-policy.md', 'utf8')).toMatch(/`mcsa-drafts`[^\n]*next person could still see them/);
   });
 });

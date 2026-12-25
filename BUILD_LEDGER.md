@@ -8237,3 +8237,11 @@ Limits first. With no signal the phone can only go by the last real answer: wher
 - **Joined words:** a milestone's words opened in Post a win were joined to a win he had not finished. They are now alone in the box; his own stays kept, he is told, and it is there the next time. In that one visit, changes to the milestone's words are not kept.
 GUARD: `tests/e2e/kept-words.spec.ts`
 GUARD: `tests/unit/box-drafts.test.ts`
+
+### F147 — What his phone keeps of unsent words is approved, listed and said (25 Dec 2026)
+Limits first: the risk stays. If his sign-in ended and the phone has had no signal since, the next person on it could still see his unsent words. The page says so. Wording not reviewed.
+- The operator said yes on 25 Dec ("Keep them encrypted"). It is in the decisions file with that risk, and in the device storage policy, where this store was missing.
+- Settings → Shared phone check-up did not say it. It does now, and the log-out line there names unsent words.
+- A test holds the list of boxes that may keep words. A new one fails it until the operator has said yes to it.
+GUARD: `tests/unit/box-drafts.test.ts`
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`

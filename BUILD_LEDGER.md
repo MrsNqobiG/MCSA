@@ -7986,3 +7986,10 @@ Limits first: account deletion still clears the whole phone and still says so (n
 - The log-out panel no longer says that the other man's records go. "Delete your data" still does.
 GUARD: `tests/e2e/shared-phone.spec.ts`
 GUARD: `tests/e2e/log-out.spec.ts`
+
+### F206 — A delete still waiting when he logs out is not forgotten; what F132 really was (25 Dec 2026)
+- **Limits first:** the CI failure was not caught in the act. Its exact message was made on purpose, in Firefox and Chromium. Why a delete took over 5 seconds on that CI machine is not known. If a new man signs up on the open page before the next open, the note is dropped as before; the old store then goes when the messages are next opened, before anything in it is read.
+- **F132 answered:** a browser lists a store until its delete has finished. The test's own look waited for that delete, then made a new empty store: "version 1, no stores". So his messages were already deleted when it looked. The test now asks the open itself: it had to make the store (gone), or it found one (left behind: that fails, empty or not). It no longer fails only because a delete is slow.
+- **DEFECT (on main):** log-out waits 3 seconds for the deletes, then leaves the page. It crossed off "this phone still needs clearing" either way. A waiting delete does finish after the page has left, but not if the browser is closed first: then his messages stayed on the phone (1 of 1 in Firefox and in Chromium), encrypted, their key beside them, until somebody opened the messages page.
+- **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
+GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`

@@ -200,3 +200,25 @@ test('on a phone two men have used, "Delete your data" says the other man\'s jou
   expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-confirm"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test('F206: a delete that is still waiting when the page leaves is not forgotten: the next open finishes it', async ({ page, context }) => {
+  await join(page);
+  // another tab holds his messages store and does not let go, as a slow phone would
+  const other = await context.newPage(); await other.goto('/help');
+  await other.evaluate(() => new Promise<void>((done, no) => {
+    const r = indexedDB.open('mcsa-messages', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); };
+    r.onerror = () => no(r.error); r.onsuccess = () => { (globalThis as { held?: IDBDatabase }).held = r.result; done(); };
+  }));
+  const listed = () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')), owed = () => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
+  await settings(page);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await signedIn(page)).toBe(false);
+  await page.waitForTimeout(3500); // the page that opened waits its own 3 s too
+  expect([await listed(), await owed()]).toEqual([true, 'w']); // still there, and still written down
+  await page.reload(); // he opens the app again: it is still waiting
+  await page.waitForTimeout(3500); expect(await owed()).toBe('w');
+  await other.close(); // now it can finish, with the page still open
+  await expect.poll(owed).toBeNull(); expect(await listed()).toBe(false);
+});

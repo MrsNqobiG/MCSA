@@ -68,7 +68,20 @@ const add = async (value: Any) => {
 export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
-export const onlyFor = async (who: string | null, at?: string | null): Promise<void> => { if (who) await named(who).catch(() => {}); return sortOut(who, at); };
+export const onlyFor = (who: string | null, at?: string | null): Promise<void> => {
+  if (who) his = low(who);
+  const now = (async () => { if (who) await named(who).catch(() => {}); return sortOut(who, at); })();
+  naming = Promise.allSettled([naming, now]);
+  return now;
+};
+/** G81: the last man the server named on this page, and the sorting out that is still going on */
+let his = '', naming: Promise<unknown> = Promise.resolve();
+/** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
+ *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
+async function mayKeep(who: string) {
+  if (life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
+  if (his && his !== low(who)) throw new Error('another man');
+}
 /** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
 async function named(who: string) {
   const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;
@@ -148,6 +161,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
   let id: number | undefined;
   try {
     if (!w.who) throw new Error('nobody known');
+    await mayKeep(w.who);
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
       setLater(true, true);

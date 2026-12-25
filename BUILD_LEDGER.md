@@ -7915,3 +7915,10 @@ GUARD: `tests/e2e/profile-scene.spec.ts`
 - **FIX (`src/routes/journal/+page.svelte`):** the press takes his words, the page and the word "Journal" in the tab's title off the screen at once; Help stays. Then the page waits for whatever is being written, up to two seconds, and leaves.
 - PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
 GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
+
+### G81 — A report, block or mute made just after the app opens is kept (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report is tested in the browser; block and mute use the same function and are tested on it with a stand-in store. A post or a message made in those first moments can still be told "not sent" (his words stay in the box); that is not changed here.
+- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`).
+- **FIX (`src/lib/message-store.ts`):** `actSafe()` waits for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
+- **DEFECT (older, found by the new tests):** once the server had named another man, a page still open for the first could keep his report there. The server would have refused it. Now nothing is kept for a man who is not the one last named.
+GUARD: `tests/unit/safety-kept-early.test.ts` (9 of 11 failed before), `tests/e2e/protect-offline.spec.ts` (the G81 test failed before)

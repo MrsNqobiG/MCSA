@@ -2,6 +2,8 @@ import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
+import { isPendingExpert } from './lib/server/authz';
+import { openToApplicant } from './lib/server/applicant-door';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -142,6 +144,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   } catch {
     event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+  }
+
+  // F236: a professional nobody has checked yet reads nothing a man wrote. Help is always open, and nothing is looked up for this.
+  if (isPendingExpert(event.locals.session) && !openToApplicant(event.url)) {
+    const to = '/?screen=pro3', json = { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'content-security-policy': PLAIN_CSP };
+    if (event.isDataRequest) return secure(new Response(JSON.stringify({ type: 'redirect', location: to }), { headers: json })); // how the app's router is told to go somewhere
+    if (event.url.pathname.startsWith('/api/') || event.request.method !== 'GET') return secure(new Response(JSON.stringify({ ok: false, reason: 'not_checked', helpUrl: '/help' }), { status: 403, headers: json }));
+    return secure(new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } }));
   }
 
   const response = await resolve(event);

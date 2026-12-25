@@ -8062,3 +8062,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### F236 — DEFECT: a professional nobody had checked could read the men's wall (25 Dec 2026)
+- **Limits first:** the app's first page (`/`) stays open to him and still shows its made-up posts, marked as demo. The 26 Oct decision says a man who applies uses the men's side while he waits; an account made as a professional does not say if he is a man, so for now he needs a member account of his own for that.
+- **What was wrong:** CLAUDE.md §4 says pending experts can reach no user content. That was held on the staff pages only: the server gave the wall to anybody who had signed up as a professional (shown by the test failing on the old code). Rooms, Firesides and messages had no check for this either. Only synthetic data has ever been in the app.
+- **FIXED:** `src/lib/server/applicant-door.ts`, closed by default, asked in `hooks.server.ts`. Help, care, his own data, settings and his own file stay open.
+GUARD: `tests/e2e/applicant-wall.spec.ts`

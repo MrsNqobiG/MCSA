@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
@@ -120,6 +120,19 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect((await ask.answerQuestion({ id: q, expertId: p.id, text: 'synthetic' })).ok).toBe(false);
   });
 
+  it('F139: a new yes does not cover what he asked before he took the old one back', async () => {
+    const m = await man(), before = await pro(), later = await pro('Social worker');
+    const old = await asked(m, before);
+    await ask.answerQuestion({ id: old, expertId: before.id, text: 'synthetic answer' });
+    await ask.withdrawAskConsent(m.id);
+    const now = await asked(m, later); // his new yes, for this question
+    expect(await consents(m)).toEqual([true, false, true]);
+    expect(await ask.openQuestion({ id: old, expertId: before.id })).toEqual({ ok: false, reason: 'not_yours' });
+    expect((await ask.questionsFor(later.id)).map((x) => x.id)).toEqual([now]);
+    expect((await ask.openQuestion({ id: now, expertId: later.id })).ok).toBe(true);
+    expect((await ask.myQuestions(m.id)).map((x) => x.id).sort()).toEqual([old, now].sort()); // both stay his to read
+  });
+
   it('one open question per kind of professional, three in all, and he can ask again once one is answered', async () => {
     const m = await man(), gp = await pro(), gp2 = await pro(), psy = await pro('Psychologist'), sw = await pro('Social worker'), pt = await pro('Psychiatrist');
     const first = await asked(m, gp);
@@ -168,6 +181,18 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(await send(m, p, { clientRef, text: 'other synthetic words' })).toEqual({ ok: false, reason: 'one_open' }); // told, not "sent"
     if (a.ok) await ask.withdrawQuestion(m.id, a.id);
     expect(await send(m, p, { clientRef })).toEqual({ ok: false, reason: 'withdrawn' }); // a late copy never brings it back
+  });
+
+  it('F70: his phone sends it twice, and the second looked just before the first landed: the same answer, never "one open"', async () => {
+    const m = await man(), p = await pro(), clientRef = randomUUID();
+    const first = await send(m, p, { clientRef });
+    expect(first.ok).toBe(true);
+    const pool = (await import('../../src/lib/server/db')).getPool('clinical'), real = pool.query.bind(pool);
+    let looks = 0;
+    const spy = vi.spyOn(pool, 'query').mockImplementation(((q: string, v: unknown[]) => /client_ref = \$2/.test(q) && ++looks === 1 ? Promise.resolve({ rows: [] }) : real(q, v)) as never);
+    try { expect(await send(m, p, { clientRef })).toEqual(first); } finally { spy.mockRestore(); }
+    expect(looks, 'it looked again before saying no').toBe(2);
+    expect(await count(m)).toBe(1);
   });
 
   it('one answer: the same words again are the same answer, others are refused, and none after he took it back', async () => {

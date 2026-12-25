@@ -6366,6 +6366,7 @@ GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, 
 - A yes takes away the "Can we talk?" step between the two. Messages must still be earned first (LOCKED).
 - It is in his download, without the other man's words, and goes with either account.
 **DEFECT (mine, found by the unit tests before a push):** a Net notice opened its page through the app's own router, which leaves a plain page blank, numbers and all. The notice list now asks for a full load, and the test checks every notice that leads to a plain page.
+**Checks, F159 to F162 together (the four branches stacked, not each alone; one build machine, not CI):** 2,304 unit tests; 27 of 27 audits. Whole Chromium set 1,372 passed, 2 failed, 2 skipped; this work's page tests and their neighbours in the other four browsers 76 passed, 4 failed; full Tier 1 998 passed, 1 failed. Of the 7 failures, 5 were one page test of mine that signed in as a moderator on an admin page, and 1 was a source test that looked where the claim rule used to be: both corrected and passing on a rerun, in every browser they failed in. The seventh, `tests/e2e/delete-reply-lost.spec.ts` line 41, failed once and then passed 45 of 45 under load and again on the rerun; its cause is not known. The Net's limits were set after the browser runs; its database tests ran again.
 GUARD: `tests/tier1/net.test.ts`, `tests/unit/plain-page-links.test.ts`, `tests/e2e/net.spec.ts`.
 
 ### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)

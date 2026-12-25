@@ -31,8 +31,10 @@
     if (!body?.ok) { view = 'error'; return; }
     groot = body.grootman ?? null;
     inboxOpen = body.inboxOpen === true;
-    shared = Array.isArray(body.shares) ? body.shares.length : 0;
-    signed = Array.isArray(body.shares) ? body.shares.filter((/** @type {{ cosignedAt: string | null }} */ x) => x.cosignedAt).length : 0;
+    // F154: only what HE has. A goal an earlier grootman was given is not one this man can see.
+    const his = (Array.isArray(body.shares) ? body.shares : []).filter((/** @type {{ by: string | null }} */ x) => x.by !== null);
+    shared = his.length;
+    signed = his.filter((/** @type {{ cosignedAt: string | null }} */ x) => x.cosignedAt).length;
     view = groot ? 'has' : 'none';
   }
   onMount(load);
@@ -80,6 +82,8 @@
       <p class="lk-note">He does not handle a crisis alone. If you are not safe, use Help. You can't change your grootman in the app yet.</p>
       <div class="btns centre"><button class="lk-btn sm ghost" data-action="goHelp" form="help-now" onclick={v.goHelp}>Get help now</button></div>
     {:else}
+    <!-- F154: said here too: the shell's label goes by what the app last heard, and his sign-in may have ended since -->
+    <p class="lk-note" role="note" data-sample><b>Demo data.</b> James is not a real man. Sign in to see your own grootman.</p>
     <div class="me">
       <img class="big" src="/avatars/a9.png" alt="" width="104" height="104" />
       <div class="lk-title" role="heading" aria-level="1">James</div>

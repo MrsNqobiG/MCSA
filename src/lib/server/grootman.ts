@@ -14,6 +14,8 @@ export interface SharedGoal {
   shareId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
   createdAt: string; cosignedAt: string | null; tweak: string | null;
 }
+/** F154 `by`: the grootman who has it, or null once they are no longer paired */
+export type MyShare = SharedGoal & { by: string | null };
 export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' };
 
 /** His grootman's handle and the day they were paired, if he has an active one. */
@@ -79,15 +81,16 @@ export async function menteeShares(grootmanId: string, mentorshipId: string): Pr
 }
 
 /** The man's own view: what he has shared, and whether his grootman co-signed or suggested a tweak. */
-export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
+export async function mySharedGoals(memberId: string): Promise<MyShare[]> {
   const r = await getPool('operational').query(
-    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
+    `SELECT s.id, a.handle, CASE WHEN m.status = 'active' THEN g.handle END AS by, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
        FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
+       JOIN operational.mentorship m ON m.id = s.mentorship_id JOIN operational.accounts g ON g.id = m.grootman_id
       WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
+  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null; by: string | null }) => ({
     shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
     daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
+    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null, by: x.by
   }));
 }
 
@@ -124,9 +127,10 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     if (!men.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'no_grootman' }; }
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
-    const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
-    if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
+    const existing = await client.query(`SELECT id, mentorship_id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
+    const dupe = existing.rows.find((x: { title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string; mentorship_id: string } | undefined;
+    if (dupe && dupe.mentorship_id === men.rows[0].id) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
+    if (dupe) await client.query(`DELETE FROM operational.goal_shares WHERE id = $1`, [dupe.id]); // F154: a grootman he no longer has: this one takes its place
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);
     const s = await client.query(

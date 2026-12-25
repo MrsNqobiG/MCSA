@@ -5,10 +5,13 @@ import { env } from './env';
 
 /**
  * F65 — sponsor codes (ST-20; operator 19 Oct "1+2+3", Δ186). An admin adds a sponsor and issues codes; a man enters one and
- * that sponsor's sessions open for him. The sponsor never learns who joined: nothing here is read by a sponsor, the desk gets
+ * is saved with that sponsor. The sponsor never learns who joined: nothing here is read by a sponsor, the desk gets
  * a total only from MIN_GROUP men up, in tens, and the audit log names neither the man nor the sponsor when he joins or leaves
  * (with one sponsor, or a count that moves by one, a named join would say whose it was). A code is kept as a keyed hash.
  * `sessions_left` is the sponsor's pool as the admin last set it; booking does not draw on it yet (professionals' stage).
+ * F136: no booking records who paid for it, so nothing here counts his bookings against a sponsor or says one is covered.
+ * One code per man would let an employer's list and this table together name him (`code_id`): the desk asks for one per group.
+ * Codes are keyed with SESSION_SECRET, so changing that secret ends every code that has not been used yet.
  * OPERATIONAL store. ⟦OPEN-OPERATOR⟧ sessions per man per year (per contract); men already in when a code expires stay in.
  * ⟦COPY-UNREVIEWED⟧
  */
@@ -19,15 +22,13 @@ const plain = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
 /** keyed with the server's secret: a copy of the table alone cannot be searched for codes */
 const hashOf = (typed: string) => createHmac('sha256', env().SESSION_SECRET).update('mcsa-sponsor-code:' + plain(typed)).digest('hex');
 
-export type Mine = { sponsor: string; perYear: number; usedThisYear: number; poolEmpty: boolean; joinedAt: string };
-/** His sponsor, if he has one. Sessions this year are his confirmed bookings since 1 January (Johannesburg). */
+export type Mine = { sponsor: string; perYear: number; joinedAt: string };
+/** His sponsor, if he has one, and what it offers. Never what is used or left (above). */
 export async function mySponsor(me: string): Promise<Mine | null> {
   const r = (await getPool('operational').query(
-    `SELECT s.name, s.sessions_per_year, s.sessions_left, m.captured_at,
-            (SELECT count(*)::int FROM operational.bookings b WHERE b.member_account_id = m.account_id AND b.status = 'confirmed'
-               AND b.created_at >= date_trunc('year', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg') AS used
+    `SELECT s.name, s.sessions_per_year, m.captured_at
        FROM operational.sponsor_members m JOIN operational.sponsors s ON s.id = m.sponsor_id WHERE m.account_id = $1`, [me])).rows[0];
-  return r ? { sponsor: r.name as string, perYear: r.sessions_per_year as number, usedThisYear: r.used as number, poolEmpty: r.sessions_left === 0, joinedAt: (r.captured_at as Date).toISOString() } : null;
+  return r ? { sponsor: r.name as string, perYear: r.sessions_per_year as number, joinedAt: (r.captured_at as Date).toISOString() } : null;
 }
 
 /** One sponsor at a time. A code that was never issued and one taken back answer the same. */

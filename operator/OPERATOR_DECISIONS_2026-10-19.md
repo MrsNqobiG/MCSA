@@ -1055,3 +1055,13 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **"Early"** means before the app's code is running, when the button could only open the numbers. The numbers still open at once. Nothing is sent unless he says Yes when asked.
 - The supervisor session had recommended keeping nothing; the operator decided this directly.
 - **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.
+
+## 25 Dec — The privacy address comes off the consent screens (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **Asked:** "Take the Mountain Club's address off our consent screens until you have your own?" **Answer: "Yes, take it off".**
+- **Why:** the design gave men a privacy email and a notice page on a domain that belongs to the Mountain Club of South Africa (checked by the supervisor on 25 Dec). A man's privacy question would have gone to strangers.
+- **Now:** the notice says "Our privacy contact isn't set up yet." No other address, number or name stands in its place. The line about complaining to the Information Regulator stays. Help still needs no consent.
+- **Existing consent records stay as they are,** each with the words that man saw. Nobody is asked again.
+- **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
+- **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
+- The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.

@@ -52,6 +52,13 @@
       {#if groups?.past.length}<section><h2 id="past">Past and cancelled</h2>{@render rows(groups.past, 'past')}</section>{/if}
       {#if result.bookings.length >= 20}<p class="small">Your newest 20 are shown. All of them are in your data copy, in Privacy.</p>{/if}
     {:else}<PageState state={result?.state ?? 'loading'} what="your bookings" retry={load} />{/if}
+    <!-- G51 -->
+    <nav aria-label="About your sessions" class="about">
+      <a href="/bookings/session">Your next session</a>
+      <a href="/bookings/sessions">Free sessions and codes</a>
+      <a href="/bookings/share-details">What a professional sees</a>
+      <a href="/bookings/refer">Refer a brother</a>
+    </nav>
   </main>
 </LookPage>
 
@@ -62,4 +69,6 @@
   section { display: flex; flex-direction: column; gap: 10px; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .about { display: flex; flex-direction: column; margin-top: 12px; }
+  .about a { min-height: 48px; display: flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

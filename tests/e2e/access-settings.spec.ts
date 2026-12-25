@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import { watchPage } from './targets';
@@ -158,6 +159,7 @@ test.describe('offline', () => {
     if (!ready) return null;
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await appSaved(page); // G63
     return page;
   }
 

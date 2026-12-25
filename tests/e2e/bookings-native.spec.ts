@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 import pg from 'pg';
 

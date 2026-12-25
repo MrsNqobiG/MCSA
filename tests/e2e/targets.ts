@@ -134,6 +134,20 @@ export const TARGETS: Target[] = [
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
   { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
   { name: '/better-man/downloads', url: '/better-man/downloads', group: 'native' }, // G36
+  { name: '/public/faq', url: '/public/faq', group: 'native' }, // G44
+  { name: '/public/glossary', url: '/public/glossary', group: 'native' }, // G44
+  { name: '/public/guidelines', url: '/public/guidelines', group: 'native' }, // G44
+  { name: '/avatar/pick', url: '/avatar/pick', group: 'native' }, // G44
+  { name: '/messages/notifications-ask', url: '/messages/notifications-ask', group: 'native' }, // G44
+  { name: '/welcome/customise', url: '/welcome/customise', group: 'native' }, // G45
+  { name: '/avatar/making', url: '/avatar/making', group: 'native' }, // G49
+  { name: '/avatar/do-over', url: '/avatar/do-over', group: 'native' }, // G49
+  { name: '/avatar/do-over/vote', url: '/avatar/do-over/vote', group: 'native' }, // G49
+  { name: '/avatar/do-over/result', url: '/avatar/do-over/result', group: 'native' }, // G49
+  { name: '/bookings/sessions', url: '/bookings/sessions', group: 'native' }, // G51
+  { name: '/bookings/session', url: '/bookings/session', group: 'native' }, // G51
+  { name: '/bookings/share-details', url: '/bookings/share-details', group: 'native' }, // G51
+  { name: '/bookings/refer', url: '/bookings/refer', group: 'native' }, // G51
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34
@@ -166,11 +180,27 @@ export const TARGETS: Target[] = [
   { name: '/welcome/walkout', url: '/welcome/walkout', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/courses/awards', url: '/better-man/courses/awards', group: 'native' }, // G58
+  { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // G58
+  { name: '/welcome/invite', url: '/welcome/invite', group: 'native' }, // G58
+  { name: '/grootman/become', url: '/grootman/become', group: 'native' }, // G59
+  { name: '/grootman/demo', url: '/grootman/demo', group: 'native' }, // G65
+  { name: '/demo', url: '/demo', group: 'native' }, // G65
+  { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // G59
+  { name: '/grootman/request', url: '/grootman/request', group: 'native' }, // G59
+  { name: '/grootman/support', url: '/grootman/support', group: 'native' }, // G59
+  { name: '/grootman/tasks', url: '/grootman/tasks', group: 'native' }, // G59
+  { name: '/grootman/training', url: '/grootman/training', group: 'native' }, // G59
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
+  { name: '/expert/sessions (signed in)', url: '/expert/sessions', group: 'staff' }, // G58
+  { name: '/expert/prepare (signed in)', url: '/expert/prepare', group: 'staff' }, // G61
+  { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // G61
+  { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
+  { name: '/expert/demo (signed in)', url: '/expert/demo', group: 'staff' }, // G65: tests/e2e/demo-pages.spec.ts opens every demo
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
@@ -181,6 +211,7 @@ export const STAFF_TARGETS: Target[] = [
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/demo (signed in)', url: '/moderate/demo', group: 'staff' }, // G65
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
@@ -197,6 +228,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
+  { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // G65
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
 /**

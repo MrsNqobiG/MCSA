@@ -35,7 +35,7 @@ describe('kept settings pages (batches 10-11, reviewed)', () => {
     const page = fs.readFileSync('src/routes/settings/about/+page.svelte', 'utf8');
     for (const href of page.matchAll(/href="(\/[^"?]*)/g)) {
       const p = href[1];
-      if (p === '/') continue;
+      if (p === '/' || fs.existsSync(`src/routes${p}/[[page]]/+page.svelte`)) continue; // G65: /demo lists its pages
       expect(fs.existsSync(`src/routes${p}`) && fs.readdirSync(`src/routes${p}`).some((f) => f.startsWith('+page') || f === '+server.ts'), p).toBe(true);
     }
   });

@@ -7834,6 +7834,141 @@ GUARD: `tests/e2e/crew-huddles.spec.ts`
 - **Now** his post is in the box from the start and nothing is written over it. Seen failing on the old page, then passing.
 GUARD: `tests/e2e/early-tap-held.spec.ts` (last test).
 
+### G44 — recovered pages, batch 4 (23 Dec 2026)
+- **Limits first:** ON-11 makes no picture; it matches his words on the phone against the ready-made set, so there are no attempts or "Try once more". MS-26 has no Allow button or time picker, because nothing sends phone notifications. All copy is unreviewed, and the privacy answers wait for a lawyer.
+- **Built:** `/public/faq`, `/public/glossary`, `/public/guidelines` (not on the 612 list), `/avatar/pick` (ON-11, partly) and `/messages/notifications-ask` (MS-26, partly). Linked from About and legal, the avatar gallery and Notifications.
+- **Left out of Gemini's drafts:** cost and sponsor claims, "verified" numbers, "six stores", mentor and Net words, invented staff promises and appeals, a faked "generated" avatar and a faked "Notifications enabled".
+- **True by construction:** each answer names the file that proves it, and those lines stay on the server; the house rules are read from the list the rooms use; the deletion answer must match the retention config.
+- **Size:** the pages took all client JS to 522.19 kB, over the 520 limit. Internal notes in the pages' configs, which no page reads, now stay out of the browser build: 515.49 kB, first load of "/" 131.98 → 131.55 kB. No limit raised. The two help-path configs were left for the Crisis builder.
+GUARD: `tests/unit/public-info.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-4.spec.ts`
+
+### G45 — recovered pages, batch 5 (23 Dec 2026)
+- **Limits first:** MS-09 and ST-06 have no switches, because the server honours none: they say what happens today. Man Power is still not working, and PF-05 says so first. ON-29 has 4 steps, not 5: nothing in the app reads goals, pace or interests. All copy is unreviewed.
+- **Built:** `/welcome/customise` (ON-29), `/settings/phone-mode/fine-tune` (ST-02), `/messages/read-receipts` (MS-09), `/settings/messages-privacy` (ST-06), `/profile/man-power/how` (PF-05), each "partly", each linked from a page that already exists.
+- **Real:** text size, calm, light or dark, phone mode, photos and sounds all use the app's own settings. Gemini's versions saved keys that nothing read.
+- **Left out of Gemini's drafts:** health and faith goals in plain storage, receipt and mood switches with no effect, "syncing when signal returns", a Man Power balance.
+- **Size:** the pages took all client JS to 522.43 kB. More config notes and copy that no page shows now stay out of the browser build: 519.88 of 520 kB; CSS 95.42 of 96 kB. No limit raised. Batch 6 cannot fit without a new saving or an operator decision.
+GUARD: `tests/unit/recovered-batch-5.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-5.spec.ts`
+
+### G48 — whole-app size limits raised to 600 and 115 kB (operator, 23 Dec 2026: "Raise to 600 and 115")
+- **Why:** after batch 5 the totals were 519.88 of 520 kB JS and 95.42 of 96 kB CSS, with 45 recovered pages still to build.
+- **Unchanged:** the first-visit limits (132 kB JS, 18 kB CSS) and the 50 kB crisis card.
+- **Limitation:** on a first visit the service worker saves every built file, so a bigger total means more data for him. That still needs a proposal for the operator.
+- (G46 and G47 are on `gemini/screens-build`, PR 2, which keeps 520 and 96 kB.)
+GUARD: `.size-limit.cjs`
+
+### G49 — recovered pages, batch 6 (23 Dec 2026)
+- **Limits first:** all five are demos or explainers. No picture maker, do-over request, vote or mute exists on the server. The do-over's vote threshold, window, frequency and reviewer are undecided. All copy is unreviewed.
+- **Built:** `/avatar/making` (ON-10), `/avatar/do-over` (ON-21), `/avatar/do-over/vote` (ON-22), `/avatar/do-over/result` (ON-23), `/messages/mute` (MS-12), each linked from a page that already exists.
+- **Left out of Gemini's drafts:** "Do-over request sent for the brothers to vote", "Report sent to moderators", a kept request and a kept mute that nothing read, and a "Drawing you" wait with nothing behind it.
+- **Near miss:** the first draft of the mute page said "Tell us you're worried", but that page tells nobody. Reworded before commit.
+- **First visit:** five more routes took it to 132.08 of 132 kB. The staff notes in `config/crisis-retry.v0.json` and `config/help-safety.v0.json` now stay out of the browser build, as 30 other files' notes already do. The files, the retry times and the help pages' words are unchanged.
+GUARD: `tests/unit/recovered-batch-6.test.ts`, `tests/e2e/recovered-batch-6.spec.ts`, `tests/unit/client-notes.test.ts`
+
+### G50 — a batch 5 guard failure that the checks missed before the push (23 Dec 2026)
+- **The miss:** `tests/unit/sound-gate.test.ts` lists the files that may use the sound module, and ST-02 (fine-tune, G45) was not on it. The test asks git for the files, and the page was still untracked when batch 5 was checked, so it passed wrongly and was pushed.
+- **Now:** ST-02 is allowed by name for the switch only, and the test fails if a switch page ever plays a sound. The test also reads files git does not track yet.
+- **The same blind spot elsewhere:** other tests and audits list files through git too. New files are now staged before a full run; batch 6 was rerun that way.
+GUARD: `tests/unit/sound-gate.test.ts`
+
+### G51 — recovered pages, batch 7: bookings (24 Dec 2026)
+- **Limits first:** only the next session is real. No code checker, session count, waitlist, detail sharing, referral or call exists on the server, so none of these pages has a box or button for one. All copy is unreviewed.
+- **Built:** `/bookings/sessions` (HP-24, with ST-20 and HP-25 as sections: one page, not three near-empty ones), `/bookings/session` (N30), `/bookings/share-details` (N28), `/bookings/refer` (N110). All linked from My bookings.
+- **Found, not fixed:** he can book a "Call" or "Video" and have it confirmed, but nothing in the app carries the call or says how it will happen. N30 says so and points to Message. A call provider is an operator decision (§12.3).
+- **Left out of Gemini's drafts:** a code kept on the phone as "accepted", "You are on the waitlist", a "consent receipt" for details that went nowhere, a "Sent" text box, a share that said it worked when he cancelled, "4 sessions left".
+- **Still open:** the number of free sessions, the another-chance rule (a proposal, so not shown), and a lawyer's view on referrals.
+- **Dropped from the remaining list:** 13 pages PR 5 has built with real servers; named in `review/screens-build/second-look.md`.
+GUARD: `tests/unit/recovered-batch-7.test.ts`, `tests/e2e/recovered-batch-7.spec.ts`
+
+### G58 — recovered pages, batch 8: the professional's sessions, and three honest explainers (24 Dec 2026)
+- **Limits first:** ON-31, ST-17, BM-27 and BM-28 have nothing behind them, say so, and have no box, switch or button. N46 has no filter, funded or waitlist tag, or calendar. N45 shows only the times men can ask for: no professional can set hours, shifts or caps yet. All copy is unreviewed.
+- **Built:** `/expert/sessions` (N46 with the booking half of N45), `/welcome/invite` (ON-31), `/settings/dead-zone` (ST-17), `/better-man/courses/awards` (BM-27 and BM-28 on one page). Each is linked from a page that already exists.
+- **Real:** `/expert/sessions` uses the same server rows, decision and read record as `/expert`, needs a verified professional, and works without JavaScript. One rule is new here: a request whose time has passed can only be declined. `/expert` still lets him confirm one.
+- **Left out of Gemini's drafts:** "Save availability" that saved nothing, a session cap and buffer nobody decided, "saved secretly", a signal switch nothing read, and a code box nothing checked.
+- **Not recovered:** `bookings/thread` (he can already message a professional) and `welcome/notifications` (MS-26 covers it).
+- **Caught by the audit before the push:** the new page read its form with no schema. It now uses zod, and the Tier 1 test sends it a wrong answer and a wrong id.
+- (G52 to G57 are on `gemini/screens-build`, PR 2.)
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/unit/recovered-batch-8.test.ts`, `tests/e2e/recovered-batch-8.spec.ts`
+
+### G59 — the grootman (mentor) pages, as demos (24 Dec 2026)
+- **Limits first:** six demos. Nothing typed or picked is sent or kept, and each page says so when he presses the button. No application, match, training, break, crew or task exists on the server. All copy is unreviewed; the rules and training need the clinician and the lawyer.
+- **Go-ahead (§12.6):** the operator approved the grootman design on 11 Nov (`config/grootman.v0.json`), and on 24 Dec said: "for the screens, just build it... create a doc that details what the specialists need to look at". The doc is in the operator's Claude account.
+- **Built with the existing scaffolder** (`tools/gemini/scaffold.mjs`): `/grootman/become` (GM-01, 02, 04), `request` (GM-10), `training` (N54, GM-08, GM-27), `support` (GM-30, 34, 35), `crews` (GM-15, 16, 28), `tasks` (GM-47). Six addresses, not sixteen, because each one adds to the first visit.
+- **Tracker corrected:** N52, GM-11, N53 and GM-19 were "not found", but `/grootman` has done part of each since L433.
+- **Left out of Gemini's drafts:** "Application saved for human review", "Request saved", "Offer sent", "Break mode on", self-marked training, and a word list on the phone that judged what he typed.
+- **Left for the Crisis builder:** GM-23 to GM-26, what to do when a man is in danger. These pages only link to /help.
+- **First visit:** the six pages took it to 132.058 of 132 kB. The build trim from PR 2 (G57: staff notes and translation sources stay out of the browser) is brought over unchanged. The limit is not raised.
+GUARD: `tests/unit/grootman-demo.test.ts`, `tests/e2e/grootman-demo.spec.ts`
+
+### G60 — eight operator decisions put into the pages (24 Dec 2026)
+- **Limits first:** words only. No limit, vote, code or application check exists on the server, and every page still says so.
+- **Decided by the operator in chat, 24 Dec 2026:**
+  1. Calls and video: keep the choices; the man and the professional agree how to talk. Compare providers; nothing is bought.
+  2. Course awards: only men who finished a course vote for it, once a year before the conference.
+  3. Avatar do-over: five yes votes within 7 days. How often he may ask is still open.
+  4. Free sessions: three a year for each man, if sponsors fund them.
+  5. Invites: a link that fills in the code; he can also type it; each code works once.
+  6. Grootman applicants: three months as an active member, with one brother or staff member vouching. A person decides.
+  7. Community partners: registered non-profits, clinics and faith or sports groups; two founders check each one and record it.
+  8. json-render: a small trial (three screens, three variations each) outside the app. OpenUI is not used: it needs an AI model running.
+- **Not yet in `operator/OPERATOR_DECISIONS_2026-10-19.md`:** that file is the record of note and was not edited here.
+GUARD: `tests/unit/operator-decisions-24-dec.test.ts`
+
+### G61 — three pages for professionals, in the layouts the operator picked (24 Dec 2026)
+- **Limits first:** three demos behind the real professional check. No question, session check or task is sent or kept. Every word about consent, identity, location and emergencies is unsigned by a clinician.
+- **Picked by the operator from three variations each, 24 Dec:** the inbox as one list (`/expert/questions`, PR-20), the session checks step by step (`/expert/prepare`, PR-25), and a task shown as the man will see it (`/expert/task`, PR-50).
+- **Changed from the pictures:** the inbox has no Answer button, and his Accept and No thanks are words, not buttons, because nothing would happen.
+- **json-render kept outside the app** (operator, 24 Dec; §12.3): `tools/variations`, with its own exact versions. The app's `package.json` is unchanged.
+- **Reused the scaffolder's rules, not its stub:** its stub hides a page outside demo builds; these need the professional check instead.
+- **First visit:** the three pages took it 19 bytes over 132 kB. A staff note in `config/avatar-presets.v0.json` (`tones`, now `_tonesNote`) no longer ships to phones. The limit is not raised.
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+
+### G62 — eleven more professional screens, on one address (24 Dec 2026)
+- **Limits first:** all eleven are demos with made-up people, figures and bookings. Nothing typed is sent or kept. The words are not reviewed, and a clinician has not seen session notes, breaks or questions.
+- **Built:** PR-21, PR-23, PR-24, PR-26, PR-36, PR-37, PR-43, PR-44, PR-45, PR-46 and PR-52, under `/expert/demo/`. The words live in `config/expert-demo.v0.json` and stay on the server until a verified professional opens a page.
+- **Why one address:** each new address adds to every first visit, which has about 0.1 kB left.
+- **PR-22 is "partly", not new:** `/expert/sessions` already shows a request and confirms or declines it for real.
+- **Left out on purpose:** the "may need help now" button on PR-21, and claimed help requests on PR-46. Both belong to the Crisis builder.
+- **Not decided, and each page says so:** pay when a man does not come, the undo time, when a break is offered, and how long notes are kept.
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+
+#### G62 checks, and one open problem
+- **Checks:** 2,423 unit tests and all 27 audits passed. Chromium: 1,031 passed and 1 failed. The failure was `help-csp.spec.ts`, "the service worker must install" within 8 seconds. It then passed 15 times out of 15 alone.
+- **Open, not fixed:** the worker saves every built file before it takes over, so more pages mean a longer wait before the help card works with no signal. Measured here: 525 files and about 1.1 s on this branch, 262 files and about 0.6 s on PR 2. A slow phone waits longer. The numbers themselves still show on a page that has loaded.
+- **Not changed by this builder:** `src/service-worker.ts` is on the help path. The proposal is to take over once the help card and the first-visit files are saved, then save the rest.
+
+### G63 — PR 2 merged in, and offline help no longer waits for the rest of the app (24 Dec 2026)
+- **Limits first:** the worker is on the help path, so the supervisor and the Crisis builder review this before it reaches `main`. Only Chromium runs here; no real phone was used. Between the help card being saved and Home being saved, opening the app with no signal shows the numbers, not the app. An update of the app still saves everything before it takes over, as before.
+- **Closes the open problem in G62.** Operator, 24 Dec: "Fix it on my branch".
+- **Now, on a first visit:** the worker saves the help card and takes over. Then it saves Home with everything Home loads later, then the other files, then the kept pages. Four at a time, each kept as it arrives. If the signal goes or the phone stops the worker, the next request carries on with what is missing.
+- **Measured** on a slowed line (about 400 kbit/s, 300 ms there and back), Home itself taking 7.8 s in both: help works offline after 9.1 s, was 45.8 s. Everything saved after 38.7 s. One run each.
+- **Found by the tests in the first version of this fix:** Home could be kept before all its files. With no signal he then got a half-made Home in place of the numbers. Now Home and the kept pages are kept only once every file is there.
+- **Test change:** tests about the APP with no signal now wait until it is saved (`appSaved` in `tests/e2e/offline.ts`). What they check is the same. The help card tests (`crisis-path`, `help-csp`, `gc1-help-adversarial`) do not wait.
+- **Size limit:** operator, 24 Dec: "Use 140 kB" for this branch, the limit already on PR 5 since 23 Dec (it was 132 here, and still is on PR 2). The first visit is 133.51 kB: this branch's extra page addresses, not the worker.
+- **The merge** (`gemini/screens-build` at `fe69c315`, which holds `main`): PR 2's worker, size limits and saved-pages list. This branch's 20 pages that never ask the server are sorted in `config/saved-pages.v0.json`: 3 saved, 17 need signal, each with its reason. Two different entries are both numbered G51; both are kept.
+GUARD: `tests/tier1/sw-first-visit.test.ts`; `tests/e2e/stalled-worker.spec.ts` (first visit cut short); `tests/unit/saved-pages.test.ts`.
+
+### G65 — the rest of the screens, as demos (24 Dec 2026)
+- **Limits first:** 178 pages with made-up people, posts and figures. Nothing typed or picked is sent or kept, and none of them has a backend. The words are not reviewed: a clinician, a lawyer and the moderation lead have not seen them. A demo is not a finished screen, and the tracker says "demo" for each.
+- **Operator, 24 Dec:** "continue building screens until all the screens are built".
+- **Built:** professionals 42 pages, moderators 34, admins with sponsors, partners, research, the grootman coordinator and WhatsApp/USSD 59, grootmen 17, men with open numbers and applicants 26. G62's eleven professional pages moved onto the same shared page.
+- **One address per role**, each with a list: `/expert/demo`, `/moderate/demo`, `/admin/demo`, `/grootman/demo` and `/demo`. The first three are refused by the server without the role. The words are in `config/*-demo.v0.json` and stay on the server until a page is opened, so a first visit grew by about 0.1 kB.
+- **WhatsApp and USSD are plans on an admin page only.** No channel, code, provider or number exists. No page asks for a number, and none shows one.
+- **The tracker** also gained 22 entries for things the app already did but nobody had recorded, each with the test that covers it and what is missing.
+- **Not built, on purpose:** help-path screens (the Crisis builder); screens the men's session has already built on its own branches; ST-09 and CH-U10 (they keep a man's phone number); RS-06 (it would link accounts to research, and that store is not decided); X-21 (a pattern, not a page).
+- **Undecided things say so on the page:** pay, timeouts, how long things are kept, the legal reports, and background checks.
+GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/tier1/expert-sessions.test.ts`, `tests/e2e/demo-pages.spec.ts`
+
+#### G65 near-miss: contrast measured during a fade
+- **CI, mobile Safari, on `2f211565`:** two professional-demo tests said a button's contrast was too low. The button had just been switched on and was still fading in (0.15 s). Its settled contrast passes in every browser. The two demo tests now wait for fades to finish before they measure; the rule itself is unchanged.
+GUARD: `tests/e2e/expert-demo.spec.ts`, `tests/e2e/demo-pages.spec.ts` (the wait now lives in `tests/e2e/axe.ts`, G66)
+
+### G66 — every contrast check waits for fades to end (24 Dec 2026)
+- **Limits first:** the failure shows only on CI's mobile Safari, which can't run here. Chromium shows only that nothing else broke.
+- **What happened:** on `c5f4a8ba` the same early measurement hit three more tests: `/for-family` and two grootman pages. Fixing G65's two tests alone was too narrow.
+- **Now:** all 37 axe checks go through `tests/e2e/axe.ts`, which waits for running transitions and then measures. No rule, page or known-issue entry changed.
+GUARD: `tests/unit/e2e-axe-waits.test.ts`
+
 ### G70 — the full review's faults: a page never claims what did not happen, and never loses his words (24 Dec 2026)
 - **Limits first:** only Chromium runs here. The clinician marks say "not signed off"; no clinician has read those words. (G65, G66 are on `gemini/screens-batch-4`; G67, G68 on `gemini/send-early-tap`; G69 was folded in here.)
 - **Deleting a Plan or a goal takes the copy his grootman has.** It used to stay on the server. This is PR 5's own mechanism (F12, F13: `shares-client.ts`, `/api/cosign`), less the crew backers this branch does not have. If the copy can't be deleted, My plans says so and lets him finish it there. A man who deletes while signed out is told his grootman keeps the copy until he signs in.
@@ -7939,6 +8074,66 @@ Limits first: not reproduced here, so the cause is read from the styles and from
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
 
+### G72 — PR 2 is in `main`; `main` at `c8ab5b99` brought into the demo pages branch (25 Dec 2026)
+- **Limits first:** only Chromium runs here. The 178 demo pages have not been reviewed, and the worker change in G63 is on the help path: the supervisor and the Crisis builder read it before this goes to `main`.
+- **No conflicts.** This brings PR 2's review fixes (G70, G71) and MrsNqobiG/MCSA#77, 78 and 79. The pull request now goes to `main`.
+- **Size limits on this branch:** 140 kB for the first visit, 600 kB of scripts and 115 kB of styles in all (operator, 23 and 24 Dec: G48, G63).
+GUARD: `.size-limit.cjs`, `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`
+
+### G74 — "Ready without signal": the links no longer jump away from his thumb (25 Dec 2026)
+- **Limits first:** seen on CI's WebKit, proved here in Chromium. At the biggest text size the words above can still grow by a line or two and move the links a little.
+- **DEFECT:** on `/welcome/ready` the list of saved pages appeared only when the check ended, and pushed the links below it about 400 px down. A tap under way at that moment was lost: the link looked pressed and nothing opened.
+- **Found by** `recovered-batch-5.spec.ts` (ON-29), which timed out on `94ea208d`. The test was right and is unchanged. The service worker is not the cause: it gives up on a file after 20 seconds.
+- **Now:** the list is there from the start, each line saying "Checking", and the words above it keep their room.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts` (a tap under way when the check ends, in all five states; failed first)
+
+### G75 — A button that switches on is readable at once (25 Dec 2026)
+- **Limits first:** the race was seen only on CI's mobile Safari. Here, in Chromium, the half-faded button itself was reproduced, not the race with the contrast check.
+- **DEFECT:** buttons are half-faded while they are off, and that fade was animated. When a page finished starting, or he gave the last answer, the button's words were below 4.5:1 contrast for 0.15 s.
+- **CORRECTION to G66:** it waited for fades already running when the contrast check began. On a slow start the button switched on after that, so mobile Safari failed again on `bf463b0d` ("supervision"). G66's wait stays; the cause is now gone from the app.
+- **Now:** `look.css` no longer animates the opacity of buttons and chips. How a press looks is unchanged, and so are rows, cards and page changes.
+GUARD: `tests/unit/buttons-do-not-fade.test.ts` (no rule animates a button's opacity), `tests/e2e/demo-pages.spec.ts` (G75: full strength the moment it switches on); both failed first
+
+### G76 — The accessibility check no longer hangs in Firefox on CI (25 Dec 2026)
+- **Limits first:** only tests changed, nothing in the app. The hang itself could not be reproduced here (Firefox is not installed); what was removed is the step it always hung in.
+- **DEFECT:** axe opens a second, blank page only to add up its results, and in Firefox on CI that page sometimes never answered. One test then timed out after two minutes: on `34b5aa81` (`directory.spec.ts`), and on 24 Dec on `build/men-early-pick` and `build/men-sponsor-code`, on different pages each time.
+- **Now:** on a page with no frames, `tests/e2e/axe.ts` lets axe do the whole check in the page itself, with every rule on. A page with a frame keeps the full check. The app has no frames.
+- The other branches have the same fault until this reaches `main`: they import axe directly.
+GUARD: `tests/e2e/axe-tool.spec.ts` (no page is opened, faults are still found, also inside a frame; the first failed on the old helper)
+
+### G78 — `main` at `b43cbcae` (PR 5, PR 82) brought into the demo pages branch (25 Dec 2026)
+
+22 files clashed. Where PR 5 has the real page, its page stays and the demo one is gone.
+- Gone, with their tests and tracker lines: `/messages/read-receipts` (MS-09), `/messages/mute` (MS-12), `/settings/messages-privacy` (ST-06), `/settings/phone-mode/fine-tune` (ST-02), and this branch's PF-05 with its config. PR 5's `/messages/receipts`, `/safety/mute`, `/settings/messages`, `/settings/phone-mode/mix` and PF-05 are the ones.
+- Crisis path file changed on both sides: `src/service-worker.ts`, one place. Kept from `main` (F30): a page opened with a `?query` is never kept, its HTML may name a man. Kept from this branch (G63): a page is kept only once every file it needs is saved. The install, the help card and its order are as they were on each side.
+- Size limits: `main`'s file whole (first visit 140 kB). Consent and direct message screens: `main`'s, whole.
+- My bookings, My avatar, My milestones, About, `/welcome/about`, `/welcome/ready`: `main`'s page, plus this branch's links and G74's list that is always there.
+- Made true again: "Crew" in the word list no longer says crews are made up; the "no signal" answer says a post or a message waits on the phone (F20, F32); "Your session" shows the real day and time (F21).
+- Every e2e file that came from `main` now uses the shared accessibility check (G66, G76).
+- Near-miss: the demo pages faded a button that only waited for the page to start. Now only a button with something left to fill in is faded.
+- **Fault the merge would have made:** PR 5 lets a man move a booking, and a professional may only answer the time he can see. `/expert/sessions` did not send that time, so he could have confirmed a moved booking unseen. It does now.
+- **Supervisor review of PR 74, fixed here:**
+  - `saveRest`: one file or page that keeps failing no longer stops the others, nor the refresh of Home. A try that kept nothing new makes the next wait twice as long, 30 s up to 6 h, also after the phone stops the worker. The try is written on the phone first, so a phone with no room downloads nothing.
+  - Demo pages: a part marked "Only if you want to" may stay empty, and the page names what is still to fill in.
+  - `/expert/sessions` and `/expert`: old sessions come last, so 50 of them never push a coming one off the list.
+  - The eight decisions of G60 are in `operator/OPERATOR_DECISIONS_2026-10-19.md`.
+- `appSaved` in the e2e tests waits for all 25 kept pages, read from the worker, not a list of four.
+- `/goals` and `rights.ts` are `main`'s, whole.
+- `main` at `b43cbcae` fails `tests/tier1/reports.test.ts` (F71): the test files two reports by one man about one name, and PR 5 joins those into one (F30). Two men report now; what is checked is the same. The app was right.
+- **Fault found by the full run:** help is now saved first, so the landing said "Help is saved. Other pages are saved when you open them" while the rest was still coming. It says "Saving…" until everything is there, or until nothing new has come for a minute.
+- **Tests changed, what they check is the same:** `dm.spec.ts` waits for the whole app before it cuts the signal; `mutes.spec.ts` runs without the worker, because the lost answer it needs is made in the test's own network; `expert-sessions.test.ts` sends the time the professional sees.
+- **Measured** on a slowed line (400 kbit/s, 300 ms there and back), one run each at the same time, with all 25 pages: help with no signal after 11.0 s (`main`'s worker 49.3 s), Home 15.7 s (44.5 s), block, mute and report 41 s (48 s), everything 42.5 s (49.3 s). Chromium on a computer, no real phone.
+- **Crisis & security builder's review of the worker:** one bad page stopped every page being kept (fixed above; their case, `/access` answering 502 and five visits to Home, is a test). The "never half a page" test proved nothing, because its stand-in answer was of a type the worker never keeps. It has the real type now, and fails when the check is taken out of the worker.
+- **Grootman applicants (operator, 25 Dec, through the supervisor):** both rules hold. One man vouches to apply; two references are checked before a match. On `/grootman/become` and the coordinator's two application pages, all still demos. `tests/unit/operator-decisions-24-dec.test.ts` checks the words.
+GUARD: `tests/unit/e2e-axe-waits.test.ts` (shared check in every file), `tests/tier1/sw-stall.test.ts` and `tests/e2e/protect-offline.spec.ts` (service worker), `tests/unit/saved-pages.test.ts` (no line for a page that is gone), `tests/e2e/demo-pages.spec.ts` (when a button is faded); `tests/tier1/sw-first-visit.test.ts` (failing file, waits, full phone); `tests/tier1/booking-followups.test.ts` (list order); `tests/e2e/recovered-batch-8.spec.ts` (moved booking); `tests/e2e/first-visit.spec.ts` (never called finished early)
+
+### G83 — the seven screens the operator put back, as demos (25 Dec 2026)
+- **Limits first:** made-up people, groups and figures. Nothing typed or picked is sent or kept, and none of the seven has a backend. No consent is recorded for a study or a talk: that needs a consent purpose (`docs/plan/needs-crisis.md`). The words are not reviewed by the ethics reviewer or the lawyer.
+- **Operator, 23 Dec:** ST-11, ST-12, X-11, N123, CP-03, CP-05 and N76 are back in the build. On 25 Dec: "keep building while you wait".
+- **Built:** `/demo/research-join`, `/demo/research-talk`, `/demo/two-phones`, `/admin/demo/partner-join`, `/admin/demo/partner-agreement`, `/admin/demo/partner-home`, `/admin/demo/outside-request`. The shared demo page draws them; no new code.
+- **Rules kept:** no Man Power for research; at most three questions a day, quiet hours, one tap to skip; no rows leave MCSA; a partner never handles a crisis; groups under 10 are hidden.
+- **Left out:** the "I'm worried about him" button on a partner's page (Crisis builder). Which body gives a group its papers is not decided, and the page says so.
+GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/e2e/demo-pages.spec.ts` (each reads every page in the config)
 ### F138 — Main's report test and the one-open-report rule agree (25 Dec 2026)
 Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
@@ -7949,6 +8144,15 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G84 — `main` at `74b2afe6` (PRs 85, 92, 94, 95, 96) brought into the demo pages branch (25 Dec 2026)
+- **Two files clashed:** the ledger (both sides kept) and `tests/tier1/reports.test.ts` (`main`'s, whole: the same fix, made on both sides).
+- **The accessibility check:** `main`'s `axe-in-page.ts` (L761) and this branch's `axe.ts` (G66, G76) now both run the check inside the page. `axe.ts` stays because it also waits for a button's fade to end.
+- **A clash no merge tool shows:** `main`'s `axe-in-page.ts` switched off the frame-by-frame check that this branch keeps for a page with a frame (G76), so a fault inside a frame was missed. `axe-in-page.ts` now asks whether the page has a frame. The app has none, so nothing changes for `main`'s own tests.
+- **Near-miss:** the first full run tested an old build of the app, because the run did not build after the merge. It was stopped and its browser results thrown away; the one after it builds first.
+- **A test that failed 2 times in 60 on a busy computer:** "a reaction the server refused makes no tone". At the moment the offline worker takes over, a request can go around the answer the test makes up, and the real server said yes; the tone was right. The test now runs without the worker, as `mutes.spec.ts` does: 70 of 70. What it checks is the same. About 30 other test files also make up answers with the worker on. None has failed this way, so they are left as they are.
+- **Not in here yet:** PRs 84 and 91, which go in first. `main` comes in once more after them.
+GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages), `tests/e2e/best-motion.spec.ts`
 
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.

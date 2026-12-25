@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 06, part 2: Playwright behaviour tests for N9, MJ-14, MJ-15, MJ-16, and N96. (N8 and MJ-10..13 are real now: tests/e2e/own-post.spec.ts.)

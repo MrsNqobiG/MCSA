@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
-import AxeBuilder from '@axe-core/playwright';
+import { appSaved } from './offline';
+import AxeBuilder from './axe';
 import fs from 'node:fs';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
@@ -356,7 +357,7 @@ test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; 
   await page.goto('/messages');
   await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
   await expect.poll(async () => (await kept(page)).n).toBe(1);
-  await page.evaluate(() => navigator.serviceWorker.ready); // the app is on the phone
+  await page.evaluate(() => navigator.serviceWorker.ready); await appSaved(page); // the app is on the phone
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await lose();
   // the inbox page itself is already open: he goes into the conversation from it

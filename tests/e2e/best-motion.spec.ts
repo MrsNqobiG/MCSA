@@ -5,6 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
  * A4 Respect/Solidarity springs on press, a sent A20 message rises in, S1 has a Sounds switch (off by default).
  * Never in Offline-ready, Battery saver, Calm screen or reduced motion; no sound unless he turned it on.
  */
+// G84: at the moment the worker takes over, a request can go around the test's own network; then the real server answers and the tone is right
+test.use({ serviceWorkers: 'block' });
 async function countTones(page: Page) {
   await page.addInitScript(() => {
     (window as any).__tones = 0;

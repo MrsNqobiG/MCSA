@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { pressInView } from './targets';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F31 (A4, C33): the Today card is the first thing on Home: what waits on him, each going once he has dealt with it. Needs the database. */
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 760 } });

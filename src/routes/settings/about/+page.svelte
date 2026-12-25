@@ -42,6 +42,16 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="n41-how-h">
+      <h2 id="n41-how-h">How MCSA works</h2>
+      <div class="links">
+        <a class="inline-link" href="/public/faq" data-faq-link>Common questions</a>
+        <a class="inline-link" href="/public/guidelines">House rules</a>
+        <a class="inline-link" href="/public/glossary">What the words mean</a>
+        <a class="inline-link" href="/demo" data-sveltekit-reload>Pages to try (demos)</a>
+      </div>
+    </section>
+
     <p><a class="inline-link" href="/settings/contact">Contact us</a></p>
     <p><a class="inline-link" href="/?screen=settings">Back to Settings</a></p>
   </main>

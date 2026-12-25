@@ -1,0 +1,3 @@
+<script>let { props } = $props();</script>
+<ol>{#each props.items as t, i}<li class:done={i < props.done} class:now={i === props.done}><b>{i < props.done ? '✓' : i + 1}</b>{t}</li>{/each}</ol>
+<style>ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; } li { min-height: 40px; display: flex; align-items: center; gap: 12px; color: var(--t-muted); } .now { color: var(--t-text); font-weight: 700; } .done { color: var(--t-text); } b { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--t-wash); font-size: 13px; } .now b { background: var(--w-ember); color: var(--w-on-ember); }</style>

@@ -2,32 +2,39 @@
   "_note": "Hand-set rows for tools/screens-612.mjs. Set 19 Dec 2026 by the screens builder (gemini/screens-build): only screens with a route AND a spec of their own that passed on chromium against the production build. Screens covered only by the a11y/early-tap sweeps are NOT set here. \"works\" only where the behaviour itself is tested.",
   "entries": {
     "ST-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "demo",
+      "evidence": "/demo/research-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a study exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     "ST-12": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "demo",
+      "evidence": "/demo/research-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a talk exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     "N123": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026"
     },
     "CP-03": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026"
     },
     "CP-05": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; the \"I'm worried about him\" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026"
     },
     "N76": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+      "status": "demo",
+      "evidence": "/admin/demo/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026"
     },
     "X-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+      "status": "demo",
+      "evidence": "/demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026"
     },
     "ON-27": {
       "status": "works",
@@ -958,6 +965,1210 @@
       "status": "works",
       "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
       "note": "the same offer as ST-03"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "/avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16)",
+      "note": "ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more'"
+    },
+    "MS-26": {
+      "status": "partly",
+      "evidence": "/messages/notifications-ask — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16)",
+      "note": "shows the browser's real permission and says nothing is sent; no Allow button or time picker until a sender exists"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "/welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them"
+    },
+    "ON-10": {
+      "status": "demo",
+      "evidence": "/avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "says plainly that nothing is drawn; no picture maker exists (section 12.3)"
+    },
+    "ON-21": {
+      "status": "demo",
+      "evidence": "/avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "no request can be posted; his own picture is real; five yes votes in 7 days, no vote on the server"
+    },
+    "ON-22": {
+      "status": "demo",
+      "evidence": "/avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "made-up man; a yes is never counted"
+    },
+    "ON-23": {
+      "status": "demo",
+      "evidence": "/avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "both answers shown as examples; nobody can have one"
+    },
+    "HP-24": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no count, limit or code on the server; says what works today"
+    },
+    "ST-20": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no code checker, so no code box"
+    },
+    "HP-25": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no waitlist exists, so no Join"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "/bookings/session — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "his next confirmed session is real; nothing in the app carries a call (section 12.3), so no Join"
+    },
+    "N28": {
+      "status": "demo",
+      "evidence": "/bookings/share-details — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lists what a professional really sees; nothing can take or withdraw his details"
+    },
+    "N110": {
+      "status": "demo",
+      "evidence": "/bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing can be sent until a lawyer clears referrals; example card is made up"
+    },
+    "N46": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar"
+    },
+    "N45": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert",
+      "note": "shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps"
+    },
+    "BM-27": {
+      "status": "demo",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no vote on the server, so no ballot; finishers vote once a year (operator, 24 Dec)"
+    },
+    "BM-28": {
+      "status": "demo",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the course awards page; no winner shown, none exists"
+    },
+    "ST-17": {
+      "status": "demo",
+      "evidence": "/settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing records sync times, so no switch; says what works now"
+    },
+    "ON-31": {
+      "status": "demo",
+      "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec)"
+    },
+    "GM-01": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "what a grootman is and what it asks; nothing stored"
+    },
+    "GM-10": {
+      "status": "demo",
+      "evidence": "/grootman/request — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the man's side: theme and language only; no coordinator receives it"
+    },
+    "N54": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lesson titles only; content waits for a clinician"
+    },
+    "GM-30": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "links to help and the professionals; no coordinator messages"
+    },
+    "GM-15": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one made-up crew"
+    },
+    "GM-47": {
+      "status": "demo",
+      "evidence": "/grootman/tasks — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what he would get; nothing is sent; the fixed task list is not written"
+    },
+    "GM-02": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "form works on the page only; nothing is sent or kept, and it says so"
+    },
+    "GM-04": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows the steps after applying; no application exists"
+    },
+    "GM-08": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example question; nobody reads the answer, and it says so"
+    },
+    "GM-27": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the decided rules (612 list); nothing to sign yet"
+    },
+    "GM-34": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what would happen; nothing changes"
+    },
+    "GM-35": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the break choice; nothing changes"
+    },
+    "GM-16": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the three questions; no huddle to open or close"
+    },
+    "GM-28": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example award; suggestions cannot be sent"
+    },
+    "N52": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "his men by handle, goals to co-sign and the help card; no check-in dates"
+    },
+    "GM-11": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "same page as N52; a row per man with goals shared; no last message or next check-in"
+    },
+    "N53": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "/grootman/[id]: only the goals he shared; no message, task or check-in buttons"
+    },
+    "GM-19": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "co-sign from /grootman/[id]; no separate list"
+    },
+    "PR-20": {
+      "status": "demo",
+      "evidence": "/expert/questions — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up questions; no question can be sent, so no Answer button"
+    },
+    "PR-25": {
+      "status": "demo",
+      "evidence": "/expert/prepare — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "four checks in order; nothing recorded and no session starts; words clinician-unsigned"
+    },
+    "PR-50": {
+      "status": "demo",
+      "evidence": "/expert/task — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows his card as the professional types; nothing is sent"
+    },
+    "PR-21": {
+      "status": "demo",
+      "evidence": "/expert/demo/answer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-23": {
+      "status": "demo",
+      "evidence": "/expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-24": {
+      "status": "demo",
+      "evidence": "/expert/demo/his-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-52": {
+      "status": "demo",
+      "evidence": "/expert/demo/his-tools — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-26": {
+      "status": "demo",
+      "evidence": "/expert/demo/notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-36": {
+      "status": "demo",
+      "evidence": "/expert/demo/lessons — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-37": {
+      "status": "demo",
+      "evidence": "/expert/demo/review-lesson — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-43": {
+      "status": "demo",
+      "evidence": "/expert/demo/breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-44": {
+      "status": "demo",
+      "evidence": "/expert/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-45": {
+      "status": "demo",
+      "evidence": "/expert/demo/pause — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-46": {
+      "status": "demo",
+      "evidence": "/expert/demo/hand-over — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-22": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts",
+      "note": "the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no \"Propose another time\""
+    },
+    "PR-01": {
+      "status": "demo",
+      "evidence": "/expert/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N42": {
+      "status": "demo",
+      "evidence": "/expert/demo/agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-02": {
+      "status": "demo",
+      "evidence": "/expert/demo/prove — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-03": {
+      "status": "demo",
+      "evidence": "/expert/demo/more-needed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-04": {
+      "status": "demo",
+      "evidence": "/expert/demo/declined — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N107": {
+      "status": "demo",
+      "evidence": "/expert/demo/welcome — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N49": {
+      "status": "demo",
+      "evidence": "/expert/demo/profile — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-05": {
+      "status": "demo",
+      "evidence": "/expert/demo/recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-51": {
+      "status": "demo",
+      "evidence": "/expert/demo/shift-summary — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-48": {
+      "status": "demo",
+      "evidence": "/expert/demo/ask-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-49": {
+      "status": "demo",
+      "evidence": "/expert/demo/shared-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-33": {
+      "status": "demo",
+      "evidence": "/expert/demo/refer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-34": {
+      "status": "demo",
+      "evidence": "/expert/demo/referrals — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-28": {
+      "status": "demo",
+      "evidence": "/expert/demo/export-notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-29": {
+      "status": "demo",
+      "evidence": "/expert/demo/notes-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-30": {
+      "status": "demo",
+      "evidence": "/expert/demo/correction — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-31": {
+      "status": "demo",
+      "evidence": "/expert/demo/edit-history-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-32": {
+      "status": "demo",
+      "evidence": "/expert/demo/edit-history — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N120": {
+      "status": "demo",
+      "evidence": "/expert/demo/lesson-steps — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-38": {
+      "status": "demo",
+      "evidence": "/expert/demo/course-outline — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-39": {
+      "status": "demo",
+      "evidence": "/expert/demo/host-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N48": {
+      "status": "demo",
+      "evidence": "/expert/demo/supervision — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-53": {
+      "status": "demo",
+      "evidence": "/expert/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-42": {
+      "status": "demo",
+      "evidence": "/expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N50": {
+      "status": "demo",
+      "evidence": "/expert/demo/course-for-pros — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N51": {
+      "status": "demo",
+      "evidence": "/expert/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N44": {
+      "status": "demo",
+      "evidence": "/expert/demo/alert-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-06": {
+      "status": "demo",
+      "evidence": "/expert/demo/system-status — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-54": {
+      "status": "demo",
+      "evidence": "/expert/demo/report-about-you — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "PR-47": {
+      "status": "demo",
+      "evidence": "/expert/demo/status-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "N105": {
+      "status": "demo",
+      "evidence": "/expert/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
+    },
+    "MD-26": {
+      "status": "demo",
+      "evidence": "/moderate/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-01": {
+      "status": "demo",
+      "evidence": "/moderate/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-02": {
+      "status": "demo",
+      "evidence": "/moderate/demo/choices — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N61": {
+      "status": "demo",
+      "evidence": "/moderate/demo/training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-20": {
+      "status": "demo",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-03": {
+      "status": "demo",
+      "evidence": "/moderate/demo/today — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-18": {
+      "status": "demo",
+      "evidence": "/moderate/demo/handover — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N58": {
+      "status": "demo",
+      "evidence": "/moderate/demo/how-you-are — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N59": {
+      "status": "demo",
+      "evidence": "/moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-08": {
+      "status": "demo",
+      "evidence": "/moderate/demo/report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-09": {
+      "status": "demo",
+      "evidence": "/moderate/demo/decide — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-10": {
+      "status": "demo",
+      "evidence": "/moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-11": {
+      "status": "demo",
+      "evidence": "/moderate/demo/timeout — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-07": {
+      "status": "demo",
+      "evidence": "/moderate/demo/held — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-27": {
+      "status": "demo",
+      "evidence": "/moderate/demo/burst — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-13": {
+      "status": "demo",
+      "evidence": "/moderate/demo/auto-opened — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-15": {
+      "status": "demo",
+      "evidence": "/moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-16": {
+      "status": "demo",
+      "evidence": "/moderate/demo/send-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N57": {
+      "status": "demo",
+      "evidence": "/moderate/demo/second-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N55": {
+      "status": "demo",
+      "evidence": "/moderate/demo/law-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-17": {
+      "status": "demo",
+      "evidence": "/moderate/demo/feels-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-04": {
+      "status": "demo",
+      "evidence": "/moderate/demo/room-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N60": {
+      "status": "demo",
+      "evidence": "/moderate/demo/room-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-12": {
+      "status": "demo",
+      "evidence": "/moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-28": {
+      "status": "demo",
+      "evidence": "/moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-19": {
+      "status": "demo",
+      "evidence": "/moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-21": {
+      "status": "demo",
+      "evidence": "/moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-22": {
+      "status": "demo",
+      "evidence": "/moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-24": {
+      "status": "demo",
+      "evidence": "/moderate/demo/alerts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "MD-25": {
+      "status": "demo",
+      "evidence": "/moderate/demo/access-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N106": {
+      "status": "demo",
+      "evidence": "/moderate/demo/goodbye, /grootman/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check and open page; nothing is sent or kept"
+    },
+    "X-12": {
+      "status": "demo",
+      "evidence": "/moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "X-41": {
+      "status": "demo",
+      "evidence": "/moderate/demo/flexes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "X-42": {
+      "status": "demo",
+      "evidence": "/moderate/demo/team-huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+    },
+    "N72": {
+      "status": "demo",
+      "evidence": "/admin/demo/staff — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-01": {
+      "status": "demo",
+      "evidence": "/admin/demo/who-sees-what — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-02": {
+      "status": "demo",
+      "evidence": "/admin/demo/two-people — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-03": {
+      "status": "demo",
+      "evidence": "/admin/demo/access-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-04": {
+      "status": "demo",
+      "evidence": "/admin/demo/sealed-account — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-05": {
+      "status": "demo",
+      "evidence": "/admin/demo/registration-checks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N112": {
+      "status": "demo",
+      "evidence": "/admin/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N63": {
+      "status": "demo",
+      "evidence": "/admin/demo/incident — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N64": {
+      "status": "demo",
+      "evidence": "/admin/demo/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N65": {
+      "status": "demo",
+      "evidence": "/admin/demo/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N66": {
+      "status": "demo",
+      "evidence": "/admin/demo/roster — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-15": {
+      "status": "demo",
+      "evidence": "/admin/demo/power-cuts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-14": {
+      "status": "demo",
+      "evidence": "/admin/demo/settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-16": {
+      "status": "demo",
+      "evidence": "/admin/demo/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N71": {
+      "status": "demo",
+      "evidence": "/admin/demo/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N70": {
+      "status": "demo",
+      "evidence": "/admin/demo/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-10": {
+      "status": "demo",
+      "evidence": "/admin/demo/sign-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-13": {
+      "status": "demo",
+      "evidence": "/admin/demo/man-power-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CP-01": {
+      "status": "demo",
+      "evidence": "/admin/demo/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CP-02": {
+      "status": "demo",
+      "evidence": "/admin/demo/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CP-04": {
+      "status": "demo",
+      "evidence": "/admin/demo/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "AD-19": {
+      "status": "demo",
+      "evidence": "/admin/demo/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-01": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-02": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-03": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N75": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-04": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-sessions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-05": {
+      "status": "demo",
+      "evidence": "/admin/demo/sponsor-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "SP-06": {
+      "status": "demo",
+      "evidence": "/admin/demo/general-pool — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-36": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-44": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-37": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-applications — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-38": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-applicant — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-39": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-40": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-match — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-41": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-places — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-42": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-another — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-43": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-support — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-45": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-46": {
+      "status": "demo",
+      "evidence": "/admin/demo/grootman-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-01": {
+      "status": "demo",
+      "evidence": "/admin/demo/research-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-02": {
+      "status": "demo",
+      "evidence": "/admin/demo/studies — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-03": {
+      "status": "demo",
+      "evidence": "/admin/demo/made-up-data — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-04": {
+      "status": "demo",
+      "evidence": "/admin/demo/check-output — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N68": {
+      "status": "demo",
+      "evidence": "/admin/demo/releases — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N69": {
+      "status": "demo",
+      "evidence": "/admin/demo/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-05": {
+      "status": "demo",
+      "evidence": "/admin/demo/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "RS-07": {
+      "status": "demo",
+      "evidence": "/admin/demo/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "N67": {
+      "status": "demo",
+      "evidence": "/admin/demo/health — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-W1": {
+      "status": "demo",
+      "evidence": "/admin/demo/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-W2": {
+      "status": "demo",
+      "evidence": "/admin/demo/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-W4": {
+      "status": "demo",
+      "evidence": "/admin/demo/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U00": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U06": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U07": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U08": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U09": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U11": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "CH-U12": {
+      "status": "demo",
+      "evidence": "/admin/demo/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
+    },
+    "GM-49": {
+      "status": "demo",
+      "evidence": "/grootman/demo/later — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-03": {
+      "status": "demo",
+      "evidence": "/grootman/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-06": {
+      "status": "demo",
+      "evidence": "/grootman/demo/agree — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-09": {
+      "status": "demo",
+      "evidence": "/grootman/demo/youre-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-12": {
+      "status": "demo",
+      "evidence": "/grootman/demo/talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-13": {
+      "status": "demo",
+      "evidence": "/grootman/demo/check-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-32": {
+      "status": "demo",
+      "evidence": "/grootman/demo/pairing-ended — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-17": {
+      "status": "demo",
+      "evidence": "/grootman/demo/crew-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-18": {
+      "status": "demo",
+      "evidence": "/grootman/demo/rally-words — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-20": {
+      "status": "demo",
+      "evidence": "/grootman/demo/tweak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-21": {
+      "status": "demo",
+      "evidence": "/grootman/demo/cant-cosign — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-22": {
+      "status": "demo",
+      "evidence": "/grootman/demo/progress — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-29": {
+      "status": "demo",
+      "evidence": "/grootman/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-48": {
+      "status": "demo",
+      "evidence": "/grootman/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-31": {
+      "status": "demo",
+      "evidence": "/grootman/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "GM-33": {
+      "status": "demo",
+      "evidence": "/grootman/demo/paused — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "BM-15": {
+      "status": "demo",
+      "evidence": "/demo/journal-backup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "BM-33": {
+      "status": "demo",
+      "evidence": "/demo/journal-asked — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "BM-34": {
+      "status": "demo",
+      "evidence": "/demo/journal-choose — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "BM-42": {
+      "status": "demo",
+      "evidence": "/demo/journal-save — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-08": {
+      "status": "demo",
+      "evidence": "/demo/mood-ring — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-15": {
+      "status": "demo",
+      "evidence": "/demo/mood-map — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-18": {
+      "status": "demo",
+      "evidence": "/demo/my-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-21": {
+      "status": "demo",
+      "evidence": "/demo/pin-and-exit — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-24": {
+      "status": "demo",
+      "evidence": "/demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-10": {
+      "status": "demo",
+      "evidence": "/demo/power-cut — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-33": {
+      "status": "demo",
+      "evidence": "/demo/no-picture — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-18": {
+      "status": "demo",
+      "evidence": "/demo/voice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-13": {
+      "status": "demo",
+      "evidence": "/demo/message-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-14": {
+      "status": "demo",
+      "evidence": "/demo/locked-phone — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-22": {
+      "status": "demo",
+      "evidence": "/demo/did-it-help — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-10": {
+      "status": "demo",
+      "evidence": "/demo/research — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-26": {
+      "status": "demo",
+      "evidence": "/demo/research-question — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-13": {
+      "status": "demo",
+      "evidence": "/demo/research-leave — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "ST-14": {
+      "status": "demo",
+      "evidence": "/demo/research-helped — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "N74": {
+      "status": "demo",
+      "evidence": "/demo/open-numbers — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "N77": {
+      "status": "demo",
+      "evidence": "/demo/how-we-count — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "N78": {
+      "status": "demo",
+      "evidence": "/demo/what-we-shared — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-38": {
+      "status": "demo",
+      "evidence": "/demo/waiting-room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-39": {
+      "status": "demo",
+      "evidence": "/demo/look-around — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-40": {
+      "status": "demo",
+      "evidence": "/demo/read-the-wall — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "X-37": {
+      "status": "demo",
+      "evidence": "/demo/make-it-yours — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
+    },
+    "MD-23": {
+      "status": "partly",
+      "evidence": "/moderate/decisions — tests/e2e/moderate-decisions.spec.ts",
+      "note": "decisions on reports, with who, why and when; not yet split by room"
+    },
+    "N73": {
+      "status": "works",
+      "evidence": "/admin/chain — tests/e2e/admin-chain.spec.ts"
+    },
+    "N62": {
+      "status": "partly",
+      "evidence": "/admin — tests/e2e/staff-look.spec.ts, src/routes/admin/+page.server.ts",
+      "note": "links and live counts; no incident or rights-request queue yet"
+    },
+    "N26": {
+      "status": "demo",
+      "evidence": "/webinars — tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "demo talks only; no recordings exist"
+    },
+    "N40": {
+      "status": "partly",
+      "evidence": "/recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts",
+      "note": "a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "static/manifest.webmanifest",
+      "note": "the phone shows its own start picture from the app name and icon; no splash page of ours, so nothing delays help"
+    },
+    "X-04": {
+      "status": "partly",
+      "evidence": "src/lib/offline-queue.js — tests/e2e/offline-queue.spec.ts, tests/tier1/offline-queue.test.ts",
+      "note": "check-ins and consent only; posts, reactions, messages and reports are not queued"
+    },
+    "N80": {
+      "status": "partly",
+      "evidence": "tests/e2e/sync-honest-states.spec.ts",
+      "note": "said on each screen that needs signal; no page of its own"
+    },
+    "X-05": {
+      "status": "partly",
+      "evidence": "tests/e2e/slow-network.spec.ts, tests/e2e/stalled-files.spec.ts",
+      "note": "help and Home checked on a stuck line; not every screen"
+    },
+    "X-06": {
+      "status": "works",
+      "evidence": "src/service-worker.ts — tests/e2e/offline-cold-open.spec.ts",
+      "note": "G63 changed the worker; review pending. No real phone used"
+    },
+    "X-09": {
+      "status": "stub",
+      "evidence": "/settings/dead-zone — src/routes/settings/dead-zone/+page.svelte, tests/e2e/a11y.spec.ts",
+      "note": "says plainly that nothing learns his signal times yet"
+    },
+    "N85": {
+      "status": "partly",
+      "evidence": "tests/e2e/empty-states.spec.ts",
+      "note": "main member screens; not every list checked"
+    },
+    "X-16": {
+      "status": "partly",
+      "evidence": "/settings/language — tests/e2e/languages.spec.ts",
+      "note": "five languages listed, missing words marked; no native speaker has checked any"
+    },
+    "X-17": {
+      "status": "partly",
+      "evidence": "src/lib/access-prefs.js — tests/e2e/access-settings.spec.ts",
+      "note": "reads aloud with the phone's own voice; no speed or pause control checked"
+    },
+    "X-19": {
+      "status": "partly",
+      "evidence": "tests/e2e/a11y.spec.ts, tests/e2e/scan-steps.spec.ts",
+      "note": "automated checks only; TalkBack and a real phone are human tasks"
+    },
+    "X-25": {
+      "status": "partly",
+      "evidence": "/privacy/receipts — tests/e2e/consent-receipts.spec.ts",
+      "note": "a page of receipts; no receipt at the moment of the change, no download"
+    },
+    "X-27": {
+      "status": "works",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "company name and number left out until known"
+    },
+    "X-36": {
+      "status": "demo",
+      "evidence": "/moderate/demo/choices — tests/e2e/demo-pages.spec.ts",
+      "note": "same page as MD-02"
+    },
+    "X-30": {
+      "status": "demo",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts",
+      "note": "the marker shows on the practice page only; not on every practice item"
+    },
+    "X-24": {
+      "status": "demo",
+      "evidence": "/expert/demo/system-status, /admin/demo/health — tests/e2e/demo-pages.spec.ts",
+      "note": "made-up answers; no live strip"
+    },
+    "X-31": {
+      "status": "stub",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "PIN lock not switched on (operator item); no quick-exit button"
+    },
+    "X-35": {
+      "status": "works",
+      "evidence": "src/lib/mockup-runtime/wire.js — tests/e2e/honest-copy.spec.ts",
+      "note": "the false line is removed before it is shown"
+    },
+    "X-26": {
+      "status": "partly",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "the line is on the About page; beside the help numbers it belongs to the Crisis builder"
     }
   }
 }

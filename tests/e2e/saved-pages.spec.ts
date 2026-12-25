@@ -1,5 +1,6 @@
+import { appSaved } from './offline';
 import { createRequire } from 'node:module';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test, expect } from './signal';
 
 // Operator, 23 Dec 2026 ("Save only those pages"). The phone holds Home and the pages that work with no signal, and what
@@ -43,6 +44,7 @@ test('with no signal: saved pages he never opened open from a link, each as itse
   await page.goto('/better-man');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await expect.poll(async () => (await onPhone(page)).length).toBeGreaterThan(100);
+  await appSaved(page); // G63
   await page.waitForLoadState('networkidle');
   await signal.cut(page);
   for (const [href, code] of PAGES) {
@@ -58,6 +60,7 @@ test('with no signal: another page says it did not load, keeps help on it, and T
   await page.goto('/better-man');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await expect.poll(async () => (await onPhone(page)).length).toBeGreaterThan(100);
+  await appSaved(page); // G63
   await page.waitForLoadState('networkidle');
   await signal.cut(page);
   await tap(page, '/majita/new-brothers');

@@ -11,21 +11,37 @@ import path from 'node:path';
 
 /** @type {Record<string, string[]>} */
 export const NOTES = {
-  'avatar-presets.v0.json': ['_note', 'status', 'tones'],
-  'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status'],
-  'notifications.v0.json': ['_note', 'status', 'roomsNeverNamedNote', 'lockScreenLineNote'],
+  // G44, G45: the pages' own configs: unread notes, copy and plans, checked by name in the guard.
   // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
-  'better-man-tools.v0.json': ['_refs'],
-  'better-man-more.v0.json': ['_refs'],
-  'crews-community.v0.json': ['_refs'],
-  'firesides-challenges.v0.json': ['_refs'],
-  'majita-part2.v0.json': ['_refs'],
-  'majita.v0.json': ['_refs'],
-  'onboarding-part2.v0.json': ['_refs'],
-  'onboarding.v0.json': ['_refs'],
-  'posts-rally-wins.v0.json': ['_refs'],
-  'profile-settings.v0.json': ['_refs'],
-  'settings-account.v0.json': ['_refs']
+  'avatar-presets.v0.json': ['_note', 'status', '_tonesNote'],
+  'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status'],
+  'ask-expert.v0.json': ['status'],
+  'avatar-flow.v0.json': ['status', 'on12.savedNote'],
+  'better-man-core.v0.json': ['status', 'source'],
+  'better-man-more.v0.json': ['status', '_refs'],
+  'better-man-tools.v0.json': ['status', 'source', '_refs'],
+  'bookings-flow.v0.json': ['status', 'source'],
+  'brotherhood-map.v0.json': ['status', 'roundToStatus', 'minProvinceCountStatus'],
+  'crews-community.v0.json': ['status', '_refs'],
+  'firesides-challenges.v0.json': ['status', 'n7.approvedNotice', 'n7.declinedNotice', '_refs'],
+  'firesides.v0.json': ['status', 'tiers', 'operatorDecisions', 'opening.accessibilityGate', 'dmMetLine', 'words.sources'],
+  'goals.v0.json': ['status', 'source', 'notBuilt', 'sensitiveStarters'],
+  'grootman.v0.json': ['status', 'source', 'notBuilt', 'onCallCard'],
+  'i18n.v0.json': ['note', 'copyStatus', 'unreviewedMarkNote', 'unreviewedFootnote'],
+  'journal.v0.json': ['status', 'source'],
+  'majita-part2.v0.json': ['status', '_refs'],
+  'majita.v0.json': ['status', '_refs'],
+  'messages-safety.v0.json': ['status'],
+  'notifications.v0.json': ['status', '_note', 'roomsNeverNamedNote', 'lockScreenLineNote'],
+  'onboarding-part2.v0.json': ['status', '_refs'],
+  'onboarding.v0.json': ['status', 'n5.saslNote', 'n5.emptyDownloaded', '_refs'],
+  'partners.v0.json': ['status', 'source'],
+  'plans.v0.json': ['status', 'source'],
+  'posts-rally-wins.v0.json': ['status', 'mj12.savedToast', '_refs'],
+  'profile-settings.v0.json': ['status', '_refs'],
+  'settings-account.v0.json': ['status', 'n41.dataNotSoldSource', 'n35.whatSource', '_refs'],
+  'system-resilience.v0.json': ['status', 'source'],
+  'tools.v0.json': ['status', 'source', 'copyStatus', 'afterwards.keptNoteStatus', 'tools.1.stepsStatus']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

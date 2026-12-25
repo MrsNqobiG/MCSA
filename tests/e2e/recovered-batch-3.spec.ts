@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G36: N14 edit profile, ST-22 shared phone, BM-06 downloads, MS-27 lock preview, ST-03 low battery — recovered from Gemini. */
 async function shell(page: Page, code: string) {

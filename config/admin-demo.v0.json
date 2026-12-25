@@ -1,0 +1,2113 @@
+{
+  "version": "0.1.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for admins, sponsors, partners, the grootman coordinator and research. Lawyer to check: information requests, leaks, background checks. ⟦CLINICIAN-UNSIGNED⟧: grootman training and any health study. Every person, group and figure is made up.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "base": "/admin/demo",
+  "home": [
+    "/admin",
+    "Admin"
+  ],
+  "title": "Pages to try",
+  "lede": "Made-up pages that show what is planned for running MCSA. Nothing you type or pick here is sent or kept.",
+  "pages": {
+    "staff": {
+      "code": "N72",
+      "group": "Staff and access",
+      "title": "Staff and roles",
+      "lede": "Who works here and what each can do. Everyone on this list is made up.",
+      "blocks": [
+        {
+          "h": "Staff",
+          "rows": [
+            [
+              "Example moderator",
+              "Staff moderator, active"
+            ],
+            [
+              "Example professional",
+              "Verified, active"
+            ],
+            [
+              "Example admin",
+              "Admin, active"
+            ]
+          ]
+        },
+        {
+          "h": "Invite someone",
+          "choices": [
+            "A moderator",
+            "A professional",
+            "A grootman",
+            "A partner"
+          ]
+        }
+      ],
+      "act": "Try inviting",
+      "after": "This is a demo, so no invite was made.",
+      "notes": [
+        "Changing a role would sign that person out everywhere, and needs a second person’s yes."
+      ],
+      "link": [
+        "two-people",
+        "Waiting for a second person"
+      ]
+    },
+    "who-sees-what": {
+      "code": "AD-01",
+      "group": "Staff and access",
+      "title": "Who can see what",
+      "lede": "The rules in plain words. Each one is meant to be held by the server, not by hiding a button.",
+      "blocks": [
+        {
+          "h": "A man’s real identity",
+          "text": [
+            "Nobody browses it. It is kept apart from everything else."
+          ]
+        },
+        {
+          "h": "Check-ins and help requests",
+          "text": [
+            "The verified professional who takes his request, with a reason. Moderators and sponsors: never."
+          ]
+        },
+        {
+          "h": "Posts",
+          "text": [
+            "Everyone in the room. Moderators see reports about them."
+          ]
+        },
+        {
+          "h": "The log",
+          "text": [
+            "Admins. Nobody can change or remove a line."
+          ]
+        },
+        {
+          "h": "Sponsors",
+          "text": [
+            "Group totals only, and only when the group is big enough."
+          ]
+        }
+      ]
+    },
+    "two-people": {
+      "code": "AD-02",
+      "group": "Staff and access",
+      "title": "Waiting for a second person",
+      "lede": "Some changes need two people. You can’t say yes to your own. Made up.",
+      "blocks": [
+        {
+          "h": "One waiting",
+          "rows": [
+            [
+              "What",
+              "Make Example moderator a staff moderator"
+            ],
+            [
+              "Asked by",
+              "Example admin"
+            ],
+            [
+              "Why",
+              "She finished her training"
+            ]
+          ],
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "h": "Your reason",
+          "field": "One line"
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so no role changed."
+    },
+    "access-review": {
+      "code": "AD-03",
+      "group": "Staff and access",
+      "title": "Does everyone still need access?",
+      "lede": "A regular look at every staff account. Made up.",
+      "blocks": [
+        {
+          "h": "Look at these",
+          "rows": [
+            [
+              "Example moderator",
+              "Not used for 60 days"
+            ],
+            [
+              "Example professional",
+              "Used today"
+            ]
+          ]
+        },
+        {
+          "h": "What now for the first one?",
+          "choices": [
+            "Keep it",
+            "Remove it",
+            "Ask them"
+          ]
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so nobody’s access changed."
+    },
+    "sealed-account": {
+      "code": "AD-04",
+      "group": "Staff and access",
+      "title": "The sealed account",
+      "lede": "For a day when nothing else works. Each use is written down and checked by someone else. Made up.",
+      "blocks": [
+        {
+          "h": "Last use",
+          "rows": [
+            [
+              "When",
+              "Never used"
+            ],
+            [
+              "Waiting to be checked",
+              "Nothing"
+            ]
+          ]
+        },
+        {
+          "h": "What it would show",
+          "list": [
+            "Who used it, and when",
+            "What it opened",
+            "The reason they typed",
+            "Who checked it after"
+          ]
+        }
+      ]
+    },
+    "registration-checks": {
+      "code": "AD-05",
+      "group": "Staff and access",
+      "title": "Professionals to check again",
+      "lede": "Every professional’s registration is checked again after six months. Made up.",
+      "blocks": [
+        {
+          "h": "Due",
+          "rows": [
+            [
+              "Example professional",
+              "Due this week"
+            ],
+            [
+              "Another one",
+              "Due next month"
+            ]
+          ]
+        },
+        {
+          "h": "What did the register say?",
+          "choices": [
+            "Still registered",
+            "Lapsed",
+            "I couldn’t find him"
+          ]
+        },
+        {
+          "h": "Your note",
+          "field": "What you checked, and where"
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nobody’s status changed."
+    },
+    "ratings": {
+      "code": "N112",
+      "group": "Staff and access",
+      "title": "What men said about professionals",
+      "lede": "Seen by staff only, never public, and never a ranking. Made up.",
+      "blocks": [
+        {
+          "h": "Example professional",
+          "rows": [
+            [
+              "Sessions rated",
+              "14"
+            ],
+            [
+              "Felt heard",
+              "13 of 14"
+            ],
+            [
+              "Needs a look",
+              "No"
+            ]
+          ]
+        },
+        {
+          "h": "Send a thank-you",
+          "field": "Your words"
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "The score that would ask for a closer look is not decided yet."
+      ]
+    },
+    "incident": {
+      "code": "N63",
+      "group": "Running MCSA",
+      "title": "Something went wrong",
+      "lede": "One place to write down what happened and who is doing what. Made up.",
+      "blocks": [
+        {
+          "h": "Now",
+          "rows": [
+            [
+              "Status",
+              "Open"
+            ],
+            [
+              "Leads and tells people",
+              "Example admin"
+            ],
+            [
+              "Fixes it",
+              "Another admin"
+            ]
+          ]
+        },
+        {
+          "h": "What happened when",
+          "rows": [
+            [
+              "09:10",
+              "Alerts stopped arriving"
+            ],
+            [
+              "09:15",
+              "Help numbers checked: still working"
+            ],
+            [
+              "09:40",
+              "Alerts back"
+            ]
+          ]
+        },
+        {
+          "h": "Add a line",
+          "field": "What just happened?"
+        }
+      ],
+      "act": "Try adding it",
+      "after": "This is a demo, so nothing was written down.",
+      "link": [
+        "data-leak",
+        "Was anyone’s information seen?"
+      ]
+    },
+    "data-leak": {
+      "code": "N64",
+      "group": "Running MCSA",
+      "title": "If someone’s information was seen",
+      "lede": "The steps, in order. A lawyer has to check them before anyone relies on this page. Made up.",
+      "blocks": [
+        {
+          "h": "When did we first suspect it?",
+          "rows": [
+            [
+              "Written down at",
+              "Tuesday 09:10"
+            ]
+          ]
+        },
+        {
+          "h": "Steps",
+          "list": [
+            "Stop it",
+            "Write down what was seen, and whose",
+            "Tell the Information Regulator",
+            "Tell the men, in plain words"
+          ]
+        },
+        {
+          "h": "What the men would read",
+          "field": "Draft",
+          "long": true
+        }
+      ],
+      "act": "Try saving the draft",
+      "after": "This is a demo, so nothing was saved and nobody was told."
+    },
+    "rights": {
+      "code": "N65",
+      "group": "Running MCSA",
+      "title": "Men asking about their information",
+      "lede": "See it, fix it or remove it. Made up; the real steps are on each man’s own privacy page.",
+      "blocks": [
+        {
+          "h": "Waiting",
+          "rows": [
+            [
+              "See what we hold",
+              "Asked Monday"
+            ],
+            [
+              "Fix a mistake",
+              "Asked last week"
+            ],
+            [
+              "Remove everything",
+              "Under way"
+            ]
+          ]
+        },
+        {
+          "h": "How far the removal is",
+          "rows": [
+            [
+              "His account",
+              "Done"
+            ],
+            [
+              "His check-ins",
+              "Done"
+            ],
+            [
+              "His posts",
+              "Waiting"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "How long we may take to answer is a question for our lawyer, so no countdown is shown."
+      ]
+    },
+    "roster": {
+      "code": "N66",
+      "group": "Running MCSA",
+      "title": "Who is on, and when",
+      "lede": "On-call professionals and moderators for the week. Made up.",
+      "blocks": [
+        {
+          "h": "This week",
+          "rows": [
+            [
+              "Monday night",
+              "2 on call"
+            ],
+            [
+              "Tuesday night",
+              "1 on call"
+            ],
+            [
+              "Wednesday night",
+              "Nobody yet"
+            ]
+          ]
+        },
+        {
+          "h": "Wednesday has a gap",
+          "choices": [
+            "Ask everyone who is free",
+            "Ask one person",
+            "Leave it for now"
+          ]
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so nobody was asked.",
+      "notes": [
+        "How many requests one person can hold is not decided yet. The clinical lead sets it."
+      ],
+      "link": [
+        "power-cuts",
+        "Planning for power cuts"
+      ]
+    },
+    "power-cuts": {
+      "code": "AD-15",
+      "group": "Running MCSA",
+      "title": "Planning for power cuts",
+      "lede": "More people on call, and phones saved and ready before the lights go. Made up: MCSA has no power-cut timetable yet.",
+      "blocks": [
+        {
+          "h": "Coming up",
+          "rows": [
+            [
+              "Thursday 18:00 to 20:00",
+              "Exampletown"
+            ]
+          ]
+        },
+        {
+          "h": "Before it starts",
+          "list": [
+            "Remind men who asked for it to open the app while there is signal",
+            "Ask for one more person on call"
+          ]
+        }
+      ]
+    },
+    "settings": {
+      "code": "AD-14",
+      "group": "Running MCSA",
+      "title": "Settings waiting for a decision",
+      "lede": "What is set, and what someone still has to decide. Changing one is done in the code today, not here.",
+      "blocks": [
+        {
+          "h": "Not decided yet",
+          "list": [
+            "How long a man can edit a post",
+            "How long rally words wait before they open",
+            "How many sessions a sponsor pays for"
+          ]
+        },
+        {
+          "h": "Set by the operator",
+          "rows": [
+            [
+              "Open questions to experts, per man",
+              "3"
+            ],
+            [
+              "Men per grootman, to start",
+              "3"
+            ]
+          ]
+        },
+        {
+          "h": "AI",
+          "text": [
+            "Off. Nothing in the app uses it."
+          ]
+        }
+      ]
+    },
+    "demo-switch": {
+      "code": "AD-16",
+      "group": "Running MCSA",
+      "title": "Demo controls",
+      "lede": "For showing the app to people. Only made-up accounts, never a real man’s. This page switches nothing.",
+      "blocks": [
+        {
+          "h": "Paths to show",
+          "list": [
+            "A man asks for help",
+            "A professional takes the request",
+            "A moderator decides on a report",
+            "Something fails, and help still works"
+          ]
+        },
+        {
+          "h": "Start again",
+          "text": [
+            "Puts the made-up posts and requests back as they were."
+          ],
+          "ticks": [
+            "I know this is only for made-up accounts"
+          ]
+        }
+      ],
+      "act": "Try starting again",
+      "after": "This is a demo, so nothing was reset."
+    },
+    "clinical-rules": {
+      "code": "N71",
+      "group": "Running MCSA",
+      "title": "Rules a clinician must sign",
+      "lede": "The word list, the levels and the check-in scale. Made-up view; until a clinician signs, every one is a draft.",
+      "blocks": [
+        {
+          "h": "Waiting for a signature",
+          "rows": [
+            [
+              "Heavy words list",
+              "Not signed"
+            ],
+            [
+              "How urgent a request is",
+              "Not signed"
+            ],
+            [
+              "Check-in faces",
+              "Not signed"
+            ]
+          ]
+        },
+        {
+          "h": "What a signature would show",
+          "text": [
+            "Who signed, when, and exactly which version."
+          ]
+        }
+      ]
+    },
+    "content": {
+      "code": "N70",
+      "group": "Content and partners",
+      "title": "Lessons, talks and stories",
+      "lede": "What is live, and what still needs a check. Made up.",
+      "blocks": [
+        {
+          "h": "In the works",
+          "rows": [
+            [
+              "Lesson: money and shame",
+              "Waiting for a check"
+            ],
+            [
+              "Talk: night shift",
+              "Draft"
+            ],
+            [
+              "A man’s story",
+              "Taken down, he changed his mind"
+            ]
+          ]
+        },
+        {
+          "h": "A man’s own story",
+          "text": [
+            "It goes up only with his yes and a clinician’s check. If he changes his mind, it comes down."
+          ]
+        }
+      ],
+      "link": [
+        "sign-off",
+        "Check a lesson"
+      ]
+    },
+    "sign-off": {
+      "code": "AD-10",
+      "group": "Content and partners",
+      "title": "Check a lesson",
+      "lede": "The one who wrote it can’t be the one who signs it. Made up.",
+      "blocks": [
+        {
+          "h": "The lesson",
+          "rows": [
+            [
+              "Title",
+              "Money and shame"
+            ],
+            [
+              "Written by",
+              "Example professional"
+            ],
+            [
+              "Step for men",
+              "Tell one person what you owe, by [day]"
+            ]
+          ]
+        },
+        {
+          "h": "Your decision",
+          "choices": [
+            "Put it live",
+            "Send it back"
+          ]
+        },
+        {
+          "h": "Your note",
+          "field": "For the one who wrote it"
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so no lesson moved."
+    },
+    "man-power-rules": {
+      "code": "AD-13",
+      "group": "Content and partners",
+      "title": "How Man Power is earned",
+      "lede": "The planned rules. Man Power isn’t working in the app yet.",
+      "blocks": [
+        {
+          "h": "Earns",
+          "rows": [
+            [
+              "Something done in real life",
+              "10"
+            ],
+            [
+              "Showing up",
+              "5"
+            ],
+            [
+              "Backing a brother",
+              "5"
+            ],
+            [
+              "Finishing a lesson",
+              "5"
+            ],
+            [
+              "Most in one day",
+              "25"
+            ]
+          ]
+        },
+        {
+          "h": "Never earns",
+          "text": [
+            "Asking for help, check-ins, sessions, posts or time in the app."
+          ]
+        }
+      ]
+    },
+    "partner-check": {
+      "code": "CP-01",
+      "group": "Content and partners",
+      "title": "Check a partner",
+      "lede": "Two founders check each one. Registered non-profits, clinics, faith and sports groups. Made up.",
+      "blocks": [
+        {
+          "h": "The group",
+          "rows": [
+            [
+              "Name",
+              "Example Sports Club"
+            ],
+            [
+              "Offers",
+              "Free training on Saturdays"
+            ],
+            [
+              "First founder",
+              "Said yes"
+            ]
+          ]
+        },
+        {
+          "h": "Checked",
+          "ticks": [
+            "They are who they say they are",
+            "I saw their papers",
+            "They agreed to the MCSA rules"
+          ]
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so no partner was added.",
+      "link": [
+        "partner-listing",
+        "What the partner fills in"
+      ]
+    },
+    "partner-join": {
+      "code": "N123",
+      "group": "Content and partners",
+      "title": "A partner signs up",
+      "lede": "What a group would fill in after an admin invites it. Only admins would see it. Made up.",
+      "blocks": [
+        {
+          "h": "Where they are",
+          "rows": [
+            [
+              "Who they are",
+              "Done"
+            ],
+            [
+              "Their papers",
+              "To do"
+            ],
+            [
+              "The agreement",
+              "To do"
+            ],
+            [
+              "Training",
+              "To do"
+            ]
+          ]
+        },
+        {
+          "h": "The group",
+          "field": "Name of the group"
+        },
+        {
+          "h": "What it costs a man",
+          "choices": [
+            "Free",
+            "He pays something"
+          ]
+        },
+        {
+          "h": "Papers",
+          "text": [
+            "Only where a recognised body gives them. Which body, for which kind of group, isn’t decided yet."
+          ],
+          "choices": [
+            "We have papers",
+            "We don’t need any"
+          ]
+        },
+        {
+          "h": "Training",
+          "text": [
+            "What to do when a man’s health worries you: send him to a professional. A partner never handles a crisis."
+          ],
+          "ticks": [
+            "We’ll do the training"
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Files can’t be added here.",
+        "Two founders check a group before any man sees it."
+      ],
+      "link": [
+        "partner-agreement",
+        "The agreement"
+      ]
+    },
+    "partner-agreement": {
+      "code": "CP-03",
+      "group": "Content and partners",
+      "title": "The partner agreement",
+      "lede": "What a partner would promise. A lawyer hasn’t written or checked these words. Made up.",
+      "blocks": [
+        {
+          "h": "A partner promises to",
+          "list": [
+            "Say plainly that it isn’t a health professional",
+            "Send a man to a professional when his health worries them",
+            "Keep what a man tells them private",
+            "Never charge a man more than the listing says"
+          ]
+        },
+        {
+          "h": "What gets a partner taken off",
+          "list": [
+            "Telling a man to stop his medicine",
+            "Promising to cure him",
+            "Trying to handle a crisis alone",
+            "Selling to men in their messages"
+          ]
+        },
+        {
+          "h": "Your promise",
+          "ticks": [
+            "I’ve read it",
+            "I may sign for the group"
+          ]
+        }
+      ],
+      "act": "Try signing",
+      "after": "This is a demo, so nothing was signed.",
+      "notes": [
+        "The group would get a copy to keep."
+      ],
+      "link": [
+        "partner-home",
+        "What the partner sees next"
+      ]
+    },
+    "partner-home": {
+      "code": "CP-05",
+      "group": "Content and partners",
+      "title": "A partner’s own page",
+      "lede": "What a partner would see after signing in. Partners can’t sign in yet. Made up.",
+      "blocks": [
+        {
+          "h": "The listing",
+          "rows": [
+            [
+              "Example Sports Club",
+              "Shown to men"
+            ]
+          ]
+        },
+        {
+          "h": "Talks",
+          "rows": [
+            [
+              "Training when you’re tired",
+              "Waiting for a check"
+            ]
+          ]
+        },
+        {
+          "h": "This month",
+          "rows": [
+            [
+              "Men who opened the listing",
+              "40"
+            ],
+            [
+              "Men who came to a talk",
+              "Hidden: fewer than 10"
+            ]
+          ],
+          "text": [
+            "Group totals only, rounded to the nearest 5. Never a name."
+          ]
+        },
+        {
+          "h": "Bookings",
+          "text": [
+            "Not planned yet."
+          ]
+        }
+      ],
+      "link": [
+        "partner-talk",
+        "Offer a talk"
+      ]
+    },
+    "partner-listing": {
+      "code": "CP-02",
+      "group": "Content and partners",
+      "title": "A partner’s listing",
+      "lede": "What a partner would fill in about itself. Made up.",
+      "blocks": [
+        {
+          "h": "About you",
+          "rows": [
+            [
+              "Kind of group",
+              "Sports club"
+            ],
+            [
+              "Cost",
+              "Free"
+            ],
+            [
+              "Languages",
+              "English, Sesotho"
+            ],
+            [
+              "Area",
+              "Exampletown"
+            ]
+          ]
+        },
+        {
+          "h": "What men would read",
+          "field": "What you offer, in one or two lines",
+          "long": true
+        },
+        {
+          "h": "Always shown",
+          "text": [
+            "“Not a health professional.” A partner can’t take this off."
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nothing was saved.",
+      "link": [
+        "partner-talk",
+        "Offer a talk"
+      ]
+    },
+    "partner-talk": {
+      "code": "CP-04",
+      "group": "Content and partners",
+      "title": "A partner offers a talk",
+      "lede": "Someone at MCSA checks it before any man sees it.",
+      "blocks": [
+        {
+          "h": "The talk",
+          "field": "What is it about?"
+        },
+        {
+          "h": "A step men could take after it",
+          "choices": [
+            "Yes, we’ll suggest one",
+            "No step"
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Files and links can’t be added here."
+      ]
+    },
+    "number-recheck": {
+      "code": "AD-19",
+      "group": "Content and partners",
+      "title": "Calling listings again, blind",
+      "lede": "Two people call a few places in the directory without seeing what was written before. Made up; this has never been run.",
+      "blocks": [
+        {
+          "h": "Why",
+          "text": [
+            "It shows whether the directory can be trusted."
+          ]
+        },
+        {
+          "h": "What didn’t match",
+          "rows": [
+            [
+              "Example Clinic",
+              "Written: open Saturdays. Heard: weekdays only"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "This is about the directory. The help numbers have their own check."
+      ]
+    },
+    "sponsor-signin": {
+      "code": "SP-01",
+      "group": "Sponsors",
+      "title": "Sponsor sign-in",
+      "lede": "What a sponsor would see. There are no sponsor accounts yet, so there is nothing to sign in to.",
+      "blocks": [
+        {
+          "h": "Before he signs in",
+          "quote": "MCSA never shares who joined."
+        },
+        {
+          "h": "How it would work",
+          "list": [
+            "His work email and a passphrase",
+            "A code from his phone",
+            "Then group totals, and nothing about any one man"
+          ]
+        }
+      ]
+    },
+    "sponsor-setup": {
+      "code": "SP-02",
+      "group": "Sponsors",
+      "title": "Set up a sponsor",
+      "lede": "What we agreed with them. Made up.",
+      "blocks": [
+        {
+          "h": "The agreement",
+          "rows": [
+            [
+              "Sponsor",
+              "Example Company"
+            ],
+            [
+              "Sessions paid for",
+              "200"
+            ],
+            [
+              "Starts",
+              "January"
+            ],
+            [
+              "Ends",
+              "December"
+            ]
+          ]
+        },
+        {
+          "h": "Sessions for each man, each year",
+          "text": [
+            "The operator’s plan is three, if sponsors pay for them."
+          ],
+          "choices": [
+            "Three",
+            "Not decided"
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so no sponsor was set up.",
+      "link": [
+        "sponsor-codes",
+        "Their codes"
+      ]
+    },
+    "sponsor-codes": {
+      "code": "SP-03",
+      "group": "Sponsors",
+      "title": "Sponsor codes",
+      "lede": "A sponsor hands these out. He never learns who used one. Made up.",
+      "blocks": [
+        {
+          "h": "This year",
+          "rows": [
+            [
+              "Codes handed out",
+              "200"
+            ],
+            [
+              "Used, about",
+              "65"
+            ],
+            [
+              "Run out",
+              "December"
+            ]
+          ]
+        },
+        {
+          "h": "Why “about”?",
+          "text": [
+            "The number is rounded, and under 10 it isn’t shown at all."
+          ]
+        },
+        {
+          "h": "Ask for more",
+          "field": "How many, and why?"
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so nobody was asked."
+    },
+    "sponsor-home": {
+      "code": "N75",
+      "group": "Sponsors",
+      "title": "What a sponsor would see",
+      "lede": "Group totals for his own people. Real things men did, not time in the app. Made up.",
+      "blocks": [
+        {
+          "h": "This quarter",
+          "rows": [
+            [
+              "Went to a session",
+              "About 40"
+            ],
+            [
+              "Finished a course",
+              "About 25"
+            ],
+            [
+              "Joined a crew meet-up",
+              "About 35"
+            ],
+            [
+              "Came back after asking for help",
+              "Too few to show"
+            ]
+          ]
+        },
+        {
+          "h": "Too few to show?",
+          "text": [
+            "When fewer than 10 men are in a group, we hide it, so nobody can work out who it is."
+          ]
+        }
+      ],
+      "link": [
+        "sponsor-sessions",
+        "Sessions left"
+      ]
+    },
+    "sponsor-sessions": {
+      "code": "SP-04",
+      "group": "Sponsors",
+      "title": "Sessions left",
+      "lede": "For one sponsor. Made up.",
+      "blocks": [
+        {
+          "h": "Sessions",
+          "rows": [
+            [
+              "Paid for",
+              "200"
+            ],
+            [
+              "Used, about",
+              "90"
+            ],
+            [
+              "Kept for men who already started",
+              "About 30"
+            ]
+          ]
+        },
+        {
+          "h": "When they run out",
+          "text": [
+            "Men who started keep their sessions. New men go on a waiting list and see the free services."
+          ]
+        }
+      ]
+    },
+    "sponsor-report": {
+      "code": "SP-05",
+      "group": "Sponsors",
+      "title": "Download the totals",
+      "lede": "One page a sponsor could show his board. Made up.",
+      "blocks": [
+        {
+          "h": "For which time?",
+          "choices": [
+            "Last quarter",
+            "This year"
+          ]
+        },
+        {
+          "h": "What is in it",
+          "text": [
+            "The same totals as on the screen. Small groups are hidden there too."
+          ]
+        }
+      ],
+      "act": "Try downloading",
+      "after": "This is a demo, so no file was made."
+    },
+    "general-pool": {
+      "code": "SP-06",
+      "group": "Sponsors",
+      "title": "The open pool",
+      "lede": "Sessions paid for by grants and gifts, for men with no sponsor. Made up; there is no money in it yet.",
+      "blocks": [
+        {
+          "h": "Now",
+          "rows": [
+            [
+              "Sessions paid for",
+              "0"
+            ],
+            [
+              "Used",
+              "0"
+            ],
+            [
+              "Men waiting",
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
+    "grootman-home": {
+      "code": "GM-36",
+      "group": "Grootman coordinator",
+      "title": "Grootman coordinator",
+      "lede": "What needs you, with reports first. The founders do this for now. Made up.",
+      "blocks": [
+        {
+          "h": "In this order",
+          "rows": [
+            [
+              "Reports about grootmen",
+              "1"
+            ],
+            [
+              "Men waiting for a grootman",
+              "4"
+            ],
+            [
+              "Asked for someone else",
+              "1"
+            ],
+            [
+              "New applications",
+              "2"
+            ],
+            [
+              "Training to check",
+              "1"
+            ],
+            [
+              "On a break",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "link": [
+        "grootman-reports",
+        "Reports about grootmen"
+      ]
+    },
+    "grootman-reports": {
+      "code": "GM-44",
+      "group": "Grootman coordinator",
+      "title": "Reports about grootmen",
+      "lede": "A report pauses his whole role until a person has looked. Made up.",
+      "blocks": [
+        {
+          "h": "One open",
+          "quote": "He told my crew something I said in private.",
+          "rows": [
+            [
+              "His role",
+              "Paused"
+            ],
+            [
+              "His men",
+              "Getting someone else"
+            ]
+          ]
+        },
+        {
+          "h": "Read their chat?",
+          "text": [
+            "Only because of this report. It is logged, and the man is told."
+          ]
+        },
+        {
+          "h": "Your decision",
+          "choices": [
+            "Nothing wrong",
+            "Warn him",
+            "End his role"
+          ]
+        },
+        {
+          "h": "Why",
+          "field": "A note is always needed"
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so nothing changed.",
+      "notes": [
+        "The grootman never learns who reported him. If he asks for a second look, someone else does it."
+      ]
+    },
+    "grootman-applications": {
+      "code": "GM-37",
+      "group": "Grootman coordinator",
+      "title": "Men who want to be grootmen",
+      "lede": "A person reads every one. Made up.",
+      "blocks": [
+        {
+          "h": "Waiting",
+          "rows": [
+            [
+              "Example man",
+              "Sent Monday"
+            ],
+            [
+              "Another man",
+              "Talk booked"
+            ]
+          ]
+        },
+        {
+          "h": "Who can apply",
+          "text": [
+            "Active for three months, with one brother or staff member who vouches for him.",
+            "Before he’s matched with anyone, you check two references."
+          ]
+        }
+      ],
+      "link": [
+        "grootman-applicant",
+        "Look at one"
+      ]
+    },
+    "grootman-applicant": {
+      "code": "GM-38",
+      "group": "Grootman coordinator",
+      "title": "One application",
+      "lede": "You can’t say yes until every step is done. Made up.",
+      "blocks": [
+        {
+          "h": "Example man",
+          "quote": "I had a grootman when my dad died. I want to do that for someone.",
+          "rows": [
+            [
+              "Vouched for",
+              "Yes"
+            ],
+            [
+              "Two references",
+              "To check before he’s matched"
+            ],
+            [
+              "Talk",
+              "Done"
+            ],
+            [
+              "ID",
+              "Checked"
+            ]
+          ]
+        },
+        {
+          "h": "A background check",
+          "text": [
+            "Which one we may ask for is a question for our lawyer."
+          ]
+        },
+        {
+          "h": "Your decision",
+          "choices": [
+            "Start training",
+            "Not this time",
+            "Wait"
+          ]
+        },
+        {
+          "h": "Your note",
+          "field": "Why"
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so he wasn’t told."
+    },
+    "grootman-training": {
+      "code": "GM-39",
+      "group": "Grootman coordinator",
+      "title": "Training to check",
+      "lede": "You read each answer yourself. Made up.",
+      "blocks": [
+        {
+          "h": "The question",
+          "quote": "Your man says he is fine, but he stopped answering. What do you do?"
+        },
+        {
+          "h": "His answer",
+          "quote": "Tell him I’m here, and ask the team what to do if I’m scared for him.",
+          "choices": [
+            "Good",
+            "Not yet"
+          ]
+        },
+        {
+          "h": "A word back",
+          "field": "What was good, or what to look at again"
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so he wasn’t told."
+    },
+    "grootman-match": {
+      "code": "GM-40",
+      "group": "Grootman coordinator",
+      "title": "Find him a grootman",
+      "lede": "You choose. The app only shows who speaks his language and is near. Made up.",
+      "blocks": [
+        {
+          "h": "What he asked for",
+          "rows": [
+            [
+              "Language",
+              "isiXhosa"
+            ],
+            [
+              "Area",
+              "Exampletown"
+            ],
+            [
+              "About",
+              "Being a new father"
+            ]
+          ]
+        },
+        {
+          "h": "Who has a place",
+          "choices": [
+            "Example grootman: same language, same area",
+            "Another one: same language"
+          ]
+        },
+        {
+          "h": "A line to them both",
+          "field": "Why you think it fits"
+        }
+      ],
+      "act": "Try suggesting it",
+      "after": "This is a demo, so nobody was asked.",
+      "notes": [
+        "It starts only when both say yes."
+      ],
+      "link": [
+        "grootman-places",
+        "Who has a place"
+      ]
+    },
+    "grootman-places": {
+      "code": "GM-41",
+      "group": "Grootman coordinator",
+      "title": "Who has a place, and who waits",
+      "lede": "Each grootman starts with up to three men. Made up.",
+      "blocks": [
+        {
+          "h": "Grootmen",
+          "rows": [
+            [
+              "Example grootman",
+              "2 of 3"
+            ],
+            [
+              "Another one",
+              "3 of 3"
+            ]
+          ]
+        },
+        {
+          "h": "Men waiting",
+          "rows": [
+            [
+              "Example man",
+              "4 days"
+            ],
+            [
+              "Another man",
+              "1 day"
+            ]
+          ]
+        }
+      ]
+    },
+    "grootman-another": {
+      "code": "GM-42",
+      "group": "Grootman coordinator",
+      "title": "He asked for someone else",
+      "lede": "He doesn’t have to say why, and his old grootman is never told a reason. Made up.",
+      "blocks": [
+        {
+          "h": "Waiting",
+          "rows": [
+            [
+              "Example man",
+              "Asked yesterday"
+            ]
+          ]
+        },
+        {
+          "h": "If he gave a reason",
+          "text": [
+            "It stays with you."
+          ]
+        }
+      ],
+      "link": [
+        "grootman-match",
+        "Find him a grootman"
+      ]
+    },
+    "grootman-support": {
+      "code": "GM-43",
+      "group": "Grootman coordinator",
+      "title": "How the grootmen are doing",
+      "lede": "Notes about the grootmen, never about their men. Made up.",
+      "blocks": [
+        {
+          "h": "Next check-ins",
+          "rows": [
+            [
+              "Example grootman",
+              "Thursday"
+            ],
+            [
+              "Another one",
+              "Was due last week"
+            ]
+          ]
+        },
+        {
+          "h": "Write a note",
+          "field": "How is he doing?",
+          "long": true
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "Support is offered, never forced."
+      ]
+    },
+    "grootman-breaks": {
+      "code": "GM-45",
+      "group": "Grootman coordinator",
+      "title": "Taking a break or stepping back",
+      "lede": "No man is left without someone. Made up.",
+      "blocks": [
+        {
+          "h": "Example grootman, on a break",
+          "rows": [
+            [
+              "His men",
+              "2"
+            ],
+            [
+              "Told",
+              "Not yet"
+            ]
+          ],
+          "choices": [
+            "Find each man someone",
+            "Let each man choose"
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nobody was told."
+    },
+    "grootman-settings": {
+      "code": "GM-46",
+      "group": "Grootman coordinator",
+      "title": "Grootman settings",
+      "lede": "What is set and what still needs a decision. Nothing can be changed here.",
+      "blocks": [
+        {
+          "h": "Set",
+          "rows": [
+            [
+              "Men per grootman, to start",
+              "3"
+            ],
+            [
+              "Active before applying",
+              "3 months"
+            ]
+          ]
+        },
+        {
+          "h": "Not decided yet",
+          "list": [
+            "How many hours of training",
+            "When grootmen may message",
+            "How long a man can undo stepping back"
+          ]
+        }
+      ]
+    },
+    "research-home": {
+      "code": "RS-01",
+      "group": "Research and numbers",
+      "title": "Research",
+      "lede": "Locked. No study has been approved, so no man’s information is used. The figures here are made up.",
+      "blocks": [
+        {
+          "h": "Studies",
+          "rows": [
+            [
+              "Approved",
+              "None"
+            ],
+            [
+              "Waiting for an ethics committee",
+              "None sent yet"
+            ]
+          ]
+        },
+        {
+          "h": "What we’d measure",
+          "text": [
+            "Things men do in real life, not time in the app."
+          ]
+        }
+      ],
+      "link": [
+        "studies",
+        "A study"
+      ]
+    },
+    "studies": {
+      "code": "RS-02",
+      "group": "Research and numbers",
+      "title": "A study, before it starts",
+      "lede": "No study runs without an ethics committee’s yes. Made up.",
+      "blocks": [
+        {
+          "h": "Example study",
+          "quote": "Do men who join a crew come back more often?",
+          "rows": [
+            [
+              "Ethics committee",
+              "Not asked yet"
+            ],
+            [
+              "Men who said yes",
+              "None"
+            ]
+          ]
+        },
+        {
+          "h": "Questions on a man’s phone",
+          "text": [
+            "At most three a day, for seven days, and never in his quiet hours."
+          ]
+        }
+      ]
+    },
+    "made-up-data": {
+      "code": "RS-03",
+      "group": "Research and numbers",
+      "title": "Try it on made-up data",
+      "lede": "Every table here would look like the real one and hold no real man.",
+      "blocks": [
+        {
+          "h": "Made-up men",
+          "rows": [
+            [
+              "In a crew",
+              "620"
+            ],
+            [
+              "Not in a crew",
+              "380"
+            ]
+          ]
+        },
+        {
+          "h": "Your question",
+          "field": "What do you want to know?"
+        }
+      ],
+      "act": "Try running it",
+      "after": "This is a demo, so nothing ran.",
+      "link": [
+        "check-output",
+        "Before a number leaves"
+      ]
+    },
+    "check-output": {
+      "code": "RS-04",
+      "group": "Research and numbers",
+      "title": "Before a number leaves",
+      "lede": "Fixed checks first, then a person. Made up.",
+      "blocks": [
+        {
+          "h": "This result",
+          "rows": [
+            [
+              "Men in the group",
+              "8"
+            ],
+            [
+              "Answer",
+              "Held back: fewer than 10"
+            ]
+          ]
+        },
+        {
+          "h": "What is checked",
+          "list": [
+            "No group under 10",
+            "Numbers rounded to the nearest 5",
+            "Two results can’t be put together to find one man"
+          ]
+        }
+      ]
+    },
+    "outside-request": {
+      "code": "N76",
+      "group": "Research and numbers",
+      "title": "An outside researcher asks",
+      "lede": "He sends his sums. Only checked answers come back, never a list of men. Nobody can ask yet. Made up.",
+      "blocks": [
+        {
+          "h": "This request",
+          "quote": "Do men who join a crew check in more often?",
+          "rows": [
+            [
+              "From",
+              "Example University"
+            ],
+            [
+              "Ethics committee",
+              "Letter to be checked"
+            ]
+          ]
+        },
+        {
+          "h": "How it goes",
+          "list": [
+            "We check the ethics letter",
+            "He writes his sums on made-up data",
+            "We run them here",
+            "A person checks the answer before it leaves"
+          ]
+        },
+        {
+          "h": "Where it is now",
+          "choices": [
+            "Sent in",
+            "Running",
+            "Checked and sent back"
+          ]
+        }
+      ],
+      "act": "Try moving it on",
+      "after": "This is a demo, so nothing was run or sent.",
+      "notes": [
+        "Rows about single men never leave MCSA.",
+        "Files can’t be added here."
+      ],
+      "link": [
+        "check-output",
+        "Before a number leaves"
+      ]
+    },
+    "releases": {
+      "code": "N68",
+      "group": "Research and numbers",
+      "title": "Numbers waiting to go out",
+      "lede": "Two people say yes, and neither can be the one who asked. Made up.",
+      "blocks": [
+        {
+          "h": "Waiting",
+          "rows": [
+            [
+              "What",
+              "Crew meet-ups by province"
+            ],
+            [
+              "Checks",
+              "Passed"
+            ],
+            [
+              "First person",
+              "Said yes"
+            ]
+          ],
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "h": "Your reason",
+          "field": "One line"
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so nothing was released."
+    },
+    "open-report": {
+      "code": "N69",
+      "group": "Research and numbers",
+      "title": "Build the open report",
+      "lede": "What we removed, what we got wrong, and who asked for their information. Made up.",
+      "blocks": [
+        {
+          "h": "This year",
+          "rows": [
+            [
+              "Posts removed",
+              "About 40"
+            ],
+            [
+              "Second looks asked",
+              "About 10"
+            ],
+            [
+              "Changed after a second look",
+              "Too few to show"
+            ]
+          ]
+        }
+      ],
+      "act": "Send to a second person",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "who-said-yes": {
+      "code": "RS-05",
+      "group": "Research and numbers",
+      "title": "Who said yes to research",
+      "lede": "Counts only, and small groups are hidden. Made up; nobody has been asked yet.",
+      "blocks": [
+        {
+          "h": "Now",
+          "rows": [
+            [
+              "Said yes to all of it",
+              "0"
+            ],
+            [
+              "Said yes to part of it",
+              "0"
+            ],
+            [
+              "Changed their mind",
+              "0"
+            ]
+          ]
+        },
+        {
+          "h": "When a man changes his mind",
+          "text": [
+            "His information is left out from then on. He never has to say why."
+          ]
+        }
+      ]
+    },
+    "health-study": {
+      "code": "RS-07",
+      "group": "Research and numbers",
+      "title": "A study about health",
+      "lede": "Not started. It needs an ethics committee and a clinician first.",
+      "blocks": [
+        {
+          "h": "What has to be true first",
+          "list": [
+            "An ethics committee said yes",
+            "A clinician chose the questions",
+            "A person is ready if an answer sounds like danger",
+            "Each man said yes to this study, by itself"
+          ]
+        }
+      ]
+    },
+    "health": {
+      "code": "N67",
+      "group": "Running MCSA",
+      "title": "Is everything working?",
+      "lede": "For admins. This is not live; the answers are made up.",
+      "blocks": [
+        {
+          "h": "Right now",
+          "rows": [
+            [
+              "Help numbers on phones",
+              "Working"
+            ],
+            [
+              "Alerts to people on call",
+              "Working"
+            ],
+            [
+              "The log",
+              "Working"
+            ],
+            [
+              "Messages waiting on phones",
+              "About 15"
+            ]
+          ]
+        },
+        {
+          "h": "Where phones struggle to send",
+          "rows": [
+            [
+              "Exampletown",
+              "More than usual"
+            ],
+            [
+              "Everywhere else",
+              "As usual"
+            ]
+          ],
+          "text": [
+            "Only men who said yes are counted."
+          ]
+        }
+      ]
+    },
+    "wa-menu": {
+      "code": "CH-W1",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "WhatsApp: the menu",
+      "lede": "Fixed answers only. It never chats, and it doesn’t exist yet.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Reply with a number.",
+          "list": [
+            "1 Get help now",
+            "2 About us",
+            "3 What’s on",
+            "4 Free places to go",
+            "5 Get the app",
+            "6 Stop these messages"
+          ]
+        }
+      ],
+      "notes": [
+        "Under every WhatsApp message there would be a fixed block with the help numbers. A person has to check them first, so they aren’t shown here.",
+        "We’d never link his number to an account in the app."
+      ]
+    },
+    "wa-about": {
+      "code": "CH-W2",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "WhatsApp: about us, and the app",
+      "lede": "The same words and the same link for everyone, so a link never points to a man.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "We’re a community of South African men who talk straight and hold each other up.",
+          "list": [
+            "Free. Private. Yours.",
+            "Get the app: the link goes here",
+            "Reply 0 for the menu"
+          ]
+        }
+      ],
+      "notes": [
+        "Under every WhatsApp message there would be a fixed block with the help numbers. A person has to check them first, so they aren’t shown here.",
+        "We’d never link his number to an account in the app."
+      ]
+    },
+    "wa-event": {
+      "code": "CH-W4",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "WhatsApp: something is on",
+      "lede": "Only for a man who asked for these. One reminder, and nothing else. The event is made up.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Thursday 19:00: Example talk. Sound only.",
+          "list": [
+            "Reply YES to be reminded",
+            "Reply STOP any time"
+          ]
+        }
+      ],
+      "notes": [
+        "Under every WhatsApp message there would be a fixed block with the help numbers. A person has to check them first, so they aren’t shown here.",
+        "We’d never link his number to an account in the app."
+      ]
+    },
+    "ussd-start": {
+      "code": "CH-U00",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: the first screen",
+      "lede": "For any phone, with no data. It doesn’t exist yet.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "MCSA. Free & private.",
+          "list": [
+            "1 Help now",
+            "2 Meet-ups near me",
+            "3 A small step today",
+            "4 Talk to a grootman",
+            "5 Language"
+          ]
+        }
+      ],
+      "notes": [
+        "There is no code to dial yet.",
+        "It hasn’t been decided who pays for the call."
+      ]
+    },
+    "ussd-province": {
+      "code": "CH-U06",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: pick a province",
+      "lede": "To find a meet-up. Nine options may be too many for one screen.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Pick your province:",
+          "list": [
+            "1 EC",
+            "2 FS",
+            "3 GP",
+            "4 KZN",
+            "5 LP",
+            "6 MP",
+            "7 NC",
+            "8 NW",
+            "9 WC"
+          ]
+        }
+      ],
+      "notes": [
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    },
+    "ussd-meetups": {
+      "code": "CH-U07",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: meet-ups in his town",
+      "lede": "Public meet-ups only, added by staff. Made up.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Exampletown: Sat 09:00, crew walk, Example Park.",
+          "list": [
+            "1 I’m coming: SMS me a reminder",
+            "0 Back"
+          ]
+        }
+      ],
+      "notes": [
+        "His number would be kept until the day, then removed.",
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    },
+    "ussd-step": {
+      "code": "CH-U08",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: a small step today",
+      "lede": "Steps would be written by hand and read by a clinician first.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Today: take a 2-minute pause before you walk in the door.",
+          "list": [
+            "1 Another one",
+            "2 A step by SMS each week",
+            "0 Back"
+          ]
+        }
+      ],
+      "notes": [
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    },
+    "ussd-grootman": {
+      "code": "CH-U09",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: talk to a grootman",
+      "lede": "Before he asks, he knows what a grootman is.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "A grootman is a trained mentor, not a counsellor.",
+          "list": [
+            "1 Ask a grootman to call me",
+            "2 Find a crew that meets near me",
+            "0 Back"
+          ]
+        }
+      ],
+      "notes": [
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    },
+    "ussd-crews": {
+      "code": "CH-U11",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: crews near him",
+      "lede": "Crews that meet in person, added by staff. Made up.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Example Crew: Tuesdays 18:00, Exampletown hall.",
+          "list": [
+            "1 SMS me when one starts near me",
+            "0 Back"
+          ]
+        }
+      ],
+      "notes": [
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    },
+    "ussd-language": {
+      "code": "CH-U12",
+      "group": "WhatsApp and USSD, plans only",
+      "title": "USSD: language",
+      "lede": "A language is offered only after someone who speaks it at home has checked it.",
+      "blocks": [
+        {
+          "h": "What he would see",
+          "quote": "Language:",
+          "list": [
+            "1 English",
+            "2 isiZulu",
+            "3 isiXhosa",
+            "4 Setswana",
+            "5 Afrikaans",
+            "0 Back"
+          ]
+        }
+      ],
+      "notes": [
+        "Help now stays option 1 on the first screen. There is no code to dial yet."
+      ]
+    }
+  }
+}

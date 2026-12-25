@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { openGate } from './gate';
 
 /** F29: ON-03 (what this phone saved, said on the landing) and ON-01 (the home-screen offer, and a "Not now" that is remembered). */
@@ -12,8 +12,13 @@ const clean = async (page: Page) => expect((await new AxeBuilder({ page }).optio
 const looked = (page: Page) => expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 20_000 }).toBe(true);
 
 test('ON-03: a first visit says the phone is saving, then that it is saved, and it is true; a later visit says nothing', async ({ page }) => {
+  await page.addInitScript(() => { // G78: every line he was shown, in order
+    const said: string[] = ((window as unknown as { said: string[] }).said = []);
+    new MutationObserver(() => { const t = document.querySelector('[data-saving]')?.textContent; if (t && said.at(-1) !== t) said.push(t); }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
   await page.goto('/');
   await expect(line(page)).toHaveText('Saved on this phone: the help numbers and the app open with no signal.', { timeout: 30_000 });
+  expect((await page.evaluate(() => (window as unknown as { said: string[] }).said)).filter((t) => t.startsWith('Help is saved.')), 'called it finished while the rest was still coming').toEqual([]);
   expect(await page.evaluate(async () => [Boolean(await caches.match('/help')), Boolean(await caches.match('/'))])).toEqual([true, true]);
   await clean(page);
   await page.goto('/');

@@ -5,7 +5,7 @@
   import mod from '../../../../config/moderation.v0.json';
   let { data, form } = $props();
   const kept = $derived((form && 'kept' in form ? form.kept : {}) as Record<string, string>);
-  const WHY = { link: 'It has a web link.', scam_word: "It has a phrase on this room's list." };
+  const WHY = { link: 'It has a web link.', scam_word: "It has a phrase on this room's list.", burst: 'A moderator held it with others that say almost the same.' };
 </script>
 
 <!-- MD-07 Held posts (F196). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
@@ -13,7 +13,7 @@
 <HelpLink />
 <main class="plain-page" data-screen-code="MD-07">
   <h1>Posts waiting for a person</h1>
-  <p>A fixed room rule held these. A rule never removes a post: you decide. Only the man himself can see his post until then.</p>
+  <p>A fixed room rule, or a moderator who saw many posts alike, held these. Nothing is removed until you decide. Only the man himself can see his post until then.</p>
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if form && 'done' in form && form.done}<p class="box" role="status">{form.done}</p>{/if}
   {#if data.down}<p class="box" role="alert">These posts could not be loaded. Open this page again in a moment.</p>

@@ -30,6 +30,7 @@
         "moderate",
         "moderate/decisions",
         "moderate/held",
+        "moderate/burst",
         "moderate/report/[id]"
       ]
     },

@@ -213,6 +213,7 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
   { name: '/moderate/bans (signed in)', url: '/moderate/bans', group: 'staff' }, // F200, MD-10
   { name: '/moderate/held (signed in)', url: '/moderate/held?why=accessibility%20audit', group: 'staff' }, // F196, MD-07
+  { name: '/moderate/burst (signed in)', url: '/moderate/burst?why=accessibility%20audit', group: 'staff' }, // F207, MD-27
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },

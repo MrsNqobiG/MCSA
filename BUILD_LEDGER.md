@@ -8761,3 +8761,11 @@ GUARD: `tests/unit/grootman-settings.test.ts`, `tests/e2e/grootman-break.spec.ts
 - **DEFECT:** four type errors since F196: the page where he edits a post, and the kept posts, did not name "held" as an answer. Nothing broke on screen.
 - **Tests only:** `held-posts.spec.ts` made up a room id in a shape the app never gives, so it passed only when something else had just loaded the rooms. It uses a real shape now. `report-detail.spec.ts` names which of two "The rule" lists it means, now that the ban form is there too.
 GUARD: `tests/e2e/ban.spec.ts`, `tests/tier1/staff-doors.test.ts`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/held-posts.spec.ts`
+
+### F207 — A spam burst: many posts that say almost the same, held with one press (MD-27) (25 Dec 2026)
+- **Limits first:** every number is a stand-in, because the moderation lead has set none: 5 posts, 24 hours, 40 letters, how alike (0.6), and the 24-hour flag (`config/spam-burst.v0.json`). Only the newest 2,000 posts are compared. A burst in a sensitive room, a private Fireside or a crew is not pointed out, and nor are words kept to his majita. A text reworded by hand is not caught. "Hold all" also takes posts that came in after he opened the page; "Remove all" takes only the ones on the page he read. Any staff moderator can do it; a room moderator limited to his own room is not built. The words are drafts.
+- The app counts and points out. It holds nothing by itself, and it uses no AI and no score about a man.
+- One press holds them all. Each man is told once, still sees his words, and can change or delete them (`/posts/held`).
+- Then a person lets one through, or removes the rest with one rule, one line and a tick. Every removed post keeps its own notice and its own second look. Words changed since he read them are left waiting. Nobody holds or removes his own.
+- The distress check has already run on each post as it came in. Holding does not take a post off `/review`.
+GUARD: `tests/tier1/spam-burst.test.ts`, `tests/unit/spam-burst.test.ts`, `tests/e2e/spam-burst.spec.ts`

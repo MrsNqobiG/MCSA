@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 182 |
+| works (checked) | 183 |
 | partly works | 124 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 214 |
+| not found in code | 213 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 14 | 0 | 2 | 0 | 5 | 0 | 45 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 20 | 0 | 0 | 0 | 1 | 0 | 14 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 5 | 0 | 4 | 0 | 1 | 0 | 30 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -538,8 +538,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-04 | Room rules, pins and auto-rules | [D] changed | partly works | set by hand | /moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
-| MD-07 | Held posts (approve or remove) | [D] changed | partly works | set by hand | /moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no spam burst, no lock while another moderator reads |
-| MD-27 | Spam burst: hold all | [D] NEW | not found in code | text search |  |
+| MD-07 | Held posts (approve or remove) | [D] changed | partly works | set by hand | /moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no lock while another moderator reads |
+| MD-27 | Spam burst: hold all | [D] NEW | works (checked) | set by hand | /moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts — F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them |
 | N60 | Room requests approval | [P] changed | not found in code | text search |  |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |

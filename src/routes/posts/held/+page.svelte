@@ -12,7 +12,7 @@
   import { read, type Failed } from '$lib/recovered-client';
   import type { MyHeld } from '$lib/server/post-holds';
 
-  const WHY = { link: "It has a web link, and this room's rule is that a person looks at links first.", scam_word: "It has words on this room's list of scam phrases, and a person looks at those first." };
+  const WHY = { link: "It has a web link, and this room's rule is that a person looks at links first.", scam_word: "It has words on this room's list of scam phrases, and a person looks at those first.", burst: 'It says almost the same as many other posts, so a moderator held them all to read them.' };
   let got = $state<{ state: 'ok'; posts: MyHeld[] } | Failed | null>(null), busy = $state(false), said = $state(''), error = $state(''), going = $state<MyHeld | null>(null), sure = $state(false);
   async function load(quiet = false) {
     if (!quiet) got = null;

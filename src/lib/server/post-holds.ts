@@ -13,7 +13,7 @@ import { readRuling, writeNotices } from './notices';
  * the distress check, which runs on a held post exactly as on any other. No AI, no score: the two tests below are the whole of it.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export type HoldKind = 'link' | 'scam_word';
+export type HoldKind = 'link' | 'scam_word' | 'burst'; // 'burst': a moderator held it with others like it (spam-burst.ts)
 export interface AutoRules { links: boolean; words: string[] }
 type Staff = { accountId: string; role: string };
 
@@ -47,7 +47,7 @@ export async function setAutoRules(staff: Staff, roomId: string, r: AutoRules): 
 
 /** An edit the rule catches: the post waits again. Inside the edit's own transaction, so the new words are never up for a moment. */
 export async function holdAgain(client: PoolClient, postId: string, kind: HoldKind): Promise<void> {
-  await client.query(`INSERT INTO operational.post_holds (post_id, kind) VALUES ($1, $2) ON CONFLICT (post_id) WHERE state = 'waiting' DO UPDATE SET kind = EXCLUDED.kind`, [postId, kind]);
+  await client.query(`INSERT INTO operational.post_holds (post_id, kind) VALUES ($1, $2) ON CONFLICT (post_id) WHERE state = 'waiting' DO UPDATE SET kind = CASE WHEN post_holds.burst_id IS NULL THEN EXCLUDED.kind ELSE post_holds.kind END`, [postId, kind]);
   await client.query(`UPDATE operational.posts SET hidden = true WHERE id = $1`, [postId]);
 }
 export const tellHeld = (accountId: string, postId: string): Promise<unknown> => notify(accountId, 'System', lines.postHeld(), postId, 'held_post').catch(() => {});
@@ -96,8 +96,8 @@ export async function heldPosts(me: Staff): Promise<{ items: HeldPost[]; more: n
 
 export const waitingCount = async (): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n FROM ${HELD_FROM} WHERE ${WAITS}`)).rows[0].n;
 
-/** A person lets it through, or removes it with a rule. `seen`: the version he read; words changed since then are read again first. */
-export async function decideHeld(me: Staff, holdId: string, decision: 'approved' | 'removed', seen: string, ruling: { rule: string; toHim?: string } = { rule: '' }):
+/** A person lets it through, or removes it with a rule. `seen`: the version he read; words changed since then are read again first. `already`: men told in this same go. */
+export async function decideHeld(me: Staff, holdId: string, decision: 'approved' | 'removed', seen: string, ruling: { rule: string; toHim?: string } = { rule: '' }, already = new Set<string>()):
   Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_request' | 'gone' | 'own' | 'changed' }> {
   if (!MODERATORS.has(me.role)) return { ok: false, reason: 'forbidden' };
   const told = decision === 'removed' ? readRuling({ rule: ruling.rule, toHim: ruling.toHim }) : null;
@@ -120,7 +120,7 @@ export async function decideHeld(me: Staff, holdId: string, decision: 'approved'
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   await auditEvent(me.accountId, 'held.decided', { holdId, decision }); // never the words
-  if (told) void notify(man, 'System', lines.staffNotice(), holdId, 'staff_notice').catch(() => {});
+  if (told) { if (!already.has(man)) void notify(man, 'System', lines.staffNotice(), holdId, 'staff_notice').catch(() => {}); already.add(man); }
   else { void notify(man, 'System', lines.postLive(), postId, 'your_post').catch(() => {}); void tellAuthor(postId).catch(() => {}); }
   return { ok: true };
 }

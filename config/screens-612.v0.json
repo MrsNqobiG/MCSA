@@ -1377,7 +1377,7 @@
     "MD-07": {
       "status": "partly",
       "evidence": "/moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
-      "note": "F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no spam burst, no lock while another moderator reads"
+      "note": "F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no lock while another moderator reads"
     },
     "MD-04": {
       "status": "partly",
@@ -1403,6 +1403,11 @@
       "status": "partly",
       "evidence": "/moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
       "note": "F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+    },
+    "MD-27": {
+      "status": "works",
+      "evidence": "/moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts",
+      "note": "F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them"
     }
   }
 }

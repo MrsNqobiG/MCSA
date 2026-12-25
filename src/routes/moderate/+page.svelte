@@ -57,6 +57,7 @@
     </form>
   {:else}
     <p><a class="more" href="/moderate/held?why={encodeURIComponent(data.why)}">Posts waiting for a person: {data.waitingPosts}</a></p>
+    {#if data.bursts}<p><a class="more" href="/moderate/burst?why={encodeURIComponent(data.why)}">Many posts that say almost the same: {data.bursts}</a></p>{/if}
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
     <h2 class="section">New crews</h2>
     {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}

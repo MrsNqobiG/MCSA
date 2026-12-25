@@ -165,7 +165,7 @@ test('G81: the same on a slow phone that is still finding out whose it is: it is
   const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
   await signup(page, me);
   await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 1500)); return real(...a); }; });
-  await homeThatKnowsHim(page); // L769: that answer first; the slow part of his phone comes after it
+  await homeThatKnowsHim(page); // L776: that answer first; the slow part of his phone comes after it
   const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
   await expect(post).toBeVisible();
   await page.waitForLoadState('networkidle');

@@ -29,6 +29,29 @@ A container stays where it does a job: a button, a field, a picture he taps, or 
 ## Balance: withdrawn
 The operator withdrew this request the same day: "ignore what I said about the previous balance thing". There are no fixed balance rules and no measuring test. The prototype keeps its current layout as a picture, not a rule.
 
+## Check-in and rally (operator, 25 Dec: "Yes, build both")
+The prototype (`index.html#check`, `index.html#rally`) is the look and feel. The rules below win over it.
+
+**Check-in: bring the man who looks like today to the fire**
+- Five drawn men, no faces-as-emotions: Heavy carries a log, Low sits on a stump, Okay folds his arms, Sharp gives a thumbs-up, Strong flexes. Each always shows its word.
+- Drag, tap and arrow keys all work. Nothing is saved until "Check in". "Not today" is always there. He can change or take back his pick.
+- The man stands beside the fire, never in it. No pick makes the fire look like it is failing.
+- No points, streaks or counts. The scale, the consent gate, what is stored and where Heavy and Low lead stay exactly as built.
+- The lines under each man are new wording: COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧.
+
+**Rally: walk in and stand with him**
+- Opens only after the author said yes, as decided (Q2b). Words still go through review as built ("In review").
+- The line shows only men who really stood with him, up to what fits. One man is one man; the picture must look right with 1, 2 and 5. Never pad it.
+- "Stand with him" is the Solidarity reaction that exists today, not a new count. "Step back" undoes it. His man walks in only after the server says yes; if it fails, say so.
+- No confetti, raised fists, weapons or flags. It is steady, not a party.
+- Where it opens from stays as built; the band on the prototype's Home is only a way in for the demo.
+
+**Both**
+- Best experience: photo, full motion. Offline-ready: no photo, motion stays. Battery saver and reduced motion: the finished picture, still.
+- Draw the men in code (one jointed figure, no image download) until the Gemini pictures arrive. Stay inside the size budgets. Stop drawing when the screen is hidden. Measure on a slowed-down phone profile.
+- Vibration is short and only answers a touch. No sound.
+- Help stays in its place on both screens. The help and crisis screens are not touched.
+
 ## The three phone modes
 - **Best experience:** photos, live fire, sparks.
 - **Offline-ready:** no photos, live fire over plain warm tones.

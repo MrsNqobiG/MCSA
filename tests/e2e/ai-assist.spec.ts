@@ -11,7 +11,7 @@ import { signInAsDemoModerator } from './targets';
  * reports; the answer is labelled as AI and the decision stays the moderator's; a REAL (non-demo) post is not
  * sent in synthetic mode. Needs the database, the seeded moderator and AI_MODE != off — skips loudly otherwise.
  */
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 const post = (page: Page, path: string, body?: unknown) =>
   page.evaluate(async ([p, b]) => {
     const r = await fetch(p as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b ?? {}) });

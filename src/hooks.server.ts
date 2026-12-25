@@ -12,7 +12,6 @@ import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
-// @ts-expect-error plain JS module (unit-tested without the runtime)
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 

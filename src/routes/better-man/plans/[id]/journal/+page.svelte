@@ -1,0 +1,143 @@
+<!-- Batch 12 part 2 · BM-30 Guided goal journal (WOOP + if-then) [D], with the old N118 reflection merged in. Built by the
+     Screens builder, 19 Dec 2026. Wish → Outcome → Obstacle → Plan ("If ___, then I ___") → What did you do? / What
+     happened? / What did you learn? / Next step? → optional gratitude line → Save. Every prompt can be skipped. Saved
+     encrypted on this phone beside the Plan (goals-store.js addPlanJournal); log-out wipes it with the Plans. Prompts are
+     ⟦PRO-UNREVIEWED⟧ copy (config/plans.v0.json). Save waits for the page's code (K5/K6). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { MAX_WORDS } from '$lib/goals.js';
+  import { addPlanJournal, loadPlanJournals } from '$lib/goals-store.js';
+  import { planJournal, planIdOf, PLANS_COPY } from '$lib/plans.js';
+  import { loadPlans } from '$lib/plans-client';
+
+  const J = PLANS_COPY.journal;
+  const id = $derived(planIdOf(page.params.id));
+  let mounted = $state(false);
+  let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
+  let title = $state('');
+  let entries = $state<ReturnType<typeof planJournal>[]>([]);
+  let a = $state({ wish: '', outcome: '', obstacle: '', ifPart: '', thenPart: '', did: '', happened: '', learned: '', next: '', gratitude: '' });
+  let error = $state('');
+  let saved = $state('');
+  let saving = $state(false);
+
+  async function load() {
+    if (id === null) { view = 'missing'; return; }
+    const r = await loadPlans();
+    if (r.state !== 'ready') { view = 'unavailable'; return; }
+    const row = r.rows.find((x) => x.id === id);
+    if (!row) { view = 'missing'; return; }
+    title = row.goal.title;
+    try { entries = await loadPlanJournals(id); } catch { view = 'unavailable'; return; }
+    view = 'ready';
+  }
+  onMount(() => { mounted = true; load(); });
+
+  async function save(e: SubmitEvent) {
+    e.preventDefault();
+    if (saving || id === null) return;
+    error = ''; saved = '';
+    let entry;
+    try { entry = planJournal(a); } catch (err) { error = (err as Error).message; return; }
+    saving = true;
+    try {
+      const now = await loadPlans(); // deleted in another tab: an entry would be kept where he can never see it
+      if (now.state === 'ready' && !now.rows.some((r) => r.id === id)) { error = 'This Plan was deleted on this phone. Nothing was saved; copy your words before you leave.'; return; }
+      await addPlanJournal(id, entry);
+      a = { wish: '', outcome: '', obstacle: '', ifPart: '', thenPart: '', did: '', happened: '', learned: '', next: '', gratitude: '' };
+      entries = [entry, ...entries]; // no second read: if it failed, a saved entry would be called lost
+      saved = 'Saved on this phone.';
+    } catch {
+      error = "This phone's private storage didn't save it. Your words are still in the boxes; try again.";
+    } finally { saving = false; }
+  }
+
+  const before = [['wish', 'Wish'], ['outcome', 'Outcome'], ['obstacle', 'Obstacle']] as const;
+  const after = [['did', 'What I did'], ['happened', 'What happened'], ['learned', 'Learned'], ['next', 'Next step'], ['gratitude', 'Grateful for']] as const;
+  const dateOf = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+</script>
+
+<svelte:head><title>Guided journal · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="gj" data-screen-code="BM-30">
+  <h1>Guided journal</h1>
+  {#if view === 'loading'}
+    <p role="status">Loading…</p>
+  {:else if view === 'unavailable'}
+    <p role="alert">This phone's browser won't open its private storage, so the journal can't load here.</p>
+  {:else if view === 'missing'}
+    <p>This Plan isn't on this phone. It may have been deleted.</p>
+  {:else}
+    <p class="lede">For your Plan: <strong>{title}</strong>. Private, on this phone only. Never seen by a co-signer.</p>
+    <p class="meta">{J.evidenceLine}</p>
+
+  <form onsubmit={save} novalidate>
+    <fieldset>
+      <legend>WOOP</legend>
+      {#each J.woop as q (q.id)}
+        <label for="gj-{q.id}">{q.label}: {q.prompt}</label>
+        <textarea id="gj-{q.id}" rows="2" maxlength={MAX_WORDS} bind:value={a[q.id as 'wish' | 'outcome' | 'obstacle']}></textarea>
+      {/each}
+      <p class="lbl">{J.ifThen.label}</p>
+      <label for="gj-if">{J.ifThen.ifPrompt}</label>
+      <input id="gj-if" maxlength={MAX_WORDS} bind:value={a.ifPart} autocomplete="off" />
+      <label for="gj-then">{J.ifThen.thenPrompt}</label>
+      <input id="gj-then" maxlength={MAX_WORDS} bind:value={a.thenPart} autocomplete="off" />
+    </fieldset>
+    <fieldset>
+      <legend>Look back</legend>
+      {#each J.reflect as q (q.id)}
+        <label for="gj-{q.id}">{q.prompt}</label>
+        <textarea id="gj-{q.id}" rows="2" maxlength={MAX_WORDS} bind:value={a[q.id as 'did' | 'happened' | 'learned' | 'next']}></textarea>
+      {/each}
+    </fieldset>
+    <label for="gj-gr">{J.gratitude.prompt}</label>
+    <input id="gj-gr" maxlength={MAX_WORDS} bind:value={a.gratitude} autocomplete="off" />
+    {#if error}<p class="err" role="alert">{error}</p>{/if}
+    <p role="status" class="ok">{saved}</p>
+    <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Saving…' : 'Save'}</button>
+  </form>
+  {/if}
+
+  {#if view === 'ready' && entries.length}
+    <section aria-labelledby="gj-past">
+      <h2 id="gj-past">Earlier entries</h2>
+      <ul class="past">
+        {#each entries as en (en.at)}
+          <li class="lk-card lk-pad">
+            <p class="meta">{dateOf(en.at)}</p>
+            {#each before as [k, name] (k)}{#if en[k]}<p><strong>{name}:</strong> {en[k]}</p>{/if}{/each}
+            {#if en.ifPart || en.thenPart}<p><strong>Plan:</strong> If {en.ifPart || '…'}, then I {en.thenPart || '…'}</p>{/if}
+            {#each after as [k, name] (k)}{#if en[k]}<p><strong>{name}:</strong> {en[k]}</p>{/if}{/each}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+  {#if id !== null}<p><a href="/better-man/plans/{id}">Back to the Plan</a></p>{/if}
+</main>
+</LookPage>
+
+<style>
+  .gj { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px; }
+  h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; }
+  .lede { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  form { display: flex; flex-direction: column; gap: 10px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  legend { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin-bottom: 4px; }
+  label, .lbl { font-weight: 700; font-size: calc(15px * var(--lk-a)); margin: 0; }
+  input, textarea { min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: inherit; width: 100%; box-sizing: border-box; }
+  .err { margin: 0; font-weight: 700; }
+  .ok { margin: 0; font-weight: 700; }
+  .past { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .past .lk-card { margin: 0; }
+  .past p { margin: 4px 0; overflow-wrap: anywhere; }
+  button:disabled { cursor: wait; }
+</style>

@@ -1,0 +1,97 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ON-12 ready-made avatars and ON-13 scene (Gemini batch 03 part 3, reviewed 19 Dec 2026: the generated-avatar screens ON-10/ON-11 and the on-phone ON-08 copy were dropped; nothing is generated, the pictures are the pre-made set in config/avatar-presets.v0.json). No helpline numbers and no colour values here.",
+  "on12": {
+    "title": "Ready-made avatars",
+    "lead": "40 ready-made portraits in the house style. Every picture has a written description. Placeholder art until the final avatar art exists.",
+    "searchLabel": "Filter by style (e.g. glasses, beard, hoodie, beanie)",
+    "tones": [
+      {
+        "id": "all",
+        "label": "All 40"
+      },
+      {
+        "id": "deep",
+        "label": "Deep brown"
+      },
+      {
+        "id": "medium",
+        "label": "Medium brown"
+      },
+      {
+        "id": "light",
+        "label": "Light brown"
+      },
+      {
+        "id": "fair",
+        "label": "Fair"
+      }
+    ],
+    "confirmLabel": "This is me",
+    "emptyText": "No ready-made portraits match that filter.",
+    "clearLabel": "Clear filters",
+    "tonesNote": "Portraits 11–40 use the same ten base drawings recoloured in three additional skin tones.",
+    "savedNote": "Saved to your profile.",
+    "signedOutNote": "You're not signed in, so this picture was not saved to a profile. Sign in and pick it again to keep it.",
+    "failedNote": "Couldn't save your picture right now. Nothing changed on your profile. Try again when you have signal.",
+    "savingLabel": "Saving…"
+  },
+  "on13": {
+    "title": "Pick your scene",
+    "lead": "Choose the backdrop behind your avatar. Your scene is kept on this phone only for now: it is not saved to your profile yet.",
+    "nextLabel": "Keep this scene on this phone",
+    "scenes": [
+      {
+        "id": "campfire",
+        "name": "Evening campfire",
+        "desc": "Warm ember glow at dusk."
+      },
+      {
+        "id": "table-mountain",
+        "name": "Mountain ridge",
+        "desc": "Calm morning light over high rock."
+      },
+      {
+        "id": "sunrise-stoep",
+        "name": "Early stoep",
+        "desc": "Quiet warm paper tone at first light."
+      },
+      {
+        "id": "night-shift",
+        "name": "Night shift",
+        "desc": "Deep charcoal sky, steady and calm."
+      },
+      {
+        "id": "kasi-street",
+        "name": "Township sunset",
+        "desc": "Warm clay and sandstone tones."
+      },
+      {
+        "id": "coastal-mist",
+        "name": "Coastal mist",
+        "desc": "Soft wash and quiet horizon."
+      },
+      {
+        "id": "karoo-dusk",
+        "name": "Karoo dusk",
+        "desc": "Wide open horizon in muted brown."
+      },
+      {
+        "id": "workshop",
+        "name": "Workshop bench",
+        "desc": "Grounded timber and warm shadow."
+      },
+      {
+        "id": "stadium-lights",
+        "name": "Evening pitch",
+        "desc": "Crisp high-contrast dark frame."
+      },
+      {
+        "id": "plain-stone",
+        "name": "Plain warm stone",
+        "desc": "Minimal, distraction-free backdrop."
+      }
+    ],
+    "keptNote": "Scene kept on this phone."
+  }
+}

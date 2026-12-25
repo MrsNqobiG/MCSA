@@ -48,6 +48,12 @@ async function blocked(x: string, y: string): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
+/** HIS block only. The other direction is never told to him, as a flag, a reason or a changed screen (G35). */
+async function blockedByMe(meId: string, otherId: string): Promise<boolean> {
+  const r = await getPool('operational').query(`SELECT 1 FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, otherId]);
+  return (r.rowCount ?? 0) > 0;
+}
+
 async function talkedInARoom(x: string, y: string): Promise<boolean> {
   const r = await getPool('operational').query(
     `SELECT 1 FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id
@@ -55,14 +61,16 @@ async function talkedInARoom(x: string, y: string): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
-/** Why a thread may (not) be opened — every rule of the safety design, in order. */
-export async function mayOpen(meId: string, other: Acc): Promise<{ ok: true; metIn: string } | { ok: false; reason: string }> {
+/** Why a thread may (not) be opened — every rule of the safety design, in order. `header`: only the "Met in" words of a
+ *  thread that exists, so a block does not change them. */
+export async function mayOpen(meId: string, other: Acc, header = false): Promise<{ ok: true; metIn: string } | { ok: false; reason: string }> {
   if (env().AGE_POLICY !== '18_PLUS') return { ok: false, reason: 'age_policy' };
   const me = await account('id', meId);
   if (!me || me.deleted) return { ok: false, reason: 'not_found' };
   if (!me.attested || !other.attested) return { ok: false, reason: 'age_attestation' };
   if (other.deleted || other.id === me.id) return { ok: false, reason: 'not_found' };
-  if (await blocked(me.id, other.id)) return { ok: false, reason: 'blocked' };
+  // G35: a man who was blocked gets the same answer as for a handle that does not exist
+  if (!header && (await blocked(me.id, other.id))) return { ok: false, reason: (await blockedByMe(me.id, other.id)) ? 'blocked' : 'not_found' };
   if (isExpert(other)) return { ok: true, metIn: 'an expert you reached out to' };
   if (isStaff(me) && !isExpert(other)) {
     // an expert or moderator never initiates with a member (MDR: OPEN); he may only answer a thread the member opened
@@ -124,9 +132,22 @@ export async function messages(meId: string, threadId: string) {
   const other = await account('id', t.other_id);
   const { rows } = await op.query(`SELECT id, sender_id = $1 AS mine, body, created_at AS "createdAt" FROM operational.dm_messages WHERE thread_id = $2 ORDER BY created_at LIMIT 500`, [meId, threadId]);
   await op.query(`UPDATE operational.dm_messages SET read_at = now() WHERE thread_id = $1 AND sender_id <> $2 AND read_at IS NULL`, [threadId, meId]);
-  const isBlocked = other ? await blocked(meId, other.id) : false;
-  const metIn = other ? ((await mayOpen(meId, other)).ok ? ((await mayOpen(meId, other)) as { metIn: string }).metIn : (t.opened_by === meId ? 'a thread you opened' : 'he reached out')) : '';
+  const isBlocked = other ? await blockedByMe(meId, other.id) : false;
+  const may = other ? await mayOpen(meId, other, true) : null;
+  const metIn = !may ? '' : may.ok ? may.metIn : t.opened_by === meId ? 'a thread you opened' : 'he reached out';
   return { threadId, handle: other?.handle ?? '', expert: other ? isExpert(other) : false, metIn, blocked: isBlocked, messages: rows };
+}
+
+/**
+ * MS-05 — who the thread is with, for a participant only. Unlike messages() it reads no message and marks nothing read.
+ * `blockedByMe` is HIS block only (never that the other man blocked him); Δ082: the room he was met in is never named.
+ */
+export async function threadInfo(meId: string, threadId: string): Promise<{ handle: string; met: 'expert' | 'reached_out' | 'fireside'; blockedByMe: boolean } | null> {
+  const t = await participant(meId, threadId);
+  if (!t) return null;
+  const [me, other] = await Promise.all([account('id', meId), account('id', t.other_id)]);
+  if (!me || !other || other.deleted) return null;
+  return { handle: other.handle, met: isExpert(other) ? 'expert' : isStaff(me) ? 'reached_out' : 'fireside', blockedByMe: await blockedByMe(meId, other.id) };
 }
 
 export async function send(meId: string, threadId: string, body: string): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
@@ -135,7 +156,9 @@ export async function send(meId: string, threadId: string, body: string): Promis
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
   const t = await participant(meId, threadId);
   if (!t) return { ok: false, reason: 'not_found' };
-  if (await blocked(meId, t.other_id)) return { ok: false, reason: 'blocked' };
+  // G35: 'unavailable' is also the answer when the other account is being deleted, so it does not say which
+  if (await blockedByMe(meId, t.other_id)) return { ok: false, reason: 'blocked' };
+  if ((await blocked(meId, t.other_id)) || ((await account('id', t.other_id))?.deleted ?? true)) return { ok: false, reason: 'unavailable' };
   const op = getPool('operational');
   const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
   if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
@@ -153,4 +176,12 @@ export async function setBlock(meId: string, otherHandle: string, on: boolean): 
   else await op.query(`DELETE FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, other.id]);
   await auditEvent(meId, on ? 'dm.blocked' : 'dm.unblocked', { accountId: other.id });
   return { ok: true, blocked: on };
+}
+
+/** N37 — the men HE blocked, newest first: handles only, for him only. Never who blocked him. */
+export async function listBlocked(meId: string): Promise<string[]> {
+  const { rows } = await getPool('operational').query(
+    `SELECT a.handle FROM operational.dm_blocks b JOIN operational.accounts a ON a.id = b.blocked_id
+      WHERE b.blocker_id = $1 ORDER BY b.created_at DESC, a.handle LIMIT 500`, [meId]);
+  return rows.map((r) => r.handle as string);
 }

@@ -26,7 +26,7 @@
       {#each form.codes as c (c)}<li>{c}</li>{/each}
     </ol>
     <a class="primary" href="/?screen=home" data-sveltekit-reload>I've saved them — take me in</a>
-  {:else if form?.renew}
+  {:else if form && 'renew' in form}
     <h1>New recovery codes</h1>
     <p class="err" role="alert">{form.message}</p>
     {@render newCodes('primary', 'Give me five new codes')}

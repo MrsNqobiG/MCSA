@@ -158,7 +158,7 @@
 
   <section aria-labelledby="past">
     <h2 id="past" tabindex="-1">On this phone</h2>
-    <p class="small">{BACKUP_LINE}</p>
+    <p class="small">{BACKUP_LINE} <a class="about-backup" href="/settings/backup">About backup</a></p>
     {#if view === 'loading'}
       <p>Opening your journal on this phone…</p>
     {:else if view === 'unavailable'}
@@ -203,6 +203,7 @@
   h1 { font-size: 26px; margin: 8px 0; }
   h2 { font-size: 19px; margin: 24px 0 8px; }
   .lede, .small, .meta { color: var(--muted); font-size: 15px; }
+  .about-backup { display: inline-flex; align-items: center; min-height: 48px; color: var(--ink); font-weight: 700; }
   form { display: flex; flex-direction: column; gap: 10px; }
   .prompts { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .prompts legend { font-size: 15px; margin-bottom: 6px; }

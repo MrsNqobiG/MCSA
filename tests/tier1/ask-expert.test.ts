@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
@@ -80,11 +80,15 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(await ask.questionsFor(p.id)).toEqual([]);
     expect(await ask.myQuestions(m.id)).toMatchObject([{ id: q, expert: p.handle, type: 'gp', question: WORDS, answer: 'Rest it-synthetic.' }]);
     const r = await row(q);
-    const said = [r.question_enc.toString('latin1'), r.answer_enc.toString('latin1'),
-      JSON.stringify((await au.query(`SELECT meta FROM audit.log WHERE actor = ANY($1)`, [[m.id, p.id]])).rows),
+    // F112: the sealed bytes and the records are read apart. Sealed bytes are random, so two letters such as "gp" turn up in them by
+    // chance now and then (CI, 24 Dec); the words themselves cannot. The records are plain text, and there the short word is looked for too.
+    const sealed = [r.question_enc.toString('latin1'), r.answer_enc.toString('latin1')].join('\n');
+    const records = [JSON.stringify((await au.query(`SELECT meta FROM audit.log WHERE actor = ANY($1)`, [[m.id, p.id]])).rows),
       JSON.stringify((await op.query(`SELECT text, ref FROM operational.notifications WHERE account_id = ANY($1::uuid[])`, [[m.id, p.id]])).rows)].join('\n');
-    expect(said).not.toMatch(/synthetic|knee|gp/i);
-    expect(said).not.toContain(m.handle);
+    expect(sealed).not.toMatch(/synthetic|knee|rest it/i);
+    expect(sealed).not.toContain(WORDS);
+    expect(records).not.toMatch(/synthetic|knee|gp/i);
+    expect(sealed + records).not.toContain(m.handle);
   });
 
   it('no yes, no question: nothing is stored; with his yes it is recorded once, with the words he saw', async () => {
@@ -164,6 +168,18 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(await send(m, p, { clientRef, text: 'other synthetic words' })).toEqual({ ok: false, reason: 'one_open' }); // told, not "sent"
     if (a.ok) await ask.withdrawQuestion(m.id, a.id);
     expect(await send(m, p, { clientRef })).toEqual({ ok: false, reason: 'withdrawn' }); // a late copy never brings it back
+  });
+
+  it('F70: his phone sends it twice, and the second looked just before the first landed: the same answer, never "one open"', async () => {
+    const m = await man(), p = await pro(), clientRef = randomUUID();
+    const first = await send(m, p, { clientRef });
+    expect(first.ok).toBe(true);
+    const pool = (await import('../../src/lib/server/db')).getPool('clinical'), real = pool.query.bind(pool);
+    let looks = 0;
+    const spy = vi.spyOn(pool, 'query').mockImplementation(((q: string, v: unknown[]) => /client_ref = \$2/.test(q) && ++looks === 1 ? Promise.resolve({ rows: [] }) : real(q, v)) as never);
+    try { expect(await send(m, p, { clientRef })).toEqual(first); } finally { spy.mockRestore(); }
+    expect(looks, 'it looked again before saying no').toBe(2);
+    expect(await count(m)).toBe(1);
   });
 
   it('one answer: the same words again are the same answer, others are refused, and none after he took it back', async () => {

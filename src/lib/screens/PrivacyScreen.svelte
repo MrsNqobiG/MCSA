@@ -1,5 +1,5 @@
 <!-- R10: S2 Privacy centre in the approved look. Today's words and handlers (v): the four consent switches (still real
-     switches, announced as switches), Download your data, Blocked (no handler in the design — kept handler-less), Delete
+     switches, announced as switches), Download your data, Blocked (G28: opens his real list, N37), Delete
      your data, and the logging line. Words unchanged (consent/privacy surface). -->
 <script>
   import '$lib/look/look.css';
@@ -42,7 +42,7 @@
     {/if}
     <div class="lk-card lk-rows">
       <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of everything, in plain files</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
-      <button class="lk-row"><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Blocked</b><small>Majita you never want to hear from</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <a class="lk-row" href="/settings/blocked" data-blocked-link><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Blocked</b><small>Majita you never want to hear from</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <button class="lk-row" data-action="deleteData" onclick={v.deleteData}><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Delete your data</b><small>Gone in 30 days. Help page still works after.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
     <p class="lk-note">Every access to your data is logged and you can read that log. The map only ever sees your province.</p>

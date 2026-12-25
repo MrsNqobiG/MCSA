@@ -70,7 +70,6 @@
   .rec { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 8px; }
   .rec h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .type, .meta, .state { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
-  .pending { padding-left: 10px; box-shadow: inset 3px 0 0 var(--t-text); }
   .call { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(13px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.08em; text-decoration: none; }
   dl { margin: 0; display: grid; gap: 6px; }
   dt { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); }

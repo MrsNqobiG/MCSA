@@ -1,0 +1,98 @@
+{
+  "version": "v0",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md §3 (N114, BM-01..BM-06, L2, N115); goals.v0.json themes",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ DEMO courses only: written by the build (batch 12 review, 19 Dec 2026) to show the screens work. No verified expert wrote, reviewed or signed any course, lesson or Plan template here. Wellbeing framing only: 'inspired by' / 'evidence-based', never 'treatment' or 'proven' (Δ033, Δ134).",
+  "demoNote": "Demo course: not yet written or reviewed by a verified expert.",
+  "templateNote": "Demo template: a verified expert has not signed it yet. Change it to fit your week.",
+  "manPowerNote": "Finishing a lesson can earn Man Power once a day, only if you switched Man Power on. Man Power isn't connected yet, so nothing was added.",
+  "courses": [
+    {
+      "id": "fatherhood-steady",
+      "theme": "Fatherhood",
+      "title": "Showing up as a present father",
+      "author": "DemoPro_demo",
+      "partnerLabel": "",
+      "adviceNote": "Wellbeing learning, not medical or legal advice.",
+      "lessons": [
+        {
+          "id": "l1",
+          "title": "Listen before fixing",
+          "minutes": 3,
+          "applicable": true,
+          "body": [
+            "When your child brings you a problem, listen a little longer than feels natural before you offer a fix.",
+            "Say back what you heard in one sentence. Then ask: do you want help, or do you want me to listen?",
+            "Pick one small moment this week to try it. It doesn't have to go perfectly."
+          ]
+        },
+        {
+          "id": "l2",
+          "title": "One small weekly ritual with your kids",
+          "minutes": 3,
+          "applicable": true,
+          "body": [
+            "Small things you repeat matter more than big plans you keep postponing.",
+            "Choose one thing you can do every week: a walk, cooking one meal together, or ten minutes of a game.",
+            "Put a day and a time on it, and keep it small enough to do on a tired day."
+          ]
+        }
+      ],
+      "templates": [
+        {
+          "id": "tpl-dad-1",
+          "theme": "family",
+          "title": "15 minutes of phone-free time with my child",
+          "when": "supper finishes",
+          "will": "put my phone on the shelf and sit with my child for 15 minutes"
+        },
+        {
+          "id": "tpl-dad-2",
+          "theme": "family",
+          "title": "One small weekly ritual with my kids",
+          "when": "it is Saturday morning",
+          "will": "go for a short walk with my kids"
+        }
+      ]
+    },
+    {
+      "id": "money-pressure",
+      "theme": "Money & hustle",
+      "title": "Facing money pressure without hiding",
+      "author": "DemoPro_demo",
+      "partnerLabel": "",
+      "adviceNote": "Practical money habits only, not financial advice.",
+      "lessons": [
+        {
+          "id": "m1",
+          "title": "Put every number on one page",
+          "minutes": 4,
+          "applicable": true,
+          "body": [
+            "Worry grows when the numbers stay in your head. Write them down.",
+            "List what comes in each month and what goes out, including every debit order.",
+            "You don't need to fix anything yet. Seeing it on one page is the first step."
+          ]
+        },
+        {
+          "id": "m2",
+          "title": "Talking straight with family about tight months",
+          "minutes": 3,
+          "applicable": false,
+          "body": [
+            "Keeping money trouble to yourself often makes home tenser, not calmer.",
+            "Pick a calm moment, not the middle of an argument, and say plainly what the month looks like."
+          ]
+        }
+      ],
+      "templates": [
+        {
+          "id": "tpl-money-1",
+          "theme": "money",
+          "title": "Write every debit order on one page",
+          "when": "I finish work on Friday",
+          "will": "sit for 15 minutes with a pen and write down my debit orders"
+        }
+      ]
+    }
+  ]
+}

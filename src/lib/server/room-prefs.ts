@@ -54,6 +54,25 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
   return { ok: true, prefs: fromRow(rows[0], roomId) };
 }
 
+export type RoomSwitches = { id: string; name: string; notify: boolean; showOnProfile: boolean; neverOnProfile: boolean };
+/** N32 and N14: his rooms and their switches, in the order he joined. Never a private Fireside (as myRooms, L415). */
+export async function myRoomSwitches(accountId: string): Promise<RoomSwitches[]> {
+  const { rows } = await getPool('operational').query(
+    `SELECT m.room_id, p.notify, p.mood_ring, p.show_on_profile FROM operational.room_members m
+       JOIN operational.rooms r ON r.id = m.room_id
+       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
+      WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
+  const out: RoomSwitches[] = [];
+  for (const r of rows) {
+    const cfg = await knownRoom(r.room_id);
+    if (!cfg) continue;
+    const prefs = fromRow(r.notify === null ? undefined : r, r.room_id);
+    const never = neverOnProfile(r.room_id);
+    out.push({ id: r.room_id, name: cfg.name, notify: prefs.notify, showOnProfile: prefs.showOnProfile && !never, neverOnProfile: never });
+  }
+  return out;
+}
+
 /** "Notify me": may a room-related line (a reaction on his post, a reply to it) reach him? Fails open to the default. */
 export async function notifyAllowed(accountId: string, roomId: string): Promise<boolean> {
   try { return (await getPrefs(accountId, roomId)).notify; } catch { return DEFAULT_PREFS.notify; }

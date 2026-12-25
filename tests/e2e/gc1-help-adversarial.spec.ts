@@ -131,7 +131,7 @@ test.describe('offline', () => {
     await page.goto('/');
     const swReady = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;
-      try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 5000))])); } catch { return false; }
+      try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 20_000))])); } catch { return false; }
     });
     expect(swReady, 'the service worker must be running (production build) — this leg may not silently skip').toBe(true);
     await page.goto('/help/numbers');

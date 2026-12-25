@@ -7,8 +7,8 @@
       "decision": "L122 (8 Nov 2026; Amendment 02 MPr2-N): the design's second sentence, \"Nothing you agree to here can be used against you\", is a promise nobody has checked (lawyer item). Removing it invents nothing. COPY-UNREVIEWED."
     },
     "popiaFooter": {
-      "value": "Responsible party: Men's Conference SA (company registration in progress). Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice at mcsa.org.za/privacy.",
-      "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it."
+      "value": "Responsible party: Men's Conference SA (company registration in progress). Our privacy contact isn't set up yet. You can complain to the Information Regulator (South Africa) at any time.",
+      "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it. F72 (operator, 25 Dec 2026: \"Yes, take it off\"): the design's privacy email and notice page are on a domain that belongs to another organisation, so both are gone. ⟦NEEDS-SOURCE: a privacy email and notice page the operator controls⟧ ⟦LAWYER-UNSIGNED⟧"
     },
     "whoWeAre": {
       "value": "Men’s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
@@ -113,6 +113,10 @@
     "dmStaffNotice": {
       "value": "An expert answers a thread a man opens; he doesn't open one.",
       "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
+    },
+    "dmUnavailableNotice": {
+      "value": "Not sent. You can't message this person now.",
+      "status": "COPY-UNREVIEWED — G35 (Screens and look, 22 Dec 2026): shown when the other man blocked him or is deleting his account; it never says which. Wording proposed by the build; the operator may change it."
     },
     "dmBlockedNotice": {
       "value": "This thread is blocked. Nothing gets through either way.",

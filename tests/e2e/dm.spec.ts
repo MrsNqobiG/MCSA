@@ -57,6 +57,12 @@ test('DMs: locked → earned → met in a room → thread → block', async ({ p
   await b.locator('[data-screen-label="A20 DM conversation"]').getByRole('button', { name: 'Block' }).click();
   await expect(b.locator('[data-screen-label="A20 DM conversation"]').getByRole('button', { name: 'Unblock' })).toBeVisible();
   const again = await (await page.request.post(`/api/dm/${opened.threadId}`, { headers: { origin: new URL(page.url()).origin }, data: { body: 'still there?' } })).json();
-  expect(again).toEqual({ ok: false, reason: 'blocked' });
+  expect(again).toEqual({ ok: false, reason: 'unavailable' });
+  // G35: my screen is still open on the conversation: the message is refused, and nothing says I was blocked
+  await page.getByPlaceholder('Message').fill('you there?');
+  await page.locator('[data-action="sendDm"]').click();
+  await expect(page.getByText("Not sent. You can't message this person now.")).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/blocked/i);
+  await expect(page.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
   await broCtx.close();
 });

@@ -26,6 +26,7 @@
       <button class="quiet" disabled={!ready} data-action="reportDm" onclick={v.reportDm}><Icon name="flag" size={18} />Report</button>
       <button class="quiet" disabled={!ready} data-action="blockDm" onclick={v.blockDm}><Icon name="shield" size={18} />{v.blockDmLabel}</button>
     </div>
+    {#if v.dmInfoHref}<a class="lk-btn ghost sm info" href={v.dmInfoHref} data-dm-info>Conversation info</a>{/if}
   </header>
   <div class="lk-scroll msgs" tabindex="0">
     {#if v.dmMsgs.length === 0 && v.dmMsgsLoaded !== false}<p class="none" data-empty>{C.dmThreadEmpty.value}</p>{/if}
@@ -53,6 +54,7 @@
   .nm { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
   .acts { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-xs); padding: 4px 4px 0; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
+  .info { flex-basis: 100%; }
   .msgs { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 16px 16px calc(96px * var(--lk-a)); }
   /* U3: a conversation sits by the message box, as in every messenger; the space above stays empty, not the space below */
   .msgs > :first-child { margin-top: auto; }

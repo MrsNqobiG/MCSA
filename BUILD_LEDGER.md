@@ -8719,3 +8719,9 @@ GUARD: `tests/e2e/held-posts.spec.ts`
 Limits first: F81 read this cause from the code and never reproduced it; the Crisis builder saw it once on CI. The result of the forced run is written here when it has run.
 - A new test holds the app's look open, gives the signal back, and checks the app: it reaches "Done" with nothing to press, the phone is cleared, and the deletion is planned on the server.
 GUARD: `tests/e2e/delete-reply-lost.spec.ts`
+
+### F198 — Two tabs clearing an empty store no longer get in each other's way (25 Dec 2026)
+Limits first. Asked for by the Crisis builder from reading the code: "the second tab could wipe what the first has just kept". Measured, not guessed: three tabs saving at once on an empty leftover store, 200 rounds in each of Chromium, Firefox and WebKit. **No saved words were lost in any of the 600 rounds.** The browsers keep one tab's close and delete together. But **64 of about 1,600 saves were refused** ("the database connection is closing"): one tab's delete closed the store another had just made. He keeps his words in the box then and is told; a tab that is slow to send its delete could still have taken saved words away. A browser without tab locks (old Safari) keeps the old behaviour between tabs. Real phones were not tried.
+- **FIX (`src/lib/private-store.js`):** one tab clears at a time, and each looks again when its turn comes; a store with tables is left alone. After the fix: 900 rounds, 2,400 saves, none lost, none refused, in all three.
+- Not the Crisis builder's way (adding the missing tables): that needs a new version number for eight stores, and a page still open from before the update could then not open them. Taking turns needs no new version.
+GUARD: `tests/e2e/empty-store.spec.ts`

@@ -6246,6 +6246,22 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
 - **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
 GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
 
+### F72 — DEFECT: the consent notice gave men a privacy address that belongs to another organisation (25 Dec; found by the supervisor; operator: "Yes, take it off")
+- **Limits first:** men now have no privacy contact at all, and the notice says so. A man who agreed to the old words still sees them in his own consent receipts and his download: that is the record of what he was shown, and it was left alone. A phone that has not updated yet shows the old notice until it does. The new words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+- **The fault:** the design's privacy email and notice page are on a domain that belongs to the Mountain Club of South Africa. A man's privacy question would have gone to strangers.
+- **Now:** both are gone, and nothing stands in their place. The Information Regulator line stays. `tools/convert-mockup.mjs` drops the two sentences as well, so they can't show through, or reach a phone, if our words are ever missing. The design's own files are untouched.
+- **Consent:** only "I read the notice" gets a new wording version. It switches nothing on or off, so nobody is asked again and nothing is blocked.
+- **Launch blocker added:** `privacy-contact` in `config/prelaunch-gates.v0.json`.
+GUARD: `tests/unit/not-our-address.test.ts` (3 of its 4 tests failed first; the fourth reads the built files).
+
+### F73 — DEFECT: on Safari's engine the crisis screen stayed blank until the app's code arrived; and a slightly faster "I'm not safe right now" (25 Dec; both found by the full build, `needs-crisis.md`)
+- **Limits first:** measured in Playwright's WebKit, not on a real iPhone: a person must check that with a slow line. The faster tap is a small gain, not a cure: on a slow, busy machine the tap can still pass the 200 ms limit. The limit was not changed.
+- **DEFECT:** with the app's code held back, the crisis screen drew nothing at all (no first paint in 10 s). Every other page drew at once. Measured cause: that engine waits for about 200 letters, or a picture of more than 32 by 32 pixels, while files are still arriving; the crisis screen has 114 letters. `src/app.html` now holds one empty, hidden 48 by 48 picture. Nothing on any screen changes, and no words were added to the crisis screen.
+- **The tap:** GitHub read 216 ms twice against 200. No waste was found in it: it builds the help screen (74 elements) and lays it out. Moving the focus later and dropping the rings were tried, in alternating runs, and made no difference that could be told from noise, so they were left out.
+- **What did help:** L311 lays the help text out beforehand, but only when the phone is idle, and after 2 seconds on Safari. Opened on the crisis screen it now runs at once. In alternating runs a tap with it done was 47 ms against 50 (4x slowdown), and 114 against 131 (8x).
+- **DEFECT (this test, found by CI on PR 82):** it first asked Chrome for its record of the first words, which Chrome leaves out when the page's fonts arrive at that moment. The words were on screen in all 75 such runs. It now accepts any first paint. In Safari's engine and Firefox nothing changed, because they keep only the one record. In Chrome it would not notice a page that draws its background and no words.
+GUARD: `tests/e2e/first-draw.spec.ts` (failed first in WebKit; opens every page in every engine), `tests/e2e/help-warm.spec.ts` (the F73 test failed first).
+
 ### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
 - **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
 - **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.
@@ -6258,6 +6274,12 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
 GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
 
+### F71 — DEFECT: a report about a real man's private messages was marked "(demo content)" to moderators (24 Dec; found by the supervisor)
+- **Limits first:** a report saved before this keeps the wrong mark, because the mark is stored with it. Nothing here corrects old rows: they are test data only today. A database that holds real reports needs the one-line correction in the pull request.
+- **The fault:** `fileReport` marked every report about private messages as demo, from the time before private messages were real. A moderator could pass over a real abuse report. The report was always saved, with his reason.
+- **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
+GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
+
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
 - **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.
@@ -6265,10 +6287,25 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **DEFECT (a test, found on the way):** "never which one" in `tests/tier1/firesides.test.ts` looks for "deaf" in the whole audit log, and a random id can spell it. Three did here, so the test failed with nothing wrong. It now blanks whole ids first, with L746's helper; L746 had missed this one.
 GUARD: `tests/tier1/confirm-himself.test.ts` (two tests failed first), `tests/e2e/recovery-feed.spec.ts`, `tests/tier1/firesides.test.ts` (failed on those three ids, passes on them now).
 
+### F70 — Two small faults in the map count and "Ask an expert", and two tests that failed by chance (24 Dec; all found by the full build, `needs-crisis.md`)
+- **Limits first:** both faults need two things at nearly the same moment, so they were forced here, not caught with a real man. A man already counted in the wrong row is not moved: the number doesn't say who is in it, and it is replaced the next day.
+- **DEFECT (F68, mine):** a man's yes to the map and his province were saved in two steps. A check-in counted between them went under "no province". They are now one transaction. A no is still recorded first and on its own.
+- **DEFECT (F59):** a question his phone sent twice at once could be answered "you already have one open", as if it had not gone. It was stored once and nothing was lost. The server now looks again for that same question before saying no.
+- **Tests:** the map test waited a fixed 150 ms for the count, and "Ask an expert" looked for the letters "gp" in random sealed bytes. Both corrections are the full build's own (F112, F113), taken unchanged so the branches agree.
+GUARD: `tests/tier1/map-count.test.ts`, `tests/tier1/ask-expert.test.ts` (the two F70 tests failed first).
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
 GUARD: `tests/unit/without-ids.test.ts` (that exact id passes; a real 4321 beside it, as a number, in words, as a key or joined to an id is still caught), used by `tests/tier1/offline-queue.test.ts`, `tests/tier1/f009-late-ticket.test.ts` and `tests/tier1/firesides.test.ts`.
+
+## L752 — two test runs in one folder no longer share a database by accident (24 Dec 2026)
+DEFECT: SvelteKit 3 writes the environment, the database addresses included, into its generated folder when a run starts, and the tests read it from there. A second run in the same folder on another database moved the first onto it halfway through. Reproduced on main: a run of four Tier 1 files failed one `dm` test as soon as a second run started. On 23 Dec the same thing gave hundreds of false failures.
+- `tools/vite/test-kit-dir.mjs`, used by `vite.config.ts`: in a test run only, each set of database addresses gets its own generated folder, named by a hash. Dev, build and type check keep `.svelte-kit`.
+- First tried: refusing the second run. Dropped, because `mutation-run --workers` runs several databases at once on purpose and counts a refused run as a caught mutant.
+- Checked: all of Tier 1 in three parts and the unit tests, at the same time in one folder on four databases, pass. The type check gives the same count after a test run as after a fresh sync.
+- Limits: two runs on the same database still disturb each other, and so does sharing the default audit queue file (`scripts/dev/README.md`). Mutation scores taken with `--workers` since the SvelteKit 3 upgrade (L722) may be wrong for the same reason; not checked or re-run here.
+GUARD: `tests/unit/test-kit-dir.test.ts` (another database is another folder, no address in its name, and this very run reads its own). Broken on purpose: with the setting taken out of `vite.config.ts` it is red.
 
 ## L749 — a sign-in code test could fail on the half minute (23 Dec 2026)
 DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: a code it expected to be refused opened a session. The fault was the test's. It enrolled with one code, made a second and took it to be the same; when a new 30-second step began in between, the second was a new code, rightly accepted. Reported by the supervisor session.
@@ -8031,3 +8068,31 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **FIX (`src/lib/private-store.js`):** a store opened without its tables is deleted on the spot: a look then finds nothing, and keeping something makes a whole store once. The clean-up after a given-up look no longer opens a store the browser does not list (that open made one, and a page leaving at log-out might never get to delete it again: my best reading of the cause, not shown).
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
+Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
+A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
+GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F136 — The sponsor code page says only what is true (25 Dec 2026)
+Limits first: using a sponsor's sessions for a booking is still not built; no booking records who paid for it. Found by the supervisor's review of PR 47 and confirmed in the code.
+`mySponsor` counted every confirmed booking he had made since 1 January as a sponsor's session, whoever paid, also those from before he entered the code. A man with 6 bookings who entered a 6-a-year code read "Paid by [sponsor]" and "6 of 6". The count and the "pool empty" line are gone. The page says whose code is on, how many sessions a year that sponsor offers each man, and that a booking made now is not paid for by the sponsor. The admins' desk says the same.
+Open, for the operator: (1) one code per employee would let an employer's list and our database together name a man (`sponsor_members.code_id`); the desk now asks for one code per group, but nothing enforces it. (2) Codes are keyed with `SESSION_SECRET`: changing that secret silently ends every code not used yet; new ones must then be issued. The words are ours and not reviewed.
+GUARD: `tests/tier1/sponsor-codes.test.ts`
+GUARD: `tests/e2e/sponsor-code.spec.ts`
+
+### F137 — My pros and bookings no longer counts free sessions (25 Dec 2026)
+Limits first: "free sessions left" is not built. It needs a booking to record that a sponsor covers it, and the professional to be told. Found by the supervisor's review of PR 58; the same fault as F136.
+The page told a man with earlier bookings of his own "You have used the sessions [sponsor] covers this year", and others "4 of 6 free sessions left this year, paid by [sponsor]". Neither was true. It now shows whose code is on, what that sponsor offers, and that a booking made now is not paid for by them. The old test asserted the first line from a booking no sponsor covered; it now has six such bookings and an empty pool, and the page must not change.
+GUARD: `tests/unit/sponsor-sessions.test.ts`
+GUARD: `tests/e2e/pros-free-sessions.spec.ts`
+
+### F139 — A question or an answer that was not sent always comes back (25 Dec 2026)
+Limits first: what happens when a question shows danger is still undecided. Found by the supervisor's review of PR 64 and confirmed: 7 new tests failed first.
+- He sent a question, the clinical store failed, and the page said "Your words are still in the box" with no box: the page's own load had failed too. The same where nobody could be asked any more, and on the professional's answer page. The box now stays in every state, with his words; the button to send is there only when there is somebody to send to.
+- "Not sent" was not certain after a lost answer: the page now says it can't say, and the same send carries the same reference, so it counts once.
+- "Open the question" after a failed answer lost the draft: it now goes along and comes back.
+- He took his yes back and later agreed again, for a new question: professionals he had asked before could open the old, answered ones again. A yes now covers only what he asks from then on (`stillAgreed`). The store file is the Crisis builder's to know about: `docs/plan/needs-crisis.md`.
+Needed before real men use Ask an expert: a clinician must decide what happens when a question shows danger.
+GUARD: `tests/unit/ask-expert-words.test.ts`
+GUARD: `tests/tier1/ask-expert.test.ts`

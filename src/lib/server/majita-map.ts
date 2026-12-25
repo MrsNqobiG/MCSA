@@ -1,3 +1,4 @@
+import type pg from 'pg';
 import { getPool } from './db';
 import { log } from './log';
 import { hasConsent, recordConsent } from './identity';
@@ -21,12 +22,20 @@ export async function mapSetting(accountId: string): Promise<MapSetting> {
   return { on, province: on ? rows[0].province : null };
 }
 
-/** A no is recorded before anything else, so a failure after it can only leave him uncounted. */
+/**
+ * F70: a yes and its province are saved together, so he is never counted under "no province" in between. A no is recorded
+ * first and on its own, so a failure after it can only leave him uncounted.
+ */
 export async function setMap(accountId: string, want: { on: boolean; province?: string | null }): Promise<MapSetting> {
   const province = want.on ? want.province ?? null : null;
   if (province !== null && !SA_PROVINCES.includes(province)) throw new Error('unknown province');
-  if ((await hasConsent(accountId, 'majita_map')) !== want.on) await recordConsent(accountId, 'majita_map', want.on);
-  await getPool('operational').query(`UPDATE operational.profiles SET province = $2, updated_at = now() WHERE account_id = $1`, [accountId, province]);
+  const save = (db: pg.Pool | pg.PoolClient) => db.query(`UPDATE operational.profiles SET province = $2, updated_at = now() WHERE account_id = $1`, [accountId, province]);
+  const changed = (await hasConsent(accountId, 'majita_map')) !== want.on;
+  if (changed && want.on) await recordConsent(accountId, 'majita_map', true, {}, save);
+  else {
+    if (changed) await recordConsent(accountId, 'majita_map', false);
+    await save(getPool('operational'));
+  }
   return { on: want.on, province };
 }
 

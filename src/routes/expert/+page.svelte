@@ -6,38 +6,14 @@
   // (no kasi voice). Enhance-progressively: forms work without JS.
   import { onMount } from 'svelte';
   let { data, form } = $props();
-  // L127 (E-133): on a slow line the Claim button says what it is doing and cannot be sent twice. Without JS the
-  // form still posts; the server treats his own repeat claim as his (claimResult), so this is comfort, not the guard.
-  // It can never stay stuck on a live ticket: it comes back after CLAIM_WAIT_MS (an aborted or lost POST), and when
-  // the page is restored from the back/forward cache. A re-tap is safe: the server answers "yours".
-  const CLAIM_WAIT_MS = 15_000;
-  function ready(b: HTMLButtonElement) {
-    b.disabled = false;
-    b.textContent = 'Claim';
-    b.removeAttribute('aria-busy');
-    if (b.dataset.label) b.setAttribute('aria-label', b.dataset.label);
-  }
-  function claiming(e: SubmitEvent) {
-    const b = (e.currentTarget as HTMLFormElement).querySelector('button');
-    if (!b) return;
-    if (b.disabled) { e.preventDefault(); return; }
-    b.dataset.label = b.getAttribute('aria-label') ?? '';
-    b.disabled = true;
-    b.textContent = 'Claiming…';
-    b.setAttribute('aria-label', 'Claiming…');
-    b.setAttribute('aria-busy', 'true');
-    setTimeout(() => ready(b), CLAIM_WAIT_MS);
-  }
+  // L127, F76: static/staff-claim.js, in the head below, shows "Claiming…" and stops a second send, before this code
+  // arrives too. As it takes over, this code writes the button's own label again: here a waiting button gets its words back.
   onMount(() => {
-    const restore = (e: PageTransitionEvent) => {
-      if (e.persisted) document.querySelectorAll<HTMLButtonElement>('form[action="?/claim"] button').forEach(ready);
-    };
-    window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
+    for (const b of document.querySelectorAll('form[action="?/claim"] button[aria-busy]')) b.setAttribute('aria-label', 'Claiming…');
   });
 </script>
 
-<svelte:head><title>Expert dashboard</title></svelte:head>
+<svelte:head><title>Expert dashboard</title><script src="/staff-claim.js"></script></svelte:head>
 
 <HelpLink />
 
@@ -148,7 +124,7 @@
         {#if t.timeout_at}<span>fallback at {new Date(t.timeout_at).toLocaleTimeString()}</span>{/if}
       </div>
       <div class="row">
-        <form method="POST" action="?/claim" onsubmit={claiming}>
+        <form method="POST" action="?/claim">
           <input type="hidden" name="ticketId" value={t.id} />
           <button aria-label="Claim ticket from {new Date(t.created_at).toLocaleTimeString()}">Claim</button>
         </form>

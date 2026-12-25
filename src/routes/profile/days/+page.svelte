@@ -35,7 +35,7 @@
             <ul>{#each m.days as d (d)}<li><span aria-hidden="true">{Number(d.slice(8))}</span><span class="sr-only">{longDay(d)}</span></li>{/each}</ul>
           </section>
         {/each}
-      {:else}<EmptyState icon="calendar" text={copy.emptyText}/>{/if}
+      {:else}<EmptyState icon="calendar" text={copy.emptyText} href="/?screen=home" cta="Go to Majita"/>{/if}
       <p class="meta">{copy.whatCounts}</p>
       {#if got.plansUnread}<p class="meta" role="note">Your Plans on this phone couldn't be read, so their steps are not counted here.</p>{/if}
     {:else}

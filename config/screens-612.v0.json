@@ -958,6 +958,11 @@
       "status": "works",
       "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
       "note": "the same offer as ST-03"
+    },
+    "N85": {
+      "status": "partly",
+      "evidence": "/profile/days, /profile/milestones — tests/e2e/progress.spec.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "G86: every member list outside the help pages was read, and each empty one now has words and a way on. The directory, help and staff lists were not checked"
     }
   }
 }

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 150,
-    "partly": 63,
+    "partly": 64,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
     "code-only": 23,
     "test-only": 11,
-    "not-found": 292,
+    "not-found": 291,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts",
       "note": ""
     },
     {
@@ -6270,10 +6270,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/days, /profile/milestones — tests/e2e/progress.spec.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "G86: every member list outside the help pages was read, and each empty one now has words and a way on. The directory, help and staff lists were not checked"
     },
     {
       "code": "X-16",

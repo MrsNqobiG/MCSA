@@ -32,7 +32,7 @@
             </li>
           {/each}
         </ul>
-      {:else}<EmptyState icon="star" text={copy.emptyText}/>{/if}
+      {:else}<EmptyState icon="star" text={copy.emptyText} href="/?screen=home" cta="Go to Majita"/>{/if}
       {#if got.plansUnread}<p class="meta" role="note">Your Plans on this phone couldn't be read, so their steps are not counted here.</p>{/if}
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your milestones" retry={load}/>

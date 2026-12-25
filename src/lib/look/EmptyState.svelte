@@ -2,14 +2,14 @@
      is one (never a step that does not exist). role="status" so a screen reader hears it when a filter empties the list. -->
 <script>
   import Icon from './Icon.svelte';
-  /** @type {{ icon: string, text: string, action?: string, cta?: string, onclick?: () => void }} */
-  let { icon, text, action, cta, onclick } = $props();
+  /** @type {{ icon: string, text: string, action?: string, cta?: string, onclick?: () => void, href?: string }} */
+  let { icon, text, action, cta, onclick, href } = $props();
 </script>
 
 <div class="lk-empty" role="status" data-empty>
   <span class="mark" aria-hidden="true"><Icon name={icon} size={26} /></span>
   <p>{text}</p>
-  {#if cta && onclick}<button class="lk-btn" data-action={action} {onclick}>{cta}</button>{/if}
+  {#if cta && onclick}<button class="lk-btn" data-action={action} {onclick}>{cta}</button>{:else if cta && href}<a class="lk-btn" {href} data-sveltekit-reload>{cta}</a>{/if}
 </div>
 
 <style>

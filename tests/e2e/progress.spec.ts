@@ -45,8 +45,13 @@ test('nothing yet, then a post and a Plan step: his week, his days and his miles
   await expect(a.page.locator('[data-quiet-week]')).toBeVisible();
   await a.page.goto('/profile/days');
   await expect(a.page.getByText('Your first day counts the moment you show up.')).toBeVisible();
+  const wall = a.page.locator('[data-empty]').getByRole('link', { name: 'Go to Majita' }); // G86: an empty page says where to go
+  await wall.click();
+  await expect(a.page).toHaveURL(/screen=home/);
   await a.page.goto('/profile/milestones');
   await expect(a.page.getByText('Your first one is coming.')).toBeVisible();
+  await expect(wall).toHaveAttribute('href', '/?screen=home');
+  expect((await new AxeBuilder({ page: a.page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await a.page.goto('/milestones/ten-days');
   await expect(a.page.getByText("You haven't reached this one yet.")).toBeVisible();
 

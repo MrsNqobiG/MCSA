@@ -258,19 +258,18 @@ export function wire(logic, host) {
         : x.status === 'declined' ? copyOverrides.additions.e3Declined.value
         : !x.submittedAt ? copyOverrides.additions.e3Unsubmitted.value
         : copyDefaults.e3Status;
-      if (x && host && Array.isArray(v.verifDocs)) {
+      if (host && Array.isArray(v.verifDocs)) { // F232: also before his status is here; the design's own switch said "Attached" with nothing attached
         // the three rows show what is really attached, and each opens the host's file picker
         const KINDS = ['certificate', 'id_document', 'proof_of_practice'];
         // (the design's own 'Attached' labels and button colours follow s.verif, which the host syncs from the server)
         v.verifDocs = v.verifDocs.map((d, i) => ({ ...d, toggle: () => host.pickCredential(KINDS[i]) }));
-        const all = KINDS.every((k) => x.attached.includes(k));
-        v.goPro3 = () => { if (all) host.submitExpert(() => logic.go('pro3')); };
-        if (Array.isArray(v.verifSteps)) {
+        v.goPro3 = () => host.submitExpert(() => logic.go('pro3')); // the server says what is still missing
+        if (x && Array.isArray(v.verifSteps)) {
           const step = x.status === 'verified' || x.status === 'declined' ? 4 : x.submittedAt ? 2 : x.attached.length ? 1 : 0;
           v.verifSteps = v.verifSteps.map((st, i) => ({ ...st, done: i < step || (i === step && step === 4), current: i === step - 1 }));
         }
         // "Preview the expert view": only a verified expert has one — and it is the real claim view
-        v.goExpert = () => { if (x.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
+        v.goExpert = () => { if (x?.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
       }
     }
     // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what

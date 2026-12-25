@@ -85,6 +85,7 @@
   };
   let myHandle = '';
 
+  $effect(() => { if (signedIn && del === 'signin') del = null; }); // F232: he pressed before MCSA had answered; "Sign in first" was never true for him
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
@@ -344,8 +345,11 @@
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
     saveExpertProfile: (profile) => sendDetails(profile),
-    pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
+    // F232: before his sign-in is known the picker opens at once (Safari allows it only on the press itself); the paper waits for the answer
+    pickCredential: (kind) => { if (!signedIn && sessionKnown) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
+      if (!signedIn && sessionKnown) { del = 'signin'; return; }
+      sayPro('');
       try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else sayPro(r?.reason === 'documents_missing' ? 'Attach all three documents first.' : r?.reason === 'no_profile' ? 'Your details are missing. Go back one page, fill them in and press Continue.' : 'Could not submit. Try again.'); }
       catch { sayPro('Could not reach us. Try again — the help button still works.'); }
     },
@@ -815,6 +819,8 @@
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
+    await new Promise((ok) => whenKnown(() => ok(null)));
+    if (!signedIn) { del = 'signin'; return; }
     await sendPaper(credKind, file);
   }
   /** F232: what went wrong, on the papers screen itself (it used to be kept where only the delete panel shows it) */

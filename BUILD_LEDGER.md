@@ -7790,7 +7790,9 @@ Limits first: Chromium only for the browser tests below. The merge brings the Cr
 
 **MERGE:** conflicts in three files, each kept on both sides. `tests/tier1/confirm-himself.test.ts`: my "another man's open page" test and their two new-codes tests. `tests/tier1/firesides.test.ts`: their helper that blanks whole random ids, plus my blanking of any long hex run (F117). `tools/convert-mockup.mjs`: their stricter "a dropped link is named whole" rule for the consent screen, my `later` flags and my dropped `href`/`placeholder` forms; the converter's own drift check passes.
 **CARRIED DOWN:** F125 (Firefox's empty store after log-out) and F127 (the For family scan waits for its button) now sit on the base, so every pull request above gets them.
-**CHECKS:** unit and Tier-1 2,999 passed; 27 of 27 audits; first load 132.38 kB of 140.
+**FOUND BY THEIR NEW TEST:** G71's milestone-share test ran on their sample page and timed out here, where N101 is the real page (it opens only for a signed-in man who reached the milestone). What it checks was missing on mine: after sharing outside MCSA the page said nothing when it worked and nothing when he closed the share list. It now says "Shared from your phone. MCSA posted nothing.", "Nothing was shared.", or why not. Their test is replaced by a note; the same four endings are checked on the real page in `tests/e2e/progress.spec.ts`.
+**CHECKS:** unit and Tier-1 2,999 passed; 27 of 27 audits; first load 132.38 kB of 140; Chromium 300 of 301 on the first run (that one test), then `progress` and `onboarding-batch-04-part2` 18 of 18.
+GUARD: `tests/e2e/progress.spec.ts`
 GUARD: `tests/tier1/confirm-himself.test.ts`
 GUARD: `tests/tier1/firesides.test.ts`
 GUARD: `tests/unit/convert-mockup.test.ts`

@@ -58,7 +58,12 @@ test('recovery: a saved code gets him back in, changes the passphrase, burns the
   await expect(page.locator('[data-remaining]')).toHaveAttribute('data-remaining', '4');
   expect((await call(page, '/api/me')).json.signedIn).toBe(true);
 
-  // a fresh set, shown once
+  // a fresh set, shown once; his passphrase first (F69: an open session is what someone holding his phone has)
+  await page.fill('input[name="passphrase"]', 'not his passphrase');
+  await page.getByRole('button', { name: /five new codes/i }).click();
+  await expect(page.locator('[role="alert"]')).toContainText('not your passphrase');
+  await expect(page.locator('.codes')).toHaveCount(0);
+  await page.fill('input[name="passphrase"]', 'a brand new passphrase');
   await page.getByRole('button', { name: /five new codes/i }).click();
   await expect(page.locator('.codes li')).toHaveCount(5); // L77: wait for them — WebKit draws later than Chromium
   const fresh = await page.locator('.codes li').allInnerTexts();

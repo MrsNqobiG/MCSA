@@ -83,9 +83,9 @@
           {:else}
             {#if w.round}<p class="small">On the question: {w.round}</p>{/if}
             <p class="words">{w.body}</p>
-            <details><summary aria-label="Take down what {w.mine ? 'you' : w.who} said">Take this down</summary>
+            <details><summary aria-label="Take this down: what {w.mine ? 'you' : w.who} said">Take this down</summary>
               <p>{w.mine ? 'Your words are erased for everyone.' : 'Do this if it could point to a man. The words are erased for everyone and he is told why here. Your name is not shown to him.'}</p>
-              <form method="POST" action="?/down" use:enhance={send(w.id)}><input type="hidden" name="id" value={w.id} /><button class="lk-btn ghost wide" disabled={busy === w.id} aria-label="Erase what {w.mine ? 'you' : w.who} said">Erase the words</button></form>
+              <form method="POST" action="?/down" use:enhance={send(w.id)}><input type="hidden" name="id" value={w.id} /><button class="lk-btn ghost wide" disabled={busy === w.id} aria-label="Erase the words {w.mine ? 'you' : w.who} said">Erase the words</button></form>
             </details>
           {/if}
         </li>

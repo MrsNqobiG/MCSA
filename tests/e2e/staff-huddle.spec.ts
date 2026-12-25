@@ -47,7 +47,7 @@ test('a grootman and a moderator each have their own huddle, and share one', asy
     await m.goto('/moderate/huddle'); await expect(m.locator('main[data-screen-code="N59"]')).toContainText('Only moderators read this.'); await clean(m);
     await m.getByRole('link', { name: 'Huddle for everyone who serves' }).click();
     const row = m.locator('[data-word]').filter({ hasText: 'shared ' + tag }); await expect(row).toContainText('Grootman');
-    await row.getByText('Take this down').click(); await row.getByRole('button', { name: `Erase what ${hg} said` }).click();
+    await row.getByText('Take this down').click(); await row.getByRole('button', { name: `Erase the words ${hg} said` }).click();
     await expect(m.getByRole('status')).toContainText('Taken down. The words are erased.');
     await g.reload(); await expect(all).toContainText('Someone in the huddle took this down because it could point to a man.'); await expect(all).not.toContainText('shared ' + tag);
     expect((await db.query(`SELECT 1 FROM operational.staff_huddle_words WHERE body = $1`, ['shared ' + tag])).rowCount).toBe(0);

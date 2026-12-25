@@ -23,8 +23,9 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "checkin": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 86.4,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "crypto": {
       "score": null,

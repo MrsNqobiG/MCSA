@@ -6360,6 +6360,15 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
+- **What was seen:** the first mutation score ever taken for `checkin` is **86.4%** (51 of 59), now its baseline. Its test list in `tools/mutation-run.mjs` had missed `dg1-idempotency` and `map-count`; both are in it now.
+- **DEFECT:** 4 of the 8 bugs that got through were on the audit trail. The entry for a check-in, or for the call for help it raises, could vanish, lose its name or be written again for a repeat, and nothing failed.
+- **Fix:** one test sends a heavy check-in twice and a calm one once, and reads the whole trail in the real database: each entry once, with the ticket's id and never the mood. It caught 5 of 5 bugs planted by hand there.
+- **Still not caught:** the other 4 look harmless: three starting values that are always replaced or never used, and a map count for a repeat, which the map itself refuses.
+- **OPEN:** `crypto`, `auth`, `identity` and `moderation-assist` have no score yet.
+GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
+
 ## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
 - **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.

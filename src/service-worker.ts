@@ -126,9 +126,13 @@ self.addEventListener('install', (event) => {
       }
       const shell = await caches.open(SHELL);
       await shell.addAll(shellAssets);
-      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
-      try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on, and (F157) a
+      // page that never answers must not hold it up: until the worker takes over, the card does not open without signal.
+      // What is not in after five seconds carries on by itself, and is kept on the next open if it did not make it.
+      await within((async () => {
+        try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
+        await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel
+      })(), 5000);
       await self.skipWaiting();
     })()
   );

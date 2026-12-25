@@ -117,7 +117,12 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
     for (const m of [a, b]) expect((await call(m.page, '/api/firesides/join', { roomId: 'fs-lgbtq', consented: true })).json.ok).toBe(true);
     await a.page.reload();
     await a.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
+    // F165: his words reach the human queue, so help is offered at the box, and it stays once they are sent
+    const offer = a.page.getByRole('complementary', { name: 'Help is available' });
+    await a.page.getByLabel('Write to the Fireside').fill('Synthetic. I want to kill myself.');
+    await expect(offer.getByRole('link')).toHaveAttribute('href', '/help');
     await a.page.getByLabel('Write to the Fireside').fill(words);
+    await expect(offer).toHaveCount(0);
     await a.page.getByRole('button', { name: 'Send' }).click();
     await expect(a.page.getByText('Sent to the Fireside.').first()).toBeVisible();
     await expect(a.page.getByText(words)).toBeVisible();

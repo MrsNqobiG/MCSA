@@ -1,3 +1,4 @@
+import type { QueryResult } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { LOG_ROLES, markOf } from './log-viewer';
@@ -10,6 +11,7 @@ import { lines, notify } from './notifications';
  */
 export const REASON_MOST = 300, OPEN_DAYS = 7, NAME_HOURS = 24; // stand-ins
 export type GivenRole = 'admin' | 'moderator';
+type Ask = (text: string, values: unknown[]) => Promise<QueryResult>;
 type Me = { accountId: string; role: string };
 export type No = { ok: false; reason: 'forbidden' | 'bad_reason' | 'no_such' | 'already' | 'gone' | 'own_request' | 'about_you' };
 export type Answer = { ok: true } | No;
@@ -19,7 +21,7 @@ const ADMIN = `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admi
 const words = (s: string) => { const t = s.trim(); return t && t.length <= REASON_MOST ? t : null; };
 
 /** One change to roles at a time, by somebody who is an admin at that moment (the same lock as takeRoleAway). */
-async function asAdmin<T>(me: Me, run: (q: (text: string, values: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>) => Promise<T | No>): Promise<T | No> {
+async function asAdmin<T>(me: Me, run: (q: Ask) => Promise<T | No>): Promise<T | No> {
   if (me.role !== 'admin') return no('forbidden');
   const c = await getPool('operational').connect();
   try {
@@ -54,8 +56,8 @@ export async function askName(me: Me, mark: string, reason: string): Promise<Ans
 }
 
 type Row = { id: string; kind: 'give_role' | 'name_mark'; subject_id: string; role: GivenRole | null; asked_by: string | null };
-const request = async (q: (t: string, v: unknown[]) => Promise<{ rows: any[] }>, id: string): Promise<Row | undefined> => (await q(`SELECT id, kind, subject_id, role, asked_by FROM operational.approvals WHERE id = $1 AND ${LIVE} FOR UPDATE`, [id])).rows[0];
-const close = (q: (t: string, v: unknown[]) => Promise<unknown>, id: string, by: string, outcome: string, note: string | null) => q('UPDATE operational.approvals SET outcome = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1', [id, outcome, by, note]);
+const request = async (q: Ask, id: string): Promise<Row | undefined> => (await q(`SELECT id, kind, subject_id, role, asked_by FROM operational.approvals WHERE id = $1 AND ${LIVE} FOR UPDATE`, [id])).rows[0];
+const close = (q: Ask, id: string, by: string, outcome: string, note: string | null) => q('UPDATE operational.approvals SET outcome = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1', [id, outcome, by, note]);
 
 export async function approve(me: Me, id: string): Promise<Answer> {
   const got = await asAdmin(me, async (q) => {

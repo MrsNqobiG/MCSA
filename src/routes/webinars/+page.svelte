@@ -42,6 +42,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>

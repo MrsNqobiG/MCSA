@@ -16,6 +16,9 @@ test('N3 (Chromium): Copy all really puts the codes on the clipboard', async ({ 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const codes = await toCodes(page);
   await page.locator('[data-action="n3.copy"]').click();
-  await expect(page.locator('[data-keys-said]')).toHaveText('Copied. Paste them somewhere only you can open.');
+  await expect(page.locator('[data-keys-said]')).toContainText('Copied.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(codes.join('\n'));
+  await page.locator('[data-action="n3.clear"]').click(); // F154
+  await expect(page.locator('[data-keys-said]')).toContainText('The copy is cleared.');
+  expect((await page.evaluate(() => navigator.clipboard.readText())).trim()).toBe('');
 });

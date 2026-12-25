@@ -6346,7 +6346,8 @@ GUARD: `tests/tier1/follow-up.test.ts`, `tests/tier1/held-handback.test.ts`, `te
 **What it does**
 - **AD-08, AD-09:** police and ambulance only against an official source with its name and date; every other line only by a person who called or messaged it. The app can add a check, never change or remove one. A check belongs to the number it was made on, so a changed number starts at "Not yet checked".
 - **PR-19:** one made-up page to the next. It has no way to reach the real queue. What he types is never sent; the page tells him what is kept and who sees it. Admins see the list at `/admin/practice`; it is in his own download and goes with his account.
-GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
+**DEFECT (mine, found by the full browser run before a push):** the three admin pages were in the professionals' list, so the accessibility sweep looked at their refusal and passed. They are now swept as an admin, and a staff page that refuses is a failure.
+GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`, `tests/e2e/a11y.spec.ts`.
 
 ### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
 **Limits first.**

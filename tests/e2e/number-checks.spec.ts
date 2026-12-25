@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { signInAsDemoModerator, signInAsSyntheticExpert, submitForm } from './targets';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
 import cfg from '../../config/number-checks.v0.json' with { type: 'json' };
 
@@ -13,7 +13,7 @@ async function fits(page: Page, what: string) {
 }
 
 test('an admin sees every line and whether a person has checked it, and can open the form', async ({ page }) => {
-  test.skip(!(await signInAsDemoModerator(page, { fresh: true })), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  test.skip(!(await signInAsSyntheticAdmin(page)), 'NO DATABASE — this test DID NOT RUN');
   await page.goto('/admin/numbers');
   await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'AD-08');
   for (const l of crisisLines) await expect(page.locator('li').filter({ has: page.getByRole('heading', { name: l.name, exact: true }) })).toContainText(l.number);

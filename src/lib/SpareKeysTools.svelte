@@ -9,7 +9,7 @@
   let { codes } = $props();
   let said = $state('');
   let copied = $state(false);
-  let reading = $state(false);
+  let reading = $state(false), wait = 0;
   /** @type {null | typeof import('./access-prefs.js')} */
   let voice = null;
 
@@ -36,14 +36,22 @@
   async function read() {
     if (reading) { voice?.stopSpeaking(); reading = false; return; }
     try { voice ??= await import('./access-prefs.js'); } catch { said = "This phone can't read aloud right now."; return; }
-    const r = voice.speakLines(spokenLines(codes), voice.load(), { lang: 'en', userContent: true, onEnd: () => { reading = false; } });
+    const v = voice, go = () => v.speakLines(spokenLines(codes), v.load(), { lang: 'en', userContent: true, onEnd: () => { reading = false; } });
+    let r = go();
+    if (r.reason === 'no-voice') { // F156: the phone may not have listed its voices yet; the same button stops the wait
+      const mine = ++wait; reading = true; said = '';
+      const here = await v.voicesKnown();
+      if (!reading || mine !== wait) return;
+      if (!here) { reading = false; return; }
+      r = go();
+    }
     reading = r.ok;
     said = r.ok ? '' : r.reason === 'no-voice'
       ? "This phone has no voice of its own for English, so it can't read them aloud. We don't send your codes away to be read."
       : "This phone can't read aloud.";
   }
 
-  onDestroy(() => { if (reading) voice?.stopSpeaking(); });
+  onDestroy(() => { if (reading) voice?.stopSpeaking(); reading = false; });
 </script>
 
 <div class="keys-tools">

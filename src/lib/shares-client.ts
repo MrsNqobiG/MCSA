@@ -2,7 +2,7 @@
 // phone keeps for no signal (src/service-worker.ts) never holds a goal's words: that page outlives a log-out.
 import { read, send } from '$lib/recovered-client';
 
-export type Share = { shareId: string; title: string; cosignedAt: string | null; declinedAt: string | null; tweak: string | null };
+export type Share = { shareId: string; title: string; cosignedAt: string | null; declinedAt: string | null; tweak: string | null; /** null: the grootman he shared it with is not his grootman now, and can't see it */ by: string | null };
 export type Copies = { state: 'ok' | 'signed_out' | 'error'; hasGrootman: boolean; shares: Share[]; backers: { shareId: string; ref: string }[] };
 
 export async function loadCopies(): Promise<Copies> {

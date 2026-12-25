@@ -95,3 +95,48 @@ test('a man with no grootman is told plainly, and nothing is shared', async ({ p
   await page.getByRole('button', { name: 'Share this goal' }).click();
   await expect(page.getByText(/don't have a grootman set up yet/)).toBeVisible();
 });
+
+test('F156: he shared a goal with a grootman he no longer has: nowhere is it called the new one\'s, and he can share it again', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const origin = baseURL!, op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+  try {
+    const manCtx = await browser.newContext(), aCtx = await browser.newContext(), bCtx = await browser.newContext();
+    const me = await idOf(op, await signUp(manCtx, origin)), first = await signUp(aCtx, origin), second = await signUp(bCtx, origin);
+    const pair = async (h: string) => op.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'e2e')`, [me, await idOf(op, h)]);
+    await pair(first);
+    const man = await manCtx.newPage();
+    await man.goto(origin + '/goals');
+    await man.getByRole('button', { name: 'Set a goal' }).click();
+    await man.getByLabel('Body & fitness').check();
+    await man.getByLabel('Your goal, in your own words').fill('Walk every morning');
+    await man.getByLabel('When (a time or a place)').fill('before work');
+    await man.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
+    await pressInView(man.getByRole('button', { name: 'Save my goal' }));
+    const share = async () => {
+      await man.locator('details.share summary').first().click();
+      await man.locator('input[name="consented"]').check();
+      await man.getByRole('button', { name: 'Share this goal' }).click();
+      await expect(man.getByRole('status')).toHaveText(/Shared with your grootman/);
+    };
+    await share();
+    await expect(man.locator('.shared-note')).toContainText('Shared with your grootman.');
+    await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1`, [me]);
+    await pair(second);
+
+    await man.goto(origin + '/goals');
+    await expect(man.locator('.shared-note')).toContainText('You shared this with the grootman you had before.');
+    await expect(man.locator('.shared-note')).not.toContainText('Shared with your grootman');
+    const news = await (await manCtx.request.get(origin + '/api/cosign/news')).json();
+    expect(news.grootman).toBe(second); expect(news.shares.map((s: { by: string | null }) => s.by)).toEqual([null]);
+    await man.goto(origin + '/cosign');
+    await expect(man.locator('li.mine')).toContainText("He can't see it now"); await expect(man.locator('li.mine')).not.toContainText(second);
+    await man.goto(origin + '/goals');
+    await man.locator('.more a').first().click();
+    await expect(man.locator('main')).not.toContainText('Waiting for');
+
+    await man.goto(origin + '/goals');
+    await share(); // the man he has now
+    await expect(man.locator('.shared-note')).toHaveText(/^\s*Shared with your grootman\./);
+    expect((await op.query(`SELECT count(*)::int AS n FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id WHERE s.member_id = $1 AND m.status = 'active'`, [me])).rows[0].n).toBe(1);
+  } finally { await op.end(); }
+});

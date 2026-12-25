@@ -31,6 +31,11 @@ describe('co-sign state from the server shares (matched by title, as /goals does
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: 'walk with a mate' }]).state).toBe('tweak');
     expect(cosignState(plan(), [{ ...base, cosignedAt: '2026-12-19T00:00:00Z', tweak: 'x' }]).state).toBe('cosigned');
   });
+  it('F156: a copy with a grootman he no longer has is not waiting for anyone: he may ask another man', () => {
+    const c = cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, by: null }]);
+    expect(c.state).toBe('gone'); expect(stillAsked(c)).toBe(false);
+    expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, by: 'Thabo' }]).state).toBe('waiting');
+  });
   it('F12: a brother is found by the Plan\'s own number, never by its name; what he answered outlives his leaving', () => {
     const g = { ...plan(), ref: 'r1' }, b = { ...base, ref: 'r1', brother: true, cosignedAt: null, tweak: null };
     expect(cosignState(plan(), [{ ...b, by: 'Thabo', cosignedAt: 'x' }]).state).toBe('none'); // a new Plan with an old name

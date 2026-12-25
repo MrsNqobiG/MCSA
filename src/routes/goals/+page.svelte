@@ -228,14 +228,16 @@
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
-                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{:else if sh.declinedAt} He can't co-sign this one. Your goal carries on.{/if}</p>
+                  {#if sh.by === null}<p>You shared this with the grootman you had before.{#if sh.cosignedAt} He co-signed it.{/if} He can't see it now, and nobody else has it.</p>
+                  {:else}<p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{:else if sh.declinedAt} He can't co-sign this one. Your goal carries on.{/if}</p>{/if}
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
                   <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
-                    <button class="lk-btn ghost sm">Stop sharing</button>
+                    <button class="lk-btn ghost sm">{sh.by === null ? 'Delete that copy' : 'Stop sharing'}</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && copies.state === 'ok'}
+              {/if}
+              {#if r.goal.status === 'active' && copies.state === 'ok' && !sharedByTitle.get(r.goal.title)?.by}
                 <details class="share">
                   <summary>Share with my grootman</summary>
                   <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">

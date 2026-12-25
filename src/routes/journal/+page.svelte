@@ -8,7 +8,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when, spokenParts } from '$lib/journal.js';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { load as loadAccess, speakLines, stopSpeaking, voicesKnown } from '$lib/access-prefs.js';
   import { takeShared } from '$lib/share-in.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
 
@@ -183,16 +183,24 @@
    *  sent anywhere to be spoken; where the phone has none, the page says so. One entry at a time; Stop is the same button. */
   let reading = $state<number | null>(null);
   let voiceNote = $state('');
-  function readAloud(e: Entry) {
+  async function readAloud(e: Entry) {
     if (reading === e.id) { stopReading(); return; }
-    const r = speakLines(spokenParts(e.text), loadAccess(), { lang: 'en', userContent: true, onEnd: () => { if (reading === e.id) reading = null; } });
+    const go = () => speakLines(spokenParts(e.text), loadAccess(), { lang: 'en', userContent: true, onEnd: () => { if (reading === e.id) reading = null; } });
+    let r = go();
+    if (r.reason === 'no-voice') { // F156: the phone may not have listed its voices yet; the same button stops the wait
+      stopSpeaking(); reading = e.id; voiceNote = '';
+      const here = await voicesKnown();
+      if (reading !== e.id) return;
+      if (!here) { reading = null; return; }
+      r = go();
+    }
     reading = r.ok ? e.id : null;
     voiceNote = r.ok ? '' : r.reason === 'no-voice'
       ? "This phone has no voice of its own for English, so it can't read this aloud. We don't send your words away to be read."
       : "This phone can't read aloud.";
   }
   function stopReading() { stopSpeaking(); reading = null; }
-  onDestroy(() => { if (typeof window !== 'undefined') stopSpeaking(); });
+  onDestroy(() => { if (typeof window !== 'undefined') stopReading(); });
 
   /** BM-12 "Not now": the card goes; his entry is already saved. Focus lands on his list, never nowhere. */
   async function notNow() { card = null; await focusId('past'); }
@@ -200,7 +208,7 @@
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
   let leaving = $state(false);
   async function leave() {
-    stopSpeaking(); // the voice stops first: nobody hears another word
+    stopSpeaking(); reading = null; // the voice stops first: nobody hears another word
     leaving = true; // F150: his words are off the screen first; only then does it wait for them to reach the phone
     (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes too
     const safe = storing.then(keepNow);

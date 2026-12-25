@@ -68,7 +68,7 @@ const add = async (value: Any) => {
 export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
-export const onlyFor = async (who: string | null, at?: string | null): Promise<void> => { if (who) await named(who).catch(() => {}); return sortOut(who, at); };
+export const onlyFor = async (who: string | null, at?: string | null): Promise<void> => { if (who && (at === undefined || at === marked())) await named(who).catch(() => {}); return sortOut(who, at); }; // F156: an answer from before a log-out names nobody
 /** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
 async function named(who: string) {
   const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;

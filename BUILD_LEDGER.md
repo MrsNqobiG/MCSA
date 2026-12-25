@@ -6376,6 +6376,12 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
+**Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
+- **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
+- **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
+GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
 - **What was seen:** the first mutation score ever taken for `checkin` is **86.4%** (51 of 59), now its baseline. Its test list in `tools/mutation-run.mjs` had missed `dg1-idempotency` and `map-count`; both are in it now.

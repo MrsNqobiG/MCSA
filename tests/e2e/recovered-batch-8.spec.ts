@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
+import pg from 'pg';
 
 /** G58: N46 with N45 (real, for a verified professional); ON-31, ST-17, BM-27 with BM-28 (nothing behind them, and they say so). */
 async function shell(page: Page, code: string) {
@@ -52,6 +53,14 @@ test('N46: a man asks, the professional confirms from his sessions page, and it 
   await expect(waiting).toContainText(handle);
   await expect(ex.getByRole('region', { name: 'Times men can ask for' }).getByRole('listitem')).toHaveCount(5);
   await shell(ex, 'N46');
+  // G78: he moves it while this page is open. The professional can't confirm a time he has not seen (F21).
+  const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
+  const moved = await sql.query(`UPDATE operational.bookings b SET starts_at = b.starts_at + interval '15 minutes' FROM operational.accounts a WHERE a.id = b.member_account_id AND a.handle = $1`, [handle]);
+  await sql.end();
+  expect(moved.rowCount).toBe(1);
+  await submitForm(ex, waiting.getByRole('button', { name: new RegExp(`^Confirm ${handle}`) }));
+  await expect(ex.getByRole('alert')).toContainText('He has changed the time since you opened this page.');
+  await expect(waiting).toContainText(handle);
   await submitForm(ex, waiting.getByRole('button', { name: new RegExp(`^Confirm ${handle}`) }));
   await expect(ex.getByRole('status')).toHaveText('Session confirmed.');
   await expect(waiting).toContainText('No requests waiting.');

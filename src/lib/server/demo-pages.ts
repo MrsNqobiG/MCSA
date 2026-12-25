@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 
-/** One made-up screen. `ticks` must all be ticked and `choices` needs one pick before the button works; `many` picks are his choice. */
-export type Block = { h: string; text?: string[]; quote?: string; list?: string[]; rows?: string[][]; ticks?: string[]; choices?: string[]; many?: string[]; field?: string; long?: boolean };
+/** One made-up screen. `ticks` must all be ticked, `choices` needs one pick and a `field` needs words before the button works, unless `optional`; `many` picks are his choice. */
+export type Block = { h: string; text?: string[]; quote?: string; list?: string[]; rows?: string[][]; ticks?: string[]; choices?: string[]; many?: string[]; field?: string; long?: boolean; optional?: boolean };
 type DemoPage = { code: string; group: string; title: string; lede: string; blocks: Block[]; act?: string; after?: string; notes?: string[]; link?: string[] };
 export type DemoSet = { base: string; home: string[]; title: string; lede: string; pages: Record<string, DemoPage> };
 

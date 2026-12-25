@@ -35,15 +35,13 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
   it('lists every record he has, newest first, each with the exact words of its wording version', async () => {
     const me = await join();
     const { rows } = await op.query(`SELECT count(*)::int AS n FROM operational.consent_records WHERE account_id = $1`, [me]);
-    const list = await receipts.consentReceiptsFor(me);
-    expect(list.items.length).toBe(rows[0].n);
-    expect(list.items.length).toBeGreaterThan(0);
-    for (let i = 1; i < list.items.length; i++) expect(list.items[i - 1].at >= list.items[i].at).toBe(true);
-    const w = words.wordings();
-    for (const r of list.items) {
-      const { rows: wr } = await op.query(`SELECT wording FROM operational.consent_wordings WHERE version = $1`, [r.wordingVersion]);
-      expect(r.words).toBe(wr[0].wording);
-      if (w.get(r.purpose as never)?.version === r.wordingVersion) expect(r.words).toBe(w.get(r.purpose as never)!.wording);
+    const list = await receipts.receipts(me);
+    expect(list.length).toBe(rows[0].n);
+    expect(list.length).toBeGreaterThan(0);
+    for (let i = 1; i < list.length; i++) expect(list[i - 1].at >= list[i].at).toBe(true);
+    for (const r of list) {
+      const { rows: wr } = await op.query(`SELECT wording FROM operational.consent_wordings WHERE version = $1`, [r.version]);
+      expect(r.wording).toBe(wr[0].wording);
     }
   });
 
@@ -51,8 +49,8 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
     const me = await join();
     await id.recordConsent(me, 'crisis_features', true);
     await id.recordConsent(me, 'crisis_features', false);
-    const list = await receipts.consentReceiptsFor(me);
-    const cf = list.items.filter((r) => r.purpose === 'crisis_features');
+    const list = await receipts.receipts(me);
+    const cf = list.filter((r) => r.wording === words.wordings().get('crisis_features')!.wording);
     expect(cf[0].granted).toBe(false);
     expect(cf.some((r) => r.granted)).toBe(true);
   });
@@ -60,9 +58,9 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
   it('a one-off yes for a single help request is listed and marked as one-off', async () => {
     const me = await join();
     await id.recordOnceConsent(me, 'crisis_request_once', randomUUID(), new Date());
-    const once = (await receipts.consentReceiptsFor(me)).items.filter((r) => r.purpose === 'crisis_request_once');
+    const once = (await receipts.receipts(me)).filter((r) => r.title === 'Sending one help request');
     expect(once).toHaveLength(1);
-    expect(once[0].oneOff).toBe(true);
+    expect(once[0].status).toBe('Yes, that once');
     expect(once[0].granted).toBe(true);
   });
 
@@ -70,28 +68,11 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
     const a = await join();
     const b = await join();
     await id.recordConsent(b, 'research', true);
-    const mine = await receipts.consentReceiptsFor(a);
+    const mine = await receipts.receipts(a);
     const { rows } = await op.query(`SELECT count(*)::int AS n FROM operational.consent_records WHERE account_id = $1`, [a]);
-    expect(mine.items.length).toBe(rows[0].n);
+    expect(mine.length).toBe(rows[0].n);
     expect(JSON.stringify(mine)).not.toContain(a);
     expect(JSON.stringify(mine)).not.toContain(b);
-    for (const r of mine.items) expect(Object.keys(r).sort()).toEqual(['at', 'granted', 'label', 'oneOff', 'purpose', 'words', 'wordingVersion'].sort());
-  });
-
-  it('pages: a limit returns that many and says there is more; the next page continues without repeats', async () => {
-    const me = await join();
-    for (let i = 0; i < 4; i++) await id.recordConsent(me, 'research', i % 2 === 0);
-    const all = (await receipts.consentReceiptsFor(me, { limit: 100 })).items;
-    const first = await receipts.consentReceiptsFor(me, { limit: 3 });
-    expect(first.items).toHaveLength(3);
-    expect(first.next).not.toBeNull();
-    const second = await receipts.consentReceiptsFor(me, { limit: 100, before: first.next! });
-    expect([...first.items, ...second.items].map((r) => `${r.at}|${r.purpose}|${r.granted}`)).toEqual(all.map((r) => `${r.at}|${r.purpose}|${r.granted}`));
-    expect(second.next).toBeNull();
-  });
-
-  it('an unknown or malformed cursor is refused, never read as "from the start"', async () => {
-    const me = await join();
-    await expect(receipts.consentReceiptsFor(me, { before: 'not-a-cursor' })).rejects.toThrow();
+    for (const r of mine) expect(Object.keys(r).sort()).toEqual(['at', 'canChange', 'granted', 'listTitle', 'n', 'status', 'title', 'version', 'when', 'wording']);
   });
 });

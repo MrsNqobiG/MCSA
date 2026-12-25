@@ -14,7 +14,7 @@ async function smoke(page: Page, url: string, code: string) {
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
 }
 
-/* Batch 03 part 3 (reviewed 19 Dec): ON-12 gallery (saves to /api/profile/avatar), ON-13 scene (phone only), ON-08 access. ON-10/11 dropped (no generator). */
+/* Batch 03 part 3 (reviewed 19 Dec): ON-12 gallery (saves to /api/profile/avatar), ON-13 scene (his account, F26: profile-scene.spec.ts; before he joins, this phone), ON-08 access. ON-10/11 dropped (no generator). */
 
 const ROUTES = [
   ['/avatar/gallery', 'ON-12'],

@@ -7,7 +7,6 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { PLANS_COPY } from '$lib/plans.js';
 
   let { data, form } = $props();
 </script>
@@ -44,7 +43,6 @@
     </form>
   {/if}
 
-  <p class="meta">{PLANS_COPY.cosign.declineNotBuilt}</p>
   <p class="worry"><a href="/help" data-sveltekit-reload>I'm worried about him: open the help numbers</a></p>
   <p><a href="/grootman">Back to your men</a></p>
 </main>
@@ -54,7 +52,7 @@
   .cs { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
   .cs > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; overflow-wrap: anywhere; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; overflow-wrap: anywhere; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .cs p { overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .said { margin: 0; font-weight: 700; }

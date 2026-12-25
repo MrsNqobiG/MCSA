@@ -33,7 +33,7 @@
         <h2 id="gm10-pick">What would help?</h2>
         <Choices legend="Theme" name="theme" options={THEMES} bind:picked={theme} />
         <Choices legend="Language" name="language" options={LANGUAGES} bind:picked={language} />
-        <button type="button" class="lk-btn wide" disabled={!ready || !theme.length || !language.length} onclick={() => (done = true)}>Try the request</button>
+        <button type="button" class="lk-btn wide" class:off={!theme.length || !language.length} disabled={!ready || !theme.length || !language.length} onclick={() => (done = true)}>Try the request</button>
         <p class="small">Pick a theme and a language to carry on. He won't be told why you asked.</p>
       </section>
     {/if}
@@ -53,6 +53,6 @@
   h2, .panel p, ul, ol { margin: 0; }
   ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   h2 { font-size: calc(18px * var(--lk-a)); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

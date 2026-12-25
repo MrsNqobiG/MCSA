@@ -54,6 +54,31 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect(JSON.stringify(audit[0].meta)).not.toContain('scam'); // never the reason
   });
 
+  it('F30: the same man reporting the same thing again adds no second row, keeps his new words, and is thanked; after it is decided he can report again', async () => {
+    const author = await join(), reporter = await join(), other = await join();
+    const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'a synthetic post reported twice' });
+    if (!p.ok) throw new Error('post failed');
+    const file = (by: string, reason: string | null) => reports.fileReport(by, { kind: 'post', ref: p.postId, roomId: 'father', reason });
+    // two at the same moment (a lost answer, then the kept one goes): one row
+    const both = await Promise.all([file(reporter.accountId, 'first words'), file(reporter.accountId, 'first words')]);
+    expect(both).toContainEqual({ ok: true });
+    expect(both).toContainEqual({ ok: true, already: true });
+    expect(await file(reporter.accountId, 'something new')).toEqual({ ok: true, already: true });
+    expect(await file(reporter.accountId, null)).toEqual({ ok: true, already: true });
+    const mine = async () => (await op.query('SELECT id, reason FROM operational.reports WHERE target_ref = $1 AND reporter_account_id = $2 ORDER BY created_at', [p.postId, reporter.accountId])).rows;
+    expect((await mine()).map((r) => r.reason)).toEqual(['first words / something new']);
+    // never past the 300 characters the moderators' page is made for: longer words are a report of their own, once
+    expect(await file(reporter.accountId, 'x'.repeat(290))).toEqual({ ok: true });
+    expect(await file(reporter.accountId, 'x'.repeat(290))).toEqual({ ok: true, already: true });
+    expect((await mine()).map((r) => r.reason)).toEqual(['first words / something new', 'x'.repeat(290)]);
+    expect((await au.query(`SELECT 1 FROM audit.log WHERE event_type = 'report.filed' AND meta->>'reportId' = $1`, [(await mine())[0].id])).rowCount).toBe(1);
+    // another man's report is his own
+    expect(await file(other.accountId, 'me too')).toEqual({ ok: true });
+    await owner.query(`UPDATE operational.reports SET status = 'kept', decided_by = $2, decided_at = now(), decision_note = 'synthetic' WHERE target_ref = $1`, [p.postId, other.accountId]);
+    expect(await file(reporter.accountId, 'again')).toEqual({ ok: true });
+    expect(await mine()).toHaveLength(3);
+  });
+
   it('a member cannot decide; a moderator can; "removed" hides the post from the feed and the room', async () => {
     const author = await join(), reporter = await join(), viewer = await join();
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that will be removed' });
@@ -69,8 +94,8 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     // the seeded demo moderator is the only moderator account; use it as the decider
     const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
     expect(mod).toBeTruthy();
-    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', '')).toEqual({ ok: false, reason: 'bad_request' }); // a decision needs a note
-    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', 'spam, removed')).toEqual({ ok: true });
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', '', { rule: 'selling' })).toEqual({ ok: false, reason: 'bad_request' }); // a decision needs a note
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', 'spam, removed', { rule: 'selling' })).toEqual({ ok: true });
 
     expect((await feed.feedFor(viewer.accountId, { limit: 200 })).find((x) => x.id === p.postId)).toBeUndefined();
     expect((await feed.roomPosts(viewer.accountId, 'father')).find((x) => x.id === p.postId)).toBeUndefined();
@@ -91,15 +116,24 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref: 'thabo' })).toEqual({ ok: true });
     const dm = (await op.query(`SELECT is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows[0];
     expect(dm.is_demo_target).toBe(true);
+    // F17: a real man's conversation is a real report, never labelled demo; the row names him and holds none of the messages
+    const real = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [reporter.accountId])).rows[0].handle as string;
+    expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref: real })).toEqual({ ok: true });
+    expect((await op.query(`SELECT is_demo_target FROM operational.reports WHERE target_kind = 'dm' AND target_ref = $1`, [real])).rows).toEqual([{ is_demo_target: false }]);
+    // F17: nothing here removes a private message, so it can't be recorded as removed; closing it works
+    const dmReport = (await op.query(`SELECT id FROM operational.reports WHERE target_kind = 'dm' AND target_ref = $1`, [real])).rows[0].id;
+    const m = { accountId: mod.id, role: 'moderator' };
+    expect(await reports.decideReport(m, dmReport, 'removed', 'n', { rule: 'hate' })).toEqual({ ok: false, reason: 'bad_request' });
+    expect(await reports.decideReport(m, dmReport, 'kept', 'spoke to no one, nothing to act on')).toEqual({ ok: true });
     expect(await reports.fileReport(reporter.accountId, { kind: 'post', ref: '00000000-0000-4000-8000-000000000000' })).toEqual({ ok: false, reason: 'not_found' });
   });
 
   it('F71: a report about a real man\'s messages is not marked demo, however he typed the name; one about a made-up name still is', async () => {
-    const him = await join(), reporter = await join();
+    const him = await join(), reporters = [await join(), await join()]; // two men: the same man's second report joins his first (F30)
     const handle = (await op.query('SELECT handle FROM operational.accounts WHERE id = $1', [him.accountId])).rows[0].handle as string;
     const nobody = `nobody_${Date.now()}`;
-    for (const ref of [handle, handle.toUpperCase(), nobody]) expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
-    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows;
+    for (const [who, ref] of [[0, handle], [1, handle.toUpperCase()], [0, nobody]] as const) expect(await reports.fileReport(reporters[who].accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
+    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = ANY($1) AND target_kind = 'dm'`, [reporters.map((r) => r.accountId)])).rows;
     expect(Object.fromEntries(mine.map((r) => [r.target_ref, r.is_demo_target]))).toEqual({ [handle]: false, [handle.toUpperCase()]: false, [nobody]: true });
   });
 

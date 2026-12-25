@@ -12,7 +12,7 @@ describe('G58: recovered pages, batch 8', () => {
   it('the day votes, invites or a signal history exist, these pages must be connected', () => {
     const api = fs.readdirSync('src/routes/api', { recursive: true }).map(String);
     expect(api.length).toBeGreaterThan(20);
-    expect(api.filter((f) => /award|vote|invite|cohort/i.test(f))).toEqual([]);
+    expect(api.filter((f) => /course.*award|vote|invite|cohort/i.test(f))).toEqual([]);
     expect(fs.readdirSync('src/lib', { recursive: true }).map(String).filter((f) => /dead-?zone|signal-history/i.test(f))).toEqual([]);
   });
 

@@ -1,71 +1,36 @@
-<!-- Batch 06 · MJ-32 Challenge walkthrough [D] (C36 Show-me-around style, Δ175).
-     Offered when switching Man Power on, from Profile, and from MJ-29; NEVER on the help path. -->
+<!-- MJ-32 Challenge walkthrough. F9 (22 Dec 2026). Four stops, one line each, with the real screen a tap away. Offered when he switches
+     Man Power on and from "How scoring works"; nothing on the help path links here. -->
 <script lang="ts">
-  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { MAJITA_P2 } from '$lib/majita-part2.js';
+  import { MAN_POWER } from '$lib/challenges-client';
 
-  const copy = MAJITA_P2.mj32;
-  const stops = copy.stops;
-  const from = $derived(page.url.searchParams.get('from') ?? '');
-  const blocked = $derived(from === 'help' || from === 'crisis' || from === 'heavy-checkin');
-
-  let idx = $state(0);
-  const current = $derived(stops[idx] ?? stops[0]);
-  const isLast = $derived(idx >= stops.length - 1);
+  const stops = MAN_POWER.challenge.walk;
+  let i = $state(0), head = $state<HTMLElement>();
+  const stop = $derived(stops[i]);
+  function go(n: number) { i = n; head?.focus(); }
 </script>
 
-<svelte:head><title>{copy.title} · Fireside challenges</title></svelte:head>
+<svelte:head><title>How challenges work · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="wt" data-screen-code="MJ-32" data-blocked={blocked ? 'true' : 'false'}>
-    {#if blocked}
-      <h1>{copy.title}</h1>
-      <section class="panel" role="status">
-        <p>{copy.blockedNotice}</p>
-        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
-      </section>
-    {:else}
-      <div class="top-bar">
-        <p class="lk-label">Stop {current.number} of {stops.length}</p>
-        <a class="skip" href="/challenges/new" data-action="mj32.skip">Skip</a>
-      </div>
-
-      <article class="panel" aria-live="polite" data-walkthrough-stop={current.number}>
-        <p class="tag">{current.screen}</p>
-        <h1>{current.heading}</h1>
-        <p class="body">{current.line}</p>
-        <a class="open-real" href={current.href}>Open {current.screen}</a>
-      </article>
-
-      <div class="acts">
-        {#if isLast}
-          <a class="lk-btn wide" href="/challenges/new" data-action="mj32.done">Go to challenges</a>
-        {:else}
-          <button type="button" class="lk-btn wide" data-action="mj32.next" onclick={() => (idx += 1)}>
-            Next stop
-          </button>
-        {/if}
-
-        {#if idx > 0}
-          <button type="button" class="lk-btn ghost wide" data-action="mj32.back" onclick={() => (idx -= 1)}>
-            Back
-          </button>
-        {/if}
-      </div>
-    {/if}
+  <main class="f9" data-screen-code="MJ-32" data-stop={i + 1}>
+    <p class="small">Stop {i + 1} of {stops.length}</p>
+    <h1 tabindex="-1" bind:this={head}>{stop.heading}</h1>
+    <section class="panel"><p>{stop.line}</p><a href={stop.href}>{stop.open}</a></section>
+    {#if i < stops.length - 1}<button type="button" class="lk-btn wide" data-action="mj32.next" onclick={() => go(i + 1)}>Next</button>
+    {:else}<a class="lk-btn wide" href="/challenges">Go to the challenges</a>{/if}
+    {#if i > 0}<button type="button" class="lk-btn ghost wide" data-action="mj32.back" onclick={() => go(i - 1)}>Back</button>{/if}
+    <a class="lk-btn ghost wide" href="/challenges">Skip</a>
   </main>
 </LookPage>
 
 <style>
-  .wt { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-accent); }
-  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
-  .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-weight: 600; }
+  .small { font-size: calc(14px * var(--lk-a)); }
 </style>

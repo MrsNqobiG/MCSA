@@ -55,6 +55,7 @@
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
 const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
+import { stockAvatar } from '../avatar-describe.js';
 import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
 import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
@@ -66,6 +67,7 @@ import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -109,12 +111,6 @@ function shortAgo(iso, now = Date.now()) {
   return Math.round(m / (60 * 24)) + 'd';
 }
 
-/** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. */
-function stockAvatar(handle) {
-  let h = 0;
-  for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return '/avatars/a' + ((h % 10) + 1) + '.png';
-}
 
 /** The design's OWN unread dot colour (A26), borrowed by rendering its demo list unread — no colour is typed here. */
 function notifDot(logic) {
@@ -153,8 +149,8 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
+ *           takeBack: (row: number, id: string) => void, savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number, said?: object) => void, loadOlder: () => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: (always?: boolean) => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
@@ -164,11 +160,12 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
- *           hintedOffline?: () => boolean,
+ *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
  *           setOnCall: (active: boolean) => void,
+ *           openPost: (postId: string) => void, openInbox: () => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           blockDm: (handle: string, on: boolean) => Promise<boolean>,
@@ -191,7 +188,7 @@ export function wire(logic, host) {
   const BOOK = bookTimeStyles(logic);
   // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
   // deferred (a state write during derivation throws), and asked for once, not on every render.
-  let pendingRally = null, pendingDm = null;
+  let pendingRally = null;
   /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
   const asked = new Set();
   const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
@@ -229,6 +226,12 @@ export function wire(logic, host) {
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
     for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    // F25: his once he is signed in, or was here last and there is no signal: then nothing of the design's sample is shown as his
+    const his = Boolean(host?.signedIn() || host?.hintedOffline?.());
+    const face = v.heroAv; // the design's own picture of "me", also on his posts and reactions
+    /** men whose posts he can already read in that room @param {string} id */
+    const facesIn = (id) => (SEARCH_HIDDEN_ROOMS(id) ? [] : [...new Set((s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.roomId === id && p.who !== 'me').map((/** @type {any} */ p) => p.who.slice(2)))].slice(0, 4).map(stockAvatar));
+    if (his && !s.x_mood && v.mood) v.mood = { ...v.mood, label: '', color: 'var(--t-line)' }; // a mood he has not picked on this visit is not known here (the server keeps it)
     if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
@@ -287,12 +290,13 @@ export function wire(logic, host) {
     if (host && Array.isArray(s.x_notifs) && Array.isArray(v.notifs)) {
       const filter = s.notifFilter ?? 'All';
       v.notifs = s.x_notifs.filter((n) => filter === 'All' || n.kind === filter).map((n) => ({
-        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, hasAv: false, isSystem: true,
+        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, id: n.id, href: n.href, hasAv: false, isSystem: true,
         dot: n.unread && !s.readAll ? NOTIF_DOT : 'transparent'
       }));
       const baseMark = v.markRead;
       v.markRead = () => { baseMark(); host.markNotificationsRead(); };
     }
+    v.earned = s.x_earned; // F9 BM-25
     // L1/L2 (M5.2): a completed step is saved; the design's own progress logic is untouched
     if (host && typeof v.lessonNext === 'function') {
       const baseNext = v.lessonNext;
@@ -308,17 +312,18 @@ export function wire(logic, host) {
       const postId = s.rallyId.slice(2);
       if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
       const x = s.x_rally;
+      if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: null }; // F4: no number until the server says he may see it
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
         v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);
         const noRing = STYLE.other.bg;
         v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
-        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN };
         // L603 (W4): Solidarity on a REAL rally is saved, like Solidarity on the feed. Only when the card IS this rally's post
         // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
         if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
           const baseSol = v.rallyPost.solidarity;
-          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); host.react(postId, 'solidarity', on); } };
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } }; // the count comes back from the server
         } else if (v.rallyPost) {
           // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
           // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
@@ -337,43 +342,11 @@ export function wire(logic, host) {
         };
       }
     }
-    // DMs (M5.4): the inbox, the lock and the thread are the server's once he is signed in. The design's
-    // distress nudge on a draft (dmDistress) stays exactly as designed — it runs on the phone.
-    if (host && s.x_dm) {
-      const dm = s.x_dm; // { unlocked, marks[5], threads[] }
-      const noRing = STYLE.other.bg;
-      const onC = v.unlockMarks?.[0]?.color, offC = v.unlockMarks?.[v.unlockMarks.length - 1]?.color; // the design's own two colours
-      // L49: the earned unlock gates OPENING a thread, never SEEING one: a man who was messaged must be able
-      // to read it, and Report or Block it, even before his own inbox has unlocked
-      const canSee = dm.unlocked || (dm.threads?.length ?? 0) > 0;
-      v.dmLocked = !canSee; v.dmOpen = canSee;
-      v.unlockMarks = (dm.marks ?? []).map((m) => ({ color: m ? onC : offC }));
-      const filter = s.dmFilter ?? 'All';
-      v.dmThreads = dm.threads.filter((t) => filter === 'All' || (filter === 'Unread' && t.unread) || (filter === 'Grootman' && t.expert)).map((t) => {
-        const who = 'u:' + t.handle;
-        PEOPLE[who] = PEOPLE[who] ?? { name: t.handle, av: stockAvatar(t.handle), mood: noRing };
-        return { id: who, time: shortAgo(t.lastAt), last: t.last, name: t.handle, av: PEOPLE[who].av, mood: PEOPLE[who].mood, open: () => logic.go('dm', { dmId: who }) };
-      });
-      if (typeof s.dmId === 'string' && s.dmId.startsWith('u:')) {
-        const handle = s.dmId.slice(2);
-        if (s.x_dmFor !== handle && pendingDm !== handle) { pendingDm = handle; queueMicrotask(() => host.openDm(handle)); } // once per thread; the host writes x_dmThread + x_dmFor
-        const t = s.x_dmThread;
-        const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
-        v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };
-        v.dmInfoHref = t && s.x_dmFor === handle ? '/messages/' + t.threadId + '/info' : ''; // MS-05 (G34): a real thread only
-        v.dmMsgsLoaded = Boolean(t && s.x_dmFor === handle); // U3: A20 shows "no messages yet" only once the thread has loaded, never while it loads
-        v.dmMsgs = t && s.x_dmFor === handle ? t.messages.map((m) => ({ text: m.body, dir: m.mine ? STYLE.mine.dir : STYLE.other.dir, bg: m.mine ? STYLE.mine.bg : STYLE.other.bg, fg: m.mine ? STYLE.mine.fg : STYLE.other.fg })) : [];
-        v.sendDm = () => { const text = (s.dmText ?? '').trim(); if (!text || !t) return; logic.setState({ dmText: '' }); host.sendDm(t.threadId, text, handle); };
-        v.blockDmLabel = t?.blocked ? copyOverrides.additions.dmUnblock.value : copyOverrides.additions.dmBlock.value;
-        v.blockDm = () => host.blockDm(handle, !t?.blocked);
-        v.reportDm = () => host.report({ kind: 'dm', ref: handle, roomId: null });
-      }
-    }
     if (v.blockDmLabel === undefined) { v.blockDmLabel = copyOverrides.additions.dmBlock.value; v.blockDm = () => host && host.reportDemo(); }
     // A23 → a thread with a REAL expert (expert-first DMs); a demo expert has nothing to open
     v.messageExpert = () => {
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-      if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
+      if (host && ex) host.openDm(ex); else if (host) host.reportDemo();
     };
     // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
     // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
@@ -416,8 +389,17 @@ export function wire(logic, host) {
     // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
     if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
       const q = String(s.x_searchQ ?? '');
+      v.searchBox = q;
       if (host.signedIn()) {
-        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS, posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: (s.posts ?? []).filter((/** @type {any} */ p) => !p.kept), experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+        // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
+        const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
+        v.recentSearches = past;
+        v.searchQ = words;
+        v.openPost = (/** @type {string} */ id) => host.openPost(id);
+        v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
+        v.clearSearches = () => logic.setState({ x_searches: [] });
+        if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
       } else if (q.trim()) {
         const n = q.trim().toLowerCase();
         const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
@@ -443,7 +425,7 @@ export function wire(logic, host) {
       v.retrySaved = () => host.loadSaved();
       v.saved = x.posts.map((/** @type {{ id: string, handle: string, roomName: string, body: string, parent: boolean, mine: boolean }} */ p) => ({
         id: p.id, name: p.mine ? 'You' : p.handle, av: stockAvatar(p.handle), room: p.roomName, kind: p.parent ? 'Reply' : 'Post', text: p.body,
-        remove: () => host.setSaved(p.id, false)
+        open: () => host.openPost(p.id), remove: () => host.setSaved(p.id, false)
       }));
     }
     if (host && typeof v.goSaved === 'function') { const baseGo = v.goSaved; v.goSaved = () => { baseGo(); if (host.signedIn()) host.loadSaved(); }; }
@@ -471,7 +453,10 @@ export function wire(logic, host) {
       const ab = own(s.x_roomAbout, rk);
       // L710: a refused About (members-only room, not joined: L626 stores { denied: true }) has no rules or pins; the
       // design's labelled list stays. Reading ab.rules there threw on every render and broke the message box and Send.
+      // F10: signed in, the design's sample list never stands in for a real room's
+      v.roomResources = [ab?.denied ? { kind: 'Rules', title: 'For the men in this Fireside', by: 'Join to see its rules and pins' } : { kind: 'Rules', title: 'Getting the rules and pins…', by: '' }];
       if (ab && !ab.denied) {
+        v.roomLinks = encodeURIComponent(rk);
         const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
         const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
         v.roomResources = [
@@ -480,16 +465,34 @@ export function wire(logic, host) {
           ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
         ];
         // L628 (N11): the weekly Fireside banner for the redesign session's Resources screen; Join opens the room's own feed
-        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state, day: ab.weekly.day, time: ab.weekly.time, questions: ab.weekly.questions, join: () => logic.setState({ roomTab: 'feed' }) };
+        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state };
         // L628 (MJ-04): the first-join rules sheet (who holds it, the rules, the pins), shown once after a join succeeds; "Got it" closes it
-        if (s.x_rulesSheetFor === rk) v.rulesSheet = { heldBy: ab.heldBy, rules: ab.rules, pins: ab.pins, gotIt: () => logic.setState({ x_rulesSheetFor: null }) };
+        if (s.x_rulesSheetFor === rk) v.rulesSheet = true;
       }
     }
 
     // real posts in this room follow the design's thread. No mood ring for other men:
     // mood visibility-to-others is an OPEN operator question (Appendix #3) — ring = bubble colour.
     const roomKey = s.roomId ?? ROOMS[0].id;
-    const realMsgs = (s.x_roomPosts ?? {})[roomKey] ?? [];
+    const got = own(s.x_roomPosts, roomKey), realMsgs = Array.isArray(got) ? got : [];
+    // F10: signed in, a room holds what men really said there and nobody else; the design's sample men are for a visitor (labelled)
+    const mineNow = Boolean(host?.signedIn()), there = ROOMS.some((r) => r.id === roomKey);
+    if (v.room && !there) { v.room = { ...v.room, name: 'Fireside', desc: '', avs: [], msgs: [] }; v.roomMembers = []; v.roomClosed = true; } // a link to a room his list doesn't have (yet)
+    if (v.room && s.screen === 'room' && (mineNow || !there)) {
+      const failed = there ? got === 'failed' : s.x_rooms === 'failed';
+      v.roomNote = !there && !mineNow ? 'You need to be signed in to see this Fireside.' : failed ? "Couldn't get this Fireside. Check your signal and try again."
+        : there ? (!got ? 'Getting what men said…' : realMsgs.length ? '' : roomKey === GBV_ROOM && !(s.x_myRooms ?? []).includes(roomKey) ? 'Only the men in this Fireside see what is written here. Join to read it.' : 'Nobody has written here yet. Say something first.')
+        : s.x_rooms ? 'This Fireside is not here any more.' : 'Getting this Fireside…';
+      if (failed) v.roomRetry = () => host?.openRoom(roomKey);
+    }
+    if (v.room && mineNow) {
+      const men = [...new Map([...realMsgs].reverse().map((p) => [p.mine ? 'You' : p.handle, { name: p.mine ? 'You' : p.handle, av: p.mine ? v.heroAv : stockAvatar(p.handle), mood: STYLE.other.bg, role: '' }])).values()];
+      v.room = { ...v.room, avs: men.slice(0, 4).map((m) => m.av), msgs: [] };
+      v.roomMembers = men;
+    }
+    // F26: one that did not go: Try again sends the very same one (the server keeps it once)
+    const notFailed = (/** @type {any} */ p) => (/** @type {any} */ x) => (x.key === p.key ? { ...x, failed: undefined } : x);
+    const again = (/** @type {any} */ p, /** @type {() => void} */ mark, /** @type {object | undefined} */ said = undefined) => p.failed && host ? () => { mark(); host.savePost(p.failed, p.id, said); } : undefined;
     if (v.room && realMsgs.length) {
       v.room = {
         ...v.room,
@@ -497,14 +500,15 @@ export function wire(logic, host) {
           ...v.room.msgs,
           ...realMsgs.map((p) =>
             p.mine
-              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
-              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, open: p.id ? () => host?.openPost(p.id) : undefined, again: again(p, () => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].map(notFailed(p)) } })), p.key), sending: !p.id && !p.failed, drop: p.failed && (() => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].filter((/** @type {any} */ x) => x.key !== p.key) } }))), report: () => p.id && host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
           )
         ]
       };
     }
     if (host && v.room?.msgs) v.room = { ...v.room, msgs: v.room.msgs.map((m) => (m.report ? m : { ...m, report: () => host.reportDemo() })) };
-    v.roomText = s.x_roomText ?? '';
+    v.unsent = [s.text, s.comment, s.dmText, ...Object.values(s.x_roomText ?? {}), ...Object.values(s.x_rallyText ?? {})].some((w) => w?.trim()) || [...s.posts, ...Object.values(s.x_roomPosts ?? {}).flat()].some((p) => p?.failed);
+    v.roomText = s.x_roomText?.[roomKey] ?? ''; // F26: each room has its own box; private words never sit in another room's
 
     // membership: the design's A18 button, with its label following his state
     const isMember = (s.x_myRooms ?? []).includes(roomKey);
@@ -645,45 +649,70 @@ export function wire(logic, host) {
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
+            logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light' });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
             if (triage.checkinEscalates.includes(m.id)) v.goHelp();
           }
         }));
       }
       // A10 message box (INPUT SEAM): appears at once, saves in the background
-      v.onRoomText = (e) => logic.setState({ x_roomText: e.target.value });
+      v.onRoomText = (e) => logic.setState({ x_roomText: { ...logic.state.x_roomText, [roomKey]: e.target.value } });
       v.sendRoomMsg = () => {
         const st = logic.state;
-        const body = (st.x_roomText ?? '').trim();
+        const key = st.roomId ?? ROOMS[0].id;
+        const body = (st.x_roomText?.[key] ?? '').trim();
         if (!body) return;
         if (!host.signedIn()) { host.needSignIn(); return; }
-        const key = st.roomId ?? ROOMS[0].id;
         const all = st.x_roomPosts ?? {};
-        const rooms = st.x_myRooms ?? [];
+        const said = {}; // this very line, until the server gives it an id
         logic.setState({
-          x_roomText: '',
-          x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] },
-          x_myRooms: rooms.includes(key) ? rooms : [...rooms, key]
+          x_roomText: { ...st.x_roomText, [key]: '' },
+          x_roomPosts: { ...all, [key]: [...(Array.isArray(all[key]) ? all[key] : []), { body, mine: true, key: said }] },
         });
-        host.savePost({ roomId: key, body });
+        host.savePost({ roomId: key, body }, undefined, said);
       };
-      v.toggleRoomMembership = () => {
+      v.toggleRoomMembership = () => { host.whenSessionKnown(() => {
         if (!host.signedIn()) { host.needSignIn(); return; }
         const key = logic.state.roomId ?? ROOMS[0].id;
-        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
+        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key)); });
       };
       v.joinRoom = () => {
-        if (!host.signedIn()) { host.needSignIn(); return; }
-        host.setMembership(logic.state.roomId ?? ROOMS[0].id, true);
+        const id = logic.state.roomId ?? ROOMS[0].id; // F25: a tap before the server has said who he is waits for that answer
+        host.whenSessionKnown(() => { if (host.signedIn()) host.setMembership(id, true); else host.needSignIn(); });
       };
       // Respect / Solidarity on REAL posts: the design's own toggle runs, then it is saved.
       // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
+      // F25: a signed-in man's Home holds only what men wrote (and his own post while it saves), never the design's sample
+      // men; `feed` says what is still missing. The faces on a room are men whose posts he can already read there.
+      v.his = Boolean(host.signedIn()); // F31: the Today card is his own
+      const day = new Date(Date.now() + 7_200_000).toISOString().slice(0, 10); // South Africa is UTC+2 all year
+      logic.x_day = s.checkedIn ? logic.x_day || day : '';
+      v.after = v.his && s.checkedIn && logic.x_day === day; // F40: "Want to talk about it?"
+      if (s.checkedIn && !v.after && v.his) queueMicrotask(() => v.newDay()); // left open overnight: yesterday's is not today's
+      v.fresh = s.x_mood === 'light';
+      v.newDay = () => logic.setState({ checkedIn: false, x_mood: false });
+      v.feed = his ? (s.x_feed ?? 'waiting') : '';
+      v.keptWhen = s.x_keptAt ? shortAgo(new Date(s.x_keptAt).toISOString()) : '';
+      v.loadFeed = () => host.loadFeed();
+      v.older = s.x_next ? s.x_older || 'more' : ''; // F28
+      v.loadOlder = () => host.loadOlder();
+      v.findRooms = () => logic.go('rooms');
+      if (his) for (const list of [v.roomTiles, v.roomPicks]) list?.forEach((/** @type {any} */ r) => { r.avs = facesIn(r.id); });
       if (Array.isArray(v.posts)) {
+        if (his) {
+          const mine = (/** @type {string[]} */ l) => l.map((x) => (x === face ? v.heroAv : x));
+          v.posts = v.posts.filter((/** @type {any} */ po) => po.real || po.pending).map((/** @type {any} */ po) => ({
+            ...po, respectAvs: mine(po.respectAvs), solAvs: mine(po.solAvs), rallyAvs: mine(po.rallyAvs),
+            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false, takeBack: po.waits ? () => host.takeBack(po.waits, po.id) : undefined, drop: () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ x) => x.id !== po.id) })), again: again(po, () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ x) => (x.id === po.id ? { ...x, failed: undefined } : x)) }))) } : {})
+          }));
+        }
         v.posts = v.posts.map((po) => {
           if (!po.real) return { ...po, report: () => host.reportDemo() };
           const mine = logic.state.reacted[po.id] ?? {};
           return {
             ...po,
+            ...(po.countsHidden ? { respectN: null, solN: null, respectAvs: [], solAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back' } : {}),
+            open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
             solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
             // U9: keep it to read again (A17). Saved only once the server says so; private to him.
@@ -691,16 +720,19 @@ export function wire(logic, host) {
             save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),
             report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null }),
             // M5.3: asking for a rally for him is real (a toggle; a moderator decides)
-            requestRally: () => { po.requestRally(); host.requestRally(po.id.slice(2), !(logic.state.rallyReqs[po.id]?.mine)); }
+            // F131: what is sent is worked out BEFORE the label flips (it used to send the opposite), and a no puts the label back
+            requestRally: () => { const on = !(logic.state.rallyReqs[po.id]?.mine); po.requestRally(); host.requestRally(po.id.slice(2), on, () => logic.setState((/** @type {any} */ st) => ({ rallyReqs: { ...st.rallyReqs, [po.id]: { ...(st.rallyReqs[po.id] || { n: 0 }), mine: !on } } }))); }
           };
         });
       }
       // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
       // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (his && !s.x_learn && v.learnNext) v.learnNext = { ...v.learnNext, marks: [] };
+      if (host.signedIn() && !s.x_learn) v.learnSummary = ''; // F23: never the design's sample progress as his
       if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
         // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
         const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
-        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
+        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: facesIn(r.id).slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
         v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
         if (Array.isArray(v.stats)) {
           // never the design's invented 24 / 128: his counts, or a dash while they are not known
@@ -713,6 +745,7 @@ export function wire(logic, host) {
       // holder or plainly none. Until the seams land the design's words still show; these values are ready for them.
       if (host.signedIn() && s.x_me?.handle) {
         v.profileName = s.x_me.handle;
+        v.scene = s.x_me.scene;
         const since = s.x_me.joinedAt ? new Date(s.x_me.joinedAt).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }) : '';
         v.profileMeta = '@' + s.x_me.handle + (since ? ' · here since ' + since : '');
       }
@@ -735,27 +768,31 @@ export function wire(logic, host) {
       // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
       const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
       if (realMember && v.member) {
-        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && !p.kept && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? '') && !roomsNeverNamed.includes(p.roomId)); // F3: the same rooms his own preview leaves out
         v.member = {
           ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
           // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
           rooms: (own(s.x_memberRooms, realMember) ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
-          message: () => host.openDm(realMember, true)
+          message: () => host.openDm(realMember)
         };
         // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
         // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
         const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean } | undefined} */ (own(s.x_member, realMember));
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, about?: string, scene?: string | null, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
         const signed = host.signedIn();
         v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
         v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
         v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
+        v.member.scene = signed ? m?.scene : null;
+        v.member.meta = signed && m?.state === 'ok' ? m.about ?? '' : ''; // F23, N14: the province and languages he chose to show
         v.member.said = m?.said ?? '';
+        v.member.muteHref = signed && m?.state === 'ok' && !m.blocked ? '/safety/mute?handle=' + encodeURIComponent(realMember) : ''; // F19, MS-12
         v.member.roomsState = !signed ? 'signin' : m?.state ?? 'loading';
         v.member.roomsNote = !signed ? add.memberSignIn.value : m?.state === 'error' ? add.memberRoomsError.value : m?.state === 'gone' ? add.memberGone.value
           : m?.state === 'ok' ? (v.member.rooms.length ? '' : add.memberNoRooms.value) : add.memberRoomsLoading.value;
         v.member.retry = m?.state === 'error' ? () => host.loadMember(realMember) : null;
+        v.member.shoutouts = signed && m?.state === 'ok' ? m.shoutouts?.map((x) => ({ ...x, report: () => host.report({ kind: 'shoutout', ref: x.id, roomId: null }) })) : []; // F2: the ones he chose to show here (N103)
         v.member.retryLabel = add.memberRoomsRetry.value;
         v.member.postsNote = v.member.posts.length ? '' : add.memberNoPosts.value;
         v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');
@@ -846,25 +883,39 @@ export function wire(logic, host) {
       v.ticketLink = s.x_ticket === 'sent' ? copyOverrides.additions.ticketLink.value : ''; // M21: his thread is open once the server has his request
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
+      v.leaving = host.signedIn() && !!s.x_me?.leaving; // F34
       v.logOut = host.logOut;
       // J1: the pages this account can open, exactly as /api/me listed them; none when signed out
       v.doors = host.signedIn() && Array.isArray(s.x_doors) ? s.x_doors : [];
     }
 
+    // F1: he may post without replies. Any man can choose it, so replies being off never says a post was flagged.
+    v.noReplies = !!s.x_noReplies;
+    v.toggleNoReplies = () => logic.setState({ x_noReplies: !s.x_noReplies });
     if (host && typeof v.share === 'function') {
       const baseShare = v.share;
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        // L302: wait for the session check, or a post shared before it answers is silently never saved
-        const rally = !!s.reqRally;
-        if (body && roomId) {
-          // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
-          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
-          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
-        }
+        // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
+        const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
+        const post = { roomId, body, rally: !!s.reqRally, visibility, ...(s.x_noReplies ? { repliesClosed: true } : {}) };
         const out = baseShare();
-        logic.setState({ visibility: 'Public' }); // L619: the design resets to Room after Share; his next post starts on the wall again
+        if (body && roomId) {
+          // F25: "sending" until the server says it has it; one that could not be sent leaves Home and his words go back in the box
+          const id = logic.state.posts[0]?.id;
+          const set = (/** @type {boolean} */ on) => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (p.id === id ? { ...p, pending: on } : p)) }));
+          set(true);
+          // L302: wait for the session check, or a post shared before it answers is silently never saved
+          try {
+            host.whenSessionKnown(() => {
+              if (host.signedIn() || host.hintedOffline?.()) { host.savePost(post, id); return; }
+              host.choiceNotSent();
+              set(false); // a visitor trying the sample
+            });
+          } catch { /* the composer still closes */ }
+        }
+        logic.setState({ visibility: 'Public', x_noReplies: false }); // L619: the design resets to Room after Share; his next post starts on the wall again
         return out;
       };
     }
@@ -874,6 +925,7 @@ export function wire(logic, host) {
   if (host) {
     const baseGo = logic.go;
     logic.go = (/** @type {string} */ screen, /** @type {Record<string, unknown>} */ extra = {}) => {
+      if ((screen === 'dms' || screen === 'dm') && host.signedIn()) { host.openInbox(); return; } // F17
       const from = logic.state.screen;
       if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
       if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {
@@ -921,14 +973,34 @@ export function addCommunityRooms(list) {
 }
 
 /**
+ * F26: his post did not go. His words go back in the composer exactly as he set them: a post for trusted men must never come
+ * back as a public one. If he is writing the next one, it stays on Home as "Not posted" with Try again.
+ * @param {any} logic
+ * @param {{ roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean }} post
+ * @param {number | string | undefined} id
+ */
+export function putBack(logic, post, id) {
+  logic.setState((/** @type {any} */ st) => {
+    const busy = !!st.text?.trim();
+    return {
+      posts: st.posts.flatMap((/** @type {any} */ p) => (p.id !== id ? p : busy ? { ...p, failed: post } : [])),
+      ...(busy ? {} : { text: post.body, roomPick: post.roomId, visibility: post.visibility === 'room' ? 'Room' : post.visibility === 'trusted' ? 'Trusted' : 'Public', x_noReplies: !!post.repliesClosed, reqRally: !!post.rally })
+    };
+  });
+}
+
+/**
  * Server feed -> the mock-up's own post shape, placed ABOVE the design's seeded (demo) posts.
  * Browser-only: it registers other men's handles in the design's PEOPLE table, which is
  * per-tab in the browser but shared across requests on the server.
  * @param {any} logic
  * @param {any[]} posts  FeedPost[] from /api/feed
  * @param {string} myHandle
+ * @param {string | null} [next] F28: where the next page starts
+ * @param {boolean} [older] these go below the ones he has
+ * @param {number} [keptAt] F31: these are the ones his phone kept, from then
  */
-export function applyFeed(logic, posts, myHandle) {
+export function applyFeed(logic, posts, myHandle, next = null, older = false, keptAt = 0) {
   if (typeof window === 'undefined') return;
   const noRing = bubbleStyles(logic).other.bg;
   const real = posts.map((p) => {
@@ -936,12 +1008,13 @@ export function applyFeed(logic, posts, myHandle) {
     if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
     const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
     return {
-      id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
-      respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
+      id: 'r:' + p.id, real: true, kept: !!keptAt, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
+      // F4: null from the server means the author has not shown his counts to this reader
+      countsHidden: p.respectN === null, respectN: (p.respectN ?? 0) - (p.myRespect ? 1 : 0), solN: (p.solidarityN ?? 0) - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
       // M5.3: the design's rally fields from the server's state
       // L625: sticker counts per category (label, n) for the redesign session's A4 card; never who sent them
-      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: Number(x.n) })) : [],
+      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: x.n === null ? null : Number(x.n) })) : [],
       rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
       requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
     };
@@ -954,5 +1027,9 @@ export function applyFeed(logic, posts, myHandle) {
     rallyReqs['r:' + p.id] = { n: p.rallyAsked - (p.myRallyRequest ? 1 : 0), mine: p.myRallyRequest };
     savedIds['r:' + p.id] = !!p.mySaved;
   }
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs, savedIds });
+  // F25: his own just-shared post gives way to the saved one, so Respect, Save and replies on it are real
+  const saved = (/** @type {any} */ x) => real.some((r) => r.id === x.savedAs);
+  const old = older ? logic.state.posts.filter((/** @type {any} */ x) => x.real && !saved({ savedAs: x.id })) : []; // F28: older ones go below what he has
+  const own = logic.state.posts.filter((/** @type {any} */ x) => !x.real && !saved(x)); // still sending, or not posted: his own stay on top
+  logic.setState({ posts: [...own.filter((/** @type {any} */ x) => x.pending), ...old, ...real, ...own.filter((/** @type {any} */ x) => !x.pending)], reacted, rallyReqs, savedIds, x_feed: keptAt ? 'kept' : 'ready', x_keptAt: keptAt, x_next: next, ...(older ? {} : { x_older: '' }) });
 }

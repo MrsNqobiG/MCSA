@@ -26,7 +26,7 @@
   const sent = $derived((action as { sent?: boolean } | null)?.sent === true);
   const failure = $derived((action as { message?: string } | null)?.message ?? '');
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
-  type Req = { id: string; name: string; status: string; reason: string | null };
+  type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);
 
   const languageItems = i18nCfg.locales.map((l) => {
@@ -38,7 +38,7 @@
     offline = navigator.onLine === false;
   });
 
-  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for staff' : s === 'approved' ? 'Approved' : s === 'declined' ? 'Not opened this time' : s);
+  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'declined' ? 'Not opened this time' : s);
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -59,15 +59,16 @@
     {/if}
 
     {#if !data.signedIn}
-      <p class="notice" role="status" data-request-status="signed-out">Sign in first to send a Fireside request. You can read this page without an account.</p>
+      <p class="notice" role="status" data-request-status="signed-out">Sign in first to send a Fireside request.</p>
+      <a class="lk-btn wide" href="/signin">Sign in</a>
     {/if}
 
     {#if sent}
       <section class="panel" role="status" aria-live="polite" data-request-status="pending">
         <p><strong>{copy.pendingNotice}</strong></p>
-        <a class="lk-btn wide" href="/firesides">Back to Firesides</a>
+        <a class="lk-btn wide" href="/?screen=rooms">Back to the Firesides</a>
       </section>
-    {:else}
+    {:else if data.signedIn}
       {#if failure}
         <p class="err" role="alert" data-request-status="failed">{failure}</p>
       {/if}
@@ -88,17 +89,17 @@
         <ul class="mine">
           {#each requests as r (r.id)}
             <li data-request-id={r.id}>
-              <strong>{r.name}</strong> · {statusWords(r.status)}
+              {#if r.status === 'approved' && r.roomId}<a href="/?screen=room&room={r.roomId}">{r.name}</a>{:else}<strong>{r.name}</strong>{/if} · {statusWords(r.status)}
               {#if r.status === 'declined' && r.reason}<span class="meta"> · Reason: {r.reason}</span>{/if}
             </li>
           {/each}
         </ul>
       </section>
-    {:else if requests === null}
+    {:else if requests === null && data.signedIn}
       <p class="notice" role="status">Your earlier requests could not be loaded right now.</p>
     {/if}
 
-    <p class="small"><a href="/firesides">Back to Firesides</a></p>
+    <p class="small"><a href="/?screen=rooms">Back to the Firesides</a></p>
   </main>
 </LookPage>
 <Toaster/>
@@ -109,7 +110,8 @@
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .mine { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
+import { settled } from './targets';
 
 /**
  * Website-look quality gate: every rebuilt screen is axe-checked in dark and in the two plain modes, at 320 AND 412 px,
@@ -31,13 +32,26 @@ for (const [theme, mode, width, bigText] of [
     const bad: string[] = [];
     for (const s of [...REBUILT, ...OVERLAYS]) {
       await page.goto(`/?screen=${s}`);
+      // F106: the app's code must be running first. Before it starts nothing moves, so "settled" was true at once; then the code
+      // arrived, put the screen in, and the screen was read half-way through its 180 ms ease-in (one accent button under 4.5:1).
+      await page.locator('html[data-ready]').waitFor({ state: 'attached' });
       await page.waitForTimeout(150);
-      // GC14 (CI, mobile Safari): the screen fades in over 180 ms; axe measured the contrast of half-faded text
-      await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]).then(() => null));
+      await settled(page); // GC14: the screen as it stands, not half-way through its ease-in
       if (bigText) await page.evaluate(() => document.documentElement.setAttribute('data-access-text', '2'));
       if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
-      for (const v of axe.violations) bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})`);
+      for (const v of axe.violations) {
+        // what the browser had on screen at that moment, so a contrast reading can be told from a screen still easing in
+        const seen = v.id !== 'color-contrast' ? '' : await page.evaluate((sel) => {
+          const e = document.querySelector(sel);
+          if (!e) return ' [node gone]';
+          const chain: string[] = [];
+          for (let n: Element | null = e; n; n = n.parentElement) { const o = getComputedStyle(n).opacity; if (o !== '1') chain.push(`${n.tagName.toLowerCase()}.${n.className}:${o}`); }
+          const c = getComputedStyle(e);
+          return ` [color ${c.color} on ${c.backgroundColor}; opacity ${chain.join(' > ') || 'all 1'}; moving ${document.getAnimations().filter((a) => a.playState === 'running').length}]`;
+        }, String(v.nodes[0]?.target?.[0] ?? 'html')).catch(() => '');
+        bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})${seen}`);
+      }
       if (mode !== 'best') {
         expect(await page.locator('.lk-photo').count(), `${s} photo in ${mode}`).toBe(0);
         expect(await page.evaluate(() => [...document.querySelectorAll('.lk-photo-bg')].map((e) => getComputedStyle(e).backgroundImage).filter((b) => b !== 'none')), `${s} hero in ${mode}`).toEqual([]);
@@ -78,7 +92,7 @@ test('the app\'s own panels sit above the tab bar: the demo report notice\'s but
   await setUp(page, 'light', 'best');
   await page.goto('/?screen=home');
   await page.locator('[data-action="p.report"]').first().click();
-  const panelButton = page.locator('[data-host-screen] .foot button, .panel .foot button').first();
+  const panelButton = page.locator('[data-host-screen="report"] button').first();
   await expect(panelButton).toBeVisible();
   const box = await panelButton.boundingBox();
   expect(box).not.toBeNull();
@@ -92,8 +106,10 @@ test('Best experience shows photographs; switching to Battery saver in Settings 
   await expect(page.locator('.lk-photo').first()).toBeAttached();
   await page.goto('/?screen=settings');
   await page.locator('[data-mode-pick="saver"]').click();
+  await expect(page.locator('.mode-sheet')).toContainText("You'll trade off: Plainer and stiller."); // F44: said before it happens
+  await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
-  await expect(page.getByRole('status').filter({ hasText: 'Battery saver.' })).toContainText('Plainer and stiller to look at.');
+  await expect(page.getByRole('status').filter({ hasText: 'Battery saver.' })).toContainText('Plainer and stiller.');
   await page.goto('/?screen=rooms');
   await expect(page.locator('.lk-photo')).toHaveCount(0);
 });

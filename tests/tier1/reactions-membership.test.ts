@@ -18,6 +18,7 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
   let feed: typeof import('../../src/lib/server/feed');
   let reactions: typeof import('../../src/lib/server/reactions');
   let rights: typeof import('../../src/lib/server/rights');
+  let rally: typeof import('../../src/lib/server/rally');
   let op: pg.Pool;
 
   const join = async () => {
@@ -39,6 +40,7 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
     feed = await import('../../src/lib/server/feed');
     reactions = await import('../../src/lib/server/reactions');
     rights = await import('../../src/lib/server/rights');
+    rally = await import('../../src/lib/server/rally');
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     await posts.ensureRooms();
     return async () => { await op.end(); };
@@ -51,10 +53,19 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
     await reactions.setReaction(b.accountId, p, 'respect', true); // again: idempotent
     await reactions.setReaction(c.accountId, p, 'respect', true);
     await reactions.setReaction(c.accountId, p, 'solidarity', true);
-    const seenByB = await inFeed(b.accountId, p);
-    expect(seenByB).toMatchObject({ respectN: 2, solidarityN: 1, myRespect: true, mySolidarity: false });
-    expect(seenByB!.respectBy).toHaveLength(2); // handles only — the faces the design stacks beside the count
-    expect((await inFeed(a.accountId, p))).toMatchObject({ respectN: 2, myRespect: false });
+    // F4 (operator, 25 Oct): the author sees how many and who; another man sees only his own reaction
+    const seenByA = await inFeed(a.accountId, p);
+    expect(seenByA).toMatchObject({ respectN: 2, solidarityN: 1, myRespect: false });
+    expect(seenByA!.respectBy).toHaveLength(2); // handles only — the faces the design stacks beside the count
+    const hidden = { respectN: null, solidarityN: null, respectBy: [], solidarityBy: [], myRespect: true, mySolidarity: false };
+    expect(await inFeed(b.accountId, p)).toMatchObject(hidden);
+    expect((await feed.roomPosts(b.accountId, 'father')).find((x) => x.id === p)).toMatchObject(hidden);
+    await op.query('UPDATE operational.posts SET show_counts = true, rally_opened_at = now() WHERE id = $1', [p]);
+    expect(await inFeed(b.accountId, p)).toMatchObject({ respectN: 2, solidarityN: 1 });
+    expect((await rally.rallyView(b.accountId, p))!.post).toMatchObject({ solidarityN: 1, solidarityBy: [c.handle] });
+    await op.query('UPDATE operational.posts SET show_counts = false WHERE id = $1', [p]);
+    expect((await rally.rallyView(b.accountId, p))!.post).toMatchObject({ solidarityN: null, solidarityBy: [] });
+    expect((await rally.rallyView(a.accountId, p))!.post).toMatchObject({ solidarityN: 1 });
   });
 
   it('a man can take his own reaction back; there is no downvote and no other kind', async () => {
@@ -62,7 +73,8 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
     const p = await post(a.accountId, 'father', 'Hello.');
     await reactions.setReaction(b.accountId, p, 'respect', true);
     await reactions.setReaction(b.accountId, p, 'respect', false);
-    expect(await inFeed(b.accountId, p)).toMatchObject({ respectN: 0, myRespect: false });
+    expect(await inFeed(b.accountId, p)).toMatchObject({ respectN: null, myRespect: false });
+    expect(await inFeed(a.accountId, p)).toMatchObject({ respectN: 0 });
     // @ts-expect-error — only the two named reactions exist
     expect(await reactions.setReaction(b.accountId, p, 'downvote', true)).toMatchObject({ ok: false });
     await expect(op.query(`INSERT INTO operational.reactions (post_id, account_id, kind) VALUES ($1, $2, 'downvote')`, [p, b.accountId])).rejects.toThrow();
@@ -91,6 +103,21 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
     expect(await feed.roomPosts(man.accountId, 'bmj')).toEqual([]);
     expect(await inFeed(man.accountId, p)).toBeUndefined();
     expect(await posts.joinRoom(man.accountId, 'no-such-room')).toBe(false);
+  });
+
+  it('F4: how many stickers is for the author; another man gets the kinds alone, in ABC order', async () => {
+    const [route, stickers] = await Promise.all([import('../../src/routes/api/feed/+server'), import('../../src/lib/server/stickers')]);
+    const a = await join(), b = await join(), c = await join();
+    const p = await post(a.accountId, 'father', 'Sticker post.');
+    for (const m of [b, c]) expect(await stickers.sendSticker({ accountId: m.accountId, role: 'member' }, p, 'Respect', 1)).toEqual({ ok: true });
+    const seen = async (who: string) => {
+      const r = await route.GET({ locals: { session: { accountId: who } }, url: new URL('http://x/api/feed') } as never);
+      return ((await r.json()).posts as { id: string; stickers: { label: string; n: number | null }[] }[]).find((x) => x.id === p)!.stickers;
+    };
+    const his = await seen(a.accountId), other = await seen(b.accountId);
+    expect(his).toHaveLength(1);
+    expect(his[0].n).toBe(2);
+    expect(other).toEqual([{ label: his[0].label, n: null }]);
   });
 
   it('his reactions are his data: they are in his export and they go when he goes', async () => {

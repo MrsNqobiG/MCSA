@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { groupBookings } from '../../src/lib/bookings-flow.js';
 import { areaFromStorage } from '../../src/lib/profile-settings.js';
-import { loadBlocks, unblock } from '../../src/lib/blocks-client';
+import { change, loadMen } from '../../src/lib/blocks-client';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const bk = (id: string, status: 'requested' | 'confirmed' | 'declined' | 'cancelled', startsAt: string | null, expertHandle = 'ex_' + id) =>
-  ({ id, status, startsAt, expertHandle, mode: 'Text', day: 'Mon', time: '10:00' });
+  ({ id, status, startsAt, expertHandle, mode: 'Text', day: 'Mon', time: '10:00', remindDay: false, remindHour: false, rating: null, chips: [], askFirst: false });
 const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
 
 describe('G28: recovered Gemini pages, batch 1', () => {
   it('PF-07: open future bookings come up; ended, cancelled and declined ones are past; only confirmed pros are listed, once', () => {
@@ -25,17 +27,14 @@ describe('G28: recovered Gemini pages, batch 1', () => {
   });
 
   it('N37: a failure is never an empty list', async () => {
-    expect(await loadBlocks(answer(200, { ok: true, handles: ['a', 3, 'b'] }))).toEqual({ state: 'ok', handles: ['a', 'b'] });
-    expect(await loadBlocks(answer(401, {}))).toEqual({ state: 'signed_out' });
-    expect(await loadBlocks(answer(500, {}))).toEqual({ state: 'error' });
-    expect(await loadBlocks(answer(200, { ok: true }))).toEqual({ state: 'error' });
-    expect(await loadBlocks((async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toEqual({ state: 'error' });
+    expect(await loadMen(answer(200, { ok: true, me: 'me_x', handles: ['a', 3, 'b'] }), 'block')).toEqual({ state: 'ok', who: 'me_x', old: 0, men: [{ handle: 'a', waits: null }, { handle: 'b', waits: null }] });
+    expect(await loadMen(answer(401, {}), 'block')).toEqual({ state: 'signed_out' });
+    for (const bad of [answer(500, {}), answer(200, { ok: true }), offline]) expect(await loadMen(bad, 'block')).toEqual({ state: 'error' });
   });
 
   it('MS-14: "unblocked" only when the server says so', async () => {
-    expect(await unblock(answer(200, { ok: true, blocked: false }), 'x')).toBe(true);
-    expect(await unblock(answer(200, { ok: true, blocked: true }), 'x')).toBe(false);
-    expect(await unblock(answer(429, { ok: false }), 'x')).toBe(false);
-    expect(await unblock((async () => { throw new Error('offline'); }) as unknown as typeof fetch, 'x')).toBe(false);
+    expect((await change(answer(200, { ok: true, blocked: false }), 'block', 'me_x', 'x', false)).state).toBe('done');
+    expect((await change(answer(500, { ok: false }), 'block', 'me_x', 'x', false)).state).toBe('refused');
+    expect((await change(offline, 'block', 'me_x', 'x', false)).state).toBe('unkept'); // no store here (Node): nobody can say
   });
 });

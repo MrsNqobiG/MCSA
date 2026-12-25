@@ -35,7 +35,7 @@
         <button type="button" class="lk-btn ghost wide" onclick={() => (done = false)}>Change my answer</button>
       {:else}
         <label>A man misses two check-ins in a row. What do you do?<textarea rows="4" maxlength="500" bind:value={answer}></textarea></label>
-        <button type="button" class="lk-btn wide" disabled={!ready || !answer.trim()} onclick={() => (done = true)}>Try the check</button>
+        <button type="button" class="lk-btn wide" class:off={!answer.trim()} disabled={!ready || !answer.trim()} onclick={() => (done = true)}>Try the check</button>
         <p class="small">Write a line to carry on.</p>
       {/if}
     </section>
@@ -50,6 +50,6 @@
   h2, .panel p, ul, ol { margin: 0; }
   ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   h2 { font-size: calc(18px * var(--lk-a)); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

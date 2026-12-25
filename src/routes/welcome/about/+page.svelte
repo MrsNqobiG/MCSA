@@ -2,6 +2,7 @@
      No recorded clip exists, so there is no audio/video switch: the explainer is text, read aloud by the phone's own
      voice if he wants (nothing leaves the phone). Ends with the not-an-emergency notice. "Take me to majita" -> ON-27. -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
@@ -25,6 +26,7 @@
     for (const u of utterances) window.speechSynthesis.speak(u);
   }
 
+  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
   function stopReading() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -33,6 +35,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -72,7 +75,7 @@
     <nav class="acts" aria-label="Continue">
       <a class="lk-btn wide" href="/welcome/age" data-action="on05.enter">{copy.ctaLabel}</a>
       <a class="lk-btn ghost wide" href="/welcome/invite">I was given an invite</a>
-      <a class="lk-btn ghost wide" href="/">{copy.backLabel}</a>
+      <a class="lk-btn ghost wide" href="/" data-sveltekit-reload>{copy.backLabel}</a>
     </nav>
 
     <p class="meta">{copy.noTrackingNote}</p>
@@ -82,7 +85,7 @@
 <style>
   .about { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .tx { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

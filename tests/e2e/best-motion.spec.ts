@@ -46,7 +46,7 @@ test('S1: the Sounds switch is in Best only, off by default, and kept on this ph
   const box = await page.locator('[data-sound-switch]').boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(47.5);
   // Battery saver: no switch at all
-  await page.locator('[data-mode-pick="saver"]').click();
+  await page.locator('[data-mode-pick="saver"]').click(); await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('[data-sound-switch]')).toHaveCount(0);
 });
 
@@ -78,6 +78,7 @@ test('A20: only the newest message is set to rise, and none when a distress card
   await page.goto('/?screen=dm');
   const screen = page.locator('[data-screen-label="A20 DM conversation"]');
   const bubs = screen.locator('.bub');
+  await expect(bubs.first()).toBeVisible(); // the screen is fetched when he opens it
   const n = await bubs.count();
   expect(n).toBeGreaterThan(1);
   for (let i = 0; i < n - 1; i++) await expect(bubs.nth(i)).not.toHaveCSS('transition-property', /transform/);
@@ -151,7 +152,7 @@ test('U8: Best-experience rows arrive one after another and buttons spring; neve
   await expect(row2).not.toHaveCSS('transition-timing-function', /1\.56/);
   await expect(s1.locator('.lk-btn').first()).not.toHaveCSS('transition-timing-function', /1\.56/);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator('[data-mode-pick="saver"]').click();
+  await page.locator('[data-mode-pick="saver"]').click(); await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
   await expect(row2).not.toHaveCSS('transition-timing-function', /1\.56/);
   await expect(s1.locator('.lk-btn').first()).not.toHaveCSS('transition-timing-function', /1\.56/);

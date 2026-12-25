@@ -27,9 +27,6 @@ function reach(file: string): Set<string> {
   return seen;
 }
 
-/** The pages the worker keeps whole at install. */
-const cold = () => JSON.parse((sw.match(/const PRECACHED_PAGES = (\[[^\]]*\]);/)?.[1] ?? '[]').replace(/'/g, '"')) as string[];
-
 const asksServerFirst = (route: string) => {
   const f = path.join('src/routes', route, '+page.server.ts');
   return fs.existsSync(f) && /export (const|async function|function) load\b/.test(fs.readFileSync(f, 'utf8'));
@@ -41,8 +38,9 @@ describe('the pages saved on his phone', () => {
     expect(routes.filter((r) => !pageFile(r))).toEqual([]);
   });
   it('holds Home and every page the worker opens from cold', () => {
-    expect(cold().length).toBeGreaterThan(3);
-    for (const r of ['/', ...cold(), '/tools/[id]']) expect(routes, r).toContain(r);
+    const cold = JSON.parse((sw.match(/const PRECACHED_PAGES = (\[[^\]]*\]);/)?.[1] ?? '[]').replace(/'/g, '"')) as string[];
+    expect(cold.length).toBeGreaterThan(20);
+    for (const r of ['/', ...cold, '/tools/[id]']) expect(routes, r).toContain(r);
   });
   it('holds every page that keeps something on the phone or in the queue: without its scripts, his words there would have no page', () => {
     const missing: string[] = [];
@@ -54,7 +52,7 @@ describe('the pages saved on his phone', () => {
       const route = '/' + path.relative('src/routes', path.dirname(f)).split(path.sep).join('/');
       if (!routes.includes(route) && !asksServerFirst(route)) missing.push(route);
     }
-    expect(found).toBeGreaterThan(10);
+    expect(found).toBeGreaterThan(40);
     expect(missing).toEqual([]);
   });
   it('a page that never asks the server is saved, or named with the reason it needs signal (review of F52: 14 such pages had been missed)', () => {
@@ -67,8 +65,8 @@ describe('the pages saved on his phone', () => {
     expect(unplaced).toEqual([]);
     expect(Object.entries(needsSignal).filter(([r, why]) => !pageFile(r) || !why || routes.includes(r))).toEqual([]);
   });
-  it('never a page that asks the server before it opens: its scripts would be saved for nothing (Home and the pages the worker keeps whole aside, L414)', () => {
-    expect(routes.filter((r) => r !== '/' && !cold().includes(r) && asksServerFirst(r))).toEqual([]);
+  it('never a page that asks the server before it opens: its scripts would be saved for nothing (Home is kept whole, L414)', () => {
+    expect(routes.filter((r) => r !== '/' && asksServerFirst(r))).toEqual([]);
     expect(asksServerFirst('/privacy/receipts')).toBe(true);
   });
   it('never a staff, sign-in or recovery page', () => {

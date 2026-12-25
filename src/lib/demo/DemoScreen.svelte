@@ -13,7 +13,8 @@
   const p = $derived(data.page);
   const got = (key: string) => picked[key] ?? [];
   const set = (key: string, v: string[]) => { picked[key] = v; done = false; };
-  const full = $derived((p?.blocks ?? []).every((b) => (!b.field || (words[b.h] ?? '').trim() !== '') && (!b.choices || got(b.h).length > 0) && (!b.ticks || got(b.h + '+').length === b.ticks.length)));
+  // what still has to be filled in, by its heading; a part marked optional is his choice
+  const missing = $derived((p?.blocks ?? []).filter((b) => !b.optional && ((b.field && !(words[b.h] ?? '').trim()) || (b.choices && !got(b.h).length) || (b.ticks && got(b.h + '+').length < b.ticks.length))).map((b) => b.h));
   onMount(() => { ready = true; });
 </script>
 
@@ -40,7 +41,8 @@
         </section>
       {/each}
       {#if p.act}
-        <button type="button" class="lk-btn wide" disabled={!ready || !full} onclick={() => (done = true)}>{p.act}</button>
+        <button type="button" class="lk-btn wide" class:off={missing.length > 0} disabled={!ready || missing.length > 0} aria-describedby="still" onclick={() => (done = true)}>{p.act}</button>
+        <p id="still" class="small">{missing.length ? `Still to fill in: ${missing.join(', ')}` : ''}</p>
         <p role="status">{done ? p.after : ''}</p>
       {/if}
       {#each p.notes ?? [] as n (n)}<p class="small">{n}</p>{/each}
@@ -71,6 +73,6 @@
   dl div + div { border-top: 1px solid var(--lk-hair); }
   dd { text-align: right; font-weight: 700; }
   textarea { width: 100%; }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

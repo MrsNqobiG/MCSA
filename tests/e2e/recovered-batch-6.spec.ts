@@ -70,10 +70,3 @@ test('ON-23: both answers are examples, never his own', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Example:/ })).toHaveCount(2);
   await shell(page, 'ON-23');
 });
-
-test('MS-12: says he cannot mute yet, and offers no button that pretends to', async ({ page }) => {
-  await page.goto('/messages/mute');
-  await expect(page.locator('main .lede')).toContainText("You can't mute a man yet.");
-  await expect(page.locator('main').getByRole('button')).toHaveCount(0);
-  await shell(page, 'MS-12');
-});

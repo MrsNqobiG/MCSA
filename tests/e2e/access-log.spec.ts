@@ -34,7 +34,7 @@ test('a moderator reads his post on the distress queue: he sees the role, why an
     const handle = 'al_man_' + Math.random().toString(36).slice(2, 8);
     expect((await post(m, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
     await m.goto('/privacy/access');
-    await expect(m.locator('main')).toContainText('No staff member has seen your record.');
+    await expect(m.locator('main')).toContainText('Nothing is listed yet.');
     const body = "Honestly I'm tired of everything. " + Math.random().toString(36).slice(2, 8);
     expect((await post(m, '/api/posts', { roomId: 'mind', body })).status).toBe(200);
 
@@ -63,7 +63,8 @@ test('a moderator reads his post on the distress queue: he sees the role, why an
     }
 
     // with JavaScript off, the same signed-in page still lists the read, help first
-    const nojs = await browser.newContext({ javaScriptEnabled: false, storageState: await mctx.storageState() });
+    // (his cookies only: Playwright fills localStorage with a script, and Firefox waits for ever on one with JavaScript off)
+    const nojs = await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: await mctx.cookies(), origins: [] } });
     try {
       const p = await nojs.newPage();
       await p.goto('/privacy/access');

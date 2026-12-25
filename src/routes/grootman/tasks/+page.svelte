@@ -36,7 +36,7 @@
         <Choices legend="Examples" name="task" options={TASKS} bind:picked={task} />
         <label>Add a line in your own words (optional)<input type="text" maxlength="160" bind:value={line} /></label>
         <p class="small">Tasks are never about his health, medicine or treatment. Those belong with a professional.</p>
-        <button type="button" class="lk-btn wide" disabled={!ready || !task.length} onclick={() => (done = true)}>See what he'd get</button>
+        <button type="button" class="lk-btn wide" class:off={!task.length} disabled={!ready || !task.length} onclick={() => (done = true)}>See what he'd get</button>
       </section>
     {/if}
     <p><a class="back" href="/grootman">Your men</a></p>
@@ -49,6 +49,6 @@
   h2, .panel p, ul, ol { margin: 0; }
   ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   h2 { font-size: calc(18px * var(--lk-a)); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

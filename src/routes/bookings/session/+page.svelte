@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { BOOKINGS_FLOW, loadMyBookings, nextSession } from '$lib/bookings-flow.js';
+  import { BOOKINGS_FLOW, loadMyBookings, nextSession, when } from '$lib/bookings-flow.js';
 
   const copy = BOOKINGS_FLOW.n29;
   let result = $state<Awaited<ReturnType<typeof loadMyBookings>> | null>(null);
@@ -34,7 +34,7 @@
         {#if result === null}<p>{copy.loading}</p>
         {:else if result.state === 'signed_out'}<p>{copy.signedOut}</p>
         {:else if result.state === 'error'}<p class="err">{copy.error}</p>
-        {:else if next}<p><strong>{next.expertHandle}</strong><br />{next.mode} · {next.day} {next.time}</p>
+        {:else if next}<p><strong>{next.expertHandle}</strong><br />{next.mode} · {when(next)}</p>
         {:else}<p>You have no confirmed session coming up.</p>{/if}
       </div>
       {#if result?.state === 'error'}<button type="button" class="ghost" onclick={load}>{copy.retry}</button>{/if}

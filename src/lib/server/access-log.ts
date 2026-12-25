@@ -33,6 +33,10 @@ const PURPOSE: Record<Kind, string> = {
   report_filed: 'read a report you made, to decide on it',
   booking: 'saw your session request, to answer it',
   expert_file: 'read your professional details, to verify you',
+  crew_request: 'read what you asked for about a crew, to answer it', // F7 ⟦COPY-UNREVIEWED⟧
+  fund_request: "read what you asked the brother's fund, to decide on it", // F15 ⟦COPY-UNREVIEWED⟧
+  contact_note: 'read what you wrote to the team, to answer it', // F38 ⟦COPY-UNREVIEWED⟧
+  second_look: 'read what you wrote and the decision about it, for your second look', // F5 ⟦COPY-UNREVIEWED⟧
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧
   expert_document: 'opened one of your professional documents, to verify you',
   expert_decision: 'made a verification decision about you',
@@ -47,7 +51,7 @@ export type AccessLine = { at: string; role: Role; who: string; what: Kind; purp
 const asRole = (r: unknown): Role | null => (r === 'expert' || r === 'moderator' || r === 'admin' ? r : null);
 
 /** His list, newest first (at most `limit` lines). Only reads by someone else; only these columns ever leave. */
-export async function accessLogFor(accountId: string, limit = 200): Promise<AccessLine[]> {
+export async function accessLogFor(accountId: string, limit = 500): Promise<AccessLine[]> {
   if (!UUID.test(accountId)) return [];
   const me = accountId.toLowerCase();
   const tickets = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.crisis_tickets WHERE raised_by = $1`, [accountId])).rows.map((r) => r.id as string);
@@ -80,7 +84,7 @@ export async function accessLogFor(accountId: string, limit = 200): Promise<Acce
   const kept = new Map<string, number>();
   for (const r of rows) {
     const what: Kind | null =
-      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request'] as const).find((k) => k === r.what) ?? null)
+      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'contact_note'] as const).find((k) => k === r.what) ?? null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'

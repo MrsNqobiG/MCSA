@@ -143,7 +143,7 @@ test('an avatar chosen before the session check answers is saved (the deep link 
   const builder = page.locator('[data-action="o.pick"]').nth(1);
   if (await builder.isVisible()) {
     await builder.click();
-    await page.locator('[data-action="goHome"]').first().click();
+    await page.locator('[data-action="goHome"]:visible').first().click();
   } else {
     await page.getByLabel('What does he look like?').fill('a beard and short hair');
     await page.getByRole('button', { name: 'Find my avatar' }).click();

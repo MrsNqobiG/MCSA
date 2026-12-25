@@ -52,6 +52,7 @@
       </div>
     </section>
 
+    <p><a class="inline-link" href="/settings/contact">Contact us</a></p>
     <p><a class="inline-link" href="/?screen=settings">Back to Settings</a></p>
   </main>
 </LookPage>
@@ -59,7 +60,7 @@
 <style>
   .about-legal { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .links { display: flex; flex-direction: column; gap: 4px; }

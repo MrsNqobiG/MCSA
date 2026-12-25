@@ -6,48 +6,24 @@
   "status": "⟦COPY-UNREVIEWED⟧ Profile screens N27 (days you showed up), PF-01 (how others see me), PF-02 (my avatar) and PF-06 (milestones). From Gemini batch 09, reviewed 19 Dec 2026: Gemini's own decision numbers removed; the Man Power points scheme, the pros/bookings page (sponsor pool, professional body named for a demo person), the profile-edit form and the phone-mode copy were dropped with their screens. All lists here are synthetic demo data. No helpline numbers.",
   "n27": {
     "title": "Days you showed up",
-    "lead": "Your total only ever grows. Quiet days are never marked as failures and nothing ever resets.",
-    "whatCountsNote": "Counts days you showed up in MCSA. Which actions count is not decided yet.",
-    "emptyText": "Your first day counts the moment you show up.",
-    "demoDays": [
-      "2026-12-02",
-      "2026-12-04",
-      "2026-12-06",
-      "2026-12-09",
-      "2026-12-11",
-      "2026-12-14",
-      "2026-12-17"
-    ]
+    "lead": "This number only grows.",
+    "whatCounts": "A day counts when you post, reply, back a man, send a message or do a lesson. Days with only a Plan step are shown apart. Check-ins and Help are never counted.",
+    "_whatCounts": "OPEN-OPERATOR: the list of what counts; canonical 25 Oct leaves it open. The same list is in db/migrations/0062_showing_up.sql.",
+    "emptyText": "Your first day counts the moment you show up."
   },
   "pf01": {
     "title": "How others see me",
-    "lead": "Preview your profile as another brother sees it. Plans, bookings, check-ins and your journal never appear here.",
-    "neverShownNote": "Never visible to anyone else: your Plans, bookings, daily check-ins, private journal, and sensitive crews."
+    "lead": "This is what a man who does not know you sees.",
+    "leadCrew": "This is what a man in your crew sees.",
+    "neverShownNote": "Never on your profile: your Plans, bookings, check-ins, journal, and any private or sensitive room. Posts in Mental Health and Faith stay off it too, but men still see those in the feed and in the room."
   },
   "pf02": {
     "title": "My avatar",
-    "lead": "Preview how your portrait looks at the sizes MCSA shows it."
+    "lead": "How it looks on your own screens. Other men see a stock picture for now."
   },
   "pf06": {
     "title": "My milestones",
-    "lead": "Growth milestones you have reached. Help use is never tracked here.",
-    "emptyText": "Your first one is coming.",
-    "demoMilestones": [
-      {
-        "id": "first-crew",
-        "title": "Joined your first crew",
-        "date": "2 Dec 2026"
-      },
-      {
-        "id": "first-plan-step",
-        "title": "Completed your first Plan step",
-        "date": "8 Dec 2026"
-      },
-      {
-        "id": "first-fireside",
-        "title": "Joined your first Fireside",
-        "date": "11 Dec 2026"
-      }
-    ]
+    "lead": "Only you see these, unless you share one.",
+    "emptyText": "Your first one is coming."
   }
 }

@@ -38,7 +38,7 @@
         <p>{step.why}</p>
         {#if step.tick}<label class="tick"><input type="checkbox" bind:checked={ticked[at]} /> <span>{step.tick}</span></label>
         {:else}<label>{step.label}<input type="text" maxlength="160" autocomplete="off" bind:value={words[at]} /></label>{/if}
-        <button type="button" class="lk-btn wide" disabled={!ready || !answered} onclick={() => go(at + 1)}>Next</button>
+        <button type="button" class="lk-btn wide" class:off={!answered} disabled={!ready || !answered} onclick={() => go(at + 1)}>Next</button>
       {:else}
         <p role="status">This is a demo, so no session has started and nothing was recorded. When it's real, "Start" appears here.</p>
       {/if}
@@ -62,5 +62,5 @@
   .now b { background: var(--w-ember); color: var(--w-on-ember); }
   .tick { min-height: 48px; display: flex; align-items: center; gap: 12px; }
   .tick input { width: 22px; height: 22px; flex: none; accent-color: var(--w-ember); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
 </style>

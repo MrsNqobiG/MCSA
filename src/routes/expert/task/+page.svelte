@@ -28,7 +28,7 @@
       <p>From your professional. You can say no, and no reason is needed.</p>
       <p class="small">He gets two buttons: <strong>Accept</strong> and <strong>No thanks</strong>.</p>
     </section>
-    <button type="button" class="lk-btn wide" disabled={!ready || !words.trim()} onclick={() => (tried = true)}>Try sending it</button>
+    <button type="button" class="lk-btn wide" class:off={!words.trim()} disabled={!ready || !words.trim()} onclick={() => (tried = true)}>Try sending it</button>
     <p role="status">{tried ? 'This is a demo, so nothing was sent and no man has this task. Your words are still in the box.' : ''}</p>
     <p class="small">When it works, you hear that he finished only if he chooses to tell you.</p>
     <p><a class="back" href="/expert/sessions" data-sveltekit-reload>Your sessions</a></p>
@@ -42,5 +42,5 @@
   h2 { font-size: calc(18px * var(--lk-a)); }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
   .card-words { font: 500 calc(24px * var(--lk-a)) / 1.25 var(--lk-display); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
 </style>

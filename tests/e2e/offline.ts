@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+
+const PRECACHED = JSON.parse(fs.readFileSync('src/service-worker.ts', 'utf8').match(/const PRECACHED_PAGES = (\[[^\]]*\]);/)![1].replace(/'/g, '"')) as string[];
 
 /**
  * L130: go truly offline, the same way in every offline leg, and PROVE it (worklist #23, E-164: an offline guard that
@@ -30,12 +33,12 @@ export async function goTrulyOffline(context: BrowserContext, page: Page, browse
  * HELP must not call this: help may never wait for it. The pages are kept last, so the last one means everything is there.
  */
 export async function appSaved(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(async () => {
+  await expect.poll(() => page.evaluate(async (PAGES) => {
     for (const k of await caches.keys()) {
       if (!k.startsWith('mcsa-shell-')) continue;
       const c = await caches.open(k);
-      if ((await Promise.all(['/', '/access', '/tools', '/journal', '/goals'].map((p) => c.match(p)))).every(Boolean)) return true;
+      if ((await Promise.all(PAGES.map((p) => c.match(p)))).every(Boolean)) return true;
     }
     return false;
-  }), { message: 'the rest of the app is saved after the help card', timeout: 30_000 }).toBe(true);
+  }, ['/', ...PRECACHED]), { message: 'the rest of the app is saved after the help card', timeout: 30_000 }).toBe(true);
 }

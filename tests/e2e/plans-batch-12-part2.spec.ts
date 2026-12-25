@@ -54,7 +54,7 @@ test('N92 → BM-09 → BM-30 → N91: help first, saved on this phone, nothing 
   await page.getByLabel('I will…').fill('walk to the station');
   await page.getByRole('button', { name: 'Save the step' }).click();
   await expect(page.getByText('When before work, I will walk to the station.')).toBeVisible();
-  await expect(page.getByText(/Sign in to ask your grootman/)).toBeVisible();
+  await expect(page.getByText(/Sign in to ask someone/)).toBeVisible();
 
   await page.getByRole('link', { name: 'Open the guided journal' }).click();
   await expect(page.locator('main[data-screen-code="BM-30"]')).toBeVisible();
@@ -63,10 +63,21 @@ test('N92 → BM-09 → BM-30 → N91: help first, saved on this phone, nothing 
   await expect(page.getByRole('alert')).toHaveText(/Answer at least one prompt/);
   await page.getByLabel(/^Wish:/).fill('feel fitter');
   await page.getByLabel('What did you learn?').fill('mornings are easier');
+  // F119: every answer he gives is shown back to him, not five of the ten
+  const rest = { 'gj-outcome': 'more wind for soccer', 'gj-obstacle': 'the snooze button', 'gj-if': 'it rains', 'gj-then': 'do the stairs', 'gj-did': 'walked four days', 'gj-happened': 'slept better', 'gj-next': 'add Saturday', 'gj-gr': 'a dry week' };
+  for (const [box, words] of Object.entries(rest)) await page.locator('#' + box).fill(words);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved on this phone.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('mornings are easier')).toBeVisible();
+  const past = page.locator('ul.past li').first();
+  for (const words of ['feel fitter', ...Object.values(rest)]) await expect(past).toContainText(words);
+
+  // F119: a Plan that is not on this phone has no boxes and no Save, so he cannot write an entry he will never see
+  await page.goto('/better-man/plans/99999999/journal');
+  await expect(page.getByText("This Plan isn't on this phone.")).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
 
   await page.goto('/better-man/plans');
   await expect(page.getByRole('link', { name: /Walk every morning/ })).toBeVisible();
@@ -154,8 +165,7 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     const id = await startPlan(man, 'Call my father');
     await man.getByRole('link', { name: 'Add a co-signer' }).click();
     await expect(man.locator('main[data-screen-code="N116"]')).toBeVisible();
-    await expect(man.getByText(`@${grootHandle}`)).toBeVisible();
-    await expect(man.getByText('A moderator: not built yet')).toBeVisible();
+    await expect(man.getByRole('radio', { name: `Your grootman, ${grootHandle}` })).toBeChecked();
     await man.locator('input[name="consented"]').check();
     await man.getByRole('button', { name: 'Send' }).click();
     await expect(man).toHaveURL(new RegExp(`/better-man/plans/cosign/sent\\?plan=${id}$`));
@@ -181,7 +191,7 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     await groot.getByRole('button', { name: 'Co-sign' }).click();
     await expect(groot.getByText('Co-signed. He will see it.')).toBeVisible();
     await man.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
-    await expect(man.getByText(`Co-signed by @${grootHandle}. Respect.`)).toBeVisible();
+    await expect(man.getByText(`Co-signed by ${grootHandle}. Respect.`)).toBeVisible();
 
     // a second Plan: send, then cancel → the share is deleted on the server
     const id2 = await startPlan(man, 'Volunteer once');

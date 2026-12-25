@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A17 Saved in the approved look. Today's words, items and handlers (v). -->
 <script>
   import '$lib/look/look.css';
@@ -30,6 +31,7 @@
       <article class="lk-card lk-pad item">
         <div class="who"><img class="lk-av sm" src={sv.av} alt="" width="34" height="34" /><span class="lk-meta grow"><b>{sv.name}</b> · {sv.room}</span><span class="lk-label kind">{sv.kind}</span></div>
         <p class="txt">{sv.text}</p>
+        {#if sv.open}<button class="rm" data-action="sv.open" onclick={sv.open}><Icon name="message" size={17} />{sv.kind === 'Reply' ? 'Open reply' : 'Open post'}</button>{/if}
         {#if sv.remove}<button class="rm" data-action="sv.remove" onclick={() => { refocus = true; sv.remove(); }}><Icon name="bookmark" size={17} />{C.savedRemove.value}</button>{/if}
       </article>
     {/each}

@@ -12,7 +12,7 @@ test('the tools list: help first, grouped by need, evidence shown', async ({ pag
   await expect(page.getByText(/Evidence: moderate/)).toBeVisible();
 });
 
-test('box breathing runs step by step in words, Stop is always there, and it ends with a question nothing keeps', async ({ page }) => {
+test('box breathing runs step by step in words, Stop is always there, and it ends with a question only his phone keeps', async ({ page }) => {
   await page.clock.install();
   const sent: string[] = [];
   page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
@@ -28,7 +28,7 @@ test('box breathing runs step by step in words, Stop is always there, and it end
   await page.clock.runFor(56_200);
   await expect(page.locator('.done')).toContainText('Done');
   await page.getByRole('button', { name: 'A bit' }).click();
-  await expect(page.getByText(/doesn't keep it yet/)).toBeVisible();
+  await expect(page.getByText('Kept on this phone only, for you.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'help card' })).toHaveAttribute('href', '/help');
   expect(sent).toEqual([]);
 });

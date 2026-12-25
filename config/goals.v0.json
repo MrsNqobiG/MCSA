@@ -9,13 +9,12 @@
     { "id": "skills", "name": "Skills & purpose", "starters": ["One lesson this week", "Learn a trade skill", "Volunteer once", "Teach someone something", "Write down my values"] }
   ],
   "sensitiveStarters": { "One alcohol-free day a week": "⟦CLINICIAN-UNSIGNED⟧ (Brotherhood Growth spec §9: sensitive; private by default, as every goal here is)" },
-  "lookBack": { "day": 0, "questions": ["What worked?", "Next step?"] },
-  "notBuiltOnPage": "Not built yet: reminders, Make it smaller?, asking the crew or a grootman, and sharing a win.",
+  "lookBack": { "day": 0 },
   "notBuilt": [
     "Make it smaller? (Better Man Excellence §8.4: the operator decides)",
-    "Reminders (push notifications; only if he asks)",
-    "Stuck? Ask the crew / Ask a grootman (crews not built; grootman design is a §12.6 stop)",
-    "Sharing a step or win with a crew or the wins wall",
+    "Reminders that ring: his reminder (F48) shows on Home when he opens the app; push is not built",
+    "Stuck? on /goals, and Ask a grootman (his Plan page has Stuck? since F48; the grootman choice comes with the grootman pages)",
+    "Sharing one step with a crew (a win can be shared from the Plan since F48)",
     "SMART goals per lesson and co-signing (Journal SMART spec §3: pro templates and co-signers)",
     "A person to check in, offered once, opt-in (Excellence §3.1), and the day 3/7/14 touchpoints (§3.2): grootman time is a §12.6 stop",
     "Lesson to goal step, and the Home 'next tiny step' card (Brotherhood spec §6)",

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- U6b: E5 Session thread in the approved look. Today's words and handlers (v): back, the private note, the session
      messages, the supervision line, the message box (placeholder "Write to Zakes") and the Start and send buttons, which
      have no handler in the design (On the fire: a demo thread). Only the look is new. -->

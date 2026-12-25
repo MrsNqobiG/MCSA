@@ -12,7 +12,7 @@
   const rows = $derived(PARTS.map((p) => ({ ...p, saved: ready?.parts.find((x) => x.path === p.path)?.saved ?? false })));
   const SAY: Record<Ready['state'], [string, string]> = {
     ready: ["You're ready", 'These open with no signal and no data.'],
-    partly: ['Help is saved', 'The rest will finish next time you open MCSA with signal.'],
+    partly: ['Help is saved', 'The rest is saved while MCSA is open with signal. Check again in a moment.'],
     saving: ['Getting your phone ready', 'Still saving. Keep MCSA open for a moment, then check again.'],
     none: ['Not saved yet', 'Nothing is ready for no signal on this phone. Open MCSA with signal, then check again.'],
     unsupported: ["This browser can't save MCSA", 'It keeps nothing for later (private browsing can do this). You need signal to open MCSA here.']
@@ -42,7 +42,7 @@
     <p class="small">Rooms, messages and bookings always need signal.</p>
     <button type="button" class="lk-btn ghost wide" onclick={check} disabled={ready === null}>Check again</button>
     <a class="lk-btn ghost wide" href="/welcome/customise" data-custom-link>Make it work better for me</a>
-    <a class="lk-btn wide" href="/">Continue to MCSA</a>
+    <a class="lk-btn wide" href="/" data-sveltekit-reload>Continue to MCSA</a>
   </main>
 </LookPage>
 

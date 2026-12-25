@@ -40,7 +40,7 @@
       {copy.retryLabel}
     </button>
     <noscript>
-      <a class="link" href="/">Reload MCSA when signal returns</a>
+      <a class="link" href="/" data-sveltekit-reload>Reload MCSA when signal returns</a>
     </noscript>
   </nav>
 </main>

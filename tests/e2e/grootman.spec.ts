@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
+import { pressInView } from './targets';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -44,7 +45,7 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await man.getByLabel('Your goal, in your own words').fill('Walk every morning');
     await man.getByLabel('When (a time or a place)').fill('before work');
     await man.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
-    await man.getByRole('button', { name: 'Save my goal' }).click();
+    await pressInView(man.getByRole('button', { name: 'Save my goal' }));
     await expect(man.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
     await man.locator('details.share summary').first().click(); // opens the share form (a <details>, works without JS)
     await man.locator('input[name="consented"]').check();
@@ -85,7 +86,7 @@ test('a man with no grootman is told plainly, and nothing is shared', async ({ p
   await page.getByLabel('Your goal, in your own words').fill('Learn a trade');
   await page.getByLabel('When (a time or a place)').fill('Saturday');
   await page.getByLabel('I will (one tiny step)').fill('watch one lesson');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await page.locator('details.share summary').first().click();
   await page.locator('input[name="consented"]').check();
   await page.getByRole('button', { name: 'Share this goal' }).click();

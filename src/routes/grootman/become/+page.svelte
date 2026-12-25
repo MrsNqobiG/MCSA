@@ -52,7 +52,7 @@
         <Choices legend="What do you know about?" name="themes" options={THEMES} many bind:picked={themes} />
         <Choices legend="Which languages do you speak?" name="languages" options={LANGUAGES} many bind:picked={languages} />
         <label>Why do you want to do this?<textarea rows="4" maxlength="500" bind:value={why}></textarea></label>
-        <button type="button" class="lk-btn wide" disabled={!ready || !themes.length || !languages.length || !why.trim()} onclick={() => (done = true)}>Try the application</button>
+        <button type="button" class="lk-btn wide" class:off={!themes.length || !languages.length || !why.trim()} disabled={!ready || !themes.length || !languages.length || !why.trim()} onclick={() => (done = true)}>Try the application</button>
         <p class="small">Pick at least one of each and write a line to carry on.</p>
       </section>
     {/if}
@@ -66,6 +66,6 @@
   h2, .panel p, ul, ol { margin: 0; }
   ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   h2 { font-size: calc(18px * var(--lk-a)); }
-  .lk-btn:disabled { opacity: 0.5; }
+  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

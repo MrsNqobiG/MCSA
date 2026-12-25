@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R11: E3 Verification status wall (pro3) in the approved look. ALREADY REAL: v.e3Status is the real status line (derived
      from /api/expert/status — unsubmitted / under review / verified / declined), v.verifSteps is the real progress, and
      v.goExpert only opens the real claim view when verified (else back to this wall). Look only — words/handlers/order kept.

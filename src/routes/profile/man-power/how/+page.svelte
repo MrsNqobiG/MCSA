@@ -1,54 +1,43 @@
-<!-- PF-05 How Man Power works (first drafted by Gemini, batch 09; recovered 23 Dec 2026, G45). The rules of the 612 list.
-     Nothing in the app awards Man Power, so the page says so first and shows no balance. -->
+<!-- PF-05 How Man Power works. F9 (22 Dec 2026). Every number comes from config/man-power.v0.json, the one the server counts with. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { MAN_POWER as M } from '$lib/challenges-client';
 
-  let { data } = $props();
-  let speaking = $state(false);
-  let said = $state('');
-  const NOW = 'Man Power is not working yet. Nothing you do earns it today. These are the planned rules.';
-  const USE = "Its only use is your share of your Fireside's challenge score. It never expires. It can't be bought, spent or given away.";
-  function read() {
-    speaking = speakLines([NOW, ...data.earns.map((e) => e.name + ', ' + e.points + '. ' + e.detail), 'At most ' + data.dailyCap + ' a day.', 'These never earn it: ' + data.never.join(', ') + '.', USE], loadAccess(), { lang: 'en', userContent: false }).ok;
-    said = speaking ? '' : "This phone can't read aloud.";
-  }
+  let speaking = $state(false), cannot = $state(false);
+  const lines = [M.what, ...M.kinds.map((k) => `${k.how}. ${k.points}.`), `Each counts once a day, so ${M.dayMax} a day at most.`, M.notYet, M.never, M.keeps];
+  function read() { speaking = speakLines(lines, loadAccess(), { lang: 'en', userContent: false }).ok; cannot = !speaking; }
   function stop() { stopSpeaking(); speaking = false; }
   onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>How Man Power works · Men's Conference SA</title></svelte:head>
 
-<HelpLink />
+<HelpLink/>
 <LookPage>
-  <main class="how" data-screen-code="PF-05">
+  <main class="f9" data-screen-code="PF-05">
     <h1>How Man Power works</h1>
-    <p class="lede" data-not-built><strong>Man Power is not working yet.</strong> Nothing you do earns it today. These are the planned rules.</p>
-    <button type="button" class="lk-btn ghost wide" onclick={speaking ? stop : read}>{speaking ? 'Stop reading' : 'Read this aloud'}</button>
-    <p role="status">{said}</p>
-    <section aria-labelledby="pf05-earn">
-      <h2 id="pf05-earn">What will earn it</h2>
-      <p>Each kind counts once a day, up to {data.dailyCap} a day. You choose whether to switch it on.</p>
-      <ul>{#each data.earns as e (e.name)}<li><strong>{e.name}: {e.points}</strong><br />{e.detail}</li>{/each}</ul>
+    <p class="lede">{M.what}</p>
+    <button type="button" class="lk-btn ghost wide" onclick={speaking ? stop : read}>{speaking ? 'Stop reading' : 'Read it to me'}</button>
+    <p class="small" role="status">{cannot ? "This phone can't read it out." : ''}</p>
+    <section class="panel" aria-labelledby="pf5-e"><h2 id="pf5-e">How you earn it</h2>
+      <ul class="rules">{#each M.kinds as k (k.id)}<li>{k.how}: <strong>{k.points}</strong></li>{/each}</ul>
+      <p>Each counts once a day, so {M.dayMax} a day at most.</p><p>{M.notYet}</p>
     </section>
-    <section aria-labelledby="pf05-never">
-      <h2 id="pf05-never">What never earns it</h2>
-      <ul>{#each data.never as n (n)}<li>{n}</li>{/each}</ul>
-    </section>
-    <section aria-labelledby="pf05-use"><h2 id="pf05-use">What it is for</h2><p>{USE}</p></section>
-    <p><a class="back" href="/better-man/man-power/terms">Man Power terms</a></p>
-    <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
+    <section class="panel" aria-labelledby="pf5-n"><h2 id="pf5-n">What never earns it</h2><p>{M.never}</p></section>
+    <section class="panel" aria-labelledby="pf5-k"><h2 id="pf5-k">What happens to it</h2><p>{M.keeps}</p><p>Only you can see your total.</p></section>
+    <a class="lk-btn ghost wide" href="/better-man/man-power/terms">The terms</a>
+    <p class="small"><a href="/profile/man-power">Back to my Man Power</a></p>
   </main>
 </LookPage>
 
 <style>
-  .how { display: flex; flex-direction: column; gap: var(--rel-md); }
-  ul { margin: 6px 0 0; padding-left: 20px; }
-  li { margin: 8px 0; }
-  section { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
-  section p { margin: 6px 0 0; }
-  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .small { font-size: calc(14px * var(--lk-a)); }
 </style>

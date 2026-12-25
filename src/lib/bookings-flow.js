@@ -3,15 +3,31 @@
 // part 2); cut down 19 Dec 2026 to what has a real backend. Every call has an explicit timeout and a plain error state.
 // No phone number, no health data, no professional's name in the calendar file.
 import cfg from '../../config/bookings-flow.v0.json';
+import after from '../../config/booking-followups.v0.json';
 
 /**
  * @typedef {'requested' | 'confirmed' | 'declined' | 'cancelled'} BookingStatus
- * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus }} Booking
+ * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus, remindDay: boolean, remindHour: boolean, rating: 'good' | 'okay' | 'not_good' | null, chips: string[], askFirst: boolean }} Booking
  * @typedef {{ state: 'ok', bookings: Booking[] } | { state: 'signed_out' } | { state: 'error' }} LoadResult
  * @typedef {(input: string, init?: RequestInit) => Promise<Response>} FetchFn
  */
 
 export const BOOKINGS_FLOW = cfg;
+export const AFTER = after;
+export const SHARE = after.share;
+const PLAIN = new Set(['expert', 'doctor', 'demo', 'counsellor', 'therapist', 'psychologist', 'help']);
+/**
+ * HP-30: does the text name a professional he booked? The whole handle however it is spaced, or any name in it of four letters or
+ * more as a word of its own. A nickname gets through: the page also asks him to leave the name out.
+ * @param {string} text @param {string[]} handles
+ */
+export function namesAPro(text, handles) {
+  const low = text.toLowerCase(), flat = low.replace(/[^\p{L}\p{N}]/gu, ''), words = new Set(low.split(/[^\p{L}]+/u)), tokens = new Set(low.split(/[^\p{L}\p{N}]+/u));
+  return handles.some((h) => {
+    const l = h.toLowerCase(), f = l.replace(/[^\p{L}\p{N}]/gu, '');
+    return (f.length > 3 ? flat.includes(f) : tokens.has(f)) || l.split(/[^\p{L}]+/u).some((w) => w.length > 3 && !PLAIN.has(w) && words.has(w));
+  });
+}
 const STATUSES = /** @type {const} */ (['requested', 'confirmed', 'declined', 'cancelled']);
 
 /** @param {unknown} s @returns {s is BookingStatus} */
@@ -34,12 +50,13 @@ export function canCancel(b) {
 
 /**
  * His next confirmed session: the soonest one that has not been over for an hour (G51). Null when there is none.
- * @param {Booking[]} bookings
+ * @template {Pick<Booking, 'status' | 'startsAt'>} T
+ * @param {T[]} bookings
  * @param {number} now
- * @returns {Booking | null}
+ * @returns {T | null}
  */
 export function nextSession(bookings, now) {
-  const at = (/** @type {Booking} */ b) => Date.parse(b.startsAt ?? '');
+  const at = (/** @type {T} */ b) => Date.parse(b.startsAt ?? '');
   return bookings.filter((b) => b.status === 'confirmed' && at(b) > now - 3_600_000).sort((x, y) => at(x) - at(y))[0] ?? null;
 }
 
@@ -60,7 +77,12 @@ export function cleanBookings(rows) {
       day: str(r.day),
       time: str(r.time),
       startsAt: typeof r.startsAt === 'string' && !Number.isNaN(Date.parse(r.startsAt)) ? r.startsAt : null,
-      status: r.status
+      status: r.status,
+      remindDay: r.remindDay === true,
+      remindHour: r.remindHour === true,
+      rating: ['good', 'okay', 'not_good'].includes(r.rating) ? r.rating : null,
+      chips: Array.isArray(r.chips) ? r.chips.filter((/** @type {unknown} */ c) => typeof c === 'string' && c in after.chips) : [],
+      askFirst: r.askFirst === true
     }];
   });
 }
@@ -99,6 +121,57 @@ export async function loadMyBookings(fetchFn, ms = cfg.timeoutMs) {
   }
 }
 
+/** F21: has its time passed? @param {{ startsAt: string | null }} b @param {number} now */
+export const isPast = (b, now) => !!b.startsAt && Date.parse(b.startsAt) <= now;
+/** HP-29: a confirmed session whose time has passed. @param {Booking} b @param {number} now */
+export const canRate = (b, now) => b.status === 'confirmed' && isPast(b, now);
+
+/** The line for a booking at this moment: a time that passed never reads as still to come. @param {Booking} b @param {number} now */
+export function bookingLine(b, now) {
+  if (!isPast(b, now)) return statusLabel(b.status);
+  return b.status === 'requested' ? cfg.past.requested : b.status === 'confirmed' ? cfg.past.confirmed : statusLabel(b.status);
+}
+
+/** The real day and time in South Africa; the words it was booked with only when no exact time was saved. @param {Booking} b */
+export function when(b) {
+  if (!b.startsAt) return `${b.day} ${b.time}`.trim();
+  return new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(b.startsAt));
+}
+
+/**
+ * F21, the other changes to his bookings (move, remind, rate, the two questions). ok only when the server says so; 'offline' when it never answered.
+ * @param {FetchFn} fetchFn @param {Record<string, unknown>} body @param {number} [ms]
+ * @returns {Promise<{ ok: true } | { ok: false, reason: string }>}
+ */
+export async function changeBooking(fetchFn, body, ms = cfg.timeoutMs) {
+  try {
+    const res = await withTimeout(fetchFn, '/api/bookings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, ms);
+    const j = await res.json().catch(() => null);
+    if (res.ok && j?.ok === true) return { ok: true };
+    return { ok: false, reason: typeof j?.reason === 'string' && (res.status < 500 || j.reason === 'busy') ? j.reason : 'offline' }; // no readable answer: it may have been saved
+  } catch { return { ok: false, reason: 'offline' }; }
+}
+
+/** What to say when a change did not go through. @param {string} reason */
+export const whyBooking = (reason) => /** @type {Record<string, string>} */ (cfg.why)[reason] ?? cfg.why.error;
+
+/** @typedef {{ dow: string, d: string | number, times: { time: string, at: string, off?: boolean }[] }} OpenDay */
+/**
+ * HP-28: the times this professional still has open.
+ * @param {FetchFn} fetchFn @param {string} handle @param {number} [ms]
+ * @returns {Promise<{ state: 'ok', days: { day: string, label: string, times: { time: string, at: string }[] }[] } | { state: 'gone' | 'error' }>}
+ */
+export async function openTimes(fetchFn, handle, ms = cfg.timeoutMs) {
+  try {
+    const res = await withTimeout(fetchFn, `/api/experts/${encodeURIComponent(handle)}/availability`, {}, ms);
+    if (res.status === 404) return { state: 'gone' };
+    const j = await res.json();
+    if (!res.ok || !Array.isArray(j?.days)) return { state: 'error' };
+    const open = /** @type {OpenDay[]} */ (j.days).map((d) => ({ day: `${d.dow} ${d.d}`, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off) }));
+    return { state: 'ok', days: open.filter((d) => d.times.length) };
+  } catch { return { state: 'error' }; }
+}
+
 /**
  * POST /api/bookings { cancel: id }. Says ok only when the server says ok.
  * @param {FetchFn} fetchFn
@@ -115,7 +188,7 @@ export async function cancelMyBooking(fetchFn, id, ms = cfg.timeoutMs) {
     }, ms);
     const body = await res.json().catch(() => null);
     if (res.ok && body?.ok === true) return { ok: true };
-    return { ok: false, reason: typeof body?.reason === 'string' ? body.reason : 'failed' };
+    return { ok: false, reason: typeof body?.reason === 'string' && res.status < 500 ? body.reason : 'network' }; // no readable answer: it may have been cancelled
   } catch {
     return { ok: false, reason: 'network' };
   }

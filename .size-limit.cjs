@@ -10,8 +10,8 @@ const inBuild = (files) => files.map((f) => path.join(__dirname, '.svelte-kit', 
 const kept = savedFiles(__dirname);
 const saved = { js: inBuild(kept.js), css: inBuild(kept.css) };
 module.exports = [
-  // Operator, 24 Dec 2026 ("Use 140 kB"), as on PR 5 since 23 Dec: 132 → 140 kB. Every page address adds about 40 bytes to
-  // this first visit (the list of addresses the app loads with Home).
+  // Operator, 23 Dec 2026 ("Raise to 140 kB"): 132 → 140 kB. Every page address adds about 40 bytes to this first visit
+  // (the list of addresses the app loads with Home), and at 131,992 of 132,000 no new page fitted (ledger F55).
   { name: 'First load of "/" — JS', path: first.js, gzip: true, limit: '140 kB' },
   { name: 'First load of "/" — CSS', path: first.css, gzip: true, limit: '18 kB' },
   // Operator, 23 Dec 2026 ("Save only those pages"): the totals of 22 Dec (520 and 96 kB) now count what the service worker

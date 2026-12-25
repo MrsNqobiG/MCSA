@@ -1,269 +1,244 @@
-<!-- Batch 06 · N8 Post detail + thread [D] (mounts MJ-10, MJ-11, and N9 sheets).
-     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
-     Reaction counts stay hidden by default (Δ133); replies closed on heavy-words/sensitive posts;
-     deterministic heavy-words pre-sort on reply composer.
-     Reviewed 19 Dec: this page shows demo posts only (no post store is read). Block opens the real N10 block confirm and
-     Report goes through ReportSheet to the real POST /api/reports (a demo post id is refused there, and the sheet says
-     so). Replies, reactions and save here are NOT sent — a reply that never reaches the server also never reaches its lexicon pre-sort and review queue, so
-     every action says plainly that nothing was sent, and points to the real feed for real posts. -->
+<!-- N8 One post and its replies, with the MJ-10 / MJ-11 sheet and the N9 report sheet. F1 (22 Dec 2026): real, from
+     GET /api/posts/[id]; every action says done only once the server said so. Reaction counts are the author's alone
+     (operator, 25 Oct). Replies closed looks the same to a reader whatever the reason (src/lib/server/one-post.ts). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PageState from '$lib/look/PageState.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  import { POSTS_RALLY_WINS, validatePostEdit } from '$lib/posts-rally-wins.js';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
+  import { refForContent } from '$lib/client-ref.js';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import { markHelpful } from '$lib/walls-client';
+  import { loadPost, reply, switchReplies, showCounts, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
-  type LocalReply = { id: string; handle: string; at: string; body: string };
-
-  let { data } = $props();
-  const post = $derived(data.post);
   const copy = POSTS_RALLY_WINS.n8;
-  const icon16 = { size: 16 };
+  const id = $derived(page.params.id ?? '');
+  let got = $state<Loaded | null>(null);
+  const post = $derived(got?.state === 'ok' ? got.post : null);
 
-  const isOwn = $derived(page.url.searchParams.get('mine') === '1');
-  const lockedByQuery = $derived(page.url.searchParams.get('locked') === '1');
-  const repliesLockedBySafety = $derived(post.repliesLocked || lockedByQuery);
-
-  let saved = $state(false);
-  let respected = $state(false);
-  let solidarity = $state(false);
-  let repliesClosedByAuthor = $state(false);
-  let open = $state(false);
-  let activeSheet: 'none' | 'actions' | 'report' = $state('none');
   let value = $state('');
   let replyError = $state('');
-  let addedReplies: LocalReply[] = $state([]);
+  let sending = $state(false);
+  let refFor = refForContent();
+  let busy = $state(''); // the one action waiting for the server, so a double tap sends nothing twice
+  let moreBusy = $state(false);
+  let open = $state(false);
+  let sheet = $state<'actions' | 'report'>('actions');
+  /** the post or the reply the sheet is about */
+  let about = $state<{ id: string; handle: string; mine: boolean; isPost: boolean; canEdit: boolean } | null>(null);
 
-  const repliesClosed = $derived(repliesLockedBySafety || repliesClosedByAuthor);
-  const allReplies = $derived([...post.replies, ...addedReplies]);
-  // his words leave the box when he sends, but the way to help stays on the page
-  let heavySent = $state(false);
-  const heavyReply = $derived(heavySent || hasHeavyWordsInText(value));
+  async function load() {
+    const wanted = id;
+    got = null;
+    const r = await loadPost(fetch, wanted);
+    if (wanted === id) got = r;
+  }
+  onMount(() => { void load(); });
+  let shown = page.params.id;
+  $effect(() => { if (id !== shown) { shown = id; value = ''; replyError = ''; void load(); } });
 
-  const replyFieldProps = $derived({
-    name: 'replyBody',
-    label: copy.replyLabel,
-    hint: copy.replyHint,
-    multiline: true,
-    maxlength: POSTS_RALLY_WINS.maxPostLength,
-    error: replyError || undefined
-  });
+  const set = (change: Partial<OnePost>) => { if (got?.state === 'ok') got.post = { ...got.post, ...change }; };
 
-  function openActions() {
-    activeSheet = 'actions';
-    open = true;
+  async function act(name: string, run: () => Promise<{ ok: boolean; reason?: string }>, done: () => void, failed: string) {
+    if (busy) return;
+    busy = name;
+    const r = await run();
+    busy = '';
+    if (r.ok) done(); else toast(whyNot(failed, r.reason ?? 'error'), { kind: 'error' });
   }
 
-  function openReport() {
-    activeSheet = 'report';
-    open = true;
+  function toggleReaction(kind: 'respect' | 'solidarity') {
+    if (!post) return;
+    const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
+    void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
   }
-
   function toggleSaved() {
-    saved = !saved;
-    toast(saved ? 'Demo only: marked on this page, not saved.' : 'Unmarked.', { kind: 'info' });
+    if (!post) return;
+    const on = !post.mySaved;
+    void act('save', () => save(fetch, post.id, on), () => { set({ mySaved: on }); toast(on ? `Saved. ${copy.savedLine}` : 'Taken out of your saved posts.', { kind: 'done' }); }, "That didn't save.");
   }
-
   function toggleReplies() {
-    repliesClosedByAuthor = !repliesClosedByAuthor;
-    toast('Demo only: this changes this page, not the real post.', { kind: 'info' });
+    if (!post) return;
+    const to = post.replies === 'open' ? 'closed' : 'open';
+    void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); toast(to === 'closed' ? 'Replies are off.' : 'Replies are on.', { kind: 'done' }); }, 'Nothing changed.');
+  }
+  function toggleCounts() {
+    if (!post?.own) return;
+    const own = post.own, on = !own.showCounts;
+    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); toast(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', { kind: 'done' }); }, 'Nothing changed.');
+  }
+  async function sendReply(event: SubmitEvent) {
+    event.preventDefault();
+    if (!post || sending) return;
+    replyError = '';
+    const text = value.trim();
+    if (!text) { replyError = 'Write a reply first.'; return; }
+    sending = true;
+    const r = await reply(fetch, post, text, refFor(post.id, text)); // the same reply sent again after a lost answer lands once
+    if (r.ok) {
+      refFor = refForContent();
+      value = '';
+      toast(copy.replySent, { kind: 'done' });
+      // his words exactly as the server holds them, wherever they fall in the thread
+      const mine = { id: String(r.body.postId), handle: 'You', body: text, createdAt: new Date().toISOString(), edited: false, mine: true, canEdit: true, canMark: false, helpful: false };
+      if (!post.more) set({ items: [...post.items, mine] });
+      else toast('It is at the end of the replies.', { kind: 'info' });
+    } else {
+      replyError = whyNot('Your reply was not posted. It is still here.', r.reason);
+      if (r.reason === 'replies_closed') set({ replies: 'closed' });
+    }
+    sending = false;
   }
 
-  // Block goes to the real N10 block confirm (POST /api/dm { block, on: true }); it says "blocked" only on a server ok.
-  function blockAuthor() {
-    void goto(`/safety/block?handle=${encodeURIComponent(post.handle)}`);
+  async function loadMore() {
+    if (!post?.more || moreBusy) return;
+    moreBusy = true;
+    const r = await loadPost(fetch, post.id, post.more);
+    if (r.state === 'ok') {
+      const have = new Set(post.items.map((x) => x.id));
+      set({ items: [...post.items, ...r.post.items.filter((x) => !have.has(x.id))], more: r.post.more });
+    } else toast("Couldn't get more replies. Try again.", { kind: 'error' });
+    moreBusy = false;
   }
 
-  // ReportSheet calls this only after POST /api/reports answered ok. A demo post id is not a real post, so the server
-  // refuses it and the sheet shows that failure itself.
-  function onReportSubmitted() {
-    toast('Report sent to the moderators. Nobody is told who reported.', { kind: 'info' });
-  }
-
+  function options(target: NonNullable<typeof about>) { about = target; sheet = 'actions'; open = true; }
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast('Link copied.', { kind: 'done' });
+      await navigator.clipboard.writeText(`${location.origin}/posts/${about?.id ?? id}`);
+      toast('Link copied. Only a signed-in man who may see it can open it.', { kind: 'done' });
     } catch { toast("Your phone didn't allow copying. Copy the address from the top of the screen.", { kind: 'error' }); }
   }
 
-  const actionsSheetProps = $derived({
-    postId: post.id,
-    authorHandle: post.handle,
-    isOwn,
-    saved,
-    repliesLockedBySafety,
-    repliesClosed: repliesClosedByAuthor,
-    onToggleSave: toggleSaved,
-    onToggleReplies: toggleReplies,
-    onOpenReport: openReport,
-    onBlockAuthor: blockAuthor,
-    onCopyLink: copyLink
-  });
-
-  const reportSheetProps = $derived({
-    kind: 'post' as const,
-    ref: post.id,
-    targetHandle: post.handle,
-    onSubmitted: onReportSubmitted
-  });
-
-  function postReply(event: SubmitEvent) {
-    event.preventDefault();
-    replyError = '';
-    const check = validatePostEdit({ body: value });
-    if (!check.ok) {
-      replyError =
-        check.reason === 'too_long'
-          ? `Keep your reply under ${POSTS_RALLY_WINS.maxPostLength} characters.`
-          : 'Write a short reply before posting.';
-      return;
-    }
-    addedReplies = [
-      ...addedReplies,
-      { id: `r-${addedReplies.length + 1}`, handle: 'You', at: 'Demo, not sent', body: check.body }
-    ];
-    heavySent ||= hasHeavyWordsInText(check.body);
-    value = '';
-    toast('Demo only: shown on this page, not posted.', { kind: 'info' });
+  async function copyWords() {
+    try { await navigator.clipboard.writeText(value); toast('Copied.', { kind: 'done' }); }
+    catch { toast("Your phone didn't allow copying. Hold your finger on the words to copy them.", { kind: 'error' }); }
   }
 
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
+  let mounted = $state(false); // early-tap guard: before this code runs, Send would reload the page and lose his words
   onMount(() => { mounted = true; });
 </script>
 
-<svelte:head><title>{post.room} · {copy.title}</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="post-detail" data-screen-code="N8" data-replies-closed={repliesClosed ? 'true' : 'false'}>
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-
+  <main class="post-detail" data-screen-code="N8" data-state={got?.state ?? 'loading'}>
+    {#if post}
       <article class="panel">
         <header class="post-head">
-          <div>
-            <h1 class="author">@{post.handle}</h1>
-            <p class="meta">{post.role} · {post.room} · {post.at}{#if post.edited} · Edited{/if}</p>
+          <div class="who">
+            <h1 class="author">{post.mine ? 'Your post' : post.handle}</h1>
+            <p class="meta">{post.roomName} · <time datetime={post.createdAt}>{ago(post.createdAt)}</time>{#if post.edited}{' · Edited'}{/if}</p>
           </div>
-          <button
-            type="button"
-            class="lk-btn sm ghost"
-            data-action="n8.more"
-            aria-label={copy.moreLabel}
-            onclick={openActions}
-          >
-            <Icon name="sliders-horizontal" {...icon16}/> <span>{copy.moreLabel}</span>
-          </button>
+          <button type="button" class="dots" data-action="n8.more" aria-label={post.mine ? 'Options for your post' : `Options for ${post.handle}'s post`} onclick={() => options({ id: post.id, handle: post.handle, mine: post.mine, isPost: true, canEdit: !!post.own?.canEdit })}><Icon name="ellipsis" size={22}/></button>
         </header>
-
         <p class="body">{post.body}</p>
-
         <div class="bar">
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={respected}
-            onclick={() => (respected = !respected)}
-          >
-            <Icon name="flame" {...icon16}/> <span>{copy.respectLabel}</span>
-          </button>
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={solidarity}
-            onclick={() => (solidarity = !solidarity)}
-          >
-            <Icon name="heart-handshake" {...icon16}/> <span>{copy.solidarityLabel}</span>
-          </button>
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={saved}
-            onclick={toggleSaved}
-          >
-            <Icon name="bookmark" {...icon16}/> <span>{saved ? copy.savedLabel : copy.saveLabel}</span>
-          </button>
-          <a class="chip" href="/rally/request?handle={encodeURIComponent(post.handle)}">
-            <Icon name="megaphone" {...icon16}/> <span>{copy.rallyLabel}</span>
-          </a>
+          <button type="button" class="chip" aria-pressed={post.myRespect} data-action="n8.respect" onclick={() => toggleReaction('respect')}><Icon name={post.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
+          <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>
+          <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={toggleSaved}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
+          {#if post.rallyOpen}
+            <a class="chip" href="/?screen=home"><Icon name="megaphone" size={16}/> A rally is open. See it on the feed</a>
+          {:else if post.rallyAsk !== 'closed'}
+            <a class="chip" href="/rally/request?post={post.id}" data-action="n8.rally"><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Rally asked' : copy.rallyLabel}</a>
+          {/if}
         </div>
+        {#if post.own?.rally.asked}<a class="lk-btn ghost wide" href="/rally/confirm?post={post.id}" data-action="n8.rallyAnswer">{post.own.rally.answer ? 'Your answer about a rally' : 'Brothers want to back you'}</a>{/if}
+        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
       </article>
 
-      <section class="panel" aria-labelledby="n8-replies-h">
-        <h2 id="n8-replies-h">Replies</h2>
-
-        {#if repliesClosed}
-          <p class="notice" role="note" data-replies-locked="true">{copy.repliesClosedNote}</p>
-        {:else}
-          {#if allReplies.length === 0}
-            <p class="meta">No replies yet. Be the first brother to respond.</p>
-          {:else}
+      {#if post.parentId}
+        <a class="lk-btn ghost wide" href="/posts/{post.parentId}">See the post this answers</a>
+      {:else if !post.rallyOpen}
+        <section class="panel" aria-labelledby="n8-replies-h">
+          <h2 id="n8-replies-h">Replies</h2>
+          {#if post.items.length}
             <ol class="replies">
-              {#each allReplies as rep (rep.id)}
+              {#each post.items as r (r.id)}
                 <li class="rep-item">
-                  <p class="who">@{rep.handle} · {rep.at}</p>
-                  <p class="rep-body">{rep.body}</p>
+                  <div class="rep-head">
+                    <p class="rep-who">{r.mine ? 'You' : r.handle} · <time datetime={r.createdAt}>{ago(r.createdAt)}</time>{#if r.edited}{' · Edited'}{/if}</p>
+                    <button type="button" class="dots" data-action="n8.replyMore" aria-label={r.mine ? 'Options for your reply' : `Options for ${r.handle}'s reply`} onclick={() => options({ id: r.id, handle: r.handle, mine: r.mine, isPost: false, canEdit: r.canEdit })}><Icon name="ellipsis" size={20}/></button>
+                  </div>
+                  <p class="rep-body">{r.body}</p>
+                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? CREWS_COMMUNITY.n97.helpfulDone : CREWS_COMMUNITY.n97.helpfulLabel}</button>
+                  {:else if r.mine && r.helpful}<p class="meta">He says this helped him.</p>{/if}
                 </li>
               {/each}
             </ol>
+            {#if post.more}<button type="button" class="lk-btn ghost wide" data-action="n8.moreReplies" disabled={moreBusy} onclick={loadMore}>{moreBusy ? 'Getting more…' : 'Show more replies'}</button>{/if}
+          {:else}
+            <p class="meta">{copy.noReplies}{post.replies === 'open' && !post.mine ? ' Be the first to answer him.' : ''}</p>
           {/if}
 
-          <form class="lk-form" onsubmit={postReply} novalidate>
-            <Field bind:value {...replyFieldProps}/>
-
-            {#if heavyReply}
-              <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-                <p>Those words sound heavy. Your reply is not blocked — and real human help is one tap away.</p>
-                <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-              </aside>
+          {#if post.replies === 'closed'}
+            <p class="notice" role="note" data-replies-locked="true">{post.mine ? 'Replies are closed on your post.' : copy.repliesClosedNote}</p>
+            {#if value.trim()}
+              <div class="kept" data-kept-words>
+                <label for="n8-kept">Your words were not posted. Copy them if you want to keep them.</label>
+                <textarea id="n8-kept" readonly {value}></textarea>
+                <button type="button" class="lk-btn ghost wide" onclick={copyWords}>Copy my words</button>
+              </div>
             {/if}
-
-            <button type="submit" class="lk-btn wide" disabled={!mounted}>{copy.replySendLabel} (demo)</button>
-          </form>
-        {/if}
-      </section>
-
-      <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+          {:else}
+            <form class="lk-form" onsubmit={sendReply} novalidate>
+              <Field bind:value name="replyBody" label={copy.replyLabel} hint={copy.replyHint} multiline maxlength={POSTS_RALLY_WINS.maxPostLength} error={replyError || undefined}/>
+              {#key shown}<HeavyOffer text={value}/>{/key}
+              <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.replySendLabel}</button>
+            </form>
+          {/if}
+        </section>
+      {/if}
+    {:else}
+      <h1>{copy.title}</h1>
+      <PageState state={got?.state ?? 'loading'} what="this post" gone="This post isn't here. It may have been deleted, or it's in a room you haven't joined." retry={load}/>
+    {/if}
+    <p>{#if post?.roomId.startsWith("k-")}<a class="back" href="/crews/{post.roomId}">Back to the crew</a>{:else}<a class="back" href="/?screen=home">Back to Majita</a>{/if}</p>
   </main>
 </LookPage>
 
-{#if activeSheet === 'actions'}
-  <PostActionsSheet bind:open {...actionsSheetProps}/>
-{/if}
-
-{#if activeSheet === 'report'}
-  <ReportSheet bind:open {...reportSheetProps}/>
+{#if post && about && sheet === 'actions'}
+  <PostActionsSheet bind:open postId={about.id} authorHandle={about.handle} isOwn={about.mine} isReply={!about.isPost}
+    saved={about.isPost && post.mySaved} repliesLocked={!post.own?.canReopen} repliesClosed={post.replies === 'closed'}
+    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? toggleCounts : undefined}
+    onToggleSave={about.isPost ? toggleSaved : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? toggleReplies : undefined}
+    onOpenReport={() => { sheet = 'report'; open = true; }}
+    onBlockAuthor={() => { void goto(`/safety/block?handle=${encodeURIComponent(about?.handle ?? '')}`); }} onCopyLink={copyLink}/>
+{:else if about && sheet === 'report'}
+  <ReportSheet bind:open kind="post" ref={about.id} targetHandle={about.handle}/>
 {/if}
 <Toaster/>
 
 <style>
   .post-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .post-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .post-head button { display: inline-flex; align-items: center; gap: 6px; }
-  .author { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .post-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .who { min-width: 0; }
+  .author { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); overflow-wrap: anywhere; }
+  .body, .rep-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--t-text); }
+  .body { font-size: calc(17px * var(--lk-a)); line-height: 1.55; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  :global(.lk-page) a.chip { color: var(--t-text); } /* the global .lk-page link colour would paint a link chip ember on wash (4.34:1) */
+  :global(.lk-page) a.chip { color: var(--t-text); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .rep-item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
-  .who { margin: 0; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
-  .rep-body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .rep-item { padding: 10px 0 14px; border-top: 1px solid var(--lk-hair); }
+  .rep-item:first-child { border-top: 0; }
+  .rep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rep-who { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .dots { min-width: 48px; min-height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--t-muted); cursor: pointer; }
+  .kept { display: flex; flex-direction: column; gap: 8px; }
+  .rep-body { font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

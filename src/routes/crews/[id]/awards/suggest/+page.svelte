@@ -1,104 +1,71 @@
-<!-- Batch 07 · MJ-35 Suggest an award (private) [D].
-     Built with LookPage and the kit (Toaster, toast).
-     Private suggestions from the human-reviewed pool (nobody sees who suggested what);
-     supports crew huddle awards (Δ185) and grootman awards (?mode=grootman, Δ184).
-     Reviewed 19 Dec: demo only — suggestions are not saved anywhere, and the result says so. -->
+<!-- MJ-35 Suggest an award. F8 (22 Dec 2026): real, POST /api/crews/[id]/awards. Private; he sees only his own. Grootman awards
+     (GM-28) will use the same method once grootman rules are approved. -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { Toaster, toast } from '$lib/look/kit/index.js';
-  import { REVIEWED_AWARD_POOL } from '$lib/crews-live.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { page } from '$app/state';
+  import { crewWhyNot, loadAwards, suggest } from '$lib/crews-client';
 
-  let { data } = $props();
-  const crew = $derived(data.crew);
-  const isGrootmanMode = $derived(page.url.searchParams.get('mode') === 'grootman');
-
-  const recipients = $derived(
-    isGrootmanMode
-      ? ['GrootmanSipho_demo', 'GrootmanThabo_demo']
-      : ['Member003_demo', 'Member005_demo']
-  );
-
-  let picks: Record<string, string> = $state({});
-  let sent = $state(false);
-
-  function choose(handle: string, award: string) {
-    picks = { ...picks, [handle]: award };
+  const id = $derived(page.params.id ?? '');
+  let got = $state<Awaited<ReturnType<typeof loadAwards>> | null>(null);
+  const a = $derived(got?.state === 'ok' ? got.awards : null);
+  let picks = $state<Record<string, string>>({});
+  let error = $state(''), busy = $state(false), sent = $state(false), skipped = $state(false);
+  async function load() {
+    got = null; got = await loadAwards(fetch, id);
+    if (got.state === 'ok') picks = Object.fromEntries(got.awards.suggest.men.flatMap((m) => (m.pick && a?.suggest.names.includes(m.pick) ? [[m.handle, m.pick]] : [])));
   }
-
-  function sendSuggestions(event: SubmitEvent) {
-    event.preventDefault();
-    sent = true;
-    toast('Demo only: your suggestions were not sent.', { kind: 'info' });
+  onMount(() => { void load(); });
+  async function submit(e: SubmitEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const list = Object.entries(picks).filter(([, name]) => name).map(([handle, name]) => ({ handle, name }));
+    busy = true; error = '';
+    const r = await suggest(fetch, id, list);
+    if (r.ok) { skipped = Number(r.body.skipped) > 0; sent = true; } else error = crewWhyNot('Your suggestions were not sent. They are still here.', r.reason);
+    busy = false;
   }
-
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
 </script>
 
-<svelte:head><title>Suggest awards privately · {crew.name}</title></svelte:head>
+<svelte:head><title>Suggest awards · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="suggest" data-screen-code="MJ-35" data-mode={isGrootmanMode ? 'grootman' : 'crew'}>
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>{isGrootmanMode ? 'Suggest a grootman award' : 'Suggest huddle awards'}</h1>
-    <p class="lede">
-      Completely private — nobody ever sees who suggested what. Best fit is given with a fallback so everyone gets one (no winner).
-    </p>
-
-    {#if sent}
-      <section class="panel" role="status" aria-live="polite" data-suggestions-sent="true">
-        <p class="body"><strong>Demo only: your suggestions were not sent.</strong> When this is connected, nobody will see who suggested what.</p>
-        <a class="lk-btn wide" href="/crews/{crew.id}/awards">Back to huddle awards</a>
-      </section>
-    {:else}
-      <form class="lk-form" onsubmit={sendSuggestions} novalidate>
-        {#each recipients as handle (handle)}
-          <section class="panel">
-            <fieldset class="grp">
-              <legend>@{handle}</legend>
-              <div class="chips">
-                {#each REVIEWED_AWARD_POOL as aw (aw)}
-                  <button
-                    type="button"
-                    class="chip"
-                    aria-pressed={picks[handle] === aw}
-                    onclick={() => choose(handle, aw)}
-                  >
-                    {aw}
-                  </button>
-                {/each}
-              </div>
-            </fieldset>
-          </section>
+  <main class="suggest" data-screen-code="MJ-35" data-state={sent ? 'sent' : got?.state ?? 'loading'}>
+    <h1>Suggest awards</h1>
+    <p class="lede">Pick one that fits each brother, or leave him open. Nobody ever sees who suggested what.</p>
+    {#if sent}<section class="panel" role="status"><h2>Saved</h2>{#if skipped}<p>Some were left out: that man or that name is no longer in the awards.</p>{/if}<p>You can change them until the month ends.</p><a class="lk-btn wide" href="/crews/{id}/awards">Back to awards</a></section>
+    {:else if a && a.state !== 'on'}<p class="panel" role="status">Awards are not on for you in this crew yet.</p><a class="lk-btn wide" href="/crews/{id}/awards">Back to awards</a>
+    {:else if a && !a.suggest.men.length}<p class="panel" role="status">No other man in your crew has switched awards on yet.</p><a class="lk-btn wide" href="/crews/{id}/awards">Back to awards</a>
+    {:else if a}
+      <form class="lk-form" onsubmit={submit} novalidate>
+        {#each a.suggest.men as m (m.handle)}
+          <fieldset class="panel"><legend>{m.handle}</legend><div class="chips">
+            {#each a.suggest.names as n (n)}<button type="button" class="chip" aria-pressed={picks[m.handle] === n} onclick={() => (picks[m.handle] = picks[m.handle] === n ? '' : n)}>{n}</button>{/each}
+          </div></fieldset>
         {/each}
-
-        <div class="acts">
-          <button type="submit" class="lk-btn wide" data-action="mj35.send" disabled={!mounted}>
-            Send my suggestions
-          </button>
-          <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Skip</a>
-        </div>
+        {#if error}<p class="err" role="alert">{error}</p>{/if}
+        <button type="submit" class="lk-btn wide" data-action="mj35.send" disabled={busy}>{busy ? 'Sending…' : 'Send my suggestions'}</button>
+        <a class="lk-btn ghost wide" href="/crews/{id}/awards">Skip</a>
       </form>
-    {/if}
+    {:else}<PageState state={got?.state ?? 'loading'} what="the awards" retry={load} gone="You are not in this crew."/>{/if}
+    <p class="small"><a href="/crews/{id}">Back to the crew</a></p>
   </main>
 </LookPage>
-<Toaster/>
 
 <style>
   .suggest { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .grp { border: 0; padding: 0; margin: 0; }
-  .grp legend { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); padding: 0 0 8px; }
-  .chips { display: flex; flex-direction: column; gap: 8px; }
-  .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
-  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  fieldset { border: 0; min-width: 0; }
+  legend { float: left; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .chips { clear: both; display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 12px; text-align: left; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-weight: 600; }
+  .chip[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--w-ember); }
+  .chip[aria-pressed='true']::before { content: '✓ '; }
 </style>

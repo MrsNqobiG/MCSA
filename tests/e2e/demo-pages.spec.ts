@@ -10,7 +10,7 @@ import men from '../../config/men-demo.v0.json' with { type: 'json' };
 /** G62, G65: every demo screen opens from its list, waits until it is filled in, says nothing happened, and sends nothing. */
 test.describe.configure({ mode: 'parallel' });
 test.use({ viewport: { width: 320, height: 640 } });
-type P = { code: string; title: string; blocks: { choices?: string[]; field?: string; ticks?: string[] }[]; act?: string; after?: string };
+type P = { code: string; title: string; blocks: { h: string; optional?: boolean; choices?: string[]; field?: string; ticks?: string[] }[]; act?: string; after?: string };
 const SETS: { name: string; set: { base: string; pages: unknown }; from: string; enter?: (p: Page) => Promise<unknown> }[] = [
   { name: 'men', set: men, from: '/settings/about' },
   { name: 'grootmen', set: grootman, from: '' }, // the grootman home needs a real grootman; the list is opened by its address
@@ -42,8 +42,8 @@ for (const { name, set, from, enter } of SETS) test(`the demos for ${name}`, asy
     expect(axe.violations.map((v) => `${slug} ${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
     if (!p.act) continue;
     const act = page.getByRole('button', { name: p.act, exact: true });
-    const parts = p.blocks.map((b, i) => ({ b, at: page.locator(`section[aria-labelledby="b${i}"]`) })).filter(({ b }) => b.choices || b.field || b.ticks);
-    if (parts.length) await expect(act, slug).toBeDisabled();
+    const parts = p.blocks.map((b, i) => ({ b, at: page.locator(`section[aria-labelledby="b${i}"]`) })).filter(({ b }) => !b.optional && (b.choices || b.field || b.ticks)); // G78: "Only if you want to" is left empty
+    if (parts.length) { await expect(act, slug).toBeDisabled(); await expect(page.locator('#still'), slug).toHaveText(`Still to fill in: ${parts.map(({ b }) => b.h).join(', ')}`); }
     for (const { b, at } of parts) {
       if (b.choices) await at.getByLabel(b.choices[0], { exact: true }).check();
       if (b.field) await at.getByLabel(b.field, { exact: true }).fill('Example');

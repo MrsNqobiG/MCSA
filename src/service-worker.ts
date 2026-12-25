@@ -32,8 +32,13 @@ const APP_URL = '/';
 // Staff, sign-in and recovery pages are never kept (L164 and the operator's 10 Nov answer).
 // L430-L431: /journal and /goals too. Their pages are the same for everyone; his entries and goals live only in the
 // phone's encrypted store (src/lib/private-store.js).
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+// F16: Better Man's home, look-back, challenge list and tool list, kept on every phone at install, so having them says
+// nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
+// F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
+// F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
+// Never one Better Man tool's or challenge's page: that would say it.
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -113,30 +118,58 @@ const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
 // arrives, so a lost signal or a stopped worker loses nothing: the next request to the worker carries on with what is missing.
 const homeAssets = shellAssets.filter((f) => first.some((p) => asset(p as Parameters<typeof asset>[0]) === f) || HOLDS_THE_PAGE.test(f) && files.includes(f));
 const REST_AT_ONCE = 4;
-const REST_AGAIN_MS = 30_000; // after a failure: not on every request while the signal is bad
-let allSaved = false;
+// G78: one file or page that keeps failing never stops the others, and a try that kept nothing new makes the next wait
+// twice as long. That is written on the phone BEFORE anything is downloaded, because the worker forgets when the phone stops
+// it: a full phone can't write it, so nothing is downloaded there over and over on his data.
+const REST_AGAIN_MS = 30_000;
+const REST_AGAIN_MOST_MS = 6 * 3_600_000;
+const TRIES = '/.mcsa-save-tries';
+let homeSaved = false, filesSaved = false, allSaved = false;
 let saving: Promise<void> | undefined;
 let notBefore = 0;
 function saveRest(): Promise<void> {
   if (allSaved || Date.now() < notBefore) return Promise.resolve();
   return saving ??= (async () => {
+    notBefore = Date.now() + REST_AGAIN_MS;
     const shell = await caches.open(SHELL);
     const have = new Set((await shell.keys()).map((r) => r.url.slice(new URL(r.url).origin.length))); // with its ?query: /?screen=x is not Home
-    // Home first. Each page after its files: /welcome/ready counts a page as saved when it is here, so its scripts must be too
-    for (const list of [homeAssets, [APP_URL], shellAssets, PRECACHED_PAGES]) {
-      const missing = list.filter((f) => !have.has(f));
+    const missing = (list: string[]) => list.filter((f) => !have.has(f));
+    const look = () => {
+      homeSaved = !missing(homeAssets).length;
+      filesSaved = homeSaved && !missing(shellAssets).length;
+      allSaved = filesSaved && !missing([APP_URL, ...PRECACHED_PAGES]).length;
+      return missing([APP_URL, ...shellAssets, ...PRECACHED_PAGES]).length;
+    };
+    const left = look();
+    if (allSaved) return;
+    const last = have.has(TRIES) ? await shell.match(TRIES).then((r) => r?.json()).catch(() => undefined) as { left: number; tries: number; at: number } | undefined : undefined;
+    const tries = last?.left === left ? last.tries + 1 : 0; // something new was kept since: start counting again
+    const wait = tries ? Math.min(REST_AGAIN_MS * 2 ** (tries - 1), REST_AGAIN_MOST_MS) : 0;
+    if (last && wait && Date.now() >= last.at && Date.now() < last.at + wait) { notBefore = last.at + wait; return; }
+    await shell.put(TRIES, new Response(JSON.stringify({ left, tries, at: Date.now() })));
+    let failed = 0;
+    const save = async (list: string[]) => {
+      const todo = missing(list);
       const next = async () => {
-        for (let f = missing.shift(); f; f = missing.shift()) {
-          const res = await fetch(f, { signal: AbortSignal.timeout(20_000) });
-          if (!res.ok || res.redirected) throw new Error('not saved');
-          await shell.put(f, res);
-          have.add(f);
+        for (let f = todo.shift(); f && failed < REST_AT_ONCE; f = todo.shift()) {
+          try {
+            const res = await fetch(f, { signal: AbortSignal.timeout(20_000) });
+            if (!res.ok || res.redirected) throw new Error('not saved');
+            await shell.put(f, res);
+            have.add(f);
+          } catch { failed++; } // a few in one go: no signal, or the phone is full, so the rest waits for the next try
         }
       };
       await Promise.all(Array.from({ length: REST_AT_ONCE }, next));
-    }
-    allSaved = true;
-  })().catch(() => { notBefore = Date.now() + REST_AGAIN_MS; }).finally(() => { saving = undefined; });
+      look();
+    };
+    // Home first. Each page after its files: /welcome/ready counts a page as saved when it is here, so its scripts must be too
+    await save(homeAssets);
+    if (homeSaved) await save([APP_URL]);
+    await save(shellAssets);
+    if (filesSaved) await save(PRECACHED_PAGES);
+    if (look() === left) notBefore = Date.now() + Math.min(REST_AGAIN_MS * 2 ** tries, REST_AGAIN_MOST_MS);
+  })().catch(() => { notBefore = Math.max(notBefore, Date.now() + REST_AGAIN_MS); }).finally(() => { saving = undefined; });
 }
 
 self.addEventListener('install', (event) => {
@@ -260,12 +293,12 @@ self.addEventListener('fetch', (event) => {
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
-          if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
-            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
-            // G63: only when every file is here: a page kept before its files would open half-made with no signal, in place
+          if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
+            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
+            // G63: only when its files are here: a page kept before them would open half-made with no signal, in place
             // of the numbers
             const copy = res.clone();
-            event.waitUntil(saveRest().then(() => allSaved ? keep(SHELL, key, copy) : undefined));
+            event.waitUntil(saveRest().then(() => (url.pathname === APP_URL ? homeSaved : filesSaved) ? keep(SHELL, key, copy) : undefined));
           }
           return res;
         } catch {

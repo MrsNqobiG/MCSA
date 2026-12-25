@@ -32,8 +32,9 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
   }
   type Who = Awaited<ReturnType<typeof account>> | null;
   const load = (session: Who) => page.load({ locals: { session }, setHeaders: () => {} } as never) as Promise<{ waiting: { id: string; handle: string; past: boolean }[]; coming: { id: string }[]; past: { id: string }[]; days: unknown[] }>;
-  const decide = (session: Who, bid: string, decision: string) => {
-    const form = new FormData(); form.set('id', bid); form.set('decision', decision);
+  const seen = async (bid: string) => (await owner.query('SELECT starts_at FROM operational.bookings WHERE id::text = $1', [bid])).rows[0]?.starts_at?.toISOString() ?? '';
+  const decide = async (session: Who, bid: string, decision: string, startsAt?: string) => {
+    const form = new FormData(); form.set('startsAt', startsAt ?? await seen(bid)); form.set('id', bid); form.set('decision', decision);
     return page.actions.decide({ locals: { session }, request: new Request('http://x/', { method: 'POST', body: form }) } as never) as Promise<{ done?: string; status?: number }>;
   };
   async function booked(m: NonNullable<Who>, ex: NonNullable<Who>) {
@@ -90,6 +91,9 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
     expect(log).toHaveLength(1);
     expect(log[0].meta).toMatchObject({ what: 'booking', subjects: [m.accountId] });
     expect(JSON.stringify(log)).not.toContain(m.handle);
+    // G78: he moved it after the page was opened: neither answer counts until the new time has been seen
+    for (const d of ['confirmed', 'declined']) expect(await decide(ex, bid, d, '2026-01-01T08:00:00.000Z')).toMatchObject({ status: 409 });
+    expect((await load(ex)).waiting).toHaveLength(1);
     expect(await decide(ex, bid, 'confirmed')).toEqual({ done: 'confirmed' });
     expect((await load(ex)).coming.map((b) => b.id)).toEqual([bid]);
   });

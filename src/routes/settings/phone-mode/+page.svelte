@@ -6,11 +6,15 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { MODES, type ModeId } from '$lib/phone-mode.js';
-  import { look, chooseMode } from '$lib/look/mode.svelte.js';
+  import { look, mixed } from '$lib/look/mode.svelte.js';
+  import ModeSheet from '$lib/look/ModeSheet.svelte';
 
-  let said = $state('');
-  function pick(id: ModeId) {
-    if (look.mode !== id) said = chooseMode(id);
+  let said = $state(''), to = $state<ModeId | null>(null);
+  function pick(id: ModeId) { said = ''; to = look.mode !== id || mixed() ? id : null; }
+  function done(words: string, moved = false) {
+    const id = words ? look.mode : to;
+    to = null; said = words;
+    if (!moved) setTimeout(() => document.querySelector<HTMLElement>(`[data-mode-pick="${id}"]`)?.focus()); // the button he pressed is gone
   }
 </script>
 
@@ -24,7 +28,7 @@
 
     <div class="modes" role="radiogroup" aria-label="Phone mode">
       {#each MODES as m (m.id)}
-        <button type="button" class="mode-card" role="radio" aria-checked={look.mode === m.id} data-mode-pick={m.id} onclick={() => pick(m.id)}>
+        <button type="button" class="mode-card" role="radio" aria-checked={look.mode === m.id && !mixed()} data-mode-pick={m.id} onclick={() => pick(m.id)}>
           <span class="m-head">{m.name}</span>
           <span class="m-line">{m.gets}</span>
           <span class="m-line">{m.tradeOff}</span>
@@ -32,13 +36,15 @@
         </button>
       {/each}
     </div>
+    {#if mixed()}<p class="note" data-mix>Your mix: you changed parts of {MODES.find((m) => m.id === look.mode)?.name}.</p>{/if}
+    {#if to}<ModeSheet {to} {done} />{/if}
     <p class="said" role="status" aria-live="polite">{said}</p>
+    <p><a class="back" href="/settings/phone-mode/mix">Fine-tune my mode</a></p>
 
-    <p><a class="back" href="/settings/phone-mode/fine-tune" data-fine-link>Fine-tune my mode</a></p>
     <p><a class="back" href="/settings/low-battery">Is my battery low?</a></p>
     <p><a class="back" href="/settings/dead-zone">When your signal drops</a></p>
     <p><a class="back" href="/better-man/downloads">Pictures kept on this phone</a></p>
-    <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
+    <p><a class="back" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>
   </main>
 </LookPage>
 

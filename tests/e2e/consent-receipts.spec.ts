@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 /**
  * GH1 — N34 / ST-19 "Your consent receipts", as a man meets it. Signed out: asks him to sign in, help first, no-store.
  * Signed in: his sign-up consents are listed with the words he saw; a withdrawal is added on top and the yes stays;
- * the page carries no account id; a bad page cursor says so and never shows the list from the start as if it were it.
+ * the page carries no account id. G44: kept on the F35 page, which lists every receipt and so has no page cursor.
  * Needs the database.
  */
 const post = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) => {
@@ -15,12 +15,12 @@ test('signed out: asks him to sign in, help route first, never cached', async ({
   const res = await page.goto('/privacy/receipts');
   expect(res?.status()).toBe(200);
   expect(res?.headers()['cache-control']).toContain('no-store');
-  await expect(page.locator('main')).toContainText('Sign in to see your consent receipts.');
+  await expect(page.locator('main')).toContainText('Sign in to see your receipts.');
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
 });
 
-test('signed in: his receipts with the words he saw; a withdrawal goes on top; no account id; bad cursor is honest', async ({ page }) => {
+test('signed in: his receipts with the words he saw; a withdrawal goes on top; no account id; the address cannot change the list', async ({ page }) => {
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
   await page.goto('/');
@@ -28,31 +28,33 @@ test('signed in: his receipts with the words he saw; a withdrawal goes on top; n
   const su = await post(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
   expect(su.status).toBe(200);
 
+  const rows = page.getByRole('list', { name: 'Your receipts' }).getByRole('listitem');
   await page.goto('/privacy/receipts');
-  await expect(page.locator('li.line[data-purpose="crisis_features"]').first()).toContainText('Crisis features: Yes');
-  await page.locator('li.line[data-purpose="crisis_features"]').first().locator('summary').click();
-  await expect(page.locator('li.line[data-purpose="crisis_features"]').first().locator('.words')).not.toBeEmpty();
+  const before = await rows.count();
+  await expect(rows.filter({ hasText: 'Crisis features: yes' })).toHaveCount(1);
+  await rows.filter({ hasText: 'Crisis features: yes' }).getByRole('link').click();
+  await expect(page.locator('blockquote')).not.toBeEmpty();
 
   const w = await post(page, '/api/consent', { purpose: 'crisis_features', granted: false });
   expect(w.status).toBe(200);
   await page.goto('/privacy/receipts');
-  const cf = page.locator('li.line[data-purpose="crisis_features"]');
-  await expect(cf.first()).toContainText('Crisis features: No');
-  await expect(cf.nth(1)).toContainText('Crisis features: Yes');
+  await expect(rows).toHaveCount(before + 1);
+  await expect(rows.first()).toContainText('Crisis features: no');
+  await expect(rows.filter({ hasText: 'Crisis features: yes' })).toHaveCount(1);
 
   const me = await (await page.request.get('/api/me')).json();
   const data = await (await page.request.get('/privacy/receipts/__data.json')).text();
   if (me.accountId) { expect(data).not.toContain(me.accountId); expect(await page.content()).not.toContain(me.accountId); }
 
+  // nothing in the address picks a different list: a made-up cursor changes nothing
   await page.goto('/privacy/receipts?before=nonsense');
-  await expect(page.locator('main [role="alert"]')).toContainText('could not be found');
-  await expect(page.locator('li.line')).toHaveCount(0);
+  await expect(rows).toHaveCount(before + 1);
 });
 
 test('works with JavaScript off (signed out view)', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const p = await ctx.newPage();
   await p.goto('/privacy/receipts');
-  await expect(p.locator('main')).toContainText('Sign in to see your consent receipts.');
+  await expect(p.locator('main')).toContainText('Sign in to see your receipts.');
   await ctx.close();
 });

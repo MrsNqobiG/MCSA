@@ -88,24 +88,23 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await call(page, '/api/posts', { roomId: 'father', body: 'Took my boy fishing.' });
   await open(page, '?screen=privacy');
 
-  await page.locator('[data-action="downloadData"]').click();
+  await page.locator('[data-action="downloadData"]').click(); // F45: one place to download
   // SG3: his passphrase first; a wrong one gives nothing and says so
-  const ask = page.locator('[data-host-screen="delete-export"]');
-  await ask.locator('input[name="passphrase"]').fill('not his words');
-  await ask.locator('button.primary').click();
-  await expect(ask.getByRole('alert')).toHaveText('That passphrase is not right. Try again.');
-  await expect(page.locator('.help-badge')).toBeVisible();
+  const ask = page.getByLabel(/your passphrase/), go = page.locator('[data-action="n35.download"]');
+  await ask.fill('not his words'); await go.click();
+  await expect(page.locator('main [role="alert"]')).toContainText('That passphrase is not right.');
+  await expect(page.locator('a[href="/help"]:visible').first()).toBeVisible(); // F131: a help link he can see, not only one in the page
   const download = page.waitForEvent('download');
-  await ask.locator('input[name="passphrase"]').fill('correct horse battery');
-  await ask.locator('button.primary').click();
+  await ask.fill('correct horse battery'); await go.click();
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
-  await expect(ask).toHaveCount(0);
+  await expect(ask).toHaveValue('');
   expect(data.account.handle).toBe(handle);
   expect(data.posts.map((p: { body: string }) => p.body)).toContain('Took my boy fishing.');
   expect(data.consentHistory.length).toBeGreaterThanOrEqual(7);
   expect(JSON.stringify(data)).not.toContain('$argon2');
 
+  await open(page, '?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();
   const panel = page.locator('[data-host-screen="delete-confirm"]');
   await expect(panel).toContainText('Gone in 30 days. Help page still works after.'); // the design's own words
@@ -129,8 +128,9 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await page.fill('input[name="handle"]', handle);
   await page.fill('input[name="passphrase"]', 'correct horse battery');
   await submitForm(page, page.locator('form button'));
+  // F34: an account set to be deleted is told so first
   // if sign-in did not land, say what the page says instead of timing out silently
-  expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/screen=home/);
+  expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/\/settings\/keep-account$/);
   const me = (await call(page, '/api/me')).json;
   expect(me.signedIn).toBe(true);
   expect(me.deletionRequestedAt).not.toBeNull();
@@ -144,7 +144,7 @@ test('S1 "Log out": signs out, and the crisis card is STILL cached afterwards (a
   await join(page);
   await page.goto('/help'); // make sure the card is in the cache
   await open(page, '?screen=settings');
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
   const cardCached = await page.evaluate(async () => Boolean(await caches.match('/help')));

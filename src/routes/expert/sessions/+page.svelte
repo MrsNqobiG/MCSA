@@ -26,7 +26,7 @@
             <p><strong>{b.handle}</strong><br />{b.when} · {b.mode}</p>
             {#if b.past}<p class="small">This time has passed.</p>{/if}
             <form method="POST" action="?/decide">
-              <input type="hidden" name="id" value={b.id} />
+              <input type="hidden" name="id" value={b.id} /><input type="hidden" name="startsAt" value={b.startsAt} />
               {#if !b.past}<button class="primary" name="decision" value="confirmed" aria-label="Confirm {b.handle}, {b.when}">Confirm</button>{/if}
               <button class="ghost" name="decision" value="declined" aria-label="Decline {b.handle}, {b.when}">Decline</button>
             </form>

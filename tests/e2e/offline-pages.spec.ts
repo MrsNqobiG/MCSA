@@ -41,6 +41,17 @@ test('with no signal: /access and /tools open with no earlier visit (kept at ins
   await expect(page!.getByRole('heading', { name: 'Tools', exact: true })).toBeVisible();
 });
 
+test('F16: with no signal and no earlier visit, he looks back on his week and it is saved', async ({ context, signal }) => {
+  const page = await installWorker(context);
+  test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
+  for (const p of ['/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools']) await expect.poll(() => inShell(page!, p), p).toBe(true);
+  await signal.cut(page!);
+  await openFresh(page!, '/better-man/lookback');
+  await page!.getByLabel('What happened?').fill('We talked');
+  await page!.getByRole('button', { name: 'Save on this phone' }).click();
+  await expect(page!.getByText('Saved on this phone, in your journal.')).toBeVisible();
+});
+
 test('with no signal: a tool page opens after one visit, and the tool works', async ({ context, signal }) => {
   const page = await installWorker(context);
   test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');

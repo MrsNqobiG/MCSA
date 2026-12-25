@@ -7,7 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { Field } from '$lib/look/kit/index.js';
-  import { matchAvatars } from '$lib/avatar-describe.js';
+  import { matchAvatars } from '$lib/avatar-match.js';
   import { AVATAR_FLOW_CONFIG, saveAvatarChoice } from '$lib/avatar-flow.js';
 
   const copy = AVATAR_FLOW_CONFIG.on12;

@@ -33,21 +33,27 @@ export function planJournal(input, now = Date.now()) {
   return { .../** @type {JournalAnswers} */ (out), at: now };
 }
 
-/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string }} Share */
+/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
+
+/** @typedef {'waiting' | 'cosigned' | 'tweak' | 'declined' | 'gone'} Standing */
+/** @param {Share} s @returns {Standing} what he can act on first: an answer is never hidden because the man has since left */
+const standing = (s) => s.cosignedAt ? 'cosigned' : s.declined ? 'declined' : s.tweak ? 'tweak' : s.brother && !s.by ? 'gone' : 'waiting';
+const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
 
 /**
- * Where a Plan stands with its co-signer. A Plan is matched to the server's share by its title, as /goals does (the
- * Plan itself never leaves the phone; only what he chose to share is on the server).
- * @param {{ title: string }} plan @param {Share[]} shares
- * @returns {{ state: 'none' } | { state: 'waiting' | 'cosigned' | 'tweak', share: Share }}
+ * Where a Plan stands with its co-signer. The Plan itself never leaves the phone; only what he chose to share is on the
+ * server. A brother's (F12) is found by the random number kept with the Plan, so a new Plan with an old name starts clean;
+ * his grootman's by its title, as before. With both, the one that got furthest is shown.
+ * @param {{ title: string, ref?: string }} plan @param {Share[]} shares
+ * @returns {{ state: 'none' } | { state: Standing, share: Share }}
  */
 export function cosignState(plan, shares) {
-  const share = shares.find((s) => s.title === plan.title);
-  if (!share) return { state: 'none' };
-  if (share.cosignedAt) return { state: 'cosigned', share };
-  if (share.tweak) return { state: 'tweak', share };
-  return { state: 'waiting', share };
+  const best = shares.filter((s) => (s.brother ? !!plan.ref && s.ref === plan.ref : s.title === plan.title))
+    .sort((a, b) => ORDER.indexOf(standing(a)) - ORDER.indexOf(standing(b)))[0];
+  return best ? { state: standing(best), share: best } : { state: 'none' };
 }
+/** Whether somebody still backs it or may; if not he may ask another man. @param {ReturnType<typeof cosignState>} c */
+export const stillAsked = (c) => c.state !== 'none' && c.state !== 'declined' && !(c.share.brother && !c.share.by);
 
 /**
  * BM-08 "Use it": the co-signer's one line becomes the step's "I will" part; his "when" stays. He decides; nothing
@@ -61,6 +67,9 @@ export const useTweak = (plan, tweak) => changeStep(plan, { when: plan.step.when
  * @param {{ type: string, line: string, theme: string, when: string }} offer
  */
 export const planFromOffer = (offer, now = Date.now()) => newGoal({ theme: offer.theme, title: `${offer.type}: ${offer.line}`.slice(0, MAX_WORDS), when: offer.when, will: offer.line }, now);
+
+/** what the server takes for a step: "When <300>, I will <300>." */
+export const STEP_MAX = 2 * MAX_WORDS + 20;
 
 /** a plan id from the URL: a positive whole number (goals-store ids), else null @param {string | null | undefined} raw */
 export function planIdOf(raw) {

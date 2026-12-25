@@ -43,17 +43,6 @@ describe('kept system and appeal screens', () => {
     });
   }
 
-  it('MS-20 cannot pretend to send: its Send button is always disabled and it says so', () => {
-    const src = fs.readFileSync(PAGES['MS-20'], 'utf8');
-    expect(src).toMatch(/<button type="submit"[^>]*disabled>/);
-    expect(src).toContain('Not connected yet');
-    expect(src).not.toMatch(/toast\(/);
-  });
-
-  it('MS-21 carries a visible demo label', () => {
-    expect(fs.readFileSync(PAGES['MS-21'], 'utf8')).toContain('Demo data');
-  });
-
   it('the copy holds no numbers, no "verified" claim about the help lines, and is marked unreviewed', () => {
     const raw = JSON.stringify(SYSTEM_RESILIENCE);
     expect(raw).toContain('COPY-UNREVIEWED');

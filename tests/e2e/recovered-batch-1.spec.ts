@@ -31,7 +31,7 @@ test('signed out: N37, MS-14 and PF-07 say so, show no man and send nothing but 
   expect(writes).toEqual([]);
 });
 
-test('N37 → MS-14: a failed unblock says he is still blocked; a real one empties the list on the server too', async ({ page, browser }) => {
+test('N37 → MS-14: an unblock with no answer waits and says he stays blocked; a real one empties the list on the server too', async ({ page, browser }) => {
   test.skip(!(await hasDb(page)), 'NO DATABASE — this test DID NOT RUN');
   const other = name('bl_');
   const ctx = await browser.newContext();
@@ -51,11 +51,14 @@ test('N37 → MS-14: a failed unblock says he is still blocked; a real one empti
 
   await page.route('**/api/dm', (r) => r.fulfill({ status: 500, body: '{}' }));
   await page.locator('[data-action="ms14.unblock"]').click();
-  await expect(page.locator('main')).toContainText(`${other} is still blocked`);
-  await page.unroute('**/api/dm');
-  await page.locator('[data-action="ms14.unblock"]').click();
-  await expect(page.locator('main')).toHaveAttribute('data-state', 'done');
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'waits');
+  await expect(page.locator('main')).toContainText('Until then he stays blocked.');
+  await shell(page, 'MS-14');
   await page.getByRole('link', { name: 'Back to Blocked list' }).click();
+  await expect(page.locator('main')).toContainText('Unblock waiting to go'); // still refused
+  await shell(page, 'N37');
+  await page.unroute('**/api/dm');
+  await page.reload();
   await expect(page.locator('main')).toContainText('Nobody blocked.');
   await page.goto(`/settings/blocked/unblock?handle=${other}`);
   await expect(page.locator('main')).toContainText("isn't on your blocked list");

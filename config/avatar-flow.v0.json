@@ -38,8 +38,8 @@
   },
   "on13": {
     "title": "Pick your scene",
-    "lead": "Choose the backdrop behind your avatar. Your scene is kept on this phone only for now: it is not saved to your profile yet.",
-    "nextLabel": "Keep this scene on this phone",
+    "lead": "Choose the backdrop behind your avatar.",
+    "nextLabel": "Use this scene",
     "scenes": [
       {
         "id": "campfire",
@@ -92,6 +92,7 @@
         "desc": "Minimal, distraction-free backdrop."
       }
     ],
-    "keptNote": "Scene kept on this phone."
+    "keptNote": "Once you save it, other men see it when they open your profile.",
+    "outNote": "You are not signed in, so it stays on this phone. Pick it again after you join to put it on your profile."
   }
 }

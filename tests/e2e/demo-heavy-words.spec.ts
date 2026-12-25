@@ -1,74 +1,73 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Browser } from '@playwright/test';
 import fs from 'node:fs';
+import pg from 'pg';
+import AxeBuilder from './axe';
 
-/** G46: on a page that sends nothing, heavy words still bring the way to help, and it stays after he presses Send. */
+/** G46: heavy words bring the way to help, and it stays after he presses Send. On this branch these pages really send, so each
+ *  test also checks that his words went: the offer never stands in their way. */
 const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
 const help = (page: Page) => page.getByRole('complementary', { name: 'Help is available' }).getByRole('link');
 test.use({ viewport: { width: 320, height: 640 } });
-
-test('crew chat: says nobody gets messages, and keeps the help card after sending', async ({ page }) => {
-  await page.goto('/crews/crew-dads-gp');
-  const box = page.getByLabel('Message your crew');
-  await expect(page.locator('main')).toContainText('Nobody gets messages here yet: this crew is only an example.');
-  await box.fill('All good here.');
-  await expect(help(page)).toHaveCount(0);
-  await box.fill(HEAVY);
-  await expect(help(page)).toHaveAttribute('href', '/help');
-  await page.getByRole('button', { name: /Send to crew/ }).click();
-  await expect(box).toHaveValue('');
-  await expect(help(page)).toHaveAttribute('href', '/help');
-  await expect(page.locator('main')).not.toContainText(/human care/i);
-});
-
-for (const [name, url, label, send] of [
-  ['huddle', '/crews/crew-dads-gp/huddle', /Share with tonight/, /Post to huddle/],
-  ['shoutout', '/shoutouts/new?to=Member003_demo', /.*/, /Send/],
-  ['pass it down', '/pass-it-down', /.*/, /.*/]
-] as const) {
-  test(`${name}: the help card stays after sending`, async ({ page }) => {
-    await page.goto(url);
-    const form = page.locator('main form').first();
-    const box = name === 'huddle' ? page.getByLabel(label) : form.locator('textarea, input[type="text"]').first();
-    await box.fill(HEAVY);
-    await expect(help(page)).toHaveAttribute('href', '/help');
-    await form.locator('button[type="submit"]').filter({ hasText: send }).click();
-    await expect(page.locator('main')).toContainText(/Demo, not (sent|posted)|nothing was sent/);
-    await expect(help(page)).toHaveAttribute('href', '/help');
-  });
+async function man(browser: Browser, baseURL: string) {
+  const ctx = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 320, height: 640 } });
+  const page = await ctx.newPage(), handle = 'hw_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle)).toBe(200);
+  return { page, handle, ctx };
 }
+test.beforeEach(async ({ request }) => { test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN'); });
 
-test('wins: the sheet closes, and the help card is on the page', async ({ page }) => {
-  await page.goto('/wins');
-  await page.locator('[data-action="n96.shareWin"]').click();
-  await page.locator('form textarea').fill(HEAVY);
-  await expect(help(page)).toHaveAttribute('href', '/help');
-  await page.getByRole('button', { name: 'Share to Wins wall' }).click();
-  await expect(page.locator('main')).toContainText('Demo, not posted');
-  await expect(page.locator('main').getByRole('complementary', { name: 'Help is available' })).toBeVisible();
+test('wins: his win is on the wall, and so is the way to help; a reload clears it', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!), words = `${HEAVY} ${a.handle}`;
+  await a.page.goto('/wins/new');
+  await a.page.getByLabel('Your win').fill('All good here.');
+  await expect(help(a.page)).toHaveCount(0);
+  await a.page.getByLabel('Your win').fill(words);
+  await expect(help(a.page)).toHaveAttribute('href', '/help');
+  await a.page.getByRole('button', { name: 'Steady habits' }).click();
+  await a.page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(a.page).toHaveURL(/\/wins$/);
+  await expect(a.page.locator('[data-win]', { hasText: words })).toBeVisible();
+  await expect(help(a.page)).toHaveAttribute('href', '/help');
+  expect((await new AxeBuilder({ page: a.page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target} ${v.nodes[0]?.any[0]?.message}`)).toEqual([]);
+  expect(await a.page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state]))).not.toMatch(/heavy|carr/i); // never kept on the phone
+  await a.page.reload();
+  await expect(a.page.locator('main[data-state="ok"]')).toBeVisible();
+  await expect(help(a.page)).toHaveCount(0);
+  await a.ctx.close();
 });
 
-test('pass it down: the help card is beside the answer he is writing, and stays after he sends', async ({ page }) => {
-  await page.goto('/pass-it-down');
-  const box = page.locator('.reply-box').first();
-  await box.locator('textarea').fill(HEAVY);
-  const near = box.getByRole('complementary', { name: 'Help is available' }).getByRole('link');
-  await expect(near).toHaveAttribute('href', '/help');
-  await box.getByRole('button', { name: 'Add answer' }).click();
-  await expect(box.locator('textarea')).toHaveValue('');
-  await expect(near).toHaveAttribute('href', '/help');
+test('shoutout: the offer goes with him to the next page', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!), b = await man(browser, baseURL!);
+  // he can only thank a man he knows: no page pairs them yet, so it is written here (as in walls.spec.ts)
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT m.id, g.id, 'e2e' FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2`, [b.handle, a.handle]); } finally { await db.end(); }
+  await a.page.goto('/shoutouts/new');
+  await a.page.getByRole('button', { name: b.handle }).click();
+  await a.page.getByLabel('Your shoutout').fill(HEAVY);
+  await expect(help(a.page)).toHaveAttribute('href', '/help');
+  await a.page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(a.page).toHaveURL(/\/shoutouts$/);
+  await expect(help(a.page)).toHaveAttribute('href', '/help');
+  await a.ctx.close(); await b.ctx.close();
 });
 
-// G51 (mobile-safari on PR 2): "Add answer" was tappable before the page's code ran, so his words went nowhere, silently
-test('pass it down: on a slow phone, an answer typed before the page is ready is kept, and heavy words still bring help', async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((r) => { release = r; });
-  await page.route('**/_app/immutable/**/*.js', async (route) => { await held; await route.continue(); });
-  await page.goto('/pass-it-down', { waitUntil: 'commit' });
-  const box = page.locator('.reply-box').first(), send = box.getByRole('button', { name: 'Add answer' });
-  await box.locator('textarea').fill(HEAVY);
-  await expect(send).toBeDisabled();
-  release();
-  await expect(send).toBeEnabled();
-  await expect(box.locator('textarea')).toHaveValue(HEAVY);
-  await expect(box.getByRole('complementary', { name: 'Help is available' }).getByRole('link')).toHaveAttribute('href', '/help');
+test('pass it down: a question, then an answer: both go, and the offer stays by each', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!), b = await man(browser, baseURL!), words = `${HEAVY} ${a.handle}`;
+  await a.page.goto('/pass-it-down');
+  await a.page.getByLabel('Ask: how did you').fill(words);
+  await a.page.getByRole('button', { name: 'Post question' }).click();
+  await expect(a.page.locator('[data-question]', { hasText: words })).toBeVisible();
+  await expect(a.page.getByLabel('Ask: how did you')).toHaveValue('');
+  await expect(help(a.page)).toHaveAttribute('href', '/help');
+  await expect(a.page.getByRole('complementary', { name: 'Help is available' })).not.toContainText('You can still post them'); // they went
+  await b.page.goto('/pass-it-down');
+  const q = b.page.locator('[data-question]', { hasText: words });
+  await q.locator('[data-action="n97.answer"]').click();
+  await q.locator('textarea').fill(HEAVY);
+  await q.getByRole('button', { name: 'Post answer' }).click();
+  await expect(q).toContainText(HEAVY);
+  await expect(help(b.page)).toHaveAttribute('href', '/help');
+  await a.ctx.close(); await b.ctx.close();
 });

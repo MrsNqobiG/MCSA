@@ -1,16 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
-import { signInAsSyntheticExpert } from './targets';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+import pg from 'pg';
 
 /**
  * N29 /bookings, HP-26 /bookings/confirmation, HP-28 /bookings/change on the real /api/bookings (reviewed from
  * Gemini batch 02). Signed out: an honest line, help first. With the database: a member's real booking shows on
  * N29, opens on HP-26, and is really cancelled from HP-28 (confirmed by the API). axe + 320 px on each page.
  */
-async function shell(page: Page, code: string) {
+async function shell(page: Page, code: string, used = false) { // used: he has already moved on this page, so Tab does not start at the top
   await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+  if (!used) await page.keyboard.press('Tab');
+  if (!used) await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `${code} overflows at 320 px`).toBe(false);
   const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
@@ -67,4 +68,180 @@ test('N29 → HP-26 → HP-28: a real booking is listed, opened and cancelled', 
 
   const mine = await (await page.request.get('/api/bookings')).json();
   expect(mine.bookings.find((b: { id: string }) => b.id === made.body.id)?.status).toBe('cancelled');
+});
+
+/** a real booking with the synthetic professional; `confirmed` through his own API */
+async function booked(page: Page, ex: Page, expertHandle: string, confirm: boolean) {
+  const member = 'bf_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, member)).toBe(200);
+  const headers = { origin: new URL(page.url()).origin };
+  let id = '';
+  await expect.poll(async () => { // other tests book the same professional: take any free moment
+    const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][Math.floor(Math.random() * 6)], time = `${10 + Math.floor(Math.random() * 8)}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`;
+    const j = await (await page.request.post('/api/bookings', { headers, data: { expertHandle, mode: 'Call', day, time } })).json(); id = j.id ?? ''; return j.ok;
+  }).toBe(true);
+  const mine = async () => (await (await page.request.get('/api/bookings')).json()).bookings.find((b: { id: string }) => b.id === id);
+  if (confirm) expect((await ex.request.post('/api/expert/bookings', { headers, data: { id, decision: 'confirmed', startsAt: (await mine()).startsAt } })).status()).toBe(200);
+  return { id, member, mine, headers };
+}
+async function setup(page: Page, browser: import('@playwright/test').Browser) {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts || !process.env.SEED_MOD_PASSPHRASE, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const ex = await (await browser.newContext()).newPage();
+  const handle = (await signInAsSyntheticExpert(ex)) as string; expect(handle).toBeTruthy();
+  return { ex, handle };
+}
+
+test('F21, HP-26, HP-27, HP-28, HP-31: two questions once, reminders saved, a new time in one step, honest when it fails', async ({ page, browser }) => {
+  const { ex, handle } = await setup(page, browser);
+  const { id, mine } = await booked(page, ex, handle, true);
+  await page.goto(`/bookings/confirmation?id=${id}`);
+  await expect(page.locator('main')).toHaveAttribute('data-booking-status', 'confirmed');
+  await page.getByRole('link', { name: 'Two quick questions' }).click();
+  await shell(page, 'HP-31', true);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Pick an answer, or skip.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Yes' }).check(); await page.getByRole('radio', { name: 'Finding the time' }).check();
+  await page.route('**/api/bookings', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Nothing changed. Try again in a moment.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Finding the time' })).toBeChecked();
+  await page.unrouteAll(); await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'N29');
+  expect((await mine()).askFirst).toBe(false);
+  await page.goto(`/bookings/confirmation?id=${id}`);
+  await expect(page.getByRole('link', { name: 'Add reminders' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Two quick questions' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Add reminders' }).click();
+  await page.getByRole('switch', { name: 'The day before' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await shell(page, 'HP-27', true);
+  expect(await mine()).toMatchObject({ remindDay: true, remindHour: false });
+  // a second switch moved while the first is still being saved: both are saved
+  await page.route('**/api/bookings', async (r) => { if (r.request().method() === 'POST') await new Promise((f) => setTimeout(f, 700)); await r.continue(); });
+  await page.getByRole('switch', { name: 'The day before' }).click(); await page.getByRole('switch', { name: 'In the last hour' }).click();
+  await expect.poll(mine).toMatchObject({ remindDay: false, remindHour: true });
+  await expect(page.getByRole('switch', { name: 'In the last hour' })).toBeChecked();
+  await page.unrouteAll();
+  // back to "the day before" only, then no signal at all: what was saved last stays on screen
+  await page.getByRole('switch', { name: 'In the last hour' }).click(); await page.getByRole('switch', { name: 'The day before' }).click();
+  await expect.poll(mine).toMatchObject({ remindDay: true, remindHour: false }); await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await page.route('**/api/bookings', (r) => r.abort());
+  await page.getByRole('switch', { name: 'In the last hour' }).click();
+  await expect(page.getByText(/MCSA didn't answer/)).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'In the last hour' })).not.toBeChecked(); await expect(page.getByRole('switch', { name: 'The day before' })).toBeChecked();
+  await page.unrouteAll();
+
+  await page.goto(`/bookings/change?id=${id}`);
+  await page.getByRole('button', { name: 'Change time' }).click();
+  await expect(page.getByRole('heading', { name: 'Pick a new time' })).toBeFocused();
+  await shell(page, 'HP-28', true);
+  const was = (await mine()).startsAt, pick = page.getByRole('radio').last();
+  await pick.check();
+  await page.route('**/api/bookings', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 409, json: { ok: false, reason: 'slot_taken' } }) : r.continue()));
+  await page.getByRole('button', { name: 'Ask for this time' }).click();
+  await expect(page.getByText(/That time was just taken/)).toBeVisible();
+  expect((await mine()).startsAt).toBe(was);
+  await page.unrouteAll(); await page.getByRole('radio').last().check();
+  const to = (await page.getByRole('radio').last().getAttribute('value'))!.split('|')[1];
+  await page.getByRole('button', { name: 'Ask for this time' }).click();
+  await expect(page.getByText('Time changed. The professional still has to confirm the new time.')).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('data-booking-status', 'requested');
+  await expect(page.locator('main')).toContainText(to);
+  expect((await mine()).startsAt).not.toBe(was);
+  const desk = await (await ex.request.get('/api/expert/bookings')).json();
+  expect(desk.bookings.find((b: { id: string }) => b.id === id)).toMatchObject({ status: 'requested', time: to });
+  await ex.goto('/?screen=notifs'); await expect(ex.getByText(/moved his session\. New time to answer/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel session' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel session' }).click();
+  await expect(page.getByText('Session cancelled. No penalty.')).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('data-booking-status', 'cancelled');
+  await ex.context().close();
+});
+
+test('F21, HP-29, N29: after the session he can say how it was, change it and take it back; the professional never gets it', async ({ page, browser }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO OWNER DATABASE — this leg DID NOT RUN');
+  const { ex, handle } = await setup(page, browser);
+  const { id, mine, member, headers } = await booked(page, ex, handle, true);
+  const later = await booked(await (await browser.newContext({ baseURL: headers.origin })).newPage(), ex, handle, false);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  await db.query(`UPDATE operational.bookings SET starts_at = now() - (random() * interval '9 days') WHERE id = $1`, [id]); // its time has passed
+  await db.query(`UPDATE operational.bookings SET created_at = now() - interval '50 hours' WHERE id = $1`, [later.id]); // 48 hours with no answer
+  await db.end();
+  await page.goto('/bookings');
+  const past = page.getByRole('list', { name: 'Past and cancelled' });
+  await expect(past).toContainText('This time has passed.');
+  await shell(page, 'N29');
+  await past.getByRole('link', { name: /How was it/ }).click();
+  await page.getByRole('button', { name: 'Okay', exact: true }).click();
+  await expect(page.getByText('Saved. Thank you.')).toBeVisible();
+  await page.getByRole('button', { name: 'Listened' }).click();
+  await expect(page.getByRole('button', { name: 'Listened' })).toHaveAttribute('aria-pressed', 'true');
+  await shell(page, 'HP-29', true);
+  expect(await mine()).toMatchObject({ rating: 'okay', chips: ['listened'] });
+  expect(JSON.stringify(await (await ex.request.get('/api/expert/bookings')).json())).not.toMatch(/rating|listened/);
+  await page.getByRole('button', { name: 'Take my answer back' }).click();
+  await expect(page.getByText('Taken back.')).toBeVisible();
+  expect(await mine()).toMatchObject({ rating: null, chips: [] });
+
+  expect((await page.goto('/admin/sessions'))?.status()).toBe(403);
+  const ad = await (await browser.newContext({ baseURL: headers.origin, viewport: { width: 320, height: 640 } })).newPage();
+  test.skip(!(await signInAsSyntheticAdmin(ad)), 'NO ADMIN — this leg DID NOT RUN');
+  await ad.goto('/admin/sessions');
+  await expect(ad.getByRole('heading', { name: 'Waiting more than 48 hours' })).toBeVisible();
+  await expect(ad.locator('main')).toContainText(handle);
+  await expect(ad.locator('main')).not.toContainText(member); await expect(ad.locator('main')).not.toContainText(later.member);
+  await shell(ad, 'AD-SESSIONS');
+});
+
+test('HP-30: he shares how it went in one place he picks, sees who will see it, and never names the professional', async ({ page, browser }) => {
+  const { ex, handle } = await setup(page, browser);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const { headers } = await booked(page, ex, handle, true);
+  const post = async (p: Page, url: string, data: unknown) => { const r = await p.request.post(url, { headers, data }); expect(r.status(), url).toBe(200); return r.json(); };
+  await page.goto('/bookings/share');
+  await expect(page.getByText('Nowhere to share it yet.', { exact: false })).toBeVisible(); await shell(page, 'HP-30');
+  // a Fireside, and a brother he already talks to
+  await post(page, '/api/rooms/join', { roomId: 'father' });
+  const b = await (await browser.newContext({ baseURL: headers.origin })).newPage(), bro = 'hb_' + Math.random().toString(36).slice(2, 10);
+  await b.goto('/help');
+  expect(await b.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, bro)).toBe(200);
+  await post(page, '/api/posts', { roomId: 'father', body: 'one' }); const top = await post(page, '/api/posts', { roomId: 'father', body: 'two' });
+  await post(b, '/api/posts', { roomId: 'father', body: 'an answer', parentId: top.postId });
+  const asked = await post(page, '/api/dm/requests', { handle: bro, note: 'hi' }), { threadId } = await post(b, '/api/dm/requests/' + asked.requestId, { say: 'yes' });
+
+  await page.reload(); await expect(page.getByLabel('Your words')).toHaveValue('Talking to someone helped me.');
+  await shell(page, 'HP-30');
+  const share = page.getByRole('button', { name: 'Share' });
+  await share.click(); await expect(page.getByText('Pick where it goes.')).toBeVisible();
+  const mine = 'It helped me ' + Math.random().toString(36).slice(2, 10);
+  await page.getByLabel('Your words').fill(`${mine}, thanks ${handle}`);
+  await page.getByRole('radio', { name: 'The Majita wall' }).check();
+  await expect(page.locator('.who')).toContainText('every man on MCSA'); await expect(page.locator('.who')).toContainText('It shows you got help.');
+  await share.click(); await expect(page.getByText(/That has the name of a professional you booked/)).toBeVisible();
+  // the Fireside; the first answer is lost, the same words again arrive once
+  await page.getByLabel('Your words').fill(mine);
+  await page.getByRole('radio', { name: 'A Fireside' }).check(); await expect(page.locator('.who')).toContainText('any man who opens');
+  await page.route('**/api/posts', async (r) => { await r.fetch(); await r.abort(); });
+  await share.click(); await expect(page.getByText(/Your words are still here/)).toBeVisible();
+  // he tries another place that says no, then goes back to the first: still once
+  await page.unrouteAll(); await page.route('**/api/posts', (r) => r.fulfill({ status: 429, json: { ok: false, reason: 'rate_limited' } }));
+  await page.getByRole('radio', { name: 'The Majita wall' }).check(); await share.click(); await expect(page.getByText(/^Not shared\./)).toBeVisible();
+  await page.unrouteAll(); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
+  await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
+  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(mine)).toBeVisible();
+  const room = await (await page.request.get('/api/rooms/father/posts')).json();
+  expect(JSON.stringify(room).split(mine).length - 1).toBe(1);
+  // one brother, with no signal: it waits like any other message, then lands once
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(mine + ' too'); await page.getByRole('radio', { name: 'One brother' }).check();
+  await expect(page.locator('.who')).toContainText(`only ${bro}`);
+  await page.route('**/api/dm/*', (r) => r.abort()); await share.click();
+  await expect(page.getByRole('heading', { name: /Not sent yet/ })).toBeVisible();
+  await page.unrouteAll(); await page.getByRole('link', { name: 'See it' }).click();
+  await expect(page.locator('.words', { hasText: mine + ' too' })).toBeVisible();
+  await expect.poll(async () => JSON.stringify(await (await b.request.get('/api/dm/' + threadId)).json()).split(mine + ' too').length - 1).toBe(1);
+  await ex.context().close(); await b.context().close();
 });

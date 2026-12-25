@@ -39,13 +39,12 @@
       <p class="meta">This browser won't let the app open your Plans here.</p>
     {/if}
     <p>Reaching a goal isn't recorded yet. This Plan stays in My plans until you pause it or delete it.</p>
-    <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone confirmed can, once Man Power is connected; it isn't yet.</p>
+    <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone else confirmed will, once men can confirm each other's steps here.</p>
   </section>
   <div class="acts">
     <a class="lk-btn wide" href="/better-man/plans/new">Next step? Start another small Plan</a>
     <a class="lk-btn ghost wide" href="/better-man/plans">Back to My plans</a>
   </div>
-  <p class="meta">Not built here yet: sharing a win with your crew, and the first-Plan milestone card.</p>
 </main>
 </LookPage>
 

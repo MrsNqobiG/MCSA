@@ -50,7 +50,7 @@ test('N35 signed in: no passphrase or a wrong one gives nothing; the right one d
   expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, handle)).toBe(200);
   await page.goto('/settings/download-data');
-  const btn = page.locator('[data-action="n35.download"]'), box = page.getByLabel(/Your passphrase/);
+  const btn = page.locator('[data-action="n35.download"]'), box = page.getByLabel(/your passphrase/);
   await btn.click();
   await expect(page.getByRole('alert')).toContainText('Type your passphrase first.');
   await box.fill('not my passphrase');
@@ -74,10 +74,10 @@ test('ST-04 keeps the choice on this phone under the app key', async ({ page }) 
 
 test('N113 switches the app mode (the same key and <html> mark as Settings S1)', async ({ page }) => {
   await page.goto('/settings/phone-mode');
-  await page.locator('[data-mode-pick="saver"]').click();
+  await page.locator('[data-mode-pick="saver"]').click(); await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('main')).toHaveAttribute('data-mode', 'saver');
   expect(await page.evaluate(() => localStorage.getItem('mcsa.mode.v1'))).toBe('saver');
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
-  await page.locator('[data-mode-pick="best"]').click();
+  await page.locator('[data-mode-pick="best"]').click(); await page.locator('[data-action="mode.switch"]').click();
   expect(await page.evaluate(() => localStorage.getItem('mcsa.mode.v1'))).toBeNull();
 });

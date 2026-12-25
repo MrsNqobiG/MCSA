@@ -25,7 +25,7 @@
     </section>
 
     <section class="panel pad" aria-labelledby="n32-later" data-not-built>
-      <h2 id="n32-later">Not built yet</h2>
+      <h2 id="n32-later">Not available yet</h2>
       <ul>
         <li>Quiet hours. The plan is 22:00 to 07:00, and you will be able to change it.</li>
         <li>Notifications on your phone when the app is closed.</li>
@@ -35,7 +35,7 @@
     </section>
 
     <p><a class="back" href="/messages/notifications-ask" data-ask-link>Notifications on your phone</a></p>
-    <p><a class="back" href="/settings/messages-privacy" data-mp-link>Messages and privacy</a></p>
+    <p><a class="back" href="/settings/messages">Messages and privacy</a></p>
     <p><a class="back" href="/messages/lock-preview">What a lock screen would show</a></p>
     <p><a class="back" href="/?screen=notifs">See your notifications</a></p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>

@@ -150,6 +150,48 @@ canvas{position:absolute;pointer-events:none}
 #helpv{z-index:40;background:#fff;color:#111;font-family:system-ui,sans-serif;padding:84px 22px}#helpv h2{font:700 30px/1.15 system-ui}
 #helpv .close{color:#111}
 #toast{position:absolute;z-index:45;left:22px;right:22px;bottom:100px;background:var(--ink);color:var(--page);padding:14px 18px;border-radius:3px;transform:translateY(160%);opacity:0;transition:.4s cubic-bezier(.2,1.3,.4,1)}#toast.on{transform:none;opacity:1}
+
+/* balance: one margin, one button size, one axis per block. Spacing steps 8, 12, 16, 24 */
+#app{--g:24px}@media(max-width:345px){#app{--g:16px}}
+.pad{padding-inline:var(--g)}
+.btn,.btn2{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;min-height:52px;padding:0 8px;border-radius:3px;font:700 15px/1 Mont,sans-serif}
+.btn2{border:1px solid currentColor;transition:transform .16s cubic-bezier(.3,1.7,.5,1)}.btn2:active{transform:scale(.97)}.btn:active{transform:scale(.97)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#top{padding:16px var(--g) 0;gap:8px}#top button{width:48px;height:48px;min-height:48px}#top .help{width:80px;padding:0}#top img{height:40px;margin-left:-4px}p,.msg p{text-wrap:pretty}.msg.me p,#hi p{text-wrap:balance}
+.back,.close{left:calc(var(--g) - 12px);top:16px;width:48px;height:48px}
+#tabs{padding-inline:calc(var(--g) - 16px)}#tabs [aria-current] svg{transform:none}
+:is(#rooms,#map,#learn) h2{padding-top:88px;margin:0}:is(#rooms,#map,#learn) h2+p{margin:8px 0 24px!important}
+/* home: everything about the man in front sits on the fire's own centre line */
+.scene{height:438px}.ground{top:298px}.logs{top:268px}.flame{top:28px}
+#say{margin-top:-34px;min-height:0;padding-bottom:24px;text-align:center}
+#say h3{height:48px;display:grid;align-content:center;padding-inline:56px}
+#say blockquote{height:118px;margin:8px 0 16px;display:grid;place-content:center;text-wrap:balance}#say blockquote.long{font-size:24px;line-height:1.2}
+.turn{position:absolute;inset:0 calc(var(--g) - 12px) auto;height:48px;display:flex;justify-content:space-between;pointer-events:none}.turn button{width:48px;height:48px;pointer-events:auto}
+.act{justify-content:center;gap:8px;height:52px;border:1px solid var(--hair);border-radius:3px;font-size:15px;white-space:nowrap}.act svg{width:24px;height:24px}.act[aria-pressed=true]{border-color:var(--accent)}
+@media(max-width:345px){.act{gap:5px;font-size:14px}.act svg{width:20px;height:20px}#say blockquote{font-size:27px}#say blockquote.long{font-size:21px}}
+.ask{margin:0;height:88px;padding:0 var(--g)}.ask b{font-size:26px;white-space:nowrap}@media(max-width:345px){.ask b{font-size:23px}}
+.row{gap:16px;padding:16px 0}.row img{width:48px;height:48px}#list h2{margin:32px 0 8px!important}
+/* check-in */
+#check .end{inset:auto var(--g) 24px;gap:12px}#check .q{min-height:52px;color:#fbf4ea;border-color:#fbf4ea80}
+#check h2{top:88px}#dial{bottom:184px}#check .flame{top:160px}#check .logs{top:492px}
+/* rooms */
+.band{height:144px}.band b{left:var(--g);bottom:40px}.band small{left:var(--g);bottom:16px}.faces{right:var(--g);bottom:42px}.faces img{width:32px;height:32px}
+.rh{height:240px}.rh div+div{inset:auto var(--g) 24px}.rh p{margin:8px 0 0}
+#msgs{padding:8px var(--g) 16px}.msg{gap:16px;padding:16px 0}.msg img{width:48px;height:48px}
+#send{gap:12px;padding:12px var(--g) 24px}#send .btn{width:88px;flex:none}
+/* map */
+#sa{inset:160px 0 252px}#prov{inset:auto var(--g) 100px;height:136px}#prov b{font-size:30px;margin-bottom:8px}#prov p{margin:0 0 12px}
+/* learn */
+#rail{padding:0 var(--g)!important;margin-bottom:24px}#rail .cover{height:342px}#rail .cover b{inset:auto 24px 56px}#rail .cover small{inset:auto 24px 24px}
+#rail .cover+.cover{display:grid;align-content:center;height:104px;min-height:0;padding:0 0 0 88px;border-bottom:1px solid var(--hair)}#rail .cover+.cover .ph{inset:16px auto 16px 0;width:72px}#rail .cover+.cover b{font-size:26px;line-height:1.05}
+#pages section{padding:112px var(--g) 96px}#prog{inset:auto var(--g) 32px}
+/* you */
+#you .top{height:356px}#you .halo{top:72px;width:200px;height:200px;margin-left:-100px}#you .nm h2{margin-bottom:4px}
+.wall{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:24px var(--g)}.wall button{width:auto;height:auto;aspect-ratio:1}.wall img{height:100%}
+#you .row{align-items:center;border-top:1px solid var(--hair);border-bottom:0}.set{gap:12px;padding:16px 0 20px}.seg{height:52px}.seg button{flex:1 1 0;min-height:0;padding:0;font-size:14px;line-height:1.2}.seg [aria-pressed=true]{font-weight:600}#segM button{font-size:13px}
+/* welcome */
+#hi .in{inset:auto var(--g) 24px;gap:12px}#hi .q{min-height:52px;border-color:#f0e2d2}#hi p{margin:0 0 4px}
+#helpv{padding-inline:var(--g)}#toast{inset-inline:var(--g)}
 [data-m=saver] *,[data-m=saver] *::before,[data-m=saver] *::after{animation:none!important;transition:none!important}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
 ::view-transition-group(hero){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
@@ -179,9 +221,9 @@ canvas{position:absolute;pointer-events:none}
 
   <section class="v" id="room" aria-label="Room"><div class="rh"><div class="ph" id="rph"></div><div><h2 id="rn"></h2><p id="rd"></p></div></div><button class="back" data-go="rooms" aria-label="Back to rooms"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="msgs"></div><form id="send"><input id="txt" aria-label="Write to the room" placeholder="Say it how it is" autocomplete="off"><button class="btn">Send</button></form></section>
   <section class="v" id="check" aria-label="Check in" style="--mood:#C4A484"><div class="tint"></div><h2>Howzit today, mfethu?</h2><div class="word" id="word" aria-live="polite">Okay</div><canvas class="flame" id="f2" width="150" height="186"></canvas><svg class="logs" viewBox="0 0 116 34"><use href="#logs"/></svg>
-    <div id="dial" role="radiogroup" aria-label="How you are today"></div><div class="end"><button class="btn" id="save">Check in</button><button class="q" data-go="home">Not today</button></div></section>
+    <div id="dial" role="radiogroup" aria-label="How you are today"></div><div class="end"><button class="btn" id="save">Check in</button><button class="q btn2" data-go="home">Not today</button></div></section>
   <section class="v" id="lesson" aria-label="Lesson"><button class="close" data-go="learn" aria-label="Close lesson"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="pages" tabindex="0"></div><div id="prog"></div></section>
-  <section class="v" id="hi" aria-label="Welcome"><div class="ph"></div><div class="in"><h2>Men's Conference South Africa</h2><p>Help is always one tap away. No account needed.</p><button class="btn" id="enter">Pull up a chair</button><button class="q" data-go="helpv">I need help now</button></div></section>
+  <section class="v" id="hi" aria-label="Welcome"><div class="ph"></div><div class="in"><h2>Men's Conference South Africa</h2><p>Help is always one tap away. No account needed.</p><button class="btn" id="enter">Pull up a chair</button><button class="q btn2" data-go="helpv">I need help now</button></div></section>
   <section class="v" id="helpv" aria-label="Help"><button class="close" id="hx" aria-label="Close help"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Help stays plain</h2><p>In the real app this button opens the help numbers: white page, the phone's own letters, numbers first, no pictures, and it works with no data.</p><p>This design doesn't touch that page, so the numbers aren't repeated here.</p></section>
 
   <nav id="tabs"></nav><canvas class="spark" id="sp"></canvas><div id="toast" role="status"></div>
@@ -233,13 +275,13 @@ const scene=$('#scene'),N=posts.length+1,ring=[...posts.map(p=>p.w),'seat'];let 
 const men=ring.map((w,i)=>{const b=document.createElement('button');b.className='man'+(w==='seat'?' seat':'');if(w==='seat'){b.innerHTML='Pull<br>up';b.setAttribute('aria-label','Take the empty seat')}else{b.innerHTML='<img alt="" draggable="false" src="img/'+P[w][1]+'.webp">';b.setAttribute('aria-label','Hear '+P[w][0])}b.onclick=()=>{if(moved>6)return;if(w==='seat'&&i===cur&&!sat){sat=true;b.className='man pop2';b.innerHTML='<img alt="" src="'+$('#face').getAttribute('src')+'">';const[x,y]=spot();burst(x,y,46);F1.kick=.3;say(true)}else to(i)};scene.append(b);return b});
 const step=2*Math.PI/N;let moved=0;
 function to(i){let g=Math.PI/2-i*step;while(g-rot>Math.PI)g-=2*Math.PI;while(g-rot<-Math.PI)g+=2*Math.PI;goal=g;if(still())rot=g;place()}
-function place(){const W=scene.clientWidth,cx=W/2,cy=304,rx=Math.min(W*.385,190),ry=70;let best=0,bs=-2;men.forEach((m,i)=>{const a=rot+i*step,s=Math.sin(a),d=(s+1)/2,k=.5+.56*d*d;if(s>bs){bs=s;best=i}m.style.transform=`translate(${cx+rx*Math.cos(a)}px,${cy+ry*s}px) scale(${k})`;m.style.zIndex=s>.12?6+Math.round(d*10):2;m.style.setProperty('--dim',(.42*(1-d)).toFixed(2));m.style.setProperty('--front',s>.96?1:0)});if(best!==cur){cur=best;say()}}
+function place(){const W=scene.clientWidth,cx=W/2,cy=280,rx=Math.min(W*.385,190),ry=70;let best=0,bs=-2;men.forEach((m,i)=>{const a=rot+i*step,s=Math.sin(a),d=(s+1)/2,k=.5+.56*d*d;if(s>bs){bs=s;best=i}m.style.transform=`translate(${cx+rx*Math.cos(a)}px,${cy+ry*s}px) scale(${k})`;m.style.zIndex=s>.12?6+Math.round(d*10):2;m.style.setProperty('--dim',(.42*(1-d)).toFixed(2));m.style.setProperty('--front',s>.96?1:0)});if(best!==cur){cur=best;say()}}
 scene.addEventListener('pointerdown',e=>{drag={x:e.clientX,r:rot,t:e.timeStamp,lx:e.clientX};moved=0;vel=0});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;moved=Math.max(moved,Math.abs(dx));if(moved<6)return;vel=e.clientX-drag.lx;drag.lx=e.clientX;rot=goal=drag.r-dx/150;place()});
 const up=()=>{if(!drag)return;drag=null;if(moved>6){const f=rot-vel*.035;goal=Math.PI/2-Math.round((Math.PI/2-f)/step)*step;if(still()){rot=goal;place()}}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 const fist='<svg viewBox="0 0 24 24"><path d="M12.035 17.012a3 3 0 0 0-3-3l-.311-.002a.72.72 0 0 1-.505-1.229l1.195-1.195A2 2 0 0 1 10.828 11H12a2 2 0 0 0 0-4H9.243a3 3 0 0 0-2.122.879l-2.707 2.707A4.83 4.83 0 0 0 3 14a8 8 0 0 0 8 8h2a8 8 0 0 0 8-8V7a2 2 0 1 0-4 0v2a2 2 0 1 0 4 0" /><path d="M13.888 9.662A2 2 0 0 0 17 8V5a2 2 0 1 0-4 0" /><path d="M9 5a2 2 0 1 0-4 0v5" /><path d="M9 7V4a2 2 0 1 1 4 0v3.268" /></svg>',hands='<svg viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg>';
-function say(anim){const s=$('#say'),w=ring[cur];if(w==='seat'){s.innerHTML=sat?`<h3>You're at the fire</h3><blockquote>Say something, or just sit. Both count.</blockquote><div class="acts"><button class="btn" data-room="1">Write to a room</button>${turn()}</div>`:`<h3>This one's yours</h3><blockquote>There's a seat open.</blockquote><div class="acts"><button class="btn" id="sit">Pull up</button>${turn()}</div>`;if($('#sit'))$('#sit').onclick=()=>{moved=0;men[cur].click()}}
-else{const p=posts[cur];s.innerHTML=`<h3>${esc(P[w][0])}${p.v?' <span>Verified</span>':''}<br><span>${esc(p.r)}, ${p.t} ago</span></h3><blockquote class="${p.x.length>95?'long':''}">${esc(p.x)}</blockquote><div class="acts"><button class="act press" data-k="a" aria-pressed="${!!p.ka}">${fist}Respect <span>${p.a}</span></button><button class="act press" data-k="b" aria-pressed="${!!p.kb}">${hands}Solidarity <span>${p.b||''}</span></button>${turn()}</div>`;
+function say(anim){const s=$('#say'),w=ring[cur];if(w==='seat'){s.innerHTML=sat?`<h3>You're at the fire</h3><blockquote>Say something, or just sit. Both count.</blockquote><button class="btn" data-room="1">Write to a room</button>${turn()}`:`<h3>This one's yours</h3><blockquote>There's a seat open.</blockquote><button class="btn" id="sit">Pull up</button>${turn()}`;if($('#sit'))$('#sit').onclick=()=>{moved=0;men[cur].click()}}
+else{const p=posts[cur];s.innerHTML=`<h3>${esc(P[w][0])}${p.v?' <span>Verified</span>':''}<br><span>${esc(p.r)}, ${p.t} ago</span></h3><blockquote class="${p.x.length>95?'long':''}">${esc(p.x)}</blockquote><div class="pair"><button class="act press" data-k="a" aria-pressed="${!!p.ka}">${fist}Respect <span>${p.a}</span></button><button class="act press" data-k="b" aria-pressed="${!!p.kb}">${hands}Solidarity <span>${p.b||''}</span></button></div>${turn()}`;
 s.querySelectorAll('.act').forEach(b=>b.onclick=()=>{const k=b.dataset.k,on=p['k'+k]=!p['k'+k];p[k]+=on?1:-1;b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=p[k]||'';if(on){const[x,y]=spot();burst(x,y,70);F1.kick=.4;try{navigator.vibrate?.(12)}catch{}}})}
 s.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>to((cur+ +b.dataset.d+N)%N));const q=s.querySelector('blockquote');if(!still())q.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.9,.3,1)'})}
 const turn=()=>'<span class="turn"><button data-d="1" aria-label="Previous man"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-d="-1" aria-label="Next man"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></span>'.replace('data-d="1"','data-d="-1"').replace('data-d="-1" aria-label="Next','data-d="1" aria-label="Next');
@@ -247,11 +289,11 @@ $('#list').innerHTML='<h2 style="font-size:32px;margin:34px 0 4px">Everyone, new
 $('#home').addEventListener('scroll',e=>{if(still())return;const y=e.target.scrollTop;$('#sky').style.transform=`translateY(${y*.32}px) scale(${1+y/2600})`},{passive:true});
 
 /* check-in */
-const moods=[['Heavy','#5A6478',.36],['Low','#8A6A50',.5],['Okay','#C4A484',.64],['Sharp','#7E8B5A',.8],['Strong','#4E7A63',.96]],dial=$('#dial');let md=2,kx=.5,kt=.5,kd=false;
+const moods=[['Heavy','#5A6478',.36],['Low','#8A6A50',.5],['Okay','#C4A484',.64],['Sharp','#7E8B5A',.8],['Strong','#4E7A63',.86]],dial=$('#dial');let md=2,kx=.5,kt=.5,kd=false;
 const mouth=['M16 32q8-9 16 0','M17 31q7-5 14 0','M17 30h14','M16 28q8 7 16 0','M15 27q9 12 18 0'],arc=u=>20+58*(2*u-1)**2*.9;
-dial.innerHTML='<svg preserveAspectRatio="none" viewBox="0 0 100 104"><path vector-effect="non-scaling-stroke" fill="none" stroke="#ffc58399" stroke-width="2" d="M'+Array.from({length:41},(_,i)=>i/40).map(u=>(8+84*u)+' '+arc(u)).join('L')+'"/></svg>'+moods.map((m,i)=>`<button role="radio" aria-checked="${i===2}" data-i="${i}" style="left:${8+21*i}%;top:${arc(i/4)+26}px">${m[0]}</button>`).join('')+'<span id="knob"><svg width="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 20v2M31 20v2"/><path id="mo"/></svg></span>';
-function knob(){const W=dial.clientWidth;$('#knob').style.transform=`translate(${W*(.08+.84*kx)}px,${arc(kx)}px)`;const i=Math.round(kx*4);if(i!==md||!$('#mo').getAttribute('d')){md=i;const m=moods[i];$('#word').textContent=m[0];$('#check').style.setProperty('--mood',m[1]);F2.to=m[2];$('#mo').setAttribute('d',mouth[i]);dial.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-checked',j===i));if(kd)try{navigator.vibrate?.(8)}catch{}}}
-const kp=e=>{const r=dial.getBoundingClientRect();kx=Math.min(1,Math.max(0,((e.clientX-r.left)/r.width-.08)/.84));knob()};
+dial.innerHTML='<svg preserveAspectRatio="none" viewBox="0 0 100 104"><path vector-effect="non-scaling-stroke" fill="none" stroke="#ffc58399" stroke-width="2" d="M'+Array.from({length:41},(_,i)=>i/40).map(u=>(14+72*u)+' '+arc(u)).join('L')+'"/></svg>'+moods.map((m,i)=>`<button role="radio" aria-checked="${i===2}" data-i="${i}" style="left:${14+18*i}%;top:${arc(i/4)+26}px">${m[0]}</button>`).join('')+'<span id="knob"><svg width="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 20v2M31 20v2"/><path id="mo"/></svg></span>';
+function knob(){const W=dial.clientWidth;$('#knob').style.transform=`translate(${W*(.14+.72*kx)}px,${arc(kx)}px)`;const i=Math.round(kx*4);if(i!==md||!$('#mo').getAttribute('d')){md=i;const m=moods[i];$('#word').textContent=m[0];$('#check').style.setProperty('--mood',m[1]);F2.to=m[2];$('#mo').setAttribute('d',mouth[i]);dial.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-checked',j===i));if(kd)try{navigator.vibrate?.(8)}catch{}}}
+const kp=e=>{const r=dial.getBoundingClientRect();kx=Math.min(1,Math.max(0,((e.clientX-r.left)/r.width-.14)/.72));knob()};
 dial.addEventListener('pointerdown',e=>{kd=true;dial.setPointerCapture(e.pointerId);kp(e)});dial.addEventListener('pointermove',e=>kd&&kp(e));const ke=()=>{if(kd){kd=false;kt=Math.round(kx*4)/4;if(still()){kx=kt;knob()}}};dial.addEventListener('pointerup',ke);dial.addEventListener('pointercancel',ke);
 dial.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&e.detail===0){kt=b.dataset.i/4;if(still()){kx=kt;knob()}}});
 $('#save').onclick=()=>{const w=moods[md][0];go('home');F1.to=.5+md*.09;F1.kick=.3;setTimeout(()=>{const[x,y]=spot();burst(x,y,30)},250);toast(md<2?`Checked in: ${w}. The Help button at the top is there if you want it.`:`Checked in: ${w}.`)};
@@ -268,7 +310,7 @@ const land='M16,188.3L25.8,176.8L33.9,183.2L37.3,193.2L46.6,194.900L59.5,199.3L7
 const hole='M275,197.2L282.1,204.3L275.8,215.8L272.4,223.500L260.9,227.2L257.2,234.8L249.8,237.1L234.4,218.900L245.3,204L256.5,194.8L266.1,190Z';
 const pr=[['Limpopo',283,81,20],['North West',198,146,15],['Gauteng',257,128,65],['Mpumalanga',308,118,20],['Northern Cape',121,212,10],['Free State',214,190,15],['KwaZulu-Natal',306,190,45],['Eastern Cape',224,276,25],['Western Cape',99,300,35]];
 $('#sa').innerHTML='<svg viewBox="0 20 370 330" role="group" aria-label="Map of South Africa"><g id="zoom"><path class="land" d="'+land+'"/><path class="land" d="'+hole+'" style="fill:var(--page)"/>'+pr.map((p,i)=>{const r=4+p[3]/11;return`<g class="em" tabindex="0" role="button" aria-label="${p[0]}" data-p="${i}"><circle cx="${p[1]}" cy="${p[2]}" r="24" fill="transparent"/><circle class="gw" style="animation-delay:-${i*.4}s" cx="${p[1]}" cy="${p[2]}" r="${r*4}"/><circle class="co" cx="${p[1]}" cy="${p[2]}" r="${r}"/><text x="${p[1]}" y="${p[2]+r+13}">${p[0]}</text></g>`}).join('')+'</g></svg>';
-let pc=-1;function prov(i){const same=i===pc;pc=same?-1:i;const p=pr[pc];$('#zoom').style.transform=p?`translate(${185-p[1]*1.9}px,${180-p[2]*1.9}px) scale(1.9)`:'none';$('#prov').innerHTML=p?`<b>${p[0]}</b><p>About ${p[3]} majita checked in here this week.</p><button class="m" style="min-height:44px;text-decoration:underline" id="all">Back to the whole country</button>`:'<b>You\'re not the only one up</b><p class="m">Each light is a province. Only men who chose to be counted, rounded to the nearest 5.</p>';if(p)$('#all').onclick=()=>prov(pc)}
+let pc=-1;function prov(i){const same=i===pc;pc=same?-1:i;const p=pr[pc];$('#zoom').style.transform=p?`translate(${185-p[1]*1.9}px,${180-p[2]*1.9}px) scale(1.9)`:'none';$('#prov').innerHTML=p?`<b>${p[0]}</b><p>About ${p[3]} majita checked in here this week.</p><button class="btn2" id="all">Back to the whole country</button>`:'<b>You\'re not the only one up</b><p class="m">Each light is a province. Only men who chose to be counted, rounded to the nearest 5.</p>';if(p)$('#all').onclick=()=>prov(pc)}
 $('#sa').addEventListener('click',e=>{const g=e.target.closest('.em');if(g)prov(+g.dataset.p)});$('#sa').addEventListener('keydown',e=>{const g=e.target.closest('.em');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();prov(+g.dataset.p)}});prov(-1);
 
 /* learn */
@@ -277,7 +319,7 @@ $('#pages').innerHTML=steps.map(s=>`<section><h3>${esc(s[0])}</h3><p>${esc(s[1])
 const pg=()=>{const e=$('#pages'),i=Math.round(e.scrollLeft/(e.clientWidth||1));$$('#prog i').forEach((b,j)=>b.style.setProperty('--p',j<=i?1:0))};$('#pages').addEventListener('scroll',pg,{passive:true});$('#pages').onclick=e=>{const p=$('#pages');p.scrollBy({left:(e.clientX-p.getBoundingClientRect().left<90?-1:1)*p.clientWidth,behavior:still()?'auto':'smooth'})};
 
 /* you */
-$('#wall').innerHTML=['hero','a1','a2','a3','a4','a5','a7','a9','a10'].map((a,i)=>`<button class="press" aria-label="Face ${i+1}" aria-pressed="${!i}" data-a="${a}"><img src="img/${a}.webp" alt=""></button>`).join('');
+$('#wall').innerHTML=['hero','a1','a2','a3','a4','a5','a7','a8','a9','a10'].map((a,i)=>`<button class="press" aria-label="Face ${i+1}" aria-pressed="${!i}" data-a="${a}"><img src="img/${a}.webp" alt=""></button>`).join('');
 $('#wall').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;$$('#wall button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=$('#face');f.src='img/'+b.dataset.a+'.webp';f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');if(sat)men[N-1].querySelector('img').src=f.src};
 const notes={best:'Photos, the full fire and gentle motion.',offline:'No photos. The fire is drawn by the phone, so it stays.',saver:'No photos and nothing moves. The fire holds still.'};
 function look(t,m){app.dataset.t=t;app.dataset.m=m;$$('#segT button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$$('#segM button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#mnote').textContent=notes[m];$('#sun').innerHTML=t==='day'?'<svg width="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.500A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.500z"/></svg>':'<svg width="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.5 12H22M5 5l1.7 1.700M17.3 17.300L19 19M19 5l-1.7 1.700M6.7 17.300L5 19"/></svg>';top_()}

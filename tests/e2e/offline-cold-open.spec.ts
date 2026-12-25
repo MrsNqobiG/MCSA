@@ -125,15 +125,17 @@ test('cold open with no signal: from the app, the numbers are still one tap away
 
 // L126 (worklist #6, P4-X4; Q11 answer: "simple placeholder art … when a picture isn't saved. No extra data"). First
 // visit, then no signal: a face that was never saved showed as a broken image (24 of them on Landing, Showcase V5).
+// G97: the first page draws no faces now, so this opens Home, which does; he has been there with signal.
 test('cold open with no signal: a face that was never saved shows plain placeholder art, never a broken image', async ({ context, signal }) => {
   const page = await installWorker(context);
+  await page.goto('/?screen=home'); await expect(page.locator('img[src^="/avatars/"]').first()).toBeAttached();
   // forget every saved face, as on a phone whose first visit never fetched them
   await page.evaluate(async () => { await caches.delete('mcsa-art-v1'); });
   await signal.cut(page);
-  await openFresh(page, '/');
+  await openFresh(page, '/?screen=home');
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
   const imgs = page.locator('img[src^="/avatars/"]');
-  expect(await imgs.count(), 'Landing shows faces').toBeGreaterThan(0);
+  expect(await imgs.count(), 'Home shows faces').toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.getAttribute('src')?.startsWith('/avatars/') && !(i.complete && i.naturalWidth > 0)).length),
     { message: 'avatar images that did not decode (broken)' }).toBe(0);
   // the placeholder is never saved in place of a face, so the real one still arrives once there is signal. (Firefox's own

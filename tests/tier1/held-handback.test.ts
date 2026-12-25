@@ -111,7 +111,10 @@ describe.skipIf(!HAVE_DB)('a held expert\'s claimed ticket goes back to the queu
     expect(call).toBeGreaterThan(heldBranch);
     expect(code.match(/handBackHeld\(/g)).toHaveLength(1);
     // and the claim action refuses, while he is held, a ticket handed back from him
-    expect(code).toMatch(/await isHeld\(me\.accountId\)[^;]*&& await heldOutOf\(ticketId, me\.accountId\)/);
-    expect(code.indexOf('heldOutOf(ticketId, me.accountId)')).toBeLessThan(code.indexOf('claimResult(ticketId, me.accountId)'));
+    // (F159: the check is claimBarred in desk.ts, one for every page that claims: each asks it, and stops, before it claims)
+    expect(fs.readFileSync('src/lib/server/desk.ts', 'utf8')).toMatch(/export const claimBarred = [^;]*await isHeld\(expertId\)[^;]*&& \(await heldOutOf\(id, expertId\)/);
+    const claims = fs.globSync('src/routes/**/*.ts').filter((f) => /claimResult\(/.test(fs.readFileSync(f, 'utf8')));
+    expect(claims).toContain('src/routes/expert/+page.server.ts');
+    for (const f of claims) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/if \(await claimBarred\([^)]*\)\) (\{\s*)?(return fail|throw)[\s\S]*claimResult\(/);
   });
 });

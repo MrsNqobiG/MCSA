@@ -15,7 +15,16 @@
 <LookPage>
 <main class="home" data-screen-code="N52" data-break={data.away ? 'on' : 'off'}>
   <h1>Your men</h1>
-  {#if !data.men.length}
+  {#if data.offers}
+    <section class="lk-card lk-pad" aria-labelledby="gm-m">
+      <h2 id="gm-m">Could you walk with {data.offers === 1 ? 'a man' : 'these men'}?</h2>
+      <p>{data.unanswered ? `${data.offers === 1 ? 'A man' : `${data.offers} men`} asked for a grootman. Nothing starts unless you both say yes.` : 'You said yes. Now it is up to him.'}</p>
+      <a class="lk-btn wide" href="/grootman/match">{data.unanswered ? 'See who asked' : 'See where it stands'}</a>
+    </section>
+  {/if}
+  {#if !data.men.length && data.offers}
+    <p role="status">You walk with nobody right now.</p>
+  {:else if !data.men.length}
     <p role="status">You're not set up as a grootman yet. A grootman mentors a small circle of men; the team sets that up. When you are, your men show here.</p>
   {:else}
     {#if data.away}

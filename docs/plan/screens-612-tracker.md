@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 173 |
-| partly works | 62 |
+| works (checked) | 176 |
+| partly works | 63 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 279 |
+| not found in code | 275 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 43 | 0 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 8 | 5 | 0 | 0 | 0 | 1 | 0 | 39 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
@@ -338,7 +338,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F136: free sessions left is not built: no booking records who paid); refer a brother is not built (lawyer) |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory, set by hand | /?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule) |
+| A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory, set by hand | /?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026); /grootman/ask — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F96, F148, F149: his own grootman, a break, asking for one or for another, and his yes or no. No calls or check-in plans yet; the last message is not shown here. |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N113 | Phone mode | [D] changed | works (checked) | set by hand | /settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026) — F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open |
 | ST-01 | Switch mode: what changes | [D] keep | works (checked) | set by hand | the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — F44 |
@@ -401,7 +401,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-08 | Training check | [P] keep | not found in code | text search |  |
 | GM-09 | You're a grootman | [P] keep | not found in code | text search |  |
 | N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built |
-| GM-10 | Match suggestion | [D] changed | not found in code | text search |  |
+| GM-10 | Match suggestion | [D] changed | works (checked) | set by hand | /grootman/match — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: yes or no; the pairing starts only when both say yes |
 | GM-11 | My men | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet |
 | N53 | Mentee view (limited) | [P] changed | not found in code | text search |  |
 | GM-12 | Mentee conversation | [D] changed | not found in code | text search |  |
@@ -436,12 +436,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-37 | Applications queue | [P] keep | not found in code | text search |  |
 | GM-38 | Applicant review and decision | [P] keep | not found in code | text search |  |
 | GM-39 | Training progress | [P] keep | not found in code | text search |  |
-| GM-40 | Match a man with a grootman | [D] changed | not found in code | text search |  |
-| GM-41 | Caseloads and waitlist | [D] changed | not found in code | text search |  |
-| GM-42 | "Ask for another" requests | [D] keep | not found in code | text search |  |
+| GM-40 | Match a man with a grootman | [D] changed | works (checked) | set by hand | /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: an admin picks by hand; free places, language and province shown as facts, never a score; no match note yet |
+| GM-41 | Caseloads and waitlist | [D] changed | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet |
+| GM-42 | "Ask for another" requests | [D] keep | works (checked) | set by hand | /grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: asking for another ends the pairing at once; no reason is asked of anyone |
 | GM-43 | Grootman support log | [P] keep | not found in code | text search |  |
 | GM-44 | Reports about grootmen | [P] changed | not found in code | text search |  |
-| GM-45 | Breaks and step-back handovers | [P] keep | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: the breaks list only; handing a man to another grootman and stepping back are not built |
+| GM-45 | Breaks and step-back handovers | [P] keep | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148, F149: the breaks list, and his men can ask for another; stepping back for good is not built |
 | GM-46 | Grootman settings (open values) | [P] changed | not found in code | text search |  |
 
 ## §8 Professional (pro) journey

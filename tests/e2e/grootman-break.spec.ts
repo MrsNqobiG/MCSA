@@ -63,7 +63,7 @@ test('he takes a break with a day, changes it, and comes back; his man is told a
     await man.goto('/?screen=bigbro');
     const away = man.locator('[data-screen-label="A25 My grootman"] [data-away]');
     await expect(away).toContainText(`He is on a break until ${words(first)}.`);
-    await expect(away.getByRole('link', { name: 'Write to the team' })).toHaveAttribute('href', '/settings/contact');
+    await expect(away.getByRole('link', { name: 'Ask for another grootman' })).toHaveAttribute('href', '/grootman/ask');
     await clean(man);
     const told = async (why: string) => ((await (await man.request.get('/api/notifications')).json()).notifications ?? []).filter((x: { why: string }) => x.why === why).length;
     await expect.poll(() => told('grootAway')).toBe(1);

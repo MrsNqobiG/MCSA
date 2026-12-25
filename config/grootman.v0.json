@@ -8,7 +8,7 @@
   },
   "startsWithAtMost": 3,
   "notBuilt": [
-    "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically).",
+    "Making a new grootman: references, checks and training (an operations task; the demo seeds the first pairs synthetically). Asking, suggesting and pairing are built (F149).",
     "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."
   ],
   "onCallCard": {

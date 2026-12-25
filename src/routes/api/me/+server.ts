@@ -31,7 +31,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   let mentors = false;
   try {
     mentors = ((await getPool('operational').query(
-      `SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' LIMIT 1`, [id])).rowCount ?? 0) > 0;
+      `SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' UNION ALL SELECT 1 FROM operational.grootman_matches WHERE grootman_id = $1 AND closed_at IS NULL LIMIT 1`, [id])).rowCount ?? 0) > 0;
   } catch { mentors = false; }
   const card = locals.session.role === 'member' ? await myCard(id).catch(() => null) : null; // F11: a new man is led to his card until he shares it
   // M21: whether he has a message thread (a yes or no). A failed read means no door, never a failed session answer.

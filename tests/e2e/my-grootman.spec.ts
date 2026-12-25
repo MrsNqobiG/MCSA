@@ -41,7 +41,7 @@ test('signed in: no grootman is said plainly; a real one shows with the day, wha
     const a25 = page.locator(SCREEN);
     await expect(a25).toHaveAttribute('data-grootman', 'none');
     await expect(a25.getByRole('heading', { name: 'No grootman yet' })).toBeVisible();
-    await expect(a25).toContainText("You can't ask for a grootman in the app yet.");
+    await expect(a25).toContainText('You can ask for one. A person on the team looks for him, never a computer.');
     await expect(a25).not.toContainText(/James|Soweto|Thursday/);
     await expect(page.locator('.demo-chip')).toHaveCount(0);
     await expect(page.locator('.status-tag')).toHaveCount(0);

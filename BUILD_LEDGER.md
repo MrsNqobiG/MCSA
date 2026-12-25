@@ -8302,3 +8302,15 @@ Limits first: who is a grootman, and for whom, is still set outside the app, so 
 GUARD: `tests/tier1/grootman-break.test.ts`
 GUARD: `tests/e2e/grootman-break.spec.ts`
 GUARD: `tests/unit/plan-news-away.test.ts`
+
+### F149 — A man can ask for a grootman, or for another one (25 Dec 2026)
+Limits first: the app can't make a NEW grootman (references, checks, training): only a man who already walked with someone can be suggested, and those first pairs are made up. Three places per grootman is fixed for everyone. If one of the two never answers, an admin takes the suggestion back by hand; nothing reminds anyone. The wording is not reviewed. How long a closed ask is kept is OPEN (lawyer).
+- **He asks** (`/grootman/ask`, from A25): a language if he wants, no reason, no promise of when. Asking for another ends the old pairing at once, and the page says so before he presses. The old grootman hears that it ended, not why, and no longer sees what was shared.
+- **A person suggests** (`/admin/grootmen`, GM-40): the longest wait first, with the grootmen who have a place. No score. Never a man on a break, one either has blocked, one he had before, or one who is full.
+- **Both say yes** (`/grootman/match`, GM-10), or nothing starts. A no is not explained, and who said it is not kept.
+- Everyone named on the admin page sees the read in his own log. Asks and answers are in each man's copy of his data and go with his account.
+- F148's full unit run found that two break notices did not say why in the man's own terms; fixed.
+- Migration `0087_grootman_asks.sql`, operational store.
+GUARD: `tests/tier1/grootman-match.test.ts`
+GUARD: `tests/e2e/grootman-match.spec.ts`
+GUARD: `tests/unit/batch-08-part3.test.ts`

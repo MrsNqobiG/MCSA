@@ -2,7 +2,7 @@
 <!-- A25 My grootman. F96 (24 Dec 2026): real for a signed-in man. The screen asks the server who his grootman is
      (GET /api/cosign: the handle, the day they were paired, the goals he shares) and shows that, or says plainly that he
      has none. Operator's three terms (approved "on terms"): the grootman sees nothing clinical, never handles a crisis
-     alone, and help is one press away here. Not built, and said on the screen: asking for a grootman, changing one. Messaging him still needs the earned inbox (a LOCKED rule): until then the screen says so and offers no Message button.
+     alone, and help is one press away here. Asking for one, or for another, is /grootman/ask (F149). Messaging him still needs the earned inbox (a LOCKED rule): until then the screen says so and offers no Message button.
      Signed out, the design's sample mentor still shows, under the shell's DEMO DATA label. ⟦COPY-UNREVIEWED⟧ -->
 <script>
   import { onMount } from 'svelte';
@@ -16,6 +16,8 @@
   let groot = $state(null);
   let shared = $state(0), signed = $state(0);
   let inboxOpen = $state(false);
+  /** @type {'waiting' | 'offer' | null} */
+  let asked = $state(null);
   let turn = 0;
   const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
 
@@ -31,6 +33,7 @@
     if (!body?.ok) { view = 'error'; return; }
     groot = body.grootman ?? null;
     inboxOpen = body.inboxOpen === true;
+    asked = body.asked === 'offer' || body.asked === 'waiting' ? body.asked : null;
     shared = Array.isArray(body.shares) ? body.shares.length : 0;
     signed = Array.isArray(body.shares) ? body.shares.filter((/** @type {{ cosignedAt: string | null }} */ x) => x.cosignedAt).length : 0;
     view = groot ? 'has' : 'none';
@@ -55,8 +58,8 @@
         <p class="intro">A grootman is a man who has walked this road and walks beside you. He is not a counsellor.</p>
       </div>
       <div class="lk-card lk-pad last">
-        <p>You can't ask for a grootman in the app yet. When you have one, he shows here.</p>
-        <div class="btns"><a class="lk-btn sm" href="/crews" data-sveltekit-reload>My crew</a></div>
+        <p data-asked={asked ?? 'no'}>{asked === 'offer' ? 'We may have one for you. You both have to say yes.' : asked === 'waiting' ? 'You asked, and we are looking. We tell you here when there is somebody.' : 'You can ask for one. A person on the team looks for him, never a computer.'}</p>
+        <div class="btns"><a class="lk-btn sm" href="/grootman/ask" data-sveltekit-reload>{asked === 'offer' ? 'See who' : asked === 'waiting' ? 'My request' : 'Ask for a grootman'}</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
       </div>
       <p class="lk-note">Not for right now. If you are not safe, use Help.</p>
       <div class="btns centre"><button class="lk-btn sm ghost" data-action="goHelp" form="help-now" onclick={v.goHelp}>Get help now</button></div>
@@ -69,8 +72,8 @@
       {#if groot.away}
         <div class="lk-card lk-pad last" data-away>
           <p><b>He is on a break{groot.away.backOn ? ` until ${day(groot.away.backOn)}` : ''}.</b> It is not about you. What you shared stays, and your goals carry on.</p>
-          <p>If you want somebody to walk with in the meantime, tell the team.</p>
-          <div class="btns"><a class="lk-btn sm" href="/settings/contact" data-sveltekit-reload>Write to the team</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
+          <p>If you would rather walk with somebody else, you can ask.</p>
+          <div class="btns"><a class="lk-btn sm" href="/grootman/ask" data-sveltekit-reload>Ask for another grootman</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
         </div>
       {/if}
       <div class="lk-card lk-pad last">
@@ -84,7 +87,8 @@
           <a class="lk-btn sm ghost" href="/cosign" data-sveltekit-reload>Goals you share</a>
         </div>
       </div>
-      <p class="lk-note">He does not handle a crisis alone. If you are not safe, use Help. You can't change your grootman in the app yet.</p>
+      <p class="lk-note">He does not handle a crisis alone. If you are not safe, use Help.</p>
+      {#if !groot.away}<div class="btns centre"><a class="lk-btn sm ghost" href="/grootman/ask" data-sveltekit-reload>Ask for another grootman</a></div>{/if}
       <div class="btns centre"><button class="lk-btn sm ghost" data-action="goHelp" form="help-now" onclick={v.goHelp}>Get help now</button></div>
     {:else}
     <div class="me">

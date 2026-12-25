@@ -57,6 +57,13 @@ export const lines = {
   fund: () => `The brother's fund has news for you.`,
   grootAway: (handle: string) => `${handle} is on a break. Your goals carry on.`,
   grootBack: (handle: string) => `${handle} is back.`,
+  grootEnded: (handle: string) => `You and ${handle} no longer walk together. It happens. Nothing is held against you.`,
+  grootOffer: () => 'We may have a grootman for you. Say yes or no.',
+  grootOfferHis: () => 'A man asked for a grootman. Could you walk with him?',
+  grootPaired: (handle: string) => `${handle} is your grootman now. You both said yes.`,
+  grootPairedHis: (handle: string) => `You walk with ${handle} now. You both said yes.`,
+  grootNoMatch: () => 'The man you said yes to is not walking with you after all. Thank you for being open to it.',
+  grootStillLooking: () => 'That grootman can\'t walk with you right now. We are still looking.',
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
   backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
@@ -135,7 +142,10 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
-    case 'grootAway': case 'grootBack': return '/?screen=bigbro';
+    case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
+    case 'grootOffer': case 'grootStillLooking': return '/grootman/ask';
+    case 'grootOfferHis': return '/grootman/match';
+    case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';

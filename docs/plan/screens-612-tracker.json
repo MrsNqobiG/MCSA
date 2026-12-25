@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 173,
-    "partly": 62,
+    "works": 176,
+    "partly": 63,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 279,
+    "not-found": 275,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2994,8 +2994,8 @@
       "section": "§6 Profile and Settings",
       "status": "works",
       "how": "mock-up inventory, set by hand",
-      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
-      "note": "F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule)"
+      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026); /grootman/ask — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F96, F148, F149: his own grootman, a break, asking for one or for another, and his yes or no. No calls or check-in plans yet; the last message is not shown here."
     },
     {
       "code": "S1",
@@ -3630,10 +3630,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/match — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: yes or no; the pairing starts only when both say yes"
     },
     {
       "code": "GM-11",
@@ -4015,10 +4015,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: an admin picks by hand; free places, language and province shown as facts, never a score; no match note yet"
     },
     {
       "code": "GM-41",
@@ -4026,10 +4026,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet"
     },
     {
       "code": "GM-42",
@@ -4037,10 +4037,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: asking for another ends the pairing at once; no reason is asked of anyone"
     },
     {
       "code": "GM-43",
@@ -4073,7 +4073,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: the breaks list only; handing a man to another grootman and stepping back are not built"
+      "note": "F148, F149: the breaks list, and his men can ask for another; stepping back for good is not built"
     },
     {
       "code": "GM-46",

@@ -1011,8 +1011,8 @@
     },
     "A25": {
       "status": "works",
-      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
-      "note": "F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule)"
+      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026); /grootman/ask — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F96, F148, F149: his own grootman, a break, asking for one or for another, and his yes or no. No calls or check-in plans yet; the last message is not shown here."
     },
     "GM-19": {
       "status": "works",
@@ -1062,7 +1062,27 @@
     "GM-45": {
       "status": "partly",
       "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: the breaks list only; handing a man to another grootman and stepping back are not built"
+      "note": "F148, F149: the breaks list, and his men can ask for another; stepping back for good is not built"
+    },
+    "GM-10": {
+      "status": "works",
+      "evidence": "/grootman/match — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: yes or no; the pairing starts only when both say yes"
+    },
+    "GM-40": {
+      "status": "works",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: an admin picks by hand; free places, language and province shown as facts, never a score; no match note yet"
+    },
+    "GM-41": {
+      "status": "partly",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet"
+    },
+    "GM-42": {
+      "status": "works",
+      "evidence": "/grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149: asking for another ends the pairing at once; no reason is asked of anyone"
     }
   }
 }

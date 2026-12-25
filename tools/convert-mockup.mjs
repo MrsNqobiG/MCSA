@@ -112,6 +112,13 @@ for (const seam of SEAMS) {
   if (at < 0 || at >= hi || (again >= 0 && again < hi)) fail(`copy seam "${seam.bind}"${seam.screen ? ' on ' + seam.screen : ''} must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  // F72 (operator, 25 Dec 2026): the design's privacy email and page are on a domain that is not ours. The sentences that
+  // name it are left out here, so they cannot show through (or reach a phone) if the override is ever missing.
+  if (seam.bind === 'popiaFooter') {
+    const kept = copyDefaults.popiaFooter.split(/(?<=\.)\s+/).filter((x) => !/mcsa\.org\.za/i.test(x));
+    if (kept.length !== 2) fail('the consent footer changed: check which sentences name an address');
+    copyDefaults.popiaFooter = kept.join(' ');
+  }
   if (seam.fallback) FALLBACKS[seam.bind] = copyDefaults[seam.bind];
   if (seam.optional) {
     const open = markup.lastIndexOf('<', at); // the element whose only child is this text
@@ -861,7 +868,7 @@ const SCREENS = [
   { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
   { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
   { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
-  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen', dropped: [{ href: '#', why: 'the full notice opens from a button on the same screen, not a dead link' }] },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen', dropped: [{ link: '<a href="#" style="color:var(--t-text);font-weight:600">What each one means</a>', now: ['data-action="consentExplain"', 'data-action="consentNotice"'], why: 'the design\'s link goes nowhere; U12 (operator 8 Dec) made the same words a button that opens the explainer, with the full notice behind a second button' }] },
   { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
   { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
   { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
@@ -894,7 +901,15 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
     // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
     // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
-    const dropped = new Map((s.dropped ?? []).map((d) => [d.href ? `href="${d.href}"` : `data-action="${d.action}"`, d.why]));
+    // A LINK may be dropped the same way (L743), named by its whole tag and words: that exact link must be the block's only
+    // use of its address (a second one is never excused), and every control in `now` that replaces it must be in the component.
+    const dropped = new Map((s.dropped ?? []).map((d) => [d.link ? (d.link.match(/ href="[^"]+"/) ?? [''])[0].slice(1) : `data-action="${d.action}"`, d.why]));
+    for (const d of (s.dropped ?? []).filter((x) => x.link)) {
+      const href = (d.link.match(/ href="[^"]+"/) ?? [])[0];
+      if (!href || block.split(d.link).length !== 2 || block.split(href).length !== 2) fail(`screen seam: ${s.component} declares dropping the link ${d.link}, but the design's ${s.label ?? s.cond} block does not have exactly that one link with that address`);
+      const gone = (d.now ?? []).filter((n) => !comp.includes(n));
+      if (!d.now?.length || gone.length) fail(`screen seam: ${s.component} drops the link ${d.link}, but what replaces it is missing: ${gone.join(', ') || 'nothing named'}`);
+    }
     for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such thing`);
     const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
       ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),

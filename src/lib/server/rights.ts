@@ -23,7 +23,7 @@ export async function exportData(accountId: string) {
 
   const account = (await op.query(
     `SELECT handle, role, expert_status, created_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  const profile = (await op.query(`SELECT avatar_recipe, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const profile = (await op.query(`SELECT avatar_recipe, province, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
     `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
@@ -61,8 +61,8 @@ export async function exportData(accountId: string) {
     `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
-  const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
-  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc) }));
+  const checkRows = (await cl.query(`SELECT at, mood_enc, on_map FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
   const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null }));

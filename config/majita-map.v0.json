@@ -1,0 +1,9 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧",
+  "note": "The yes a man gives before his check-ins are counted on the Majita map (operator, 23 Dec: counted only if he opts in). Off by default. The hiding rule (fewer than 10 hidden, rounded to 5) is in brotherhood-map.v0.json.",
+  "consent": {
+    "wording": "Count me on the Majita map. On a day you check in, we add 1 to that day's total for the country, and for your province if you give it. The total holds no name and not how you feel. Fewer than 10 is never shown. You can stop at any time: your next check-in is not counted and we erase your province. A day already counted can't be taken back, because the total doesn't say who is in it.",
+    "yes": "Yes, count me"
+  }
+}

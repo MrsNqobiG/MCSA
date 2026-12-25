@@ -19,7 +19,8 @@ export const RECEIPT_LABELS: Readonly<Record<string, string>> = {
   crisis_request_once: 'Yes, for one help request only',
   fireside_private: 'Joining a private Fireside',
   grootman_share: 'Sharing a goal with my grootman',
-  ask_expert: 'Asking a professional a question'
+  ask_expert: 'Asking a professional a question',
+  majita_map: 'Counting me on the Majita map'
 };
 const ONE_OFF = new Set(['crisis_request_once']);
 const CURSOR = /^r([1-9]\d{0,17})$/;

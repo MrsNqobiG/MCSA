@@ -39,3 +39,29 @@ test('N4: the PIN submit is disabled before JavaScript runs', async ({ browser }
   await expect(page.locator('main[data-screen-code="N4"] button[type="submit"]')).toBeDisabled();
   await ctx.close();
 });
+
+test('N101: the milestone share says only what really happened', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).shareResult = 'cancel';
+    Object.defineProperty(navigator, 'share', { configurable: true, get: () => (window as any).shareResult === 'none' ? undefined : async () => { if ((window as any).shareResult === 'cancel') throw new DOMException('closed', 'AbortError'); } });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async () => { if ((window as any).copyFails) throw new Error('refused'); } }) });
+  });
+  await page.goto('/milestones/first-crew');
+  const status = page.locator('main .status');
+  const share = page.locator('[data-action="n101.share"]');
+  await expect(async () => {
+    await page.locator('.opt').last().click();
+    await expect(page.locator('.opt').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  }).toPass();
+  await share.click();
+  await expect(status).toHaveText('Nothing was shared.');
+  await page.evaluate(() => { (window as any).shareResult = 'ok'; });
+  await share.click();
+  await expect(status).toHaveText('Shared from your phone. MCSA posted nothing.');
+  await page.evaluate(() => { (window as any).shareResult = 'none'; });
+  await share.click();
+  await expect(status).toHaveText('Text copied. MCSA posted nothing.');
+  await page.evaluate(() => { (window as any).copyFails = true; });
+  await share.click();
+  await expect(status).toHaveText('Nothing was shared.');
+});

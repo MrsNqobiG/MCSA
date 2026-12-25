@@ -1,97 +1,87 @@
+<!-- N62 (L432, F234): the admin's first page. What waits for him comes first, then every tool in its place. A tool stands in one place only: at the top while something waits there, otherwise in its group. -->
 <script lang="ts">
-  // L432 — Admin home (new). Website look via the generated --w-*/--t-* tokens and the three fonts; .adm- prefixes so
-  // nothing collides with the redesign session's .lk- classes (switched to those on the final merge). Help comes first.
-  // Each row links to a tool that already works; the live numbers are real, the rest are honest links. Three list
-  // states are not needed here (a fixed set of tools), but every row says what it is and where it goes.
   import HelpLink from '$lib/HelpLink.svelte';
   let { data } = $props();
+  type Key = keyof typeof data.waiting;
+  interface Tool { href: string; title: string; what: string; waits?: [Key, (n: number) => string][] }
+  const are = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-  const safety = $derived([
-    { href: '/staff/status', title: 'How MCSA is doing', what: data.status.text, live: !data.status.well },
-    { href: '/admin/health', title: 'System health', what: "What the app's own checks found, and the help card on men's phones.", live: false },
-    { href: '/admin/clinical', title: 'What a clinician must sign', what: 'Every rule and set of words, signed or not.', live: false },
-    { href: '/admin/chain', title: 'Audit chain', what: 'Walk the whole hash-chained log and show intact or broken.' },
-    { href: '/admin/decrypt', title: 'Decryption monitor', what: data.holds ? `${data.holds} read${data.holds === 1 ? '' : 's'} held for review. ${data.readsToday} today.` : `${data.readsToday} read${data.readsToday === 1 ? '' : 's'} of a record today. None held.`, live: true },
-    { href: '/admin/security', title: 'Security console', what: 'Fixed rules act, AI only flags. Help is never touched, even in a lockdown.' }
-  ]);
-  // J1 (review): sign-in lands here, so the desk leads on to the queues and back to the app. Links only: each page checks the role.
-  const queues = [
-    { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.', live: false },
-    { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports.', live: false },
-    { href: '/', title: 'Back to the app', what: 'The rooms, as members see them.', live: false }
+  const groups: { id: string; name: string; tools: Tool[] }[] = [
+    { id: 'safety', name: 'Safety and trust', tools: [
+      { href: '/admin/decrypt', title: 'Decryption monitor', what: 'Who opened scrambled words, and how often.', waits: [['holds', (n) => `${are(n, 'staff member is', 'staff members are')} stopped from reading until you look.`]] },
+      { href: '/admin/break-glass', title: 'Opened when normally closed', what: 'Times staff opened something in an emergency.', waits: [['breakGlass', (n) => `${n} to look at.`], ['breakGlassLate', () => 'One has waited too long.']] },
+      { href: '/moderate/bans', title: 'Bans', what: 'Who is banned, and why.', waits: [['bans', (n) => `${n} waiting for an admin.`]] },
+      { href: '/admin/health', title: 'System health', what: "What the app's own checks found, and the help card on men's phones." },
+      { href: '/admin/clinical', title: 'What a clinician must sign', what: 'Every rule and set of words, signed or not.' },
+      { href: '/admin/chain', title: 'Audit chain', what: 'Check that nobody changed the log.' },
+      { href: '/admin/security', title: 'Security console', what: 'Fixed rules act, AI only flags. Help is never touched, even in a lockdown.' }
+    ] },
+    { id: 'staff', name: 'Staff and professionals', tools: [
+      { href: '/admin/approvals', title: 'Things that need two admins', what: 'Ask for one, or look back at the answers.', waits: [['approvals', (n) => `${n} waiting for a yes or a no.`]] },
+      { href: '/verify', title: 'Experts waiting for a check', what: 'A person checks every professional.', waits: [['checks', (n) => `${are(n, 'file is', 'files are')} waiting for a person.`]] },
+      { href: '/admin/access', title: 'Who has access', what: 'Every staff role, when it was last used, and registrations.', waits: [['looks', (n) => `${are(n, 'person asks', 'people ask')} for a second look at a role that was taken away.`], ['rechecks', (n) => `${are(n, 'registration', 'registrations')} to look up again.`]] },
+      { href: '/admin/grootmen', title: 'Grootmen', what: 'Who walks with whom, breaks, and support talks.', waits: [['men', (n) => `${are(n, 'man is', 'men are')} waiting for a suggestion.`], ['resting', (n) => `${are(n, 'man has', 'men have')} a grootman on a break.`]] },
+      { href: '/admin/pilot', title: 'Who to ask about the pilot', what: 'Staff who said yes to being asked.' },
+      { href: '/admin/log', title: 'The log', what: 'What staff and the system did, newest first. No names.' }
+    ] },
+    { id: 'men', name: 'For the men', tools: [
+      { href: '/admin/sessions', title: 'Sessions', what: 'Requests that wait too long for a professional.', waits: [['sessions', (n) => `${n} waiting too long for a professional.`]] },
+      { href: '/admin/contact', title: 'Messages to the team', what: 'What men wrote to us, and our answers.', waits: [['contact', (n) => `${n} waiting for an answer.`]] },
+      { href: '/admin/fund', title: "Brother's fund", what: 'Requests, and the money in it.', waits: [['fund', (n) => `${n} waiting for an answer.`]] },
+      { href: '/admin/goodbyes', title: 'What men said when they left', what: 'No names.', waits: [['goodbyes', (n) => `${n} to read.`]] },
+      { href: '/admin/events', title: 'Events', what: 'Post an event, call one off, and see how many are coming.' },
+      { href: '/admin/awards', title: 'Course awards', what: 'Open or close the vote. Counts stay here.' },
+      { href: '/admin/sponsors', title: 'Sponsors', what: 'Add a sponsor, give out codes, count sessions left.' }
+    ] },
+    { id: 'app', name: 'The app', tools: [
+      { href: '/admin/settings', title: 'Numbers the app runs on', what: 'Limits and waiting times, what is still open, and how men earn Man Power.' },
+      { href: '/admin/transparency', title: 'Transparency report', what: 'How often staff stepped in, one quarter at a time. Totals only.' },
+      { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.' },
+      { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports. You give a reason to open it.' }
+    ] },
+    { id: 'you', name: 'You', tools: [
+      { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.' },
+      { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.' },
+      { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.' },
+      { href: '/', title: 'Back to the app', what: 'The rooms, as members see them.' }
+    ] }
   ];
-  const people = $derived([
-    { href: '/admin/fund', title: "Brother's fund", what: data.fundWaiting ? `${data.fundWaiting} waiting for an answer.` : 'Nobody waiting.', live: data.fundWaiting > 0 },
-    { href: '/admin/awards', title: 'Course awards', what: 'Open or close the vote. Counts stay here.', live: false },
-    { href: '/admin/sponsors', title: 'Sponsors', what: 'Add a sponsor, issue codes, count sessions left.', live: false },
-    { href: '/admin/sessions', title: 'Sessions', what: data.sessionsWaiting ? `${data.sessionsWaiting} waiting too long for a professional.` : 'No request is waiting too long.', live: data.sessionsWaiting > 0 },
-    { href: '/admin/contact', title: 'Messages to the team', what: data.contactWaiting ? `${data.contactWaiting} waiting for an answer.` : 'Nobody is waiting.', live: data.contactWaiting > 0 },
-    { href: '/admin/grootmen', title: 'Grootmen', what: `${data.menWaiting === 1 ? '1 man is' : `${data.menWaiting} men are`} waiting for a suggestion. ${data.menWithoutGrootman === 1 ? '1 has' : `${data.menWithoutGrootman} have`} a grootman on a break.`, live: data.menWaiting + data.menWithoutGrootman > 0 },
-    { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },
-    { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true },
-    { href: '/admin/events', title: 'Events', what: 'Post an event, call one off, and see how many are coming.', live: false },
-    { href: '/admin/log', title: 'The log', what: 'What staff and the system did, newest first. No names.', live: false },
-    { href: '/admin/break-glass', title: 'Opened when normally closed', what: data.breakGlass.n ? `${data.breakGlass.n} to look at.${data.breakGlass.late ? ' One has waited too long.' : ''}` : 'Nothing to look at.', live: data.breakGlass.n > 0 },
-    { href: '/moderate/bans', title: 'Bans', what: data.bans ? `${data.bans} waiting for an admin.` : 'Nothing is waiting.', live: data.bans > 0 },
-    { href: '/admin/approvals', title: 'Things that need two admins', what: data.approvals ? `${data.approvals} waiting for a yes or a no.` : 'Nothing is waiting.', live: data.approvals > 0 },
-    { href: '/admin/transparency', title: 'Transparency report', what: 'How often staff stepped in, one quarter at a time. Totals only.', live: false },
-    { href: '/admin/access', title: 'Who has access', what: data.looksWaiting ? `${data.looksWaiting} asking for a second look at a role that was taken away.` : 'Every staff role, when it was last used, and registrations to look up again.', live: data.looksWaiting > 0 },
-    { href: '/admin/pilot', title: 'Who to ask about the pilot', what: 'Staff who said yes to being asked.', live: false },
-    { href: '/admin/settings', title: 'Numbers the app runs on', what: 'Limits and waiting times, what is still open, and how men earn Man Power.', live: false },
-    { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.', live: false },
-    { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.', live: false },
-    { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }
-  ]);
+  const n = (t: Tool) => (t.waits ?? []).map(([k, say]) => ({ n: data.waiting[k], say }));
+  const isWaiting = (t: Tool) => n(t).some((w) => w.n !== 0);
+  const says = (t: Tool) => { const w = n(t), known = w.flatMap((x) => (x.n ? [x.say(x.n)] : [])); return [...known, ...(w.some((x) => x.n === null) ? ["We can't count this right now. Open it to look."] : [])].join(' '); };
+  const waiting = $derived(groups.flatMap((g) => g.tools).filter(isWaiting));
 </script>
 
 <svelte:head><title>Admin · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 
+{#snippet row(href: string, title: string, what: string)}
+  <li><a class="adm-row" {href} data-sveltekit-reload>
+    <span class="adm-tx"><b>{title}</b> <span>{what}</span></span>
+    <svg class="adm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </a></li>
+{/snippet}
+
 <div class="phone page">
-<main class="adm">
+<main class="adm" data-screen-code="N62">
   <p class="adm-eyebrow">Admin</p>
   <h1 class="adm-h1">The house tonight</h1>
   <p class="adm-lede">Everything here is counts and states, never a man's words.</p>
+  <ul class="adm-rows">{@render row('/staff/status', 'How MCSA is doing', data.status.text)}</ul>
 
-  <section aria-labelledby="adm-safety">
-    <h2 id="adm-safety" class="adm-lab">Safety and trust</h2>
-    <ul class="adm-rows">
-      {#each safety as r (r.href)}
-        <li><a class="adm-row" href={r.href} data-sveltekit-reload>
-          <span class="adm-dot" class:adm-live={r.live}></span>
-          <span class="adm-tx"><b>{r.title}</b><span>{r.what}</span></span>
-          <svg class="adm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </a></li>
-      {/each}
-    </ul>
+  <section aria-labelledby="adm-waiting" data-waiting={waiting.length}>
+    <h2 id="adm-waiting" class="adm-lab">Waiting for you</h2>
+    {#if waiting.length}<ul class="adm-rows">{#each waiting as t (t.href)}{@render row(t.href, t.title, says(t))}{/each}</ul>
+    {:else}<p class="adm-lede">Nothing is waiting.</p>{/if}
   </section>
 
-  <section aria-labelledby="adm-people">
-    <h2 id="adm-people" class="adm-lab">People</h2>
-    <ul class="adm-rows">
-      {#each people as r (r.href)}
-        <li><a class="adm-row" href={r.href} data-sveltekit-reload>
-          <span class="adm-dot" class:adm-live={r.live}></span>
-          <span class="adm-tx"><b>{r.title}</b><span>{r.what}</span></span>
-          <svg class="adm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </a></li>
-      {/each}
-    </ul>
-  </section>
-
-  <section aria-labelledby="adm-queues">
-    <h2 id="adm-queues" class="adm-lab">Queues and the app</h2>
-    <ul class="adm-rows">
-      {#each queues as r (r.href)}
-        <li><a class="adm-row" href={r.href} data-sveltekit-reload>
-          <span class="adm-dot" class:adm-live={r.live}></span>
-          <span class="adm-tx"><b>{r.title}</b><span>{r.what}</span></span>
-          <svg class="adm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </a></li>
-      {/each}
-    </ul>
-  </section>
+  {#each groups as g (g.id)}
+    <section aria-labelledby="adm-{g.id}">
+      <h2 id="adm-{g.id}" class="adm-lab">{g.name}</h2>
+      <ul class="adm-rows">{#each g.tools.filter((t) => !isWaiting(t)) as t (t.href)}{@render row(t.href, t.title, t.what)}{/each}</ul>
+    </section>
+  {/each}
 </main>
 </div>
 
@@ -105,8 +95,6 @@
   .adm-lab { font-family: 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 0.16em; font-size: 11px; color: var(--w-muted); font-weight: 700; margin: 30px 0 2px; }
   .adm-rows { list-style: none; padding: 0; margin: 0; }
   .adm-row { display: flex; align-items: center; gap: 14px; padding: 16px 2px; border-bottom: 1px solid var(--t-line); text-decoration: none; color: inherit; min-height: 48px; }
-  .adm-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--w-muted); }
-  .adm-dot.adm-live { background: var(--w-glow); }
   .adm-tx { flex: 1; min-width: 0; }
   .adm-tx b { display: block; font-size: 16px; color: var(--w-paper); }
   .adm-tx span { display: block; font-size: 14px; color: var(--w-sand); margin-top: 2px; }

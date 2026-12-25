@@ -1,0 +1,39 @@
+import { getPool } from './db';
+import { approvalsWaiting } from './approvals';
+import { bansWaiting } from './bans';
+import { sessionsWaiting } from './booking-followups';
+import { breakGlassWaiting } from './break-glass';
+import { fundWaiting } from './brothers-fund';
+import { contactWaiting } from './contact';
+import { decryptMonitor } from './decrypt-guard';
+import { goodbyes } from './goodbye';
+import { menWithoutGrootman } from './grootman-break';
+import { menWaiting } from './grootman-match';
+import { log } from './log';
+import { looksWaiting } from './role-removal';
+import { RECHECK_DUE } from './staff-access';
+import { reportsWaiting } from './transparency';
+
+/** N62 (F234) — how many of each thing wait for an admin. Counts only: no names, no words. Each is counted on its own; one that fails is null ("we can't tell"), never 0. */
+const count = async (sql: string): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${sql}`)).rows[0].n;
+const COUNTS = {
+  holds: async () => (await decryptMonitor()).held.length,
+  breakGlass: async () => (await breakGlassWaiting()).n,
+  breakGlassLate: async () => Number((await breakGlassWaiting()).late),
+  bans: bansWaiting,
+  approvals: async () => (await approvalsWaiting()) + (await reportsWaiting()),
+  checks: () => count(`FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`), // who /verify lists
+  rechecks: () => count(`FROM operational.accounts a WHERE ${RECHECK_DUE}`),
+  looks: looksWaiting,
+  sessions: sessionsWaiting,
+  contact: contactWaiting,
+  fund: fundWaiting,
+  men: menWaiting,
+  resting: menWithoutGrootman,
+  goodbyes: async () => (await goodbyes()).length
+} satisfies Record<string, () => Promise<number>>;
+export type Waits = Record<keyof typeof COUNTS, number | null>;
+export async function waits(): Promise<Waits> {
+  const got = await Promise.all(Object.entries(COUNTS).map(async ([k, run]) => { try { return [k, await run()]; } catch { log.error('admin_count_failed', { kind: k }); return [k, null]; } }));
+  return Object.fromEntries(got) as Waits;
+}

@@ -8928,3 +8928,9 @@ GUARD: `tests/tier1/pro-notice.test.ts`, `tests/tier1/staff-notice.test.ts`, `te
 - **BUILT:** `config/pro-agreement.v0.json` (seven short parts, each can be read aloud), migration 0148 (one line for each time he signs; the app may not change or take out a line), `/expert/agreement`, and the server's refusal to pass on a file before it is signed. It is in his data copy, in his record of work, in both notices and on the list of what a clinician must sign. The operator's purpose line now heads the notice for professionals.
 - **TEST FIX:** the "dark" half of `pro-notice.spec.ts` never went dark: it asked the phone, and the app goes by its own switch.
 GUARD: `tests/tier1/pro-agreement.test.ts`, `tests/e2e/pro-agreement.spec.ts`, `tests/e2e/expert-onboarding.spec.ts`
+
+### F234 — The admin's first page says what waits (N62, partly) (25 Dec 2026)
+- **Limits first:** two of the three queues the list asks for do not exist yet: incidents (N63) and rights requests (N65). Response hours, partners and the research console are not there either, and there is no separate admin app. The distress queue shows no number here: an admin does not get to see it without a typed reason.
+- **DEFECTS FIXED:** (1) if one of twelve counts failed, the whole page failed, so the admin could reach none of the tools. Now each count stands alone, and one that fails says "We can't count this right now", never "nothing". (2) "Experts waiting for a check" counted everybody who had joined as a professional, also those who had sent nothing; now it counts the files `/verify` lists. (3) Registrations to look up again were not counted at all.
+- **BUILT:** "Waiting for you" stands first and holds only what waits; every other tool is in one of five groups. A tool stands in one place only.
+GUARD: `tests/tier1/admin-cockpit.test.ts`, `tests/e2e/admin-cockpit.spec.ts`

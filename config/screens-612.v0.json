@@ -1568,6 +1568,11 @@
       "status": "works",
       "evidence": "/expert/agreement — tests/tier1/pro-agreement.test.ts, tests/e2e/expert-onboarding.spec.ts, tests/e2e/pro-agreement.spec.ts",
       "note": "F233: signed before a person gets his file, not before he types his details (the spec puts it between PR-01 and E1). Words not approved by a lawyer or clinician, and the page says so. Taking notes to his own system is not in the words: it is not built"
+    },
+    "N62": {
+      "status": "partly",
+      "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Not built: incidents (N63), rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     }
   }
 }

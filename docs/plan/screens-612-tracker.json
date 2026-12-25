@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 199,
-    "partly": 146,
+    "partly": 147,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 175,
+    "not-found": 174,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5514,7 +5514,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
-      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer"
+      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240)"
     },
     {
       "code": "N64",
@@ -5522,10 +5522,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts",
+      "note": "F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here"
     },
     {
       "code": "N65",

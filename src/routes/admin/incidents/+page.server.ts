@@ -15,7 +15,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 };
 const SAY: Record<Exclude<Out, 'ok'>, string> = {
   gone: 'This was closed or opened again while your page was open. Nothing changed.', bad_words: 'Write something first, and not more than fits. Nothing was saved.', bad_time: 'Pick a time that is not later than now. Nothing was saved.',
-  no_such: 'That is not an admin. Nothing changed.', say_data: "Say first if men's data may be touched. It is still open.", same: 'That was said already. Nothing changed.'
+  no_such: 'That is not an admin. Nothing changed.', say_data: "Say first if men's data may be touched. It is still open.", same: 'That was said already. Nothing changed.',
+  decide: 'Decide first if this was a breach. It is still open.', tell: 'This was a breach. First write down when the Regulator was told, and when the men were told or why not. Nothing changed.'
 };
 const DOWN = 'MCSA could not save that. Open the page again to see if it went through.';
 const Form = z.object({ id: z.uuid(), words: z.string().max(WORDS + 400).default(''), role: z.enum(['lead', 'ops']).optional(), who: z.string().max(60).default(''), data: z.enum(['maybe', 'no']).optional() });

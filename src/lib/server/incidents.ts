@@ -9,9 +9,9 @@ import { lines, notify } from './notifications';
  */
 export const TITLE = 120, WORDS = 600;
 type Me = { accountId: string; role: string };
-export type Kind = 'opened' | 'note' | 'lead' | 'ops' | 'data_maybe' | 'data_no' | 'closed' | 'reopened';
+export type Kind = 'opened' | 'note' | 'lead' | 'ops' | 'data_maybe' | 'data_no' | 'closed' | 'reopened' | 'breach_facts' | 'breach_yes' | 'breach_no' | 'regulator_told' | 'men_told' | 'breach_delay';
 export type Touched = 'unknown' | 'maybe' | 'no';
-export type Out = 'ok' | 'gone' | 'bad_words' | 'bad_time' | 'no_such' | 'say_data' | 'same';
+export type Out = 'ok' | 'gone' | 'bad_words' | 'bad_time' | 'no_such' | 'say_data' | 'decide' | 'tell' | 'same';
 export interface Incident { id: string; title: string; started: string; opened: string; by: string | null; lead: string | null; ops: string | null; data: Touched; closed: string | null; guard: string | null }
 export interface Step { id: string; at: string; by: string | null; kind: Kind; words: string | null }
 const admin = (me: Me) => { if (me.role !== 'admin') throw new Error('forbidden'); };
@@ -40,13 +40,15 @@ export async function openIncident(me: Me, title: string, started: Date): Promis
   return { ok: true, id };
 }
 
+/** Men's data may be touched: somebody must decide if it was a breach; if it was, the Regulator is told, and the men are told or it says why not (N64, breach.ts). */
+const unfinished = (r: { decision: string | null; regulator_at: Date | null; men_at: Date | null; delay_enc: Buffer | null }): Out | null => (!r.decision ? 'decide' : r.decision === 'breach' && (!r.regulator_at || (!r.men_at && !r.delay_enc)) ? 'tell' : null);
 /** One change and its step together, on an incident that is still open (or closed, for `reopened`). */
 async function change(me: Me, id: string, kind: Kind, words: string | null, set: string, values: unknown[] = []): Promise<Out> {
   admin(me); const c = await getPool('operational').connect();
   try {
     await c.query('BEGIN');
-    const r = (await c.query(`SELECT personal_data FROM operational.incidents WHERE id = $1 AND closed_at IS ${kind === 'reopened' ? 'NOT NULL' : 'NULL'} FOR UPDATE`, [id])).rows[0];
-    const no: Out | null = !r ? 'gone' : kind === 'closed' && r.personal_data === 'unknown' ? 'say_data' : (kind === 'data_no' && r.personal_data === 'no') || (kind === 'data_maybe' && r.personal_data === 'maybe') ? 'same' : null;
+    const r = (await c.query(`SELECT i.personal_data, b.decision, b.regulator_at, b.men_at, b.delay_enc FROM operational.incidents i LEFT JOIN operational.breach_files b ON b.incident_id = i.id WHERE i.id = $1 AND i.closed_at IS ${kind === 'reopened' ? 'NOT NULL' : 'NULL'} FOR UPDATE OF i`, [id])).rows[0];
+    const no: Out | null = !r ? 'gone' : kind === 'closed' && r.personal_data === 'unknown' ? 'say_data' : kind === 'closed' && r.personal_data === 'maybe' ? unfinished(r) : kind === 'data_no' && r.decision === 'breach' ? 'tell' : (kind === 'data_no' && r.personal_data === 'no') || (kind === 'data_maybe' && r.personal_data === 'maybe') ? 'same' : null;
     if (no) { await c.query('ROLLBACK'); return no; }
     if (set) await c.query(`UPDATE operational.incidents SET ${set} WHERE id = $1`, [id, ...values]);
     await c.query('INSERT INTO operational.incident_steps (incident_id, by_id, kind, words_enc) VALUES ($1, $2, $3, $4)', [id, me.accountId, kind, words ? encryptField(words) : null]);

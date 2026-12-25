@@ -5,7 +5,7 @@
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const at = (d: string) => FMT_DATE_TIME.format(new Date(d)), who = (h: string | null) => h ?? 'somebody whose account is gone';
-  const DID = { opened: 'Opened', note: 'Step', lead: 'Leads now', ops: 'Mends now', data_maybe: "Men's data may be touched", data_no: "Men's data is not touched", closed: 'Closed. What stops it now', reopened: 'Opened again' };
+  const DID = { opened: 'Opened', note: 'Step', lead: 'Leads now', ops: 'Mends now', data_maybe: "Men's data may be touched", data_no: "Men's data is not touched", closed: 'Closed. What stops it now', reopened: 'Opened again', breach_facts: 'Wrote down what was touched', breach_yes: 'Decided: this was a breach', breach_no: 'Decided: this was not a breach', regulator_told: 'The Regulator was told', men_told: 'The men were told', breach_delay: 'Why somebody is not told yet' };
   const kept = (box: string) => (form?.box === box ? form.kept : '');
   const one = $derived(data.one);
 </script>
@@ -23,7 +23,7 @@
     <p><b>{one.it.closed ? `Closed, ${at(one.it.closed)}` : 'Open'}.</b> It went wrong around {at(one.it.started)}. Opened by {who(one.it.by)}, {at(one.it.opened)}.</p>
     <dl class="who"><div><dt>Leads and speaks for us</dt><dd data-lead>{one.it.lead ?? 'Nobody'}</dd></div><div><dt>Mends it</dt><dd data-ops>{one.it.ops ?? 'Nobody yet'}</dd></div>
       <div><dt>Men's data touched</dt><dd data-touched={one.it.data}>{{ unknown: 'Not known yet', maybe: 'Maybe', no: 'No' }[one.it.data]}</dd></div></dl>
-    {#if one.it.data === 'maybe'}<p class="box">The law sets rules for telling the Information Regulator and the men. Phone our lawyer now: our own steps for it are a draft that no lawyer has checked, and this app sends nothing.</p>{/if}
+    {#if one.it.data === 'maybe'}<p class="box">The law sets rules for telling the Information Regulator and the men. Phone our lawyer now: our own steps for it are a draft that no lawyer has checked, and this app sends nothing.</p><a class="back" href="/admin/incidents/breach?id={one.it.id}">Was it a breach?</a>{/if}
 
     <h2>What happened when</h2>
     <ol class="rows">{#each one.steps as s (s.id)}<li data-step={s.kind}><span>{at(s.at)}, {who(s.by)}</span><b>{DID[s.kind]}{s.words ? ':' : ''}</b>{#if s.words}<p class="msg">{s.words}</p>{/if}</li>{/each}</ol>

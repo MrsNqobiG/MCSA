@@ -1587,7 +1587,7 @@
     "N63": {
       "status": "works",
       "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
-      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer"
+      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240)"
     },
     "N66": {
       "status": "partly",
@@ -1598,6 +1598,11 @@
       "status": "partly",
       "evidence": "/admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts",
       "note": "F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199)"
+    },
+    "N64": {
+      "status": "partly",
+      "evidence": "/admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts",
+      "note": "F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here"
     }
   }
 }

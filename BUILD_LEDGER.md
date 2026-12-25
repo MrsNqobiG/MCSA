@@ -8963,3 +8963,9 @@ GUARD: `tests/tier1/rota.test.ts`, `tests/e2e/rota.spec.ts`
 - **ON PURPOSE:** no link to an account and no button that deletes or hands out data. Anybody can write a letter in another man's name, so the man does it himself, signed in. The test fails if this code ever imports either.
 - **CORRECTED:** the incident page (F237) said our breach steps are not written. A draft exists (`docs/runbooks/breach.md`); the page now says it is a draft no lawyer has checked.
 GUARD: `tests/tier1/rights-requests.test.ts`, `tests/e2e/rights-requests.spec.ts`
+
+### F240 — Was it a breach? (N64, partly) (26 Dec 2026)
+- **Limits first:** no lawyer has read these steps and no lawyer or clinician has read the two drafts (`config/breach-notice.v0.json`). It sends nothing and does not find out which men are touched; an admin types a number. The monitor's own pack is shown but stays open until somebody closes it by hand (`docs/runbooks/breach.md` step 5). There is no deadline here: the page counts the time since we knew.
+- **BUILT:** migration 0152, `/admin/incidents/breach`: what the monitor put aside, what was touched, a person's yes or no with why, a draft for the Regulator and one for the men, and when each was told or why not yet. Every step lands on the incident with a name and a time. A changed decision keeps the first one on record.
+- **STRICTER THAN F237:** an incident that may touch men's data can't close before somebody decides. If it was a breach, it can't close before the Regulator is told and the men are told or it says why not. Saying "not touched" does not get round it. The F237 tests were changed to the new rule.
+GUARD: `tests/tier1/breach.test.ts`, `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`

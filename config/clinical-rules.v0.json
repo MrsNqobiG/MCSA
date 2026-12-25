@@ -144,6 +144,12 @@
       "name": "What a professional signs",
       "what": "How he works with a man in danger and in a session. A lawyer must sign it too.",
       "group": "help"
+    },
+    {
+      "file": "breach-notice",
+      "name": "What we tell men after a data breach",
+      "what": "A frightened man reads it. A lawyer must sign it too.",
+      "group": "help"
     }
   ],
   "signed": [],

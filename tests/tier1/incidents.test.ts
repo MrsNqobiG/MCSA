@@ -23,9 +23,10 @@ describe.skipIf(!HAVE_DB)('the incident record (Tier 1)', () => {
     expect(await I.closeIncident(a, id, 'tests/x.test.ts')).toBe('say_data'); expect(await I.sayData(b, id, true)).toBe('ok'); expect(await I.sayData(b, id, true)).toBe('same');
     expect(await I.closeIncident(a, id, '   ')).toBe('bad_words'); expect((await I.incident(a, id))!.it.closed).toBeNull();
     expect(await I.addNote(b, id, 'SECRETWORD queue restarted')).toBe('ok'); expect(await I.giveRole(a, id, 'ops', hb.toUpperCase())).toBe('ok'); const man = await person('member'); expect(await I.giveRole(a, id, 'ops', man.h)).toBe('no_such');
+    expect(await I.closeIncident(a, id, 'tests/x.test.ts'), 'may touch men\'s data: decide first (F240)').toBe('decide'); expect(await I.sayData(b, id, false)).toBe('ok');
     expect(await I.closeIncident(a, id, 'tests/x.test.ts')).toBe('ok'); expect(await I.addNote(a, id, 'late')).toBe('gone');
-    expect((await I.incident(a, id))!.it).toMatchObject({ guard: 'tests/x.test.ts', ops: hb, data: 'maybe' }); expect(await I.reopenIncident(b, id, 'it came back')).toBe('ok'); expect(await I.reopenIncident(b, id, 'again')).toBe('gone');
-    expect((await I.incident(a, id))!.steps.map((s) => s.kind)).toEqual(['opened', 'data_maybe', 'note', 'ops', 'closed', 'reopened']);
+    expect((await I.incident(a, id))!.it).toMatchObject({ guard: 'tests/x.test.ts', ops: hb, data: 'no' }); expect(await I.reopenIncident(b, id, 'it came back')).toBe('ok'); expect(await I.reopenIncident(b, id, 'again')).toBe('gone');
+    expect((await I.incident(a, id))!.steps.map((s) => s.kind)).toEqual(['opened', 'data_maybe', 'note', 'ops', 'data_no', 'closed', 'reopened']);
   });
   it('two who close it at once: one close', async () => {
     const r = await Promise.all([I.closeIncident(a, id, 'one'), I.closeIncident(b, id, 'two')]); expect(r.sort()).toEqual(['gone', 'ok']); expect((await I.incident(a, id))!.steps.filter((s) => s.kind === 'closed')).toHaveLength(2);

@@ -36,4 +36,13 @@ describe('the browser install has a time limit', () => {
     const state = () => { try { return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { return 'gone'; } };
     await expect.poll(state).toMatch(/^(gone|Z)$/);
   });
+  it('25 Dec: stops what it started as root, or in a group of its own, so apt\'s lock is free for the second try', async () => {
+    const pidFile = path.join(dir(), 'pid');
+    // in CI this is a real root process under sudo, as apt is; where there is no sudo, one that left the group
+    const slow = `if sudo -n true 2>/dev/null; then sudo -n sh -c 'echo $$ > "${pidFile}"; exec sleep 60'; else setsid sh -c 'echo $$ > "${pidFile}"; exec sleep 60' & wait; fi`;
+    expect(await run(`[ "$n" = 1 ] || exit 0; ${slow}`, 1_500)).toMatchObject({ ok: true, tries: 2 });
+    const pid = fs.readFileSync(pidFile, 'utf8').trim();
+    const state = () => { try { return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { return 'gone'; } };
+    await expect.poll(state).toMatch(/^(gone|Z)$/);
+  });
 });

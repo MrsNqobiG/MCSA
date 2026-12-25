@@ -32,7 +32,7 @@
     busy = true;
     try {
       const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string };
+      return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string; held?: boolean; message?: string };
     } catch { return { ok: false, reason: 'offline' }; } finally { busy = false; }
   }
   async function join(f: F) {
@@ -63,7 +63,7 @@
     const body = draft.trim();
     if (!body) return;
     const r = await post('/api/posts', { roomId: f.id, body });
-    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
+    if (r.ok) { draft = ''; said = r.held ? r.message ?? '' : 'Sent to the Fireside.'; await openThread(f); }
     else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {

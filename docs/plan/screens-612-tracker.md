@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 115 |
-| demo only | 5 |
+| partly works | 118 |
+| demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 223 |
+| not found in code | 221 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -27,14 +27,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 15 | 12 | 0 | 0 | 4 | 2 | 7 | 3 | 1 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
+| §2 Majita: the brotherhood | 49 | 5 | 0 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 22 | 4 | 0 | 0 | 4 | 0 | 4 | 1 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 13 | 0 | 2 | 0 | 5 | 0 | 46 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 17 | 0 | 0 | 0 | 1 | 0 | 17 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 2 | 19 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -129,7 +129,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-07 | Heavy-words card (on-phone pre-sort) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts |
 | A6 | Sticker picker | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-08 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
-| MJ-09 | Post held for a moderator | [D] changed | demo only | set by hand | /posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — copy CLINICIAN-UNSIGNED |
+| MJ-09 | Post held for a moderator | [D] changed | partly works | set by hand | /posts/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: his own posts a room rule holds, why, change the words, delete; told when a person decided. Holding a post about anger or harm at home is the Crisis builder's and is not built |
 | N8 | Post view and replies [P screen; replies D] | [-] changed | works (checked) | set by hand | /posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — reads one post with its replies; reply, react, save and ask for a rally are saved and read back |
 | MJ-10 | Post actions (someone else's post) | [D] keep | works (checked) | set by hand | /posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — report and block are real, and save, copy link |
 | MJ-11 | Your post: options | [D] changed | works (checked) | set by hand | /posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — edit, replies on/off, delete, show or hide the reaction counts |
@@ -535,10 +535,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
 | MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MD-04 | Room rules, pins and auto-rules | [D] changed | not found in code | text search |  |
+| MD-04 | Room rules, pins and auto-rules | [D] changed | partly works | set by hand | /moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
-| MD-07 | Held posts (approve or remove) | [D] changed | not found in code | text search |  |
+| MD-07 | Held posts (approve or remove) | [D] changed | partly works | set by hand | /moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no spam burst, no lock while another moderator reads |
 | MD-27 | Spam burst: hold all | [D] NEW | not found in code | text search |  |
 | N60 | Room requests approval | [P] changed | not found in code | text search |  |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |

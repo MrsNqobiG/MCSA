@@ -72,6 +72,7 @@
       "booking": "You see this because you asked for a session.",
       "booking_reminder": "You see this because you asked to be reminded.",
       "booking_for_you": "You see this because you opened times for sessions.",
+      "held_post": "You see this because you posted something that a room rule holds for a person to read.",
       "expert_file": "You see this because you sent us your documents to be checked.",
       "fireside_request": "You see this because you asked to start a Fireside.",
       "staff_notice": "You see this because you posted it. You can ask for a second look from the notice.",

@@ -205,9 +205,9 @@
       "note": "one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins"
     },
     "MJ-09": {
-      "status": "demo",
-      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "copy CLINICIAN-UNSIGNED"
+      "status": "partly",
+      "evidence": "/posts/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: his own posts a room rule holds, why, change the words, delete; told when a person decided. Holding a post about anger or harm at home is the Crisis builder's and is not built"
     },
     "N8": {
       "status": "works",
@@ -1358,6 +1358,16 @@
       "status": "partly",
       "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
       "note": "F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open)"
+    },
+    "MD-07": {
+      "status": "partly",
+      "evidence": "/moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no spam burst, no lock while another moderator reads"
+    },
+    "MD-04": {
+      "status": "partly",
+      "evidence": "/moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview"
     }
   }
 }

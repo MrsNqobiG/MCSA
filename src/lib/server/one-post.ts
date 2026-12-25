@@ -5,6 +5,7 @@ import { auditEvent } from './audit';
 import { notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 import { log } from './log';
 import { presortForReview, presortSafely } from './posts';
+import { autoRules, holdAgain, tellHeld, whyHeld, type HoldKind } from './post-holds';
 
 /**
  * F1 (N8, MJ-10..MJ-13) — one post with its replies, and what its author may do with it. OPERATIONAL store; the clinical
@@ -99,7 +100,7 @@ async function safetyItem(postId: string, openOnly: boolean): Promise<boolean> {
 }
 const REPORT_OPEN = `EXISTS (SELECT 1 FROM operational.reports q WHERE q.target_kind = 'post' AND q.target_ref = p.id::text AND q.status = 'open')`;
 
-export type EditResult = { ok: true; changed: boolean } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' };
+export type EditResult = { ok: true; changed: boolean; /** F196: a room rule makes it wait for a person now */ held?: HoldKind } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' };
 
 export async function editPost(accountId: string, postId: string, raw: string): Promise<EditResult> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
@@ -113,7 +114,7 @@ export async function editPost(accountId: string, postId: string, raw: string): 
     await client.query('BEGIN');
     const p = (await client.query(
       `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AS in_window FROM operational.posts
-        WHERE id = $1 AND account_id = $2 AND NOT hidden AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
+        WHERE id = $1 AND account_id = $2 AND (NOT hidden OR EXISTS (SELECT 1 FROM operational.post_holds h WHERE h.post_id = posts.id AND h.state = 'waiting')) AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
     if (!p) result = { ok: false, reason: 'not_found' };
     else if (!p.in_window) result = { ok: false, reason: 'window_closed' };
     else if (p.rally_opened_at) result = { ok: false, reason: 'rally_open' }; // a moderator opened the rally on the words as they stood
@@ -124,7 +125,9 @@ export async function editPost(accountId: string, postId: string, raw: string): 
       // a rally word a moderator already showed was shown for its old words: it waits for a person again
       await client.query(`UPDATE operational.posts SET body = $2, edited_at = now(), presort_due = true, reviewed_at = NULL, reviewed_by = NULL WHERE id = $1`, [postId, body]);
       if (p.presort_due) words = `${p.body}\n${body}`; // the words before were never checked: they are checked now, with the new ones
-      result = { ok: true, changed: true };
+      const held = whyHeld(await autoRules(p.room_id), body); // F196: a link added later waits as one posted with it does
+      if (held) await holdAgain(client, postId, held);
+      result = { ok: true, changed: true, ...(held ? { held } : {}) };
     }
     await client.query('COMMIT');
   } catch (e) {
@@ -135,6 +138,7 @@ export async function editPost(accountId: string, postId: string, raw: string): 
   }
   if (result.ok && result.changed) {
     await auditEvent(accountId, 'post.edited', { postId }); // never the words
+    if (result.held) void tellHeld(accountId, postId);
     await presortSafely(accountId, postId, words, body); // the edit is published first, exactly as a post is
   }
   return result;

@@ -10,13 +10,14 @@ import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from
 import { crewRequests, crewsWithoutHolder, crewsWithRoom, decideCrew, moveRequests, offerMove, takeOver, waitingFor } from '$lib/server/crews';
 import { awardNames, decideAwardName } from '$lib/server/crew-huddles';
 import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
+import { autoRules, setAutoRules, waitingCount } from '$lib/server/post-holds';
 import { getPool } from '$lib/server/db';
 
 /** L613: the rooms this moderator holds (an admin sees every held room), with their rules, pins and weekly Fireside */
 async function heldRooms(me: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
     `SELECT id, name, held_by = $1 AS mine FROM operational.rooms WHERE tier NOT IN ('private', 'crew') AND held_by IS NOT NULL AND ($2 = 'admin' OR held_by = $1) ORDER BY name LIMIT 50`, [me.accountId, me.role]);
-  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, mine: r.mine as boolean, ...(await rulesAndPins(r.id)), weekly: await weeklyBanner(r.id) })));
+  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, mine: r.mine as boolean, ...(await rulesAndPins(r.id)), auto: await autoRules(r.id), weekly: await weeklyBanner(r.id) })));
 }
 const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 
@@ -29,7 +30,7 @@ const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
+  if (!why) return { needsWhy: true, waitingPosts: 0, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
   const [reports, rallies, words, requests, held, looks, crews, moves, crewsAlone, crewPlaces, waits, names] = await Promise.all([openReportsWithSubjects(50, me.accountId), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me), openSecondLooks(me), crewRequests(me), moveRequests(me), crewsWithoutHolder(me), crewsWithRoom(me), waitingFor(me), awardNames(me)]);
@@ -45,7 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // L75: the AI assistant's suggestions, if any were asked for (a moderator presses the button; nothing runs by itself)
   const ai = aiAssistOn();
   const suggestions = ai ? await latestSuggestions(items.map((i) => i.id)) : {};
-  return { needsWhy: false, crews: crews.map(({ author: _a, ...q }) => q), moves: moves.map(({ author: _a, ...q }) => q), crewsAlone, crewPlaces, waits, names, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests: requests.map(({ author: _a, ...q }) => q), held, looks: { ...looks, items: looks.items.map(({ author: _a, ...l }) => l) } };
+  return { needsWhy: false, waitingPosts: await waitingCount(), crews: crews.map(({ author: _a, ...q }) => q), moves: moves.map(({ author: _a, ...q }) => q), crewsAlone, crewPlaces, waits, names, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests: requests.map(({ author: _a, ...q }) => q), held, looks: { ...looks, items: looks.items.map(({ author: _a, ...l }) => l) } };
 };
 
 export const actions: Actions = {
@@ -93,6 +94,14 @@ export const actions: Actions = {
     const res = await setRules({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), String(f.get('rules') ?? '').split('\n'));
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can change its rules.' : 'One rule per line, up to 10 lines of 200 characters.' });
     return { rules: 'saved' };
+  },
+  // F196 (MD-04): what waits for a person in this room
+  autoRules: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData(), words = String(f.get('words') ?? '').split('\n').map((w) => w.trim()).filter(Boolean);
+    const res = await setAutoRules(me, String(f.get('roomId') ?? ''), { links: f.get('links') === 'yes', words });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can change what waits in it.' : 'One phrase per line, 3 to 60 letters each, up to 50 lines. Nothing was saved.' });
+    return { autoRules: f.get('links') === 'yes' || words.length ? 'Members see on the room page that such posts wait.' : 'Nothing waits in this room now.' };
   },
   pin: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role');

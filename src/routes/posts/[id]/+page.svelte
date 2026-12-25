@@ -87,6 +87,7 @@
     if (r.ok) {
       await keeper?.sent();
       value = '';
+      if (r.body.held === true) { toast(String(r.body.message), { kind: 'info' }); sending = false; return; } // F196: a room rule makes it wait
       toast(copy.replySent, { kind: 'done' });
       // his words exactly as the server holds them, wherever they fall in the thread
       const mine = { id: String(r.body.postId), handle: 'You', body: text, createdAt: new Date().toISOString(), edited: false, mine: true, canEdit: true, canMark: false, helpful: false };

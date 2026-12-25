@@ -107,7 +107,7 @@ export async function openReportsWithSubjects(limit = 50, me: string | null = nu
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
-/** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
+/** A moderator's decision. 'removed' on a post hides it from every feed and room. (post-holds.ts is the only other writer of posts.hidden: a room rule that makes it wait.) */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
 ): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' }> {
@@ -138,11 +138,12 @@ export async function decideReport(
     if (step && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
     if ((decision === 'removed' || step) && told) {
       const was = (await client.query(kind === 'post'
-        ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
+        ? `SELECT account_id, room_id, hidden AND NOT EXISTS (SELECT 1 FROM operational.post_holds h WHERE h.post_id = posts.id AND h.state = 'waiting') AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
         : `SELECT from_id AS account_id, NULL AS room_id, removed AS gone, false AS is_demo FROM operational.shoutouts WHERE id::text = $1 FOR UPDATE`, [ref])).rows[0];
       // a warning says it stays up, so there must be something up; a pause needs a room
       if (step && (!was || was.gone || (told.hours && !was.room_id))) { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
       if (!step) await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = true WHERE id::text = $1' : 'UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [ref]);
+      if (!step && kind === 'post') await client.query(`UPDATE operational.post_holds SET state = 'removed', decided_by = $2, decided_at = now() WHERE post_id::text = $1 AND state = 'waiting'`, [ref, moderator.accountId]); // F196
       // already down from another report: he has that notice, and only a new timeout is news
       if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !step && !was.gone, warned: step && !told.hours, ruling: told }))) man = was.account_id;
     }

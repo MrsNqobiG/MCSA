@@ -116,6 +116,8 @@ export const lines = {
   questionAnswered: () => 'There is an answer waiting for you.',
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Sign in again and open this to read why.',
+  postHeld: () => 'Your post is waiting for a person to look at it. Only you can see it for now. Open this to read why.',
+  postLive: () => 'A person looked at your post. The other men can see it now.',
   moreAsked: () => 'The person checking your file needs something more. Open this to read what.'
 };
 
@@ -166,6 +168,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'crew_wait': case 'crew_move': return ref ? `/crews/charter?crew=${ref}` : null;
     case 'crew_asked': return '/crews';
     case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
+    case 'held_post': return '/posts/held';
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';

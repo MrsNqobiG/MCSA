@@ -98,6 +98,7 @@
     try { r = await api('/api/posts', myHandle ? { ...post, as: myHandle } : post); } catch { /* no answer */ }
     if (!r?.ok) lostPosts.set(key, ref);
     if (!r?.ok) queuedNotice = r?.message ?? (r?.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : 'Not posted. Your words are still here. Check your signal and try again.');
+    else if (r.held) queuedNotice = r.message;
     return r?.ok ? r.postId || true : false;
   }
   /** F32: a post from the composer is kept on this phone before it is sent. null: it waits there @param {any} post @param {any} id */
@@ -110,7 +111,7 @@
     const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
     if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
     await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
-    if (r.state === 'done') return r.id || true;
+    if (r.state === 'done') { if (r.message) queuedNotice = r.message; return r.id || true; }
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
   }
@@ -1091,7 +1092,7 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^(Not (posted|joined|taken back)|Waiting)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>

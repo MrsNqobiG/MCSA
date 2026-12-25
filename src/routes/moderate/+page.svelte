@@ -42,6 +42,7 @@
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
   {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.autoRules}<p class="ok" role="status">Saved. It holds from the next post on. {form.autoRules}</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
@@ -55,6 +56,7 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <p><a class="more" href="/moderate/held?why={encodeURIComponent(data.why)}">Posts waiting for a person: {data.waitingPosts}</a></p>
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
     <h2 class="section">New crews</h2>
     {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
@@ -135,6 +137,15 @@
             <input type="hidden" name="roomId" value={room.id} />
             <label>Rules, one per line <textarea name="rules" rows="4" bind:value={rules[room.id]}></textarea></label>
             <button>Save rules for {room.name}</button>
+          </form>
+          <h4>What waits for a person</h4>
+          <!-- F196 (MD-04): fixed rules, never AI; a post they catch goes to /moderate/held -->
+          <form method="POST" action={act('autoRules')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <p>These are fixed rules, not AI. They only make a post wait. They never remove it, and they never touch Help.</p>
+            <label class="tick"><input type="checkbox" name="links" value="yes" defaultChecked={room.auto.links} /> Hold posts with a web link</label>
+            <label>Hold posts with these phrases, one per line <textarea name="words" rows="3" defaultValue={room.auto.words.join('\n')}></textarea></label>
+            <button>Save what waits in {room.name}</button>
           </form>
           <h4>Pins</h4>
           {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}

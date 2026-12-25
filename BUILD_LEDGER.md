@@ -8703,3 +8703,19 @@ Limits first. PR-03 and PR-04 count as partly: the wording is a draft, and a que
 - **A hole closed:** a moderator could still send "decline" for a professional who was already verified, and so take his role away without an admin, a reason to him or a second look. Now only somebody who waits for an answer can get one; taking a role away is `/admin/access`.
 GUARD: `tests/tier1/verification-answers.test.ts`
 GUARD: `tests/e2e/expert-check.spec.ts`
+
+### F196 — A room rule can make a post wait for a person (MD-04 auto-rules, MD-07, MJ-09) (25 Dec 2026)
+Limits first. Two rules exist: a web link, and a phrase the room's moderator listed. Rules for brand-new accounts and near-copies are not built: the moderation lead has set no numbers. Holding posts about anger or harm at home is the Crisis builder's and is not built. A post let through keeps its first time, so it can stand below newer ones. An edit that still has the link waits again. A phrase spelled another way is not caught. Any moderator can decide any held post; two can have the same one open, and the second is told it was decided. The composer's own line about waiting is only checked through the server's answer, not by typing on Home. The words are drafts.
+- Off in every room until the moderator who holds it turns it on. Never in a private Fireside or a crew. The room's rules page tells every man what waits, never which phrases.
+- The man is told at once, sees his post on `/posts/held`, and can change or delete it. Nobody is told about a reply that waits until it is let through.
+- A person decides: let it through, or remove it with a rule, a notice and a second look by somebody else. Nobody decides his own. Words changed since the moderator read them are read again first.
+- The distress check runs on a held post as on any other, and `/review` still shows it.
+- **Found and fixed on the way:** a held post taken down on a report would have gone without a word to him, because the code took "hidden" for "already removed".
+- **Found, not mine to fix:** the distress word list has no match for "I want to kill myself", "I want to die", "suicide" or "end my life". Written up in `docs/plan/needs-crisis.md`.
+GUARD: `tests/tier1/held-posts.test.ts`
+GUARD: `tests/e2e/held-posts.spec.ts`
+
+### F197 — The lost-delete test: the race is forced, not guessed (25 Dec 2026)
+Limits first: F81 read this cause from the code and never reproduced it; the Crisis builder saw it once on CI. The result of the forced run is written here when it has run.
+- A new test holds the app's look open, gives the signal back, and checks the app: it reaches "Done" with nothing to press, the phone is cleared, and the deletion is planned on the server.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`

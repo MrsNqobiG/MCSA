@@ -38,7 +38,7 @@
     busy = true;
     const r = await editWords(fetch, id, value);
     busy = false;
-    if (r.ok) done = r.body.changed === true ? 'changed' : 'same';
+    if (r.ok) done = r.body.held ? 'held' : r.body.changed === true ? 'changed' : 'same';
     else errorText = whyNot('Not saved.', r.reason);
   }
 </script>
@@ -51,8 +51,8 @@
     <h1>Edit your {word}</h1>
     {#if done}
       <HeavyOffer text={value} verb={null}/>
-      <p role="status">{done === 'changed' ? `Saved. Your ${word} now shows your new words, marked Edited.` : 'Nothing changed: those are the words you already had.'}</p>
-      <a class="lk-btn wide" href={back}>Back to the post</a>
+      <p role="status">{done === 'held' ? `Saved. A rule in this room makes your ${word} wait for a person now. Only you can see it for now.` : done === 'changed' ? `Saved. Your ${word} now shows your new words, marked Edited.` : 'Nothing changed: those are the words you already had.'}</p>
+      {#if done === 'held'}<a class="lk-btn wide" href="/posts/held">See why it waits</a>{:else}<a class="lk-btn wide" href={back}>Back to the post</a>{/if}
     {:else if post && !post.mine}
       <p role="status">Only the man who wrote it can change it.</p>
       <a class="lk-btn wide" href={back}>Back to the post</a>

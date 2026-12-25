@@ -1,0 +1,55 @@
+<script lang="ts">
+  import '$lib/plain-page.css';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { WHEN } from '$lib/sa-time';
+  import mod from '../../../../config/moderation.v0.json';
+  let { data, form } = $props();
+  const kept = $derived((form && 'kept' in form ? form.kept : {}) as Record<string, string>);
+  const WHY = { link: 'It has a web link.', scam_word: "It has a phrase on this room's list." };
+</script>
+
+<!-- MD-07 Held posts (F196). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
+<svelte:head><title>Posts waiting for a person</title></svelte:head>
+<HelpLink />
+<main class="plain-page" data-screen-code="MD-07">
+  <h1>Posts waiting for a person</h1>
+  <p>A fixed room rule held these. A rule never removes a post: you decide. Only the man himself can see his post until then.</p>
+  {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
+  {#if form && 'done' in form && form.done}<p class="box" role="status">{form.done}</p>{/if}
+  {#if data.down}<p class="box" role="alert">These posts could not be loaded. Open this page again in a moment.</p>
+  {:else}
+    {#if data.own}<p class="box">{data.own === 1 ? 'One of your own posts is' : `${data.own} of your own posts are`} waiting too. A different moderator decides.</p>{/if}
+    {#if !data.items.length}<p>Nothing is waiting for you.</p>{/if}
+    {#each data.items as h, i (h.id)}
+      <article class="box" data-held={h.kind} aria-labelledby="held-{h.id}">
+        <h2 id="held-{h.id}">{h.reply ? 'Reply' : 'Post'} {i + 1}, in {h.room}</h2>
+        <p>{h.handle}. Waiting since {WHEN.format(new Date(h.at))}. {WHY[h.kind]}</p>
+        {#if h.answers}<h3>The post it answers</h3><p class="words">{h.answers}</p><h3>His reply</h3>{/if}
+        <p class="words">{h.words}</p>
+        <form method="POST" action="?/decide&why={encodeURIComponent(data.why)}">
+          <input type="hidden" name="id" value={h.id} /><input type="hidden" name="seen" value={h.seen} />
+          <button name="decision" value="approved" aria-label="Let it through: number {i + 1}">Let it through</button>
+        </form>
+        <details open={kept.id === h.id && kept.decision === 'removed'}>
+          <summary>Remove number {i + 1}</summary>
+          <form method="POST" action="?/decide&why={encodeURIComponent(data.why)}">
+            <input type="hidden" name="id" value={h.id} /><input type="hidden" name="seen" value={h.seen} />
+            <label>The rule he broke <select name="rule" value={kept.id === h.id ? kept.rule : ''}><option value="">Pick a rule</option>{#each mod.rules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}</select></label>
+            <label>A line to him (he reads this) <textarea name="toHim" rows="2" maxlength="300" value={kept.id === h.id ? kept.toHim : ''}></textarea></label>
+            <button name="decision" value="removed" aria-label="Remove it: number {i + 1}">Remove it</button>
+          </form>
+        </details>
+      </article>
+    {/each}
+    {#if data.more}<p>{data.more} more waiting. They show here as you decide these.</p>{/if}
+  {/if}
+  <p><a href={data.back}>Back to reports</a></p>
+</main>
+
+<style>
+  .words { white-space: pre-wrap; overflow-wrap: anywhere; }
+  h2, p { overflow-wrap: anywhere; }
+  label { display: block; margin-top: 12px; }
+  select, textarea { display: block; width: 100%; box-sizing: border-box; min-height: 48px; font: inherit; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+</style>

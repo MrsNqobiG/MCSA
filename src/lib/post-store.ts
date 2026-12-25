@@ -41,7 +41,7 @@ const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async ()
     tried.add(id);
     if (!w.gone) await change(() => mend(id, { tried: true })); // written before it goes: an answer can get lost with the page
     const r = w.gone ? await send(f, 'DELETE', '/api/posts', { clientRef: w.post.clientRef, roomId: w.post.roomId, as: who }) : await send(f, 'POST', '/api/posts', { ...w.post, as: who });
-    if (r.ok) { moved = true; ended.set(id, { ok: String(r.body.postId ?? '') }); await change(() => mend(id, null)); continue; }
+    if (r.ok) { moved = true; ended.set(id, { ok: String(r.body.postId ?? ''), message: r.body.held === true ? String(r.body.message ?? '') : undefined }); await change(() => mend(id, null)); continue; }
     if (STOP.has(r.reason)) { // nothing behind it can go either: each one gets that answer, also when its row is about to go
       for (const x of await waiting(who)) if (!x.value.no) ended.set(x.id, { no: r.reason });
       if (r.reason === 'signed_out') await onlyFor(null).catch(() => {}); else if (r.reason === 'other_man') await drop(who);
@@ -80,7 +80,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
   try {
     await run(f, by!);
     const end = ended.get(id!), kept = (await waiting(by!)).some((r) => r.id === id);
-    if (end && 'ok' in end) return { state: 'done', id: end.ok, reason: '' };
+    if (end && 'ok' in end) return { state: 'done', id: end.ok, reason: '', message: end.message }; // F196: a room rule makes it wait
     if (kept && (!end || end.no === 'offline')) return { state: 'waits', id: '', reason: end?.no ?? '' };
     if (!end) return { state: 'refused', id: '', reason: 'gone' }; // another tab sent it, or he logged out there: this page can't say which
     if (kept && busy()) return { state: 'held', id: '', reason: end.no, message: end.message };

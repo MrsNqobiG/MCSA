@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 115,
-    "demo": 5,
+    "partly": 118,
+    "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 223,
+    "not-found": 221,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -913,10 +913,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "copy CLINICIAN-UNSIGNED"
+      "evidence": "/posts/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: his own posts a room rule holds, why, change the words, delete; told when a person decided. Holding a post about anger or harm at home is the Crisis builder's and is not built"
     },
     {
       "code": "N8",
@@ -4994,10 +4994,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview"
     },
     {
       "code": "MD-05",
@@ -5027,10 +5027,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
+      "note": "F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no spam burst, no lock while another moderator reads"
     },
     {
       "code": "MD-27",

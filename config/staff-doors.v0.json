@@ -29,6 +29,7 @@
       "doors": [
         "moderate",
         "moderate/decisions",
+        "moderate/held",
         "moderate/report/[id]"
       ]
     },

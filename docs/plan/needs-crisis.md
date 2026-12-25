@@ -184,3 +184,8 @@ Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` 
 
 ## The voice on the help numbers page (F154, 25 Dec 2026)
 - `/help/numbers` stops the reading voice only when its component is taken off the page. A full page load (any plain link) can leave some browsers reading. `endOnLeave` in `src/lib/access-prefs.js` now covers voices started with `speakLines`; please check that page uses it.
+
+## URGENT: the distress word list misses the plainest words for suicide (found with F196, 25 Dec 2026)
+- `config/lexicon.v1.json` has nine distress terms. Checked with `presortWith`: "I want to kill myself", "I want to die", "suicide" and "end my life" give no match; "I want to end it all" does. A post with only those words offers no help card and puts nothing in the distress queue, also when he gave the crisis consent. The Help route and the report button still work.
+- I did not add words: the list is yours and a clinician signs it. Recommended: a clinician-approved list of explicit phrases before any man uses the app, and a test that fails when one of them gives no match.
+- Room auto-rules (F196) hold a post for a link or a listed scam phrase. They never read the distress side, and the distress check runs on a held post as on any other (`tests/tier1/held-posts.test.ts`). Holding posts about anger or harm at home is yours to decide and is not built.

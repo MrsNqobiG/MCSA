@@ -120,3 +120,18 @@ test('he opens Help while it is checking: the answer never covers the numbers', 
   await expect(page.locator('[data-host-screen^="delete-"]')).toHaveCount(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
 });
+
+test('the signal comes back while it is still looking: it finds out by itself and clears the phone, with nothing to press', async ({ page }) => {
+  const h = await join(page);
+  await page.route('**/api/me/delete', async (r) => { await r.fetch(); await r.abort(); });
+  let back = () => {}; const signal = new Promise<void>((ok) => { back = ok; });
+  await page.route('**/api/me', async (r) => { await signal; await r.continue(); });
+  await press(page);
+  await expect(panel(page, 'checking')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One moment…' })).toBeVisible(); // still looking: "Check again" is not offered yet
+  expect(await page.evaluate(() => localStorage.getItem('mcsa.probe'))).toBe('his');
+  back();
+  await expect(page.getByRole('heading', { name: 'Done.' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Check again' })).toHaveCount(0);
+  expect([await page.evaluate(() => localStorage.getItem('mcsa.probe')), await planned(h)]).toEqual([null, true]);
+});

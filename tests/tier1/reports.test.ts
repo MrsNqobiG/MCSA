@@ -87,7 +87,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     const open = await reports.openReports();
     const item = open.find((r) => r.ref === p.postId)!;
     expect(item).toBeTruthy();
-    expect(item.target?.body).toBe('synthetic post that will be removed');
+    expect(item.target?.body).toBe('synthetic post that will be removed'); expect(item.target).toMatchObject({ what: 'post', told: 'yes', room: expect.any(String) }); // F193
     expect(JSON.stringify(item)).not.toContain(reporter.accountId); // reporter ids are never returned
 
     expect(await reports.decideReport({ accountId: reporter.accountId, role: 'member' }, item.id, 'removed', 'no')).toEqual({ ok: false, reason: 'forbidden' });

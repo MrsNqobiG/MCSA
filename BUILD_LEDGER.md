@@ -8677,3 +8677,11 @@ Limits first. AD-04 counts as partly. There is no sealed emergency account: it h
 - Tracker: MD-09, MD-11 and MD-12 were listed as not found. They exist in part on the moderator desk, so they now say partly, with what is missing.
 GUARD: `tests/tier1/break-glass.test.ts`
 GUARD: `tests/e2e/break-glass.spec.ts`
+
+### F193 — A moderator reads the man's notice before he sends it (25 Dec 2026)
+Limits first. MD-09 stays partly: with no signal the press still ends on the browser's own error page, and what he typed is not kept there. Without JavaScript the preview only says "Pick the rule to see it". The rules' words are still a draft for the moderation lead. The browser test has not run yet.
+- Under the choices on a report: the removal and the pause in the words the man will read, the line under them, and that he never sees who decided or the private note. "Another rule" asks for a line to him first.
+- The words come from the same function as the man's own page. The browser test compares the two word for word.
+- It says so when nobody is told: demo content, or a post that is already down because of another report.
+GUARD: `tests/e2e/notices.spec.ts`
+GUARD: `tests/tier1/reports.test.ts`

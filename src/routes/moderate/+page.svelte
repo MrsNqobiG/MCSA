@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import NoticePreview from '$lib/look/NoticePreview.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
@@ -271,6 +272,7 @@
             <label>A line to him (optional) <input name="toHim" maxlength="300" /></label>
             {#if item.kind === 'post'}<label>Also pause his posting in this one room
               <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
+            {#if item.target}<NoticePreview target={item.target}/>{/if}
           {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
             {#if item.kind === 'post' || item.kind === 'shoutout'}

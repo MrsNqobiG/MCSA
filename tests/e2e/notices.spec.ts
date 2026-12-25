@@ -56,10 +56,13 @@ test('removed and paused: he is told why, asks for a second look, and another mo
   expect(await signInAsDemoModerator(first, { fresh: true })).toBe(true);
   await first.goto('/moderate?why=e2e');
   const item = first.locator('article.item', { hasText: words });
+  const preview = item.locator('[data-notice-preview]'); await expect(preview).toContainText('Pick the rule to see it.'); // F193 (MD-09)
   await item.locator('input[name="note"]').fill('staff only words');
   await item.locator('select[name="rule"]').selectOption('shaming');
   await item.locator('input[name="toHim"]').fill('You can write it again without the insult.');
   await item.locator('select[name="timeout"]').selectOption('72');
+  await expect(preview).toContainText("A moderator removed your post in "); await expect(preview).toContainText('It insulted or shamed another man. You can write it again without the insult. It ends after 3 days.'); await expect(preview).not.toContainText('staff only words');
+  await first.setViewportSize({ width: 320, height: 640 }); expect(await first.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true); const [told, paused] = await preview.locator('.his').allTextContents();
   await item.locator('button[value="removed"]').click();
   await expect(first.locator('body')).toContainText('Recorded: removed');
 
@@ -78,6 +81,8 @@ test('removed and paused: he is told why, asks for a second look, and another mo
   const one = a.page.locator('main[data-screen-code="MS-19"]');
   await expect(one).toContainText(words);
   await expect(one).toContainText('It insulted or shamed another man. You can write it again without the insult.');
+  // F193: word for word what the moderator was shown
+  const said = (await one.locator('dd').allTextContents()).map((x) => x.trim()); expect(told).toBe(`${said[0]} ${said[2]}`); expect(paused).toContain(said[2]);
   await expect(one).not.toContainText(/staff only words|Mod_demo/);
   await clean(a.page);
   // another man can't open it

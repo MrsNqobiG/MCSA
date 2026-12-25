@@ -5096,7 +5096,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts",
-      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. The moderator can't yet read the man's notice before he sends it"
+      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. Pressing with no signal still shows the browser's own error page; what he typed is not kept"
     },
     {
       "code": "MD-10",

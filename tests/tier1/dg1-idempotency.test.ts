@@ -47,6 +47,17 @@ describe.skipIf(!HAVE_DB)('DG1: duplicate-proof check-ins and tickets (Tier 1)',
     expect(await count(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [me])).toBe(1);
   });
 
+  it('a check-in and the ticket it raises are each audited once, a repeat adds nothing, and the mood is never written', async () => {
+    const trail = async (who: string) => (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type IN ('checkin.recorded', 'ticket.created') ORDER BY id`, [who])).rows;
+    const heavy = await join(), calm = await join();
+    const ref = randomUUID();
+    for (let i = 0; i < 2; i++) expect((await checkin.storeCheckin(heavy, 'heavy', undefined, ref)).ok).toBe(true);
+    const ticket = (await cl.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1`, [heavy])).rows[0].id;
+    expect(await trail(heavy)).toEqual([{ event_type: 'checkin.recorded', meta: {} }, { event_type: 'ticket.created', meta: { ticketId: ticket } }]);
+    expect((await checkin.storeCheckin(calm, 'okay')).ok).toBe(true);
+    expect(await trail(calm)).toEqual([{ event_type: 'checkin.recorded', meta: {} }]);
+  });
+
   it('two copies racing (two tabs) still give one check-in and one ticket', async () => {
     const me = await join();
     const ref = randomUUID();

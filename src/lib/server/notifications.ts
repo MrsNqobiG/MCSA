@@ -110,14 +110,18 @@ async function writeReaction(postId: string, from: string): Promise<void> {
   } catch { log.error('notify_failed', {}); }
 }
 
-/** F17: ONE line per conversation, made new again by the next message; never a word of the message. */
-export async function notifyMessage(accountId: string, threadId: string, from: { id: string; handle: string }): Promise<void> {
+/** F17: ONE line per conversation, made new again by the next message; never a word of the message. `messageId`: the message it is about. */
+export async function notifyMessage(accountId: string, threadId: string, messageId: string, from: { id: string; handle: string }): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
-         -- F111: this runs after the message is saved and is not waited for. If he has read, removed or lost the message by then, there is nothing to tell him
-         AND EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id::text = $3::text AND m.sender_id = $4::uuid AND m.read_at IS NULL AND m.deleted_at IS NULL)
-       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id]);
+      `-- F111: this runs after the message is saved and is not waited for. If he has read, removed or lost the message by then, there is nothing to tell him.
+       -- L763: the message is held until this line is saved. Reading, removing and deleting all change the message first and clear the notice after, so they wait and then clear this one.
+       -- One message only, and his account before it (as the deletion job takes them): so this and another act never wait for each other
+       WITH him AS MATERIALIZED (SELECT 1 FROM operational.accounts WHERE id = $1::uuid FOR KEY SHARE),
+            waiting AS MATERIALIZED (SELECT 1 FROM operational.dm_messages m WHERE EXISTS (SELECT 1 FROM him) AND m.id = $5::uuid AND m.read_at IS NULL AND m.deleted_at IS NULL FOR SHARE)
+       INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
+         AND EXISTS (SELECT 1 FROM waiting)
+       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id, messageId]);
   } catch { log.error('notify_failed', {}); }
 }
 

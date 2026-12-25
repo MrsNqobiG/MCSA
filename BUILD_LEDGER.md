@@ -6469,6 +6469,12 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 - **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
 - **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 
+## L781 — a page that never goes quiet says what it still has open (25 Dec 2026)
+**Limits first:** tried in Chromium only; the stall has only been seen in CI's Firefox, so whether this names its cause is not known until it happens again. It cannot see which fetch the service worker itself holds: an open request the server never got is the sign of it. The stall itself is NOT fixed.
+- **Seen again:** pull request 103, run 51847735908, firefox 2/3, `tests/e2e/access-settings.spec.ts:19`. `/directory` was drawn, the network never went quiet in 120 s, and the server had answered everything it got. Same signs as F66, which stays OPEN.
+- **What it adds (tests only):** 30 s and 90 s into such a wait the job log says which requests the page still has open (no answer yet, or answer still arriving), whether the test server ever got each one, and the service worker's state (installing, waiting, active, in charge or not). It is said during the wait, because after a timeout the page is being closed. Paths only, never a query. No limit, retry or result changes.
+- **GUARD:** `tests/e2e/never-quiet.spec.ts`: an unanswered request and a half-sent answer are named; a quiet page shows nothing open. That last one caught a mistake in the first version, which called every finished file open.
+
 ## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
 **Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
 - **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. The fix is in pull request 122 (F221), not merged yet.

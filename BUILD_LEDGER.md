@@ -7988,3 +7988,4 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
 GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
 - **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
+- **Android Chrome in CI (25 Dec):** the "phone that can't keep up" test looked for the live fire after it had already stepped down, as it should. The page now keeps what the fire showed, so live and then still are both proved.

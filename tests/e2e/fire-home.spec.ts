@@ -117,9 +117,11 @@ test('no WebGL, a lost picture or a phone that can\'t keep up: the still flame, 
   await expect(page.locator('[data-fire] img')).toBeVisible();
   const was = await front(page).getAttribute('data-ring-post'); await page.locator('[data-action="ring.next"]').click(); await expect(front(page)).not.toHaveAttribute('data-ring-post', was!);
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block' }), slow = await ctx.newPage();
-  await slow.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = (f) => raf(() => f((t += 120))); });
+  await slow.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = (f) => raf(() => f((t += 120)));
+    // it is live for a dozen frames only, too short for a look from outside on a busy machine: the page keeps what it showed
+    const w = window as any; w.fires = []; new MutationObserver(() => { const f = document.querySelector('[data-fire]')?.getAttribute('data-fire'); if (f && f !== w.fires.at(-1)) w.fires.push(f); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fire'] }); });
   await home(slow); const fire = slow.locator('[data-fire]');
-  if (await canDraw(slow)) await expect(fire).toHaveAttribute('data-fire', 'live');
+  if (await canDraw(slow)) await expect.poll(() => slow.evaluate(() => (window as any).fires.includes('live'))).toBe(true);
   await expect(fire).toHaveAttribute('data-fire', 'still'); // it steps down by itself
   await ctx.close();
 });

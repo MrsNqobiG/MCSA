@@ -128,6 +128,8 @@ export const TARGETS: Target[] = [
   { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
+  { name: '/privacy/details', url: '/privacy/details', group: 'native' }, // F155, ST-18
+  { name: '/bookings/details', url: '/bookings/details', group: 'native' }, // F155, N28 (no id)
   { name: '/privacy/receipts/1', url: '/privacy/receipts/1', group: 'native' }, // F35
   { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
   { name: '/settings/phone-mode/mix', url: '/settings/phone-mode/mix', group: 'native' }, // F44

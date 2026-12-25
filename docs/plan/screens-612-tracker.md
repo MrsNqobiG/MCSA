@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 179 |
-| partly works | 66 |
+| works (checked) | 180 |
+| partly works | 67 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 269 |
+| not found in code | 267 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -29,9 +29,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 15 | 11 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 18 | 4 | 0 | 0 | 6 | 0 | 4 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 15 | 3 | 0 | 0 | 4 | 3 | 1 | 27 | 0 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
+| §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 9 | 8 | 0 | 0 | 0 | 1 | 0 | 35 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
@@ -265,7 +265,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
 | HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N28 | Share my details with this professional | [D] keep | not found in code | text search |  |
+| N28 | Share my details with this professional | [D] keep | works (checked) | set by hand | /bookings/details?id= — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts — F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words |
 | HP-26 | Booking confirmation | [P] changed | works (checked) | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | works (checked) | set by hand | /bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: once, after the first confirmed booking; answers kept with no name, booking or time |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | partly works | set by hand | /bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA |
@@ -363,7 +363,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts, tests/unit/plans-export.test.ts (Chromium and the Safari engine pass 23 Dec 2026) — says there is no backup; his journal (from /journal) and his Plans (here, F69) can each be exported to a plain text file made on the phone; no backup service exists: a real backup would keep his words off the phone, which is the operator's and the stores owner's decision |
 | ST-17 | Dead-zone forecast | [D] keep | works (checked) | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026) — F66: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built) |
-| ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
+| ST-18 | Who can see my details | [P] keep | partly works | set by hand | /privacy/details — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts — F155: who has his name and area, and stop. A professional can't ask for them in the app |
 | N33 | Access log | [P] changed | works (checked) | set by hand | /privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed |
 | N34 | Consent receipts | [P] keep | works (checked) | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md |
 | ST-19 | Receipt detail | [P] keep | works (checked) | set by hand | /privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: the answer, whether it still counts, the words kept with it, and a file to keep |

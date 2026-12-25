@@ -134,6 +134,7 @@
       "privilegedEvents": [
         "clinical.decrypt",
         "question.decrypt",
+        "details.decrypt",
         "review.queue_viewed",
         "subject.access_export"
       ],

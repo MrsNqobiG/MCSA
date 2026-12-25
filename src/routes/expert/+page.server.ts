@@ -5,6 +5,7 @@ import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
+import { openableBookings } from '$lib/server/share-details';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
@@ -67,7 +68,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
-  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  const openable = await openableBookings(me.accountId).catch(() => new Set<string>()); // F155: never in the way of the tickets
+  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, shared: openable.has(b.id), createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(

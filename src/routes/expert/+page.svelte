@@ -127,6 +127,7 @@
           <button name="decision" value="declined" class="ghost">Decline {b.memberHandle}</button>
         </form>
       {/if}
+      {#if b.shared}<a class="shared" href="/expert/bookings/{b.id}" data-sveltekit-reload>{b.memberHandle} shared his name and area: open it</a>{/if}
     </li>
   {/each}
   </ul>
@@ -178,6 +179,7 @@
   .ticket h2 { font-size: 16px; margin: 0; }
   h2.section { font-size: 18px; margin: 8px 0 0; }
   .booking { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .shared { min-height: 48px; display: inline-flex; align-items: center; color: inherit; overflow-wrap: anywhere; }
   .booking h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
   .ticket.mine h3 { font-size: 15px; margin: 0; }
   .oncall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

@@ -108,6 +108,8 @@
     "/bookings/after": "his booking",
     "/bookings/change": "his booking",
     "/bookings/confirmation": "his booking",
+    "/bookings/details": "his booking and who has his name; never kept on the phone",
+    "/privacy/details": "who can see his name and area; never kept on the phone",
     "/bookings/questions": "his booking",
     "/bookings/reminders": "his booking",
     "/crews/first": "joining a crew",

@@ -161,6 +161,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "BUILD_LEDGER.md", "quote": "a clinician must decide what happens when a question shows danger" }
+    },
+    {
+      "id": "share-details-lawyer",
+      "title": "A man sharing his real name and area with a professional: the consent wording, the privacy notice (it says MCSA takes no real name) and how long the copy is kept",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "a lawyer must approve the consent wording and how long the details are kept" }
     }
   ]
 }

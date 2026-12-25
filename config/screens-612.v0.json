@@ -1113,6 +1113,16 @@
       "status": "partly",
       "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
       "note": "L433, F153: goals he shared, plan a time to talk; no languages or province, wins, task or worried button yet"
+    },
+    "N28": {
+      "status": "works",
+      "evidence": "/bookings/details?id= — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words"
+    },
+    "ST-18": {
+      "status": "partly",
+      "evidence": "/privacy/details — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155: who has his name and area, and stop. A professional can't ask for them in the app"
     }
   }
 }

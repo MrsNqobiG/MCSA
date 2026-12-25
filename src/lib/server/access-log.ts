@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -44,6 +44,7 @@ const PURPOSE: Record<Kind, string> = {
   expert_document: 'opened one of your professional documents, to verify you',
   expert_decision: 'made a verification decision about you',
   expert_registration: 'read your registration number, to verify you',
+  shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
 
@@ -68,7 +69,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
          OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
-         OR (event_type = 'registration.decrypt' AND lower(meta->>'accountId') = $1))
+         OR (event_type IN ('registration.decrypt', 'details.decrypt') AND lower(meta->>'accountId') = $1))
       ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
     [me, tickets, creds, Math.min(Math.max(1, limit), 500), asked]
   );
@@ -91,6 +92,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
+      : r.event_type === 'details.decrypt' ? 'shared_details'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';
     // clinical.decrypt is only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"

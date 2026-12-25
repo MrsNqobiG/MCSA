@@ -8373,3 +8373,14 @@ GUARD: `tests/e2e/my-grootman.spec.ts`
 GUARD: `tests/e2e/journal.spec.ts`
 GUARD: `tests/e2e/spare-keys.spec.ts`
 GUARD: `tests/e2e/signed-out.spec.ts`
+
+### F155 — A man may share his real name and area with one professional he booked (25 Dec 2026)
+Limits first. The consent wording is ours and ⟦LAWYER-UNSIGNED⟧, how long a copy stays after the session is OPEN, and a launch gate holds both: made-up names only until a lawyer has signed. MCSA can't take back what a professional has read, or stop them writing it down; the pages say so. The privacy notice still says "No real name" (noted for its owner). The professional can't ask for the details in the app. Nothing tells them it was shared: they see it on their desk. Not checked on a real phone or with TalkBack.
+- **The decision:** operator, 25 Dec, "Build it that way", with its limits, in the decisions file.
+- **`/bookings/details` (N28):** his real name and his area, nothing else. "Skip" is the same size as "Share" and changes nothing. What he types is never kept on the phone.
+- **The professional:** on their desk, only for a confirmed booking of theirs and only while they are verified. One deliberate tap opens it; it is logged before a word is shown, and he sees it in "Who has seen your record". Too many in an hour pauses these only, never help requests.
+- **`/privacy/details` (ST-18):** who has a copy and since when, never the words themselves. "Stop sharing" deletes our copy and records his no, together.
+- **It can't outlive the booking:** when his last live booking with that professional is cancelled or declined, the database takes the copy away itself, also when a share and a cancel land at the same moment.
+- Sealed (AES-256-GCM, bound to its row) in the operational store: migration `0090_shared_details.sql`. In his copy of his data, not in the professional's; gone with either account; no word in a log or a notice.
+GUARD: `tests/tier1/share-details.test.ts`
+GUARD: `tests/e2e/share-details.spec.ts`

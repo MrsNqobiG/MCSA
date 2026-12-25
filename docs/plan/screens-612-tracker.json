@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 179,
-    "partly": 66,
+    "works": 180,
+    "partly": 67,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 269,
+    "not-found": 267,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2299,10 +2299,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/bookings/details?id= — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words"
     },
     {
       "code": "HP-26",
@@ -3267,10 +3267,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/privacy/details — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155: who has his name and area, and stop. A professional can't ask for them in the app"
     },
     {
       "code": "N33",

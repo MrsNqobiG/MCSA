@@ -27,6 +27,7 @@
       <a class="ghost" href="/bookings/reminders?id={id}">{b.remindDay || b.remindHour ? 'Change my reminders' : 'Add reminders'}</a>
       <button type="button" class="ghost" onclick={() => download(b)}>{copy.addCalendarLabel}</button>
       <p class="small">{copy.calendarPrivacyNote}</p>
+      <a class="ghost" href="/bookings/details?id={id}">Share your name and area</a>
       <a class="ghost" href="/bookings/change?id={id}">{BOOKINGS_FLOW.n29.changeCta}</a>
     {:else if canRate(b, now)}<a class="ghost" href="/bookings/after?id={id}">{b.rating ? 'Change my answer' : 'How was it?'}</a>
     {:else}<a class="primary" href="/?screen=experts">{copy.pickAnotherSlot}</a>{/if}

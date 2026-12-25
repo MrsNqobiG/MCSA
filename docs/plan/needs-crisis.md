@@ -177,3 +177,10 @@ Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` 
 ## A link to "My safety plan" from the help side (F152, 25 Dec 2026)
 - `/safety-plan` works on `build/men-safety-plan`. HP-01's design lists it from Help. I did not touch `/help`: it is yours and must stay plain and small. If you want the link, one plain line is enough: it opens with no signal once the app is installed, and carries the help lines itself.
 - For the clinician: the six titles and prompts in `config/safety-plan.v0.json`.
+
+## The privacy notice says "No real name" (F155, 25 Dec 2026)
+- The operator said yes to a man sharing his real name and area with one professional he has booked. "What we collect" in the design's privacy notice (`src/lib/mockup/logic.js`, about line 385) says "No real name". That stays true for a man who does not share, and is not the whole truth for one who does.
+- I did not change it: the notice is versioned consent wording and yours. It needs a line such as "unless you choose to share it with a professional you booked", approved by the lawyer with the consent words (`config/share-details.v0.json`; gate `share-details-lawyer`).
+
+## The voice on the help numbers page (F154, 25 Dec 2026)
+- `/help/numbers` stops the reading voice only when its component is taken off the page. A full page load (any plain link) can leave some browsers reading. `endOnLeave` in `src/lib/access-prefs.js` now covers voices started with `speakLines`; please check that page uses it.

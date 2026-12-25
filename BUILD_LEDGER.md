@@ -6262,6 +6262,11 @@ GUARD: `tests/unit/not-our-address.test.ts` (3 of its 4 tests failed first; the 
 - **DEFECT (this test, found by CI on PR 82):** it first asked Chrome for its record of the first words, which Chrome leaves out when the page's fonts arrive at that moment. The words were on screen in all 75 such runs. It now accepts any first paint. In Safari's engine and Firefox nothing changed, because they keep only the one record. In Chrome it would not notice a page that draws its background and no words.
 GUARD: `tests/e2e/first-draw.spec.ts` (failed first in WebKit; opens every page in every engine), `tests/e2e/help-warm.spec.ts` (the F73 test failed first).
 
+### F75 — DEFECT: main failed its own report test once PR 78 and PR 5 were both in (25 Dec; found while merging main)
+- **Limits first:** only the test changed. Each pull request was green alone; nothing runs the two together before a merge.
+- **DEFECT:** the F71 test had one man report the same conversation twice, in two spellings of the name. PR 5 (F30) made that one report, so the second answered "already" and the test failed every time. The app is right. A different man now sends each spelling, and all three marks are still checked.
+GUARD: `tests/tier1/reports.test.ts` (failed on main b43cbcae, passes now).
+
 ### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
 - **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
 - **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.

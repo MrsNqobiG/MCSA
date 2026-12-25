@@ -7951,6 +7951,6 @@ GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
 GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e2e/protect-offline.spec.ts` and `tests/e2e/post-offline.spec.ts` (both G81 tests failed before)
 
 ### G82 — The passphrase test waits for the panel before it reads its colours (25 Dec 2026)
-Limits first: a test change only; the half-faded button itself was not reproduced here. Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
+Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`

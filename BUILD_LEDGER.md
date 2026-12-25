@@ -6315,6 +6315,14 @@ DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: 
 - Looked for the same pattern in the other tests that make codes. The browser tests reserve a step each (`tests/e2e/targets.ts`); the demo and evidence runs type a code once and check no replay.
 GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards taken out of mfa.ts three checks go red; with only the database one out, the same-moment check does. With only the first (`afterTimeStep`) out it stays green, because the database one still refuses every used code.
 
+## L761 — in Firefox an accessibility check could hang for its whole two minutes (25 Dec 2026)
+**Limits first:** why Firefox stalls is not known, and 67 checks here did not reproduce it. The change takes away the step that stalled; whether anything else can stall will show in later runs.
+- **DEFECT:** five Firefox jobs in two days (159352821576, 159689074111, 159689151473, 159924375985, and 160048130397 on main) ran out of time in axe, each on a different page. The page itself was fine each time.
+- **Where:** `finishRun`. axe checks the page, then opens a second, blank tab to finish the report, and that tab never answered.
+- **Fix:** `tests/e2e/axe-in-page.ts`, loaded by `playwright.config.ts`, makes every check finish inside the page (axe's own setting for this). No test file changed, no time limit raised, no retry. The answers were compared both ways in Chromium on 18 pages at 320 px, with faults planted: every fault, pass and skipped rule was the same.
+- **What it cannot see:** frames from other sites. The app has none.
+- **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
+
 ## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
 DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
 - Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.

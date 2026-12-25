@@ -20,6 +20,10 @@ import { notify, lines } from './notifications';
 const c = cfg.crews;
 export const isCrewId = (id: string) => /^k-[0-9a-f]{10}$/.test(id);
 const THEMES = new Map(c.themes.map((t) => [t.id, t]));
+/** F131: a theme with `open: false` (the private one, until its own consent exists) takes no new man by any way in. Men already in such a crew stay. */
+const themeOpen = (id: string) => (THEMES.get(id) as { open?: boolean } | undefined)?.open !== false;
+const CLOSED = c.themes.filter((t) => !themeOpen(t.id)).map((t) => t.id).filter((id) => /^[a-z]{1,24}$/.test(id));
+const THEME_OPEN = CLOSED.length ? `w.theme NOT IN (${CLOSED.map((id) => `'${id}'`).join(', ')})` : 'true';
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} '’&-]{1,38}[\p{L}\p{N}]$/u;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
@@ -27,7 +31,7 @@ const newCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.
 const WEEK = `date_trunc('week', now() AT TIME ZONE 'Africa/Johannesburg')::date`;
 
 export interface Picks { theme: string; language: string; time: string; province: string | null }
-export const picksOk = (p: Picks) => THEMES.has(p.theme) && c.languages.includes(p.language) && c.times.includes(p.time) && (p.province === null || c.provinces.includes(p.province));
+export const picksOk = (p: Picks) => THEMES.has(p.theme) && themeOpen(p.theme) && c.languages.includes(p.language) && c.times.includes(p.time) && (p.province === null || c.provinces.includes(p.province));
 export interface CrewCard { id: string; name: string; theme: string; sensitive: boolean; language: string; time: string; province: string | null; guide: string; extraLine: string | null }
 /** a moderator who is still one, and is not leaving */
 const HELD = `EXISTS (SELECT 1 FROM operational.accounts h WHERE h.id = w.held_by AND h.role IN ('moderator', 'admin') AND h.deletion_requested_at IS NULL)`;
@@ -39,7 +43,7 @@ export const card = (r: Row): CrewCard => ({ id: r.id, name: r.name, theme: THEM
  * What he is shown: held, not full, he is not in it, and nobody in it has blocked him. A block HE made is not used here: he
  * could block a man, see which crew goes, and so learn where that man is. joinCrew alone keeps such a pair apart.
  */
-export const FITS = `w.status = 'open' AND ${HELD}
+export const FITS = `w.status = 'open' AND ${THEME_OPEN} AND ${HELD}
   AND (SELECT count(*) FROM operational.crew_members n WHERE n.crew_id = w.id) < ${Number(c.maxMembers)}
   AND NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND (n.account_id = $1 OR EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = n.account_id AND b.blocked_id = $1)))`;
 export const APART = `NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND NOT ${notBlocked('$1', 'n.account_id')})`;
@@ -101,6 +105,8 @@ export async function joinCrew(accountId: string, id: string): Promise<{ ok: tru
 const placesTaken = async (client: PoolClient, accountId: string): Promise<number> => (await client.query(
   `SELECT (SELECT count(*) FROM operational.crew_members WHERE account_id = $1)::int + (SELECT count(*) FROM operational.crews WHERE requested_by = $1 AND status = 'requested')::int AS n`, [accountId])).rows[0].n;
 export async function addMan(client: PoolClient, id: string, accountId: string, yes: { at: Date; version: string } = { at: new Date(), version: c.charterVersion }) {
+  // F131: the last line of defence for every way in (join, a moderator's yes, a move, a merge): a closed theme takes nobody
+  if (!(await client.query(`SELECT 1 FROM operational.crews w WHERE w.id = $1 AND ${THEME_OPEN}`, [id])).rowCount) throw new Error('crew theme is closed');
   await client.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version, agreed_at) VALUES ($1, $2, $3, $4)`, [id, accountId, yes.version, yes.at]);
   await client.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [id, accountId]);
   await client.query(`DELETE FROM operational.crew_waits WHERE account_id = $1`, [accountId]);
@@ -277,7 +283,7 @@ export async function decideCrew(staff: Staff, id: string, d: { yes: boolean; re
   try {
     await client.query('BEGIN');
     const w = (await client.query(
-      `UPDATE operational.crews SET status = $2, held_by = $3, reason = $4, decided_at = now() WHERE id = $1 AND status = 'requested' AND requested_by <> $5 RETURNING *`,
+      `UPDATE operational.crews SET status = $2, held_by = $3, reason = $4, decided_at = now() WHERE id = $1 AND status = 'requested' AND requested_by <> $5${d.yes ? ` AND ${THEME_OPEN.replaceAll('w.theme', 'theme')}` : ''} RETURNING *`,
       [id, d.yes ? 'open' : 'declined', d.yes ? staff.accountId : null, d.yes ? null : reason, staff.accountId])).rows[0];
     if (!w) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
     who = w.requested_by;

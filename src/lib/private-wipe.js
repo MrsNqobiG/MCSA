@@ -28,6 +28,12 @@ export async function wipeAllPrivate() {
   return r.every(Boolean);
 }
 
+/** F131: more than one man has signed in on this phone and may keep things here (private-store.js keeps one set per man). A log-out
+ *  or an account deletion clears the whole phone (device storage policy), so he is told before he confirms. Never says who. */
+export function otherMenHere() {
+  try { const men = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{}').men; return Array.isArray(men) && men.filter(Boolean).length > 1; } catch { return false; }
+}
+
 /** F46: somebody on this phone turned on "Your week in check-ins", so a tap is worth loading week-store.js for. It says nothing about who. */
 export const KEEPS_WEEK = 'mcsa.week.v1';
 /** Do something to that week, if there is one; it never throws and nothing waits for it. @param {(m: typeof import('./week-store.js')) => unknown} job */

@@ -2,6 +2,8 @@
 <!-- F42 (N38): before a log-out he reads what goes from this phone. A log-out used to take his journal with one tap. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { goes, type Goes } from './log-out';
+  import { otherMenHere } from './private-wipe.js';
+  const others = otherMenHere();
   let { who, half, out, stay }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void } = $props();
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
@@ -34,6 +36,7 @@
         {#if g?.asked}<p class="only">Your request for a person has not gone yet. Nobody has seen it. Please use a number now.</p>{/if}
         {#if g?.unsent}<p class="only">{n(g.unsent, "thing hasn't", "things haven't")} been sent yet. Logging out deletes {g.unsent === 1 ? 'it' : 'them'}. Wait for signal if you can.</p>{/if}
       </div>
+      {#if others}<p class="only" data-others>Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.</p>{/if}
       <p>Everything else MCSA kept on this phone goes too, for anyone who uses it, like finished lessons, your week in check-ins and words you haven't shared yet. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>
       {#if g === null || g?.journal}<p><a class="keep" href="/journal">Open my journal to save a copy first</a></p>{/if}
     </div>

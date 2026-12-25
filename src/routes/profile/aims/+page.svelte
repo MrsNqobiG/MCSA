@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   let { data, form } = $props();
   const kept = $derived(form && 'kept' in form ? form.kept : undefined);
   const now = $derived(kept ?? data.now ?? { picks: [] as string[], who: 'nobody' });
@@ -10,6 +11,7 @@
 <!-- N98 What are you working towards? (F172). ⟦COPY-UNREVIEWED⟧ Server-only (csr = false). -->
 <svelte:head><title>What are you working towards?</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N98" data-state={data.state}>
   <h1>What are you working towards?</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

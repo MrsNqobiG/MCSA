@@ -1,6 +1,6 @@
 <!-- GM-15 Crews I guide (F201). ⟦COPY-UNREVIEWED⟧ He is in these crews like any man. As the backup he opens the huddle when the man whose turn it is can't. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { WHEN } from '$lib/sa-time';

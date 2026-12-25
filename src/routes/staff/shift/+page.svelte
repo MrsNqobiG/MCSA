@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   const when = (at: string) => WHEN.format(new Date(at));
@@ -13,6 +14,7 @@
 <!-- MD-03 Shift hub and MD-18 Shift handover, in part (F168). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Your shift</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-03" data-on={s?.since ? 'yes' : 'no'}>
   <h1>Your shift</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

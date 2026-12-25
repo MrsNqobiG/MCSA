@@ -8805,3 +8805,12 @@ GUARD: `tests/unit/app-settings.test.ts`, `tests/e2e/admin-settings.spec.ts`, `t
 - **DEFECT:** a signed-in man's own Saved list carried the "DEMO DATA" tag, though the server had sent every row. The tag is now only there signed out, where the rows are the design's.
 - The test opens each list, waits for it, and fails if it is blank, still loading, tagged as demo, has nowhere to go, or links to a page that does not answer.
 GUARD: `tests/e2e/empty-states.spec.ts`
+
+### F215 — Pressing a button with no signal keeps him, and his words, where they are (N80) (25 Dec 2026)
+- **Limits first:** sign-in, passkeys, the second step and account recovery are the Crisis builder's and are not changed. On the pages with no app code one small extra request goes out before each press (a few hundred bytes); if the signal dies in the instant after it, the browser's own error page still shows. Tried by cutting the signal in the browser, not on a real phone.
+- **DEFECT:** on seven pages (asking for a grootman, answering one, taking a break, stepping back, crews a grootman guides, sharing a Plan, the admin's grootman desk) and on "Start a Fireside", a press with no signal swapped the page for "This page didn't load", and what he had typed was gone.
+- **DEFECT:** no form had a time limit. On a stuck connection the button said "One moment…" for ever, on all 20 pages that send this way.
+- **DEFECT:** the same Fireside request sent again after a lost answer was kept twice.
+- **FIX:** one shared `use:enhance` (`src/lib/enhance.ts`): it gives up after 15 seconds, keeps the page and his words, and says that nobody knows if it went through. The form kit does the same. Pages that already said it in their own words keep them.
+- The 25 server-only pages with a form (his aims, and staff notes, reasons and handovers) ask for a sign of life first and send only when there is one (`static/plain-forms.js`). Without the script the form works as before.
+GUARD: `tests/e2e/needs-signal.spec.ts` (all four failed before), `tests/unit/form-sends.test.ts`, `tests/tier1/firesides-community.test.ts`

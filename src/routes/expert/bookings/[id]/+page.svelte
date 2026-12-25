@@ -1,12 +1,14 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   let { data, form } = $props();
 </script>
 
 <!-- F155 (N28) The professional's side. ⟦COPY-UNREVIEWED⟧. Plain; server-only (csr = false). -->
 <svelte:head><title>Name and area he shared</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page">
   <h1>Name and area he shared</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>

@@ -1453,6 +1453,11 @@
       "status": "works",
       "evidence": "27 lists a man has — tests/e2e/empty-states.spec.ts",
       "note": "F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own"
+    },
+    "N80": {
+      "status": "partly",
+      "evidence": "every form but sign-in — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts",
+      "note": "F215: he stays on the page, his words stay, and he is told. Sign-in, passkeys, the second step and recovery belong to the Crisis builder"
     }
   }
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
 </script>
@@ -8,6 +9,7 @@
 <!-- PR-46 Hand over open work, sessions only (F182). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Sessions you can't make</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="PR-46">
   <h1>Sessions you can't make</h1>
   {#if form?.message}<p class="box" role={form.ok ? 'status' : 'alert'}>{form.message}</p>{/if}

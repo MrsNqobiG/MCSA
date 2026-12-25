@@ -3,7 +3,7 @@
      Plan has loaded from this phone, so it can't be sent empty. A pro is never a choice. Moderators and "myself" are not offered. -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
   const n = (x: number, one: string, more: string) => `${x} ${x === 1 ? one : more}`;
@@ -9,6 +10,7 @@
 <!-- PR-45 Pause or step back, the pause only (F166). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Pause for a while</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="PR-45" data-paused={data.since ? 'yes' : 'no'}>
   <h1>{data.since ? 'You are paused' : 'Pause for a while'}</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

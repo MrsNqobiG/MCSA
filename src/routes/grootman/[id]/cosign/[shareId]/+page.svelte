@@ -3,7 +3,7 @@
      handles a crisis alone (NODE A14). Forms post to the server, so they work with JavaScript off. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';

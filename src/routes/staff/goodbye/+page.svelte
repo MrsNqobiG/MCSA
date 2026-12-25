@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME, FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
 </script>
@@ -8,6 +9,7 @@
 <!-- PR-45 Step back, N105 and N106 Goodbye (F190). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>{data.left?.done ? 'Thank you' : 'Step back from the team'}</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code={data.left?.done ? (data.left.was === 'professional' ? 'N105' : 'N106') : 'PR-45'}>
   <h1>{data.left?.done ? 'Thank you' : 'Step back from the team'}</h1>
   {#if form?.message}<p class="box" role={'stayed' in form ? 'status' : 'alert'}>{form.message}</p>{/if}

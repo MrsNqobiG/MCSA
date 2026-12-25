@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   const r = $derived(data.read);
@@ -9,6 +10,7 @@
 <!-- MD-01 Staff notice (F180). ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>What is written down about you</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-01">
   <h1>What is written down about you</h1>
   <p>For everybody who works here. This tells you what MCSA keeps. It does not ask you to agree to anything.</p>

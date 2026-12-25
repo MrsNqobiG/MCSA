@@ -6,7 +6,7 @@
   // as stored NOW (changeGoal), so another tab's answers are never undone (L431 review).
   // L433: a goal stays on this phone UNLESS he explicitly shares it with his grootman (the one network call here).
   import { onMount, tick as settle } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { THEMES, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, type LookBack } from '$lib/goals.js';

@@ -1,7 +1,8 @@
 <!-- F203: one page for the four staff huddles (GM-48, PR-53, X-42 and the moderators' one). ⟦COPY-UNREVIEWED⟧ except the purpose line, which is the
      operator's. The monthly question is optional; who skipped or did not answer is shown to nobody. He taps to see new words: no polling. -->
 <script lang="ts">
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const at = (s: string) => FMT_DATE_TIME.format(new Date(s));
@@ -11,6 +12,7 @@
 <!-- AD-04 Break-glass record (F192). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Opened when normally closed</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="AD-04">
   <h1>Opened when normally closed</h1>
   <p>Admins don't read the distress queue in their normal work, and during a lockdown nobody reads tickets. When it has to happen it is written down here, and a different admin looks at it within {data.hours} hours.</p>

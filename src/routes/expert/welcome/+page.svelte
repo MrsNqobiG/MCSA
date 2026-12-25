@@ -1,12 +1,14 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   let { data, form } = $props();
 </script>
 
 <!-- N107 Professional welcome (F176). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Welcome to the team</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N107">
   <h1>Welcome to the team</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

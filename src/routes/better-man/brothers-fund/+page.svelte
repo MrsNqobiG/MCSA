@@ -3,7 +3,7 @@
      A brother who was named is told only of a yes, and never that he was named. Works without JavaScript. -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { BETTER_MAN_MORE } from '$lib/better-man-more.js';

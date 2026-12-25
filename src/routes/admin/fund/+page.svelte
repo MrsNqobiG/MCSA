@@ -2,7 +2,7 @@
      Fund it / Not this time, with words for the man. Which requests to favour is an open operator decision, so none is shown. -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import type { SubmitFunction } from './$types';

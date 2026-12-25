@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   const typed = $derived((form && 'typed' in form ? form.typed : {}) as Record<string, string>);
@@ -9,6 +10,7 @@
 <!-- N12, staff side (F173). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Events</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N12-STAFF">
   <h1>Events</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

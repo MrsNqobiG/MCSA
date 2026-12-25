@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const at = (s: string) => FMT_DATE_TIME.format(new Date(s));
@@ -11,6 +12,7 @@
 <!-- MD-10 Bans (F200). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Bans</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-10">
   <h1>Bans</h1>
   <p>A moderator asks, from a report. One admin decides, and never the one who asked. The man can ask for one second look, which a different admin answers. A ban never closes Help.</p>

@@ -2,7 +2,7 @@
      no guilt. The list calls it "Plan a check-in"; on screen that word means his mood check-in, which a grootman never sees. They talk in their messages; there is no voice call in MCSA. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from '@sveltejs/kit';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

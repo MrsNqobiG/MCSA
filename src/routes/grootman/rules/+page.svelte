@@ -1,7 +1,7 @@
 <!-- GM-27 Grootman rules (F158): only what is decided and true today, then what is not settled. "I've read them" is a record, not a test;
      a changed version asks again and says what changed. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from '@sveltejs/kit';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

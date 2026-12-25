@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 187,
-    "partly": 129,
+    "partly": 130,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 204,
+    "not-found": 203,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -6061,10 +6061,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "every form but sign-in — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts",
+      "note": "F215: he stays on the page, his words stay, and he is told. Sign-in, passkeys, the second step and recovery belong to the Crisis builder"
     },
     {
       "code": "X-05",

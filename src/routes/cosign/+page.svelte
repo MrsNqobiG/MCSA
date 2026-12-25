@@ -3,7 +3,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import { page } from '$app/state';
   let { data, form } = $props();
   const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   import mod from '../../../../../config/moderation.v0.json';
   let { data, form } = $props();
@@ -14,6 +15,7 @@
 <!-- MD-08 Report detail and MD-15 Edit history, reading only (F169). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>One report</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-08">
   <h1>{r ? `Report about ${what[r.kind]}` : 'One report'}</h1>
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}

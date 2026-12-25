@@ -1,6 +1,6 @@
 <!-- GM-34 Take a break (F148): how long, what his men are told, and one tap back. No reason is asked, and none is kept. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { dayOf } from '$lib/sa-time';

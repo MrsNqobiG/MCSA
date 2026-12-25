@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { dayOf } from '$lib/sa-time';
   let { data, form } = $props();
   const kept = $derived(form && 'kept' in form ? form.kept : undefined);
@@ -10,6 +11,7 @@
 <!-- GM-43 Grootman support log (F175). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Support for grootmen</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="GM-43">
   <h1>Support for grootmen</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

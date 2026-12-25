@@ -2,7 +2,7 @@
      to the server, so they work with JavaScript off. A grootman's own view stays at /grootman/[id]/cosign (§12.6). -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';

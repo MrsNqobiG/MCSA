@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   import mod from '../../../../config/moderation.v0.json';
   let { data, form } = $props();
@@ -11,6 +12,7 @@
 <!-- MD-07 Held posts (F196). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Posts waiting for a person</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-07">
   <h1>Posts waiting for a person</h1>
   <p>A fixed room rule, or a moderator who saw many posts alike, held these. Nothing is removed until you decide. Only the man himself can see his post until then.</p>

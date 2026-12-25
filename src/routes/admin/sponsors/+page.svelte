@@ -2,7 +2,7 @@
      A code is shown once. The desk shows how many men joined only from 10 up, in tens, and never who. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import type { SubmitFunction } from './$types';

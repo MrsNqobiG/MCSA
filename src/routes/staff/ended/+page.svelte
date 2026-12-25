@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
   const day = (at: string) => FMT_DAY.format(new Date(at));
@@ -9,6 +10,7 @@
 <!-- MD-25 Access paused or removed, and PR-47 for a professional (F183, F189). ⟦COPY-UNREVIEWED⟧ Plain. Server-only (csr = false). -->
 <svelte:head><title>Your staff role</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-25">
   <h1>Your staff role</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

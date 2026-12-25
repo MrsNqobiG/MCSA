@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
   const day = (at: string) => FMT_DAY.format(new Date(at));
@@ -13,6 +14,7 @@
 <!-- AD-03 Access review and AD-05 Credential re-check queue, in part (F171). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Who has access</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="AD-03">
   <h1>Who has access</h1>
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}

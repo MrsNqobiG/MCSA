@@ -2,7 +2,7 @@
      A task he finished without saying so still reads "He said yes" here. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from '@sveltejs/kit';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

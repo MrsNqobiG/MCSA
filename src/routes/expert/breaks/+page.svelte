@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   const d = $derived(data.day), at = (t: string) => WHEN.format(new Date(t));
@@ -9,6 +10,7 @@
 <!-- PR-43 Exposure and breaks (F209). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Your day, and a break</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="PR-43" data-paused={d?.paused ? 'yes' : 'no'}>
   <h1>{d?.paused ? 'You are on a break' : 'Your day, and a break'}</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

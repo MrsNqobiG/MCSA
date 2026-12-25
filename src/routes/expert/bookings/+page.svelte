@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   type B = (typeof data.requests)[number];
@@ -12,6 +13,7 @@
 <!-- N46 Bookings list, PR-22, PR-23 in part (F163). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Your sessions</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N46">
   <h1>Your sessions</h1>
   {#if form?.message}<p class="box" role={form.ok ? 'status' : 'alert'}>{form.message}</p>{/if}

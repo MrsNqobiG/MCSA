@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   let { data, form } = $props();
   const kept = $derived(form && 'kept' in form ? form.kept : undefined);
   const p = $derived(kept ?? data.now); // what he typed is never lost to an error
@@ -9,6 +10,7 @@
 <!-- N49 Professional profile editor, in part (F167). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>What men read about you</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N49">
   <h1>What men read about you</h1>
   {#if form?.message}<p class="box" role={'saved' in form ? 'status' : 'alert'}>{form.message}</p>{/if}

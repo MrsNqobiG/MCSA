@@ -45,6 +45,8 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const name = 'New Dads ' + randomBytes(2).toString('hex');
     const r = await fc.requestFireside(a.accountId, { name, purpose: 'For men with a baby under one.', language: 'English' });
     if (!r.ok) throw new Error('request failed: ' + r.reason);
+    // F215: the same words again (his phone never got the answer): the same request, not a second one
+    expect(await fc.requestFireside(a.accountId, { name, purpose: 'For men with a baby under one.', language: 'English' })).toEqual(r);
     expect(await fc.myRequests(a.accountId)).toEqual([expect.objectContaining({ name, status: 'requested', reason: null })]);
     expect((await fc.openRequests({ accountId: mod.accountId, role: 'moderator' })).some((x) => x.id === r.id)).toBe(true);
     const ok = await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'Good name, clear purpose.', description: 'A room for this part of life.' });

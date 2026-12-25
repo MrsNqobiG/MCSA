@@ -1,6 +1,6 @@
 <!-- GM-10 (F149): a man asked for a grootman, and the team thinks of him. What the man shows on his own profile, and the language he asked for. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { data, form } = $props();

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const at = (s: string) => FMT_DATE_TIME.format(new Date(s));
@@ -13,6 +14,7 @@
 <!-- AD-02 Two-person approvals (F188). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Things that need two admins</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="AD-02">
   <h1>Things that need two admins</h1>
   <p>One admin asks and a different admin decides. You can't decide your own request.</p>

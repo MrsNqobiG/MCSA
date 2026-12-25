@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const at = (s: string) => FMT_DATE_TIME.format(new Date(s)), b = $derived(data.ban);
@@ -9,6 +10,7 @@
 <!-- F200: what a ban means for him, and his second look. ⟦COPY-UNREVIEWED⟧ Plain, no jokes. Server-only (csr = false). -->
 <svelte:head><title>Your place in the community · Men's Conference SA</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen="banned">
   <h1>{b?.holds ? "You can't take part for now" : 'Your place in the community'}</h1>
   {#if data.sent && !form}<p class="box" role="status">Sent. A different admin reads it and answers here.</p>{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
   const e = $derived(data.e);
@@ -9,6 +10,7 @@
 <!-- N12 One event (F173). ⟦COPY-UNREVIEWED⟧ Server-only (csr = false). -->
 <svelte:head><title>{e?.title ?? 'Event'}</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="N12" data-state={data.state}>
   {#if !e}
     <h1>Event</h1><p class="box" role="alert">This event could not be loaded. Open this page again in a moment.</p>

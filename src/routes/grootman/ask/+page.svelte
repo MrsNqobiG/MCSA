@@ -1,6 +1,6 @@
 <!-- A25, asking (F149): he asks for a grootman, or for another one; he says yes or no to the one suggested. No reason, no promise of when. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { FMT_DAY } from '$lib/sa-time';

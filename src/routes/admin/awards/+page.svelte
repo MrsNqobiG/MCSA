@@ -2,7 +2,7 @@
      It shows how many men voted, never who or for what. The catalogue is the build's own (demo courses until experts sign real ones). -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import type { SubmitFunction } from './$types';

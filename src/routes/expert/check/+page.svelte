@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const c = $derived(data.check), at = (s: string) => FMT_DATE_TIME.format(new Date(s));
@@ -11,6 +12,7 @@
 <!-- PR-03 More information needed, PR-04 Not verified, and appeal (F195). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Your check</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code={more ? 'PR-03' : 'PR-04'} data-check={more ? 'more' : (c?.status ?? 'none')}>
   <h1>{more ? 'We need something more' : c?.status === 'declined' ? 'You are not verified' : c?.status === 'verified' ? 'You are verified' : 'Your check'}</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

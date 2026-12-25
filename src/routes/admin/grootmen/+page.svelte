@@ -1,7 +1,7 @@
 <!-- GM-40 to GM-42, GM-45 in part (F148, F149). A person chooses, never a computer: the list is in order of who has the most room, with
      the men who speak his language first. Handles, days and what each man shows on his own profile: never a goal, a message or a reason. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { FMT_DAY, dayOf } from '$lib/sa-time';

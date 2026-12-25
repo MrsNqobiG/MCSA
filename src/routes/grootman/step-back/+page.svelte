@@ -1,6 +1,6 @@
 <!-- GM-35 Step back (F151): what happens to his men comes first, then one tap. No reason is asked, and nothing makes him feel bad for it. -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { WHEN } from '$lib/sa-time';

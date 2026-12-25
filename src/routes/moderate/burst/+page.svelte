@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   import mod from '../../../../config/moderation.v0.json';
   import rule from '../../../../config/spam-burst.v0.json';
@@ -16,6 +17,7 @@
 <!-- MD-27 Spam burst (F207). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Posts that say almost the same</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="MD-27">
   <h1>Posts that say almost the same</h1>
   <p>MCSA counts them. It holds nothing and removes nothing by itself: you do. It looks back {rule.lookBackHours} hours, and never in a private Fireside, a crew or a sensitive room.</p>

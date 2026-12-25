@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { MAX_LETTERS, when } from '$lib/ask-labels.js';
   let { data, form } = $props();
 </script>
@@ -9,6 +10,7 @@
      decided: the page says only what exists, the numbers and the on-call desk). Plain; server-only (csr = false). -->
 <svelte:head><title>Answer a question</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="PR-21">
   <h1>Answer a question</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

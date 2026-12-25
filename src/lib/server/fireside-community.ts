@@ -35,8 +35,11 @@ export async function requestFireside(accountId: string, r: { name: string; purp
   const purpose = String(r.purpose ?? '').trim(), language = String(r.language ?? '').trim();
   if (!purpose || purpose.length > 300 || !language || language.length > 20) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows[0].n;
-  if (open >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
+  const waiting = (await op.query(`SELECT id, name, purpose, language FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows;
+  // F215: the same request again, still waiting: his phone never got the first answer. One request, not two
+  const same = waiting.find((w) => w.name === name && w.purpose === purpose && w.language === language);
+  if (same) return { ok: true, id: same.id };
+  if (waiting.length >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
   const { rows } = await op.query(
     `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
   await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only

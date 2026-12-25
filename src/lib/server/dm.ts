@@ -304,7 +304,7 @@ export async function send(meId: string, threadId: string, body: string, clientR
     return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
   });
   if (!rowCount) return same(await again()); // the same message twice at once
-  void notifyMessage(t.other_id, threadId, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
+  void notifyMessage(t.other_id, threadId, rows[0].id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
   return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 

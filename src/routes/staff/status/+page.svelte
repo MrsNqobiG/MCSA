@@ -16,7 +16,7 @@
   <p>The help numbers open with no signal and no account, whatever this page says.</p>
   <ul class="rows">{#each data.checks as c (c.id)}<li data-check={c.id} data-state={c.state}><h2>{c.name}</h2><p><b>{STATE[c.state]}.</b> {c.line}</p></li>{/each}</ul>
   <a class="back" href="/staff/status">Check again</a>
-  {#if data.role === 'admin'}<a class="back" href="/admin/security">The problems the app found</a>{/if}
+  {#if data.role === 'admin'}<a class="back" href="/admin/health">The problems the app found</a>{/if}
   <a class="back" href={back.href}>Back to {back.to}</a>
 </main>
 

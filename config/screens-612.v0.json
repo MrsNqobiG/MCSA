@@ -1523,6 +1523,11 @@
       "status": "partly",
       "evidence": "/staff/comfort — tests/e2e/access-no-code.spec.ts",
       "note": "F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet"
+    },
+    "N67": {
+      "status": "partly",
+      "evidence": "/admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts",
+      "note": "F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page"
     }
   }
 }

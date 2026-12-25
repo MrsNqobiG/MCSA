@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 191,
-    "partly": 139,
+    "partly": 140,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 190,
+    "not-found": 189,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5665,10 +5665,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts",
+      "note": "F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page"
     },
     {
       "code": "N66",

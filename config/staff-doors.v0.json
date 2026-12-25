@@ -238,6 +238,7 @@
       "note": "Counts and marks, not names.",
       "doors": [
         "admin/security",
+        "admin/health",
         "admin/security/verify",
         "admin/decrypt",
         "admin/chain"

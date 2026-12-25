@@ -4,7 +4,7 @@ import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert 
 
 /** F224 (N31, X-37) — the pages that load no app code obey his accessibility settings too: double text really doubles, contrast passes, and nothing runs off a 320 px screen. */
 const STAFF = ['/staff/status', '/staff/choices', '/staff/comfort', '/staff/shift', '/staff/notice', '/staff/watch', '/staff/record', '/staff/guide', '/staff/practice', '/staff/goodbye'];
-const ADMIN = ['/admin/pilot', '/admin/invites', '/moderate/bans', '/admin/access', '/admin/roles', '/admin/settings', '/admin/approvals', '/admin/break-glass', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', ...STAFF];
+const ADMIN = ['/admin/pilot', '/admin/health', '/admin/invites', '/moderate/bans', '/admin/access', '/admin/roles', '/admin/settings', '/admin/approvals', '/admin/break-glass', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', ...STAFF];
 const EXPERT = ['/expert/bookings', '/expert/handover', '/expert/welcome', '/expert/pause', '/expert/breaks', '/expert/reports', '/expert/referrals', '/expert/profile', '/expert/questions'];
 const MAN = ['/profile/aims', '/care', '/ask-expert', '/ask-expert/report', '/banned', '/help/numbers'];
 const size = (p: Page) => p.locator('h1').first().evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0].height; });

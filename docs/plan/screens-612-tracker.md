@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 191 |
-| partly works | 139 |
+| partly works | 140 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 190 |
+| not found in code | 189 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 7 | 18 | 0 | 2 | 0 | 5 | 0 | 40 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 4 | 22 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 3 | 10 | 0 | 0 | 1 | 1 | 0 | 35 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -601,7 +601,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-12 | Man Power code issuance | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |
 | AD-14 | Config | [P] changed | partly works | set by hand | /admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built |
-| N67 | System health [B monitors; D views] | [-] keep | not found in code | text search |  |
+| N67 | System health [B monitors; D views] | [-] keep | partly works | set by hand | /admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts — F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page |
 | N66 | Roster and staffing | [D] changed | not found in code | text search |  |
 | AD-15 | Load-shedding plan [D design; R build] | [-] keep | not found in code | text search |  |
 | AD-16 | Demo and hallway-test controls | [D] changed | not found in code | text search |  |

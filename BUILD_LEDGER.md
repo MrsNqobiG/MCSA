@@ -8877,3 +8877,9 @@ GUARD: `tests/unit/staff-choices.test.ts`
 - **DEFECT:** at double size, four pages were wider than a 320 px screen: the help numbers on the care page and on asking a professional, "What are you working towards?", the table of roles, and long names in the list of professionals. A help number may now break between its groups of digits when he has bigger text on; no digit is cut off. GUARD: `tests/e2e/access-no-code.spec.ts`
 - **BUILT:** `/staff/comfort`, linked from Your choices and My record: how it looks and reads, phone alerts for people on call, and his desk. Nothing is asked or written down.
 GUARD: `tests/e2e/access-no-code.spec.ts`
+
+### F225 — System health for admins (N67) (25 Dec 2026)
+- **Limits first:** no outage view by province, because phones would have to send where they are and nobody has agreed to that. What waits on men's phones can't be counted, and the page says so. "Since the app last started" is for one running copy of the app, not all of them. A problem can't be closed here: that needs a named guard (AD5).
+- **BUILT:** `system-health.ts` and `/admin/health`: every problem still open or seen in the last 24 hours, in plain words with one thing to do; the help card on phones by day; lines waiting for the log or lost; what was left out when the app was busy. It reads with the monitor's own login, which can't reach names or words.
+- **DEFECT:** the first version cut the days at the wrong hour, so a problem just after midnight in South Africa was on no day. Found by the test before the first push. GUARD: `tests/tier1/system-health.test.ts`
+GUARD: `tests/tier1/system-health.test.ts`

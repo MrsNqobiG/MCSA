@@ -4,7 +4,8 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { open, seal } from './crypto';
 import { account, openTo } from './dm';
-import { breakNow } from './grootman-break';
+import { restsNow } from './grootman-break';
+import { paused } from './grootman-pause';
 import { lines, notify } from './notifications';
 
 /**
@@ -28,11 +29,11 @@ export interface SetTask { id: string; kind: string; line: string; day: string |
 export interface TaskView { handle: string; open: 'yes' | 'break' | 'no_messages' | 'full'; tasks: SetTask[] }
 const manOf = async (grootman: string, mentorshipId: string): Promise<{ id: string; handle: string } | null> => (UUID.test(mentorshipId) ? (await getPool('operational').query(
   `SELECT a.id, a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id
-    WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND a.deletion_requested_at IS NULL`, [mentorshipId, grootman])).rows[0] ?? null : null);
+    WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND a.deletion_requested_at IS NULL AND NOT ${paused('m.grootman_id')}`, [mentorshipId, grootman])).rows[0] ?? null : null);
 async function gate(grootman: string, man: string): Promise<'yes' | 'break' | 'no_messages'> {
   const him = await account('id', man);
   if (!him || !(await openTo(grootman, him)).ok) return 'no_messages';
-  return (await breakNow(grootman)) ? 'break' : 'yes';
+  return (await restsNow(grootman)) ? 'break' : 'yes';
 }
 
 /** The grootman's page: what he set this man. A task the man finished without telling him still reads as "said yes". */
@@ -69,14 +70,14 @@ export async function setTask(grootman: string, mentorshipId: string, input: { k
 }
 /** Off his list and the man's, whatever its stage. What the man put in his Plans is his and stays. */
 export async function removeTask(grootman: string, mentorshipId: string, id: string): Promise<Result> {
-  const r = await getPool('operational').query(`DELETE FROM operational.grootman_tasks t USING operational.mentorship m WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3`, [id, mentorshipId, grootman]);
+  const r = await getPool('operational').query(`DELETE FROM operational.grootman_tasks t USING operational.mentorship m WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND NOT ${paused('$3::uuid')}`, [id, mentorshipId, grootman]);
   if (r.rowCount) await auditEvent(grootman, 'grootman.task_removed', {});
   return r.rowCount ? { ok: true } : { ok: false, reason: 'changed' };
 }
 /** BM-32, his part: only a task the man chose to tell him about can be confirmed. */
 export async function confirmTask(grootman: string, mentorshipId: string, id: string): Promise<Result> {
   const r = await getPool('operational').query(`UPDATE operational.grootman_tasks t SET confirmed_at = now() FROM operational.mentorship m
-    WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND t.told_at IS NOT NULL AND t.confirmed_at IS NULL RETURNING m.member_id`, [id, mentorshipId, grootman]);
+    WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND t.told_at IS NOT NULL AND t.confirmed_at IS NULL AND NOT ${paused('$3::uuid')} RETURNING m.member_id`, [id, mentorshipId, grootman]);
   if (!r.rowCount) return { ok: false, reason: 'changed' };
   await auditEvent(grootman, 'grootman.task_confirmed', {});
   const me = await account('id', grootman);

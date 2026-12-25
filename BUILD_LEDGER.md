@@ -8415,7 +8415,7 @@ GUARD: `tests/tier1/grootman-task.test.ts`
 GUARD: `tests/e2e/grootman-task.spec.ts`
 
 ### F158 — Grootman rules, and what is recorded about him (GM-27, GM-31) (25 Dec 2026)
-Limits first. The words are ours: no clinician, lawyer or copy reviewer has read them. Reading the rules is asked for, not forced: he can walk with his men without it, and whether it should block is the operator's call. Pay, background checks, training, writing hours and the task list are listed as not settled. The rule that a report pauses his role is decided but not in the app, so the page does not claim it. Both pages need signal. There is no team board part. A yes or no to a pairing uses one line in the log for both sides, so a man who also has a grootman sees that line for either.
+Limits first. The words are ours: no clinician, lawyer or copy reviewer has read them. Reading the rules is asked for, not forced: he can walk with his men without it, and whether it should block is the operator's call. Pay, background checks, training, writing hours and the task list are listed as not settled. Both pages need signal. There is no team board part. A yes or no to a pairing uses one line in the log for both sides, so a man who also has a grootman sees that line for either.
 - **`/grootman/rules`:** only what is decided and true in the app today. "I've read the rules" keeps the version and the date. When the version goes up he is asked again and told what changed; a test holds the words to their version.
 - An old page can't say yes to new rules: it sends the version that was on his screen.
 - **`/grootman/record`:** what is kept, who can see it, and what he did and when, 50 at a time, from the tamper-proof log. No man is named in it and nothing a man wrote.
@@ -8433,3 +8433,13 @@ Limits first. Both pages need signal. His mood colour is not shown: that needs h
 - **His list (GM-11):** when the two last wrote (not who, not what) and the tasks. The next talk comes first. A task the man finished without telling him still counts as busy, so the count gives nothing away.
 GUARD: `tests/tier1/grootman-man.test.ts`
 GUARD: `tests/e2e/grootman-man.spec.ts`
+
+### F160 — A report about a grootman pauses his role while a person looks at it (GM-33, GM-44) (25 Dec 2026)
+Limits first. This is the operator's decision (Q41), and the decision itself says that safeguarding practice still has to confirm it. Any member's report pauses him, so a false one does too, until a moderator decides. The role opens again by itself when the last open report is decided: a moderator can't yet keep it closed or end it, so the page tells them to speak to an admin first. With three men at most, he may guess who reported him; the page says nothing about who, and asks him not to ask. Messages between the two stay open, as between any two men; block still works. His men get no notice, only the words on their page.
+- **What stops:** his men's goals, answers to them, times to talk, tasks, new pairings and being suggested, all on the server. His men's own things stay theirs.
+- **Nothing is stored for it:** he is paused exactly while a report about him or his messages is open, so it can't be left on or off by mistake. A report about a post pauses nothing.
+- **He is told** when it starts and when it opens again. **His man** reads "He can't walk with you right now. It is not about you", and can ask for another.
+- **Staff:** reports about grootmen come first in the queue (operator, Q42). An admin sees who is paused and which men that leaves; the men's own log says only that he is "away for now".
+- **Found by the test:** "Who has seen my record" kept a hand-written list of kinds of read, and a kind not in it was left out in silence. It now shows every kind that has words.
+GUARD: `tests/tier1/grootman-pause.test.ts`
+GUARD: `tests/e2e/grootman-pause.spec.ts`

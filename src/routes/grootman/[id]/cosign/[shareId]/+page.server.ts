@@ -2,6 +2,7 @@ import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { answerShare, menteeShares, type ShareAnswer } from '$lib/server/grootman';
+import { pausedNow } from '$lib/server/grootman-pause';
 import { limited } from '$lib/server/ratelimit';
 
 /**
@@ -14,6 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(`/grootman/${params.id}/cosign/${params.shareId}`)}`);
   setHeaders({ 'cache-control': 'no-store' });
+  if (await pausedNow(locals.session.accountId)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   if (!UUID.test(params.id) || !UUID.test(params.shareId)) throw error(404, 'Not one of your men');
   const m = await menteeShares(locals.session.accountId, params.id);
   if (!m) throw error(404, 'Not one of your men');

@@ -3,6 +3,7 @@ import cfg from '../../../config/grootman.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { onBreak } from './grootman-break';
+import { paused } from './grootman-pause';
 import { stepsBack } from './grootman-step-back';
 import { lines, notify, type Why } from './notifications';
 import { recordStaffRead } from './staff-read';
@@ -29,8 +30,8 @@ async function inTurn<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
 const tell = (who: string, why: Why & keyof typeof lines, text: string, from: string | null = null) => void notify(who, 'Mentions', text, null, why, from).catch(() => {});
 const handleOf = async (c: Pick<PoolClient, 'query'>, id: string): Promise<string> => (await c.query('SELECT handle FROM operational.accounts WHERE id = $1', [id])).rows[0]?.handle ?? '';
 
-/** neither man has blocked the other: a block made while they are deciding hides the offer from both */
-const NO_BLOCK = (g: string) => `NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = ${g} AND b.blocked_id = k.member_id) OR (b.blocker_id = k.member_id AND b.blocked_id = ${g}))`;
+/** neither man has blocked the other, and the grootman's role is not paused (F160): either, while they are deciding, hides the offer from both */
+const NO_BLOCK = (g: string) => `NOT ${paused(g)} AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = ${g} AND b.blocked_id = k.member_id) OR (b.blocker_id = k.member_id AND b.blocked_id = ${g}))`;
 
 /** the men he walks with, and the ones he has been asked about: both take a place */
 const PLACES = (g: string) => `((SELECT count(*) FROM operational.mentorship x WHERE x.grootman_id = ${g} AND x.status = 'active') + (SELECT count(*) FROM operational.grootman_matches y WHERE y.grootman_id = ${g} AND y.closed_at IS NULL))::int`;

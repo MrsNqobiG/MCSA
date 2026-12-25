@@ -1138,6 +1138,16 @@
       "status": "partly",
       "evidence": "/grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts",
       "note": "F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal"
+    },
+    "GM-33": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
+      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet) and no way to end his role after a report"
+    },
+    "GM-44": {
+      "status": "partly",
+      "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
+      "note": "F160: reports about a grootman come first and say his role is paused; an admin sees who is paused and his men; no page of its own"
     }
   }
 }

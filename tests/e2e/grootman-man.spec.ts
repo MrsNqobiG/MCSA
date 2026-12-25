@@ -35,7 +35,7 @@ test('one of his men: what he shows on his profile and the Wins wall, and nothin
 
     // he posts a win on the real screen, and shows his province and a language
     await man.goto('/wins/new'); const box = man.getByLabel(/win/i).first(); await expect(man.getByRole('button', { name: /^Post/ })).toBeEnabled();
-    await box.fill('synthetic: fixed the gate'); await man.getByRole('button', { name: /^Post/ }).click(); await expect(man).toHaveURL(/\/wins(\?|$)/);
+    await man.getByText('Money & hustle').click(); await box.fill('synthetic: fixed the gate'); await man.getByRole('button', { name: /^Post/ }).click(); await expect(man).toHaveURL(/\/wins(\?|$)/);
     await db.query(`INSERT INTO operational.profiles (account_id, shown_province, languages) SELECT id, 'Limpopo', '{isiZulu}' FROM operational.accounts WHERE handle = $1 ON CONFLICT (account_id) DO UPDATE SET shown_province = EXCLUDED.shown_province, languages = EXCLUDED.languages`, [hm]);
     await db.query(`WITH t AS (INSERT INTO operational.dm_threads (a_id, b_id, opened_by) SELECT LEAST(m.id, g.id), GREATEST(m.id, g.id), m.id FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2 RETURNING id, opened_by) INSERT INTO operational.dm_messages (thread_id, sender_id, body) SELECT id, opened_by, 'synthetic: not for the list' FROM t`, [hm, hg]);
 

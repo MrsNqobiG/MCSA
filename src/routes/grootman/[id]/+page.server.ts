@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { pausedNow } from '$lib/server/grootman-pause';
 import { menteeShares } from '$lib/server/grootman';
 import { plansOf } from '$lib/server/grootman-check-in';
 import { manView, menNow } from '$lib/server/grootman-man';
@@ -11,6 +12,7 @@ import { manView, menNow } from '$lib/server/grootman-man';
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(`/grootman/${params.id}`)}`);
   setHeaders({ 'cache-control': 'no-store' });
+  if (await pausedNow(locals.session.accountId)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) throw error(404, 'Not one of your men');
   const me = locals.session.accountId, [m, him, plans, now] = await Promise.all([menteeShares(me, params.id), manView(me, params.id), plansOf(me), menNow(me)]);
   if (!m || !him) throw error(404, 'Not one of your men');

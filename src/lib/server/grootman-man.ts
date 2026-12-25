@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { paused } from './grootman-pause';
 import { openTo, account } from './dm';
 import { detailsOf } from './profile-details';
 import { winsWall } from './walls';
@@ -17,7 +18,7 @@ export async function manView(grootman: string, mentorshipId: string): Promise<M
   const m = (await getPool('operational').query(
     `SELECT m.member_id AS id, m.created, EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = m.member_id) OR (b.blocker_id = m.member_id AND b.blocked_id = $2)) AS blocked
        FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id AND a.deletion_requested_at IS NULL
-      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active'`, [mentorshipId, grootman])).rows[0];
+      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND NOT ${paused('$2::uuid')}`, [mentorshipId, grootman])).rows[0];
   if (!m) return null;
   const since = m.created.toISOString() as string;
   if (m.blocked) return { since, canWrite: false, province: null, languages: [], wins: [] };

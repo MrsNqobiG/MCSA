@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { confirmTask, removeTask, setTask, TASKS, tasksFor, type Result } from '$lib/server/grootman-task';
+import { pausedNow } from '$lib/server/grootman-pause';
 import { limited } from '$lib/server/ratelimit';
 import { dayFromNow } from '$lib/sa-time';
 
@@ -13,6 +14,7 @@ const who = (locals: App.Locals, id: string) => { if (!locals.session) throw red
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   const me = who(locals, params.id);
   setHeaders({ 'cache-control': 'no-store' });
+  if (await pausedNow(me)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   const view = await tasksFor(me, known(params.id));
   if (!view) throw error(404, 'Not found');
   return { ...view, kinds: TASKS.kinds.map(({ id, name }) => ({ id, name })), most: TASKS.mostAtOnce, letters: TASKS.mostLetters, first: dayFromNow(0), last: dayFromNow(60) };

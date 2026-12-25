@@ -1,3 +1,4 @@
+import { tellPause } from './grootman-pause';
 import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
@@ -59,11 +60,14 @@ export async function fileReport(
     await db.query('COMMIT');
   } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
   await auditEvent(accountId, 'report.filed', { reportId: id, kind: input.kind }); // ids only, never the reason
+  if (!isDemo && (input.kind === 'member' || input.kind === 'dm')) void tellPause(input.ref, 'paused').catch(() => {}); // F160: a grootman's role pauses while it is open
   return { ok: true };
 }
 
 export type OpenReport = {
   id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
+  /** F160: it is about a man who walks with others as their grootman, whose role is paused until it is decided */
+  grootman: boolean;
   /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
   target: { body: string; handle: string; before: string[] } | null;
 };
@@ -76,21 +80,23 @@ export async function openReports(limit = 50): Promise<OpenReport[]> {
 /** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
 export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
   const op = getPool('operational');
+  // operator Q42: reports about grootmen come first, then the oldest
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
             ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
-            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
+            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter,
+            r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts g JOIN operational.mentorship n ON n.grootman_id = g.id AND n.status = 'active' WHERE lower(g.handle) = lower(r.target_ref) AND g.created_at <= r.created_at AND g.id <> r.reporter_account_id) AS grootman
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
-      WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
+      WHERE r.status = 'open' ORDER BY grootman DESC, r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
+    reason: r.reason, isDemo: r.is_demo_target, grootman: r.grootman, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
@@ -105,6 +111,7 @@ export async function decideReport(
   if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
   const client = await op.connect();
+  let about: string | null = null; // F160: the man a report about a man was about
   let man: string | null = null; // F5: whose post or shoutout it was, when he has something to be told
   try {
     await client.query('BEGIN');
@@ -115,6 +122,7 @@ export async function decideReport(
     );
     if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
     const { target_kind: kind, target_ref: ref } = rows[0];
+    if (kind === 'member' || kind === 'dm') about = ref;
     // nothing here takes away a private message or a man, so a decision never says it did (F17)
     if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
     if (decision === 'removed' && told) {
@@ -133,6 +141,7 @@ export async function decideReport(
     client.release();
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
+  if (about) void tellPause(about, 'open').catch(() => {});
   if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };
 }

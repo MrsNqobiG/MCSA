@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 180,
-    "partly": 72,
+    "partly": 74,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 264,
+    "not-found": 262,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -3927,10 +3927,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
+      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet) and no way to end his role after a report"
     },
     {
       "code": "GM-34",
@@ -4059,10 +4059,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
+      "note": "F160: reports about a grootman come first and say his role is paused; an admin sees who is paused and his men; no page of its own"
     },
     {
       "code": "GM-45",

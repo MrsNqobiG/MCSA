@@ -2,7 +2,7 @@ import cfg from '../../../config/grootman.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { account, openTo } from './dm';
-import { breakNow } from './grootman-break';
+import { restsNow } from './grootman-break';
 import { lines, notify, type Why } from './notifications';
 
 /**
@@ -42,7 +42,7 @@ export interface View { handle: string; iWalk: boolean; active: boolean; open: '
 export async function checkInView(me: string, mentorshipId: string): Promise<View | null> {
   const p = await pairOf(me, mentorshipId);
   if (!p) return null;
-  const open = !p.active || !(await canTalk(p.me, p.other)) ? 'no_messages' : (await breakNow(p.grootman)) ? 'break' : 'yes';
+  const open = !p.active || !(await canTalk(p.me, p.other)) ? 'no_messages' : (await restsNow(p.grootman)) ? 'break' : 'yes';
   return { handle: p.handle, iWalk: p.iWalk, active: p.active, open, plan: p.plan };
 }
 
@@ -50,7 +50,7 @@ export type Result = { ok: true } | { ok: false; reason: 'not_yours' | 'closed' 
 const ready = async (me: string, mentorshipId: string): Promise<Pair | Extract<Result, { ok: false }>> => {
   const p = await pairOf(me, mentorshipId);
   if (!p) return { ok: false, reason: 'not_yours' };
-  return p.active && (await canTalk(p.me, p.other)) && !(await breakNow(p.grootman)) ? p : { ok: false, reason: 'closed' };
+  return p.active && (await canTalk(p.me, p.other)) && !(await restsNow(p.grootman)) ? p : { ok: false, reason: 'closed' };
 };
 async function tell(p: Pair, mentorshipId: string, why: Extract<Why, 'checkInAsked' | 'checkInYes' | 'checkInOff'>): Promise<void> {
   const mine = await account('id', p.me);

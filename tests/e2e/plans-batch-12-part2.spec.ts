@@ -107,8 +107,9 @@ test('F68: the list page\'s code is slow to come: he is told the Plan is deleted
   // Safari in CI (PRs 43 and 47): 5 s on the deleted Plan with no word, because the move waited for one script file
   await startPlan(page, 'Slow signal');
   await page.waitForLoadState('networkidle');
-  const asked: number[] = [];
-  await page.route('**/_app/immutable/nodes/*.js', async (r) => { asked.push(Date.now()); await new Promise((f) => setTimeout(f, 3000)); await r.continue(); });
+  // held until he has been checked on, not for a fixed time: on a busy machine 3 s ran out before the last check (Firefox, 25 Dec)
+  const asked: number[] = []; let arrive = () => {}; const here = new Promise<void>((f) => { arrive = f; });
+  await page.route('**/_app/immutable/nodes/*.js', async (r) => { asked.push(Date.now()); await here; await r.continue(); });
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(0); // fetched while he reads the question, not after his answer
   await page.getByRole('button', { name: 'Yes, delete it' }).click();
@@ -124,6 +125,7 @@ test('F68: the list page\'s code is slow to come: he is told the Plan is deleted
     await expect(page.getByRole('heading', { name: 'Slow signal' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Go to my Plans' })).toHaveAttribute('href', '/better-man/plans');
   }
+  arrive();
   await expect(page).toHaveURL(/\/better-man\/plans$/, { timeout: 8000 });
   await expect(page.getByText('No Plans yet. Want a small one?')).toBeVisible();
 });

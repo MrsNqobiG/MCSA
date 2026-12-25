@@ -48,7 +48,7 @@
     {:else if stage === 'past'}<p>The time you had, {when}, has come. If it didn't happen, it didn't. Nobody counts it.</p>{/if}
 
     {#if data.open === 'no_messages'}<p>You talk in your messages, and you two can't message each other here right now. When you can, you can plan a time.</p>
-    {:else if data.open === 'break'}<p>{data.iWalk ? "You're on a break. Plan a time when you're back." : "He's on a break. You can plan a time when he's back."}</p>
+    {:else if data.open === 'break'}<p>{data.iWalk ? "You're on a break. Plan a time when you're back." : "He can't walk with you right now. You can plan a time when he can."}</p>
     {:else if stage === 'asked' && !another}
       <form method="POST" action="?/yes" use:enhance={send}>
         <input type="hidden" name="plan" value={plan?.id} />

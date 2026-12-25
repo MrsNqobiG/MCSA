@@ -18,6 +18,17 @@
 <main class="page" data-screen-code="GM-40">
   <h1>Grootmen</h1>
   {#if form?.message}<p class="err" role="status" tabindex="-1" bind:this={note}>{form.message}</p>{/if}
+  {#if data.paused.length}
+    <h2>Paused while a report is looked at</h2>
+    <p>These men have nobody walking with them for now. Speak to them first. They can ask for another grootman themselves. Don't tell them why.</p>
+    <ul>{#each data.paused as g (g.grootman)}
+      <li class="lk-card lk-pad" data-paused={g.grootman}>
+        <h3>{g.grootman}</h3>
+        <p>Since {FMT_DAY.format(new Date(g.since))}. It opens again when the last open report about him is decided.</p>
+        <p>Walks with: {g.men.join(', ')}</p>
+      </li>
+    {/each}</ul>
+  {/if}
   <h2>Men who asked for a grootman</h2>
   <p>The longest wait first. You suggest; both men must say yes. A grootman walks with at most {data.most}.</p>
   {#if data.waiting.length}

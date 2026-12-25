@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { huddleAt } from './crew-huddles';
 import { mutedMen } from './mutes';
 import { onBreak } from './grootman-break';
+import { paused } from './grootman-pause';
 import { askedOfMe } from './plan-backers';
 import { notBlocked, notMuted } from './post-access';
 import { requests } from './talk';
@@ -37,7 +38,7 @@ export async function today(accountId: string, role: string, now = new Date()): 
     role === 'member' ? myCard(accountId) : null,
     mutedMen(accountId),
     // GM-19: goals his men shared with him as their grootman, still with no answer. Handles only: no goal is read here
-    op.query(`SELECT a.handle FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id AND m.status = 'active' JOIN operational.accounts a ON a.id = s.member_id WHERE m.grootman_id = $1 AND s.answered_at IS NULL AND NOT ${onBreak('$1')}`, [accountId])
+    op.query(`SELECT a.handle FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id AND m.status = 'active' JOIN operational.accounts a ON a.id = s.member_id WHERE m.grootman_id = $1 AND s.answered_at IS NULL AND NOT ${onBreak('$1')} AND NOT ${paused('$1::uuid')}`, [accountId])
   ]);
   const quiet = new Set(muted); // MS-12: nothing a muted man causes is pushed at him; it still waits in his inbox
   const list: Waiting[] = [];

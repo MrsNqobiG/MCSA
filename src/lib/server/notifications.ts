@@ -56,6 +56,8 @@ export const lines = {
   contact: () => 'MCSA answered what you wrote to us.',
   fund: () => `The brother's fund has news for you.`,
   grootAway: (handle: string) => `${handle} is on a break. Your goals carry on.`,
+  grootPaused: () => 'Your grootman role is paused while a person looks at something. Open it to see what that means.',
+  grootOpenAgain: () => 'Your grootman role is open again.',
   grootBack: (handle: string) => `${handle} is back.`,
   grootEnded: (handle: string) => `You and ${handle} no longer walk together. It happens. Nothing is held against you.`,
   grootStepped: (handle: string) => `${handle} has stepped back as a grootman. It is not about you. You can ask for another.`,
@@ -158,7 +160,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'taskAnswer': return ref ? `/grootman/task/${encodeURIComponent(ref)}` : null;
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
-    case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
+    case 'grootPaused': case 'grootOpenAgain': case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';

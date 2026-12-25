@@ -12,7 +12,7 @@
 
   /** @type {'loading' | 'demo' | 'error' | 'none' | 'has'} */
   let view = $state('loading');
-  /** @type {{ handle: string, since: string, away: { backOn: string | null } | null, pair: string | null, plan: { at: string, mine: boolean, accepted: boolean } | null } | null} */
+  /** @type {{ handle: string, since: string, away: { backOn: string | null, untold?: true } | null, pair: string | null, plan: { at: string, mine: boolean, accepted: boolean } | null } | null} */
   let groot = $state(null);
   let shared = $state(0), signed = $state(0);
   let inboxOpen = $state(false);
@@ -75,7 +75,7 @@
       </div>
       {#if groot.away}
         <div class="lk-card lk-pad last" data-away>
-          <p><b>He is on a break{groot.away.backOn ? ` until ${day(groot.away.backOn)}` : ''}.</b> It is not about you. What you shared stays, and your goals carry on.</p>
+          <p><b>{groot.away.untold ? "He can't walk with you right now" : `He is on a break${groot.away.backOn ? ` until ${day(groot.away.backOn)}` : ''}`}.</b> It is not about you. What you shared stays, and your goals carry on.</p>
           <p>If you would rather walk with somebody else, you can ask.</p>
           <div class="btns"><a class="lk-btn sm" href="/grootman/ask" data-sveltekit-reload>Ask for another grootman</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
         </div>

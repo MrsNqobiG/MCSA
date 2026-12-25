@@ -15,6 +15,21 @@
 <LookPage>
 <main class="home" data-screen-code="N52" data-break={data.away ? 'on' : 'off'}>
   <h1>Your men</h1>
+  {#if data.paused}
+    <section class="lk-card lk-pad" aria-labelledby="gm-p" data-screen-part="GM-33">
+      <h2 id="gm-p">Your grootman role is paused</h2>
+      <p>A person is looking at something that was reported. Nothing is decided.</p>
+      <ul class="plain">
+        <li>For now you can't see your men's goals here, plan a time, set a task or be asked to walk with a man.</li>
+        <li>Your men are told only that you can't walk with them right now.</li>
+        <li>The rest of the app is yours as always.</li>
+        <li>When it is done, you are told here. We can't say how long it takes.</li>
+      </ul>
+      <p>Please don't ask your men about it.</p>
+      <a class="lk-btn wide" href="/settings/contact">Write to the team</a>
+      <p>This can sit heavy. You don't have to carry it alone.</p>
+    </section>
+  {/if}
   {#if data.back}
     <section class="lk-card lk-pad" aria-labelledby="gm-s">
       <h2 id="gm-s">{data.back.done ? 'You stepped back' : 'You are stepping back'}</h2>
@@ -29,7 +44,8 @@
       <a class="lk-btn wide" href="/grootman/match">{data.unanswered ? 'See who asked' : 'See where it stands'}</a>
     </section>
   {/if}
-  {#if !data.men.length && data.walked}
+  {#if data.paused}<!-- said above -->
+  {:else if !data.men.length && data.walked}
     <p role="status">You walk with nobody right now.</p>
     {#if !data.back}<p>When the team thinks of a man for you, he shows here. If you would rather not be asked, you can <a class="back" href="/grootman/step-back">step back</a>.</p>{/if}
   {:else if !data.men.length}
@@ -74,6 +90,7 @@
 
 <style>
   .home { display: flex; flex-direction: column; gap: 14px; }
+  .plain { list-style: disc; margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: calc(16px * var(--lk-a)); }
   p { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
   .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   section { margin: 0; display: flex; flex-direction: column; gap: 10px; }

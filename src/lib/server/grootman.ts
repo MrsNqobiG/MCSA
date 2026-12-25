@@ -5,6 +5,7 @@
  * or anything else. He can co-sign, suggest one line or step aside; he can never edit or block a goal (spec §3.2).
  */
 import { getPool } from './db';
+import { paused } from './grootman-pause';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
@@ -61,7 +62,7 @@ const shareOf = (x: Row): SharedGoal => ({
  *  One he passed on is gone from his lists. */
 export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[]> {
   const r = await getPool('operational').query<Row>(
-    `${SHARES} WHERE m.grootman_id = $1 AND m.status = 'active' AND s.declined_at IS NULL
+    `${SHARES} WHERE m.grootman_id = $1 AND m.status = 'active' AND NOT ${paused('$1::uuid')} AND s.declined_at IS NULL
       ORDER BY s.cosigned_at IS NOT NULL, s.tweak_enc IS NOT NULL, s.created DESC LIMIT 100`, [grootmanId]);
   return r.rows.map(shareOf);
 }
@@ -70,7 +71,7 @@ export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[
 export async function menteeShares(grootmanId: string, mentorshipId: string): Promise<{ handle: string | null; shares: SharedGoal[] } | null> {
   const m = (await getPool('operational').query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id
-      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active'`, [mentorshipId, grootmanId])).rows[0];
+      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND NOT ${paused('$2::uuid')}`, [mentorshipId, grootmanId])).rows[0];
   if (!m) return null;
   const r = await getPool('operational').query<Row>(`${SHARES} WHERE s.mentorship_id = $1 ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [mentorshipId]);
   return { handle: m.handle, shares: r.rows.map(shareOf) };
@@ -179,11 +180,11 @@ export async function answerShare(grootmanId: string, shareId: string, a: ShareA
             declined_at = CASE WHEN $3 = 'declined' THEN now() END, tweak_enc = coalesce($4, s.tweak_enc)
        FROM operational.mentorship m
       WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'
-        AND s.declined_at IS NULL AND ($3 = 'tweak' OR s.cosigned_at IS NULL) AND ($3 = 'cosigned' OR s.tweak_enc IS NULL)
+        AND NOT ${paused('$2::uuid')} AND s.declined_at IS NULL AND ($3 = 'tweak' OR s.cosigned_at IS NULL) AND ($3 = 'cosigned' OR s.tweak_enc IS NULL)
       RETURNING s.member_id, (SELECT handle FROM operational.accounts WHERE id = $2) AS handle`,
     [shareId, grootmanId, a.as, line ? encryptField(line) : null]);
   if (!r.rowCount) {
-    const his = await op.query(`SELECT 1 FROM operational.goal_shares s, operational.mentorship m WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'`, [shareId, grootmanId]);
+    const his = await op.query(`SELECT 1 FROM operational.goal_shares s, operational.mentorship m WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active' AND NOT ${paused('$2::uuid')}`, [shareId, grootmanId]);
     return { ok: false, reason: his.rowCount ? 'answered' : 'not_found' };
   }
   await auditEvent(grootmanId, a.as === 'cosigned' ? 'goal.cosigned' : 'goal.answered', {}); // a state change, no content

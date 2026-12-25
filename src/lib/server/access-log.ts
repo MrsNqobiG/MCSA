@@ -38,6 +38,7 @@ const PURPOSE: Record<Kind, string> = {
   contact_note: 'read what you wrote to the team, to answer it', // F38 ⟦COPY-UNREVIEWED⟧
   grootman_leaving: 'saw that a grootman is stepping back, and who walks with him', // F151 ⟦COPY-UNREVIEWED⟧
   grootman_match: 'saw that you asked for a grootman, or could be one, to match two men', // F149 ⟦COPY-UNREVIEWED⟧
+  grootman_away: 'saw that a grootman is away for now, and who walks with him', // F160, neutral on purpose ⟦COPY-UNREVIEWED⟧
   grootman_break: 'saw that a grootman is on a break, and who walks with him', // F148 ⟦COPY-UNREVIEWED⟧
   second_look: 'read what you wrote and the decision about it, for your second look', // F5 ⟦COPY-UNREVIEWED⟧
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧
@@ -47,6 +48,9 @@ const PURPOSE: Record<Kind, string> = {
   shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
+
+/** kinds that come from their own event, never from a `record.read` line. Every other kind with words above is shown: none can be forgotten (F160) */
+const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details'] satisfies Exclude<Kind, ReadKind>[]);
 
 const READ_WINDOW_MS = 10 * 60_000;
 
@@ -88,7 +92,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
   const kept = new Map<string, number>();
   for (const r of rows) {
     const what: Kind | null =
-      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'contact_note', 'grootman_break', 'grootman_match', 'grootman_leaving'] as const).find((k) => k === r.what) ?? null)
+      r.event_type === 'record.read' ? (Object.hasOwn(PURPOSE, r.what) && !FROM_EVENTS.has(r.what) ? (r.what as Kind) : null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'

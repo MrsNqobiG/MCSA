@@ -2,12 +2,14 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { answerMatch, myOffers } from '$lib/server/grootman-match';
+import { pausedNow } from '$lib/server/grootman-pause';
 import { limited } from '$lib/server/ratelimit';
 
 /** GM-10 "Could you walk with him?" (F149). Only the men he himself was asked about. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (!locals.session) throw redirect(303, '/signin?next=/grootman/match');
   setHeaders({ 'cache-control': 'no-store' });
+  if (await pausedNow(locals.session.accountId)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   return { offers: await myOffers(locals.session.accountId) };
 };
 

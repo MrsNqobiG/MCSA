@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { restingGrootmen } from '$lib/server/grootman-break';
+import { pausedGrootmen } from '$lib/server/grootman-pause';
 import { leavingGrootmen } from '$lib/server/grootman-step-back';
 import { MOST, suggest, waitingMen, withdraw } from '$lib/server/grootman-match';
 
@@ -11,7 +12,7 @@ import { MOST, suggest, waitingMen, withdraw } from '$lib/server/grootman-match'
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  return { most: MOST, waiting: await waitingMen(me), leaving: await leavingGrootmen(me), resting: await restingGrootmen(me) };
+  return { most: MOST, paused: await pausedGrootmen(me), waiting: await waitingMen(me), leaving: await leavingGrootmen(me), resting: await restingGrootmen(me) };
 };
 
 const Pick = z.object({ ask: z.uuid(), grootman: z.string().trim().min(1).max(60) });

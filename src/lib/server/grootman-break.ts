@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
 import { recordStaffRead } from './staff-read';
+import { paused, pausedNow } from './grootman-pause';
 
 /**
  * F148 (GM-34, GM-45) — a grootman takes a break. OPERATIONAL store. Nobody asks him why. His men are told only that he is on
@@ -23,8 +24,13 @@ export async function breakNow(grootmanId: string): Promise<Break | null> {
   return r.rows[0] ? breakOf(r.rows[0]) : null;
 }
 
-/** For the man: is the one who walks with him on a break? */
-export async function grootmanAway(memberId: string): Promise<{ backOn: string | null } | null> {
+/** He can't act as a grootman now: his own break, or his role is paused (F160). */
+export const restsNow = async (grootmanId: string): Promise<boolean> => (await Promise.all([breakNow(grootmanId), pausedNow(grootmanId)])).some(Boolean);
+
+/** For the man: is the one who walks with him on a break, or away for a reason that is not told (F160)? */
+export async function grootmanAway(memberId: string): Promise<{ backOn: string | null; untold?: true } | null> {
+  const p = await getPool('operational').query(`SELECT 1 FROM operational.mentorship m WHERE m.id = (SELECT id FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1) AND ${paused('m.grootman_id')}`, [memberId]);
+  if (p.rowCount) return { backOn: null, untold: true };
   const r = await getPool('operational').query(
     `SELECT b.back_on::text FROM operational.mentorship m JOIN operational.grootman_breaks b ON b.grootman_id = m.grootman_id AND ${ON}
       WHERE m.member_id = $1 AND m.status = 'active' AND m.id = (SELECT id FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1)`, [memberId]);

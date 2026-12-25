@@ -27,7 +27,7 @@
 
   {#if v.roomIs.members}
     <div class="lk-scroll body" tabindex="0">
-      <div class="lk-card lk-rows">
+      <div class="lk-rows open">
         {#each v.roomMembers as mb}
           <div class="lk-row"><span class="ring" style:--ring={mb.mood}><img class="lk-av" src={mb.av} alt="" width="40" height="40" /></span><span class="tx"><b>{mb.name}</b><small>{mb.role}</small></span></div>
         {/each}
@@ -39,7 +39,7 @@
     <div class="lk-scroll body" tabindex="0">
       {#if v.roomLinks}<nav class="lk-chips" aria-label="About this Fireside"><a class="lk-chip" href="/firesides/rules?room={v.roomLinks}">Rules and pins</a>{#if v.weeklyFireside}<a class="lk-chip" href="/firesides/ritual?room={v.roomLinks}">Weekly Fireside</a>{/if}</nav>{/if}
       {#each v.roomResources as rs}
-        <div class="lk-card lk-pad res"><span class="lk-label">{rs.kind}</span><span class="rt">{rs.title}</span><span class="lk-meta">{rs.by}</span></div>
+        <div class="res"><span class="lk-label">{rs.kind}</span><span class="rt">{rs.title}</span><span class="lk-meta">{rs.by}</span></div>
       {/each}
       <p class="lk-note">Pinned by the room's moderator. Verified experts can add here; members can't.</p>
     </div>
@@ -55,7 +55,7 @@
       <div class="thread" role="list">
       {#each v.room.msgs as m}
         <div class="msg" class:mine={m.dir === 'row-reverse'} role="listitem">
-          <span class="ring sm" style:--ring={m.mood}><img src={m.av} alt="" width="32" height="32" /></span>
+          <span class="ring" style:--ring={m.mood}><img src={m.av} alt="" width="44" height="44" /></span>
           <div class="col">
             <div class="who">{m.name}</div>
             <div class="txt">{m.text}</div>
@@ -86,19 +86,18 @@
   .tab.on { color: var(--t-text); background: var(--t-wash); }
   .body { padding-top: 14px; padding-bottom: calc(96px * var(--lk-a)); }
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
-  .ring.sm { width: 36px; height: 36px; }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
-  .res { display: flex; flex-direction: column; gap: 4px; }
+  .open .lk-row { padding-inline: var(--lk-m); }
+  .res { display: flex; flex-direction: column; gap: 4px; padding: 20px var(--lk-m); border-bottom: 1px solid var(--lk-hair); }
   .rt { font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
   .msgs { padding-left: 0; padding-right: 0; padding-top: 0; }
-  .thread { background: var(--t-surface); border-top: 1px solid var(--lk-hair); }
-  .msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 var(--rel-sm); padding: 12px 16px 4px; border-bottom: 1px solid var(--lk-hair); }
-  .msg.mine { background: var(--t-page); }
+  .msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; padding: 20px var(--lk-m) 6px; border-bottom: 1px solid var(--lk-hair); }
+  .msg.mine { background: var(--t-wash); }
   .col { min-width: 0; }
   .who { font-weight: 700; color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); line-height: 1.3; }
-  .txt { margin-top: 2px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
-  .rep { display: flex; justify-content: flex-end; }
-  .report { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
+  .txt { margin-top: 4px; font-size: calc(17.5px * var(--lk-a)); line-height: 1.45; text-wrap: pretty; color: var(--t-text); overflow-wrap: anywhere; }
+  .rep { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+  .report { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
   .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }

@@ -333,6 +333,26 @@ const slowSave = (page: Page) => page.addInitScript(() => {
   const real = crypto.subtle.encrypt.bind(crypto.subtle);
   crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { await new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)); return real(...a); };
 });
+test('F154: he opens the help page while his entry is being read: the voice stops at once, and Back does not say "Stop reading"', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  await page.addInitScript(() => { const s = window.speechSynthesis as unknown as { cancel: () => void }, real = s.cancel; s.cancel = () => { real(); sessionStorage.setItem('cancelled', String(Number(sessionStorage.getItem('cancelled') ?? 0) + 1)); }; });
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('A synthetic entry.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  const read = page.locator('[data-read]').first(), cancels = () => page.evaluate(() => Number(sessionStorage.getItem('cancelled') ?? 0));
+  await read.click();
+  await expect(read).toHaveText('Stop reading');
+  const before = await cancels();
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); // the page is put away but not yet gone
+  expect(await cancels()).toBeGreaterThan(before);
+  await expect(read).toHaveText('Read it to me');
+  await read.click();
+  const again = await cancels();
+  await page.evaluate(() => { location.href = '/help'; }); // the way the help link goes: a full page load
+  await expect(page).toHaveURL(/\/help$/);
+  expect(await cancels()).toBeGreaterThan(again);
+});
+
 for (const [when, ms, wait] of [['typed and pressed in one go', 700, 0], ['with the save already running', 1000, 450]] as const) {
   test(`F150: "Leave now" on a slow phone, ${when}: the page is hidden at once, and his words are there when he is back`, async ({ page }) => {
     await slowSave(page);

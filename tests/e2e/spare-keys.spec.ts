@@ -32,8 +32,14 @@ test('N3: Copy all hands the phone all five codes, one a line, and says so', asy
   await stubs(page);
   const codes = await toCodes(page);
   await page.locator('[data-action="n3.copy"]').click();
-  await expect(page.locator('[data-keys-said]')).toHaveText('Copied. Paste them somewhere only you can open.');
+  await expect(page.locator('[data-keys-said]')).toHaveText('Copied. Paste them somewhere only you can open, then clear the copy: until then anybody using this phone can paste them.');
   expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([codes.join('\n')]);
+  // F154: the copy does not stay behind for the next person
+  await page.locator('[data-action="n3.clear"]').click();
+  await expect(page.locator('[data-keys-said]')).toHaveText("The copy is cleared. Some phones also keep a list of what you copied: clear that in your keyboard's clipboard.");
+  await expect(page.locator('[data-keys-said]')).toBeFocused();
+  expect((await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).at(-1)?.trim()).toBe('');
+  await expect(page.locator('[data-action="n3.clear"]')).toHaveCount(0);
   // the codes are still on the screen and he still has to say he saved them
   await expect(page.locator('.codes li')).toHaveCount(5);
   await expect(page.locator('[data-host-screen="codes"] button.primary')).toBeDisabled();

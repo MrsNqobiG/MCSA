@@ -125,6 +125,28 @@ test('his yes with a province is saved; his check-in is counted once; he changes
   } finally { await db.query('DELETE FROM analytics.map_today').catch(() => {}); await db.end(); }
 });
 
+test('F154: he stopped it on another page; "Save my province" on this one does not switch it back on', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try {
+    const me = await join(page);
+    await page.goto('/majita/map');
+    await page.getByLabel('Your province (you can leave it out)').selectOption('Gauteng');
+    await page.getByRole('button', { name: cfg.consent.yes }).click();
+    await expect(page.locator('[data-mine]')).toHaveAttribute('data-mine', 'on');
+    expect(await page.evaluate(async () => (await fetch('/api/map', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"on":false}' })).status)).toBe(200); // the other page
+    await page.getByLabel('Your province (you can leave it out)').selectOption('Limpopo');
+    await page.getByRole('button', { name: 'Save my province' }).click();
+    await expect(page.locator('#map-failed')).toHaveText('You stopped being counted after this page opened, so your province was not saved. You are still not counted.');
+    await expect(page.locator('#map-failed')).toBeFocused();
+    await expect(page.locator('[data-mine]')).toHaveAttribute('data-mine', 'off');
+    await expect(page.locator('[data-words]')).toHaveText(cfg.consent.wording);
+    await clean(page);
+    const got = (await db.query(`SELECT p.province, (SELECT array_agg(c.granted ORDER BY c.id) FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'majita_map') AS answers FROM operational.accounts a JOIN operational.profiles p ON p.account_id = a.id WHERE a.handle = $1`, [me])).rows[0];
+    expect(got).toEqual({ province: null, answers: [true, false] });
+  } finally { await db.end(); }
+});
+
 test('the server does not answer: the page says so and offers another try; it never shows a number it does not have', async ({ page }) => {
   await join(page);
   await page.route('**/api/map', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' }));

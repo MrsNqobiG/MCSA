@@ -17,9 +17,9 @@ describe('was-signed-in', () => {
   it('says no where there is no storage at all', async () => {
     expect(await wasSignedIn()).toBe(false);
   });
-  it('the shared signed-out state asks it, and does not load the queue', () => {
+  it('F154: the shared signed-out state does not ask it: another man may be holding the phone', () => {
     const s = fs.readFileSync('src/lib/look/PageState.svelte', 'utf8');
-    expect(s).toContain('$lib/was-signed-in.js');
+    expect(s).not.toMatch(/was-signed-in|wasSignedIn/);
     expect(s).not.toContain('offline-queue');
   });
 });

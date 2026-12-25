@@ -38,6 +38,18 @@
     else said = r.reason === 'offline' ? "MCSA didn't answer, so we can't say if your vote was saved. Your pick is still here: tap Vote again when you have signal. It counts once." : r.reason === 'rate_limited' ? 'Too many tries. Wait a few minutes and try again. Your vote was not saved.' : 'That did not save. Try again.';
     await say('bm-said');
   }
+  /** F154: his vote is his to take back until the close */
+  async function takeBack() {
+    if (busy || !open) return;
+    busy = true; said = '';
+    const r = await send(fetch, 'DELETE', '/api/awards/vote', { periodId: open.periodId });
+    busy = false;
+    if (r.ok) { now = { ...open, mine: null }; pick = ''; changing = false; saved = ''; said = 'Your vote is taken back. You can vote again until voting closes.'; }
+    else if (r.reason === 'closed') { await load(); said = 'Voting closed while this page was open. Your vote stays in.'; }
+    else if (r.reason === 'signed_out') { got = 'signed_out'; return; }
+    else said = "MCSA didn't answer, so we can't say if your vote was taken back. Try again when you have signal.";
+    await say('bm-said');
+  }
   onMount(() => { void load(); });
 </script>
 
@@ -47,6 +59,7 @@
 <LookPage>
   <main data-screen-code={voting ? 'BM-27' : 'BM-28'} data-state={got}>
     <h1 id="bm-h" tabindex="-1">{voting ? 'Vote for a course' : 'Course awards'}</h1>
+    {#if got === 'ok' && now.state !== 'none'}<p class="small" data-demo role="note"><b class="lk-label">Demo data</b> These are demo courses. No expert has written or checked them yet.</p>{/if}
     <p id="bm-said" class="said" role="alert" tabindex="-1">{said}</p>
     {#if got !== 'ok'}<PageState state={got} what="the course awards" retry={load}/>
     {:else if open && voting}
@@ -64,6 +77,7 @@
       <p id="bm28-said" class="said" role="status" tabindex="-1">{saved || 'Your vote is saved.'} You voted for <b>{mine}</b>.</p>
       <p>The result shows here after voting closes on {day(open.closesAt)}. You can change your vote until then.</p>
       <button type="button" class="lk-btn ghost wide" onclick={() => { changing = true; said = ''; pick = open.mine ?? ''; void say('bm-h'); }}>Change my vote</button>
+      <button type="button" class="lk-btn ghost wide" aria-disabled={busy} onclick={takeBack}>Take my vote back</button>
     {:else if now.state === 'closed'}
       <p class="small">Voting closed on {day(now.closedAt)}.</p>
       {#if now.winners.length === 1}<p>The men's pick:</p><p class="name">{now.winners[0]}</p>

@@ -4,8 +4,8 @@ import { auditEvent } from './audit';
 
 /**
  * F55 — course awards (BM-27, BM-28). An admin opens a voting period and names the courses. A member has one vote in it and
- * may change it until it closes. A vote is secret: no man is shown a count or who voted, the audit log never says for which
- * course, and after the close only the course with the most votes is named (all of them when it is a tie). No Man Power.
+ * may change it until it closes. A vote is secret: no man is shown a count or who voted, and the audit log does not say
+ * that he voted at all (F154); and after the close only the course with the most votes is named (all of them when it is a tie). No Man Power.
  * OPERATIONAL store. ⟦OPEN-OPERATOR⟧ who may vote and the period's dates; ⟦COPY-UNREVIEWED⟧.
  */
 const TITLES = new Map(core.courses.map((c) => [c.id, c.title]));
@@ -45,9 +45,18 @@ export async function castVote(me: string, periodId: string, courseId: string): 
     `INSERT INTO operational.course_votes (period_id, account_id, course_id)
        SELECT p.id, $2, $3 FROM operational.award_periods p WHERE p.id = $1 AND p.closes_at > now() AND p.opens_at <= now() AND $3 = ANY(p.courses)
      ON CONFLICT (period_id, account_id) DO UPDATE SET course_id = EXCLUDED.course_id, captured_at = now()`, [periodId, me, courseId]);
-  if (rowCount) { await auditEvent(me, 'award.voted', { periodId }); return { ok: true }; } // never for which course
+  if (rowCount) return { ok: true }; // not in the audit log: staff read that by name, and his vote is his own
   const p = (await getPool('operational').query('SELECT closes_at > now() AS open FROM operational.award_periods WHERE id = $1', [periodId])).rows[0];
   return { ok: false, reason: p?.open ? 'not_a_nominee' : 'closed' };
+}
+
+/** F154: he takes his vote back, until the close. Taking back a vote that is not there is already done. */
+export async function takeBackVote(me: string, periodId: string): Promise<{ ok: true } | { ok: false; reason: 'closed' }> {
+  const r = await getPool('operational').query(
+    `WITH p AS (SELECT id FROM operational.award_periods WHERE id = $1 AND closes_at > now()),
+          gone AS (DELETE FROM operational.course_votes v USING p WHERE v.period_id = p.id AND v.account_id = $2)
+     SELECT 1 FROM p`, [periodId, me]);
+  return r.rowCount ? { ok: true } : { ok: false, reason: 'closed' };
 }
 
 /** AD: what the desk shows. How many voted, never who or for what while it is open. */

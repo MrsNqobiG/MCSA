@@ -1106,3 +1106,12 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **What it covers, and nothing more:** the words he writes in the six steps of his own safety plan, saved or not saved yet. Encrypted, on his phone only, never sent to MCSA, until he clears a step, deletes the plan or logs out.
 - **The wording stays ⟦CLINICIAN-UNSIGNED⟧:** a clinician approves it before real men use it.
 - Anything else kept on the phone needs its own yes.
+
+## 25 Dec — A man may share his real name and area with one professional he has booked (operator, in chat with the full-build session)
+- **Asked:** "May I build it that way, so a man can choose to share his real name and area with one professional he has booked?" with the limits below listed. **Answer: "Build it that way".** (An earlier answer, "Name and area only", was to a question that named the wrong form; it was asked again and that one is not relied on.)
+- **Name and area only:** no emergency contact and no phone number.
+- **His choice:** "Skip" is as easy as "Share", and skipping does not affect his booking.
+- **One professional only:** no other man sees it, and neither do moderators.
+- **Protected:** encrypted; each time the professional opens it is logged; he can see that log.
+- **He can stop at any time:** the shared copy is deleted. What the professional has already read can't be undone, and the page says so.
+- **Before real men use it:** a lawyer must approve the consent wording and how long the details are kept.

@@ -35,6 +35,8 @@
   const press = () => now.state === 'reading' ? reader?.pause() : now.state === 'paused' ? reader?.resume() : reader?.start([...lines]);
 </script>
 
+<!-- F154: some browsers go on reading after the page is gone, so any way out ends it -->
+<svelte:window onpagehide={() => reader?.stop()} />
 <div class="aloud" data-reading={now.state}>
   <button type="button" class="lk-btn ghost" class:sm={small} class:wide={!small} bind:this={main} disabled={!ready} aria-label={about ? `${word}: ${about}` : undefined} aria-busy={now.state === 'looking'} onclick={press}>
     {word}

@@ -84,6 +84,10 @@ test('a second card takes the voice from the first; leaving the page ends the re
   await b.getByRole('button').first().click();
   await expect(a).toHaveAttribute('data-reading', 'idle');
   await expect(b).toHaveAttribute('data-reading', 'reading');
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); // F154: a full page load, as the help link does
+  await expect(b).toHaveAttribute('data-reading', 'idle');
+  await b.getByRole('button').first().click();
+  await expect(b).toHaveAttribute('data-reading', 'reading');
   await page.getByRole('link', { name: 'All tools' }).click();
   await expect(page).toHaveURL(/\/better-man\/tools$/);
   const n = (await said(page)).length;

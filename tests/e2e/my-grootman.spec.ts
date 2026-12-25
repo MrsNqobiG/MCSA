@@ -22,6 +22,19 @@ test('signed out: the design\'s sample mentor, labelled as demo data', async ({ 
   await expect(page.locator(`${SCREEN}[data-grootman="demo"]`)).toContainText('James');
   await expect(page.locator('.demo-chip')).toBeVisible();
   await expect(page.locator('.status-tag')).toHaveCount(0);
+  await expect(page.locator(`${SCREEN} [data-sample]`)).toContainText('James is not a real man.');
+  await clean(page);
+});
+
+test('F154: his sign-in ends while the app is open: the sample still says it is a sample', async ({ page, context }) => {
+  await page.goto('/help'); expect(await join(page, `gs_${randomBytes(4).toString('hex')}`)).toBe(200);
+  await page.goto('/?screen=profile');
+  await expect(page.locator('[data-action="goBigBro"]')).toBeVisible();
+  await expect(page.locator('.demo-chip')).toHaveCount(0); // the app knows he is signed in
+  await context.clearCookies();
+  await page.locator('[data-action="goBigBro"]').click();
+  await expect(page.locator(SCREEN)).toHaveAttribute('data-grootman', 'demo');
+  await expect(page.locator(`${SCREEN} [data-sample]`)).toContainText('James is not a real man.');
 });
 
 test('signed in: no grootman is said plainly; a real one shows with the day, what he sees, a way to message him and help', async ({ page, browser, baseURL }) => {
@@ -95,6 +108,15 @@ test('signed in: no grootman is said plainly; a real one shows with the day, wha
     // the other man has no grootman of his own: the pairing is one way
     await o.goto('/?screen=bigbro');
     await expect(o.locator(SCREEN)).toHaveAttribute('data-grootman', 'none');
+
+    // F154: a goal an earlier grootman has is not counted as one this grootman can see
+    await db.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [me]);
+    const third = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: 'block' })).newPage();
+    await third.goto('/help'); expect(await join(third, `gt_${tag}`)).toBe(200); await third.context().close();
+    await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id) SELECT m.id, g.id FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2`, [me, `gt_${tag}`]);
+    await page.goto('/?screen=bigbro');
+    await expect(a25.getByRole('heading', { name: `@gt_${tag}` })).toBeVisible();
+    await expect(a25.locator('[data-shared]')).toHaveText('Nothing yet. He sees a goal only when you share it.');
 
     // ended: he shows no more
     await db.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [me]);

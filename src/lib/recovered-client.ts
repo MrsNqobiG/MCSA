@@ -4,13 +4,15 @@ import { noteSignal } from './dead-zone';
 
 const TIMEOUT_MS = 12_000;
 /**
- * ST-17: whether MCSA answered, noted on the phone for its dead-zone forecast (nothing is sent). An answer is ours only if it is
- * JSON and not a gateway's 5xx: a data-bundle page or a proxy's error is no signal to him. The request's own outcome is untouched.
+ * ST-17: whether MCSA answered, noted on the phone for its dead-zone forecast (nothing is sent). JSON is our answer, also when it
+ * is an error: a busy server is not a lost signal (F154). A page that is not ours (a data-bundle wall) is no signal to him. Any
+ * other 5xx (a gateway's) says nothing about his signal, so nothing is noted. The request's own outcome is untouched.
  */
 const asked = async (job: Promise<Response>): Promise<Response> => {
   let r: Response;
   try { r = await job; } catch (e) { noteSignal(false); throw e; }
-  noteSignal(r.status < 500 && (r.headers.get('content-type') ?? '').includes('json'));
+  const ours = (r.headers.get('content-type') ?? '').includes('json');
+  if (ours || r.status < 500) noteSignal(ours);
   return r;
 };
 export type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };

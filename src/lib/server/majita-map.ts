@@ -30,13 +30,35 @@ export async function setMap(accountId: string, want: { on: boolean; province?: 
   const province = want.on ? want.province ?? null : null;
   if (province !== null && !SA_PROVINCES.includes(province)) throw new Error('unknown province');
   const save = (db: pg.Pool | pg.PoolClient) => db.query(`UPDATE operational.profiles SET province = $2, updated_at = now() WHERE account_id = $1`, [accountId, province]);
-  const changed = (await hasConsent(accountId, 'majita_map')) !== want.on;
-  if (changed && want.on) await recordConsent(accountId, 'majita_map', true, {}, save);
-  else {
-    if (changed) await recordConsent(accountId, 'majita_map', false);
+  if (want.on) {
+    if (!(await moveProvince(accountId, province))) await recordConsent(accountId, 'majita_map', true, {}, save);
+  } else {
+    if (await hasConsent(accountId, 'majita_map')) await recordConsent(accountId, 'majita_map', false);
     await save(getPool('operational'));
   }
   return { on: want.on, province };
+}
+
+/**
+ * F154: a new province while his yes stands. False when it does not: then nothing is kept, and it is never read as a new yes
+ * (he may have stopped it on another page). The same lock as recordConsent, so his no and this are decided in order.
+ */
+export async function moveProvince(accountId: string, province: string | null): Promise<boolean> {
+  if (province !== null && !SA_PROVINCES.includes(province)) throw new Error('unknown province');
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT 1 FROM operational.accounts WHERE id = $1 FOR NO KEY UPDATE`, [accountId]);
+    const on = (await client.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'majita_map' ORDER BY id DESC LIMIT 1`, [accountId])).rows[0]?.granted === true;
+    if (on) await client.query(`UPDATE operational.profiles SET province = $2, updated_at = now() WHERE account_id = $1`, [accountId, province]);
+    await client.query('COMMIT');
+    return on;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 /** The first check-in made today by a man who opted in: the one that is counted. Two at once wait for each other here. */

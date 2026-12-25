@@ -88,6 +88,21 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
     expect(await gm.answerShare(stranger.id, share.shareId, { as: 'tweak', line: 'nope' })).toEqual({ ok: false, reason: 'not_found' });
   });
 
+  it('F154: a goal shared with an earlier grootman is not said to be with the new one, and can be shared again with him', async () => {
+    const man = await join(), first = await join(), second = await join(), g = { title: 'Fix the roof', step: 'Saturday', daysShowedUp: 0, consented: true };
+    await mentor(man.id, first.id);
+    await gm.shareGoal(man.id, g);
+    expect((await gm.mySharedGoals(man.id)).map((s) => s.by)).toEqual([first.handle]);
+    await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1`, [man.id]);
+    expect((await gm.mySharedGoals(man.id)).map((s) => s.by), 'he still sees it, so he can take it back').toEqual([null]);
+    await mentor(man.id, second.id);
+    expect((await gm.mySharedGoals(man.id)).map((s) => s.by)).toEqual([null]);
+    expect(await gm.sharedForGrootman(second.id)).toEqual([]);
+    expect(await gm.shareGoal(man.id, g)).toMatchObject({ ok: true });
+    expect((await gm.sharedForGrootman(second.id)).map((s) => s.title)).toEqual(['Fix the roof']);
+    expect((await gm.mySharedGoals(man.id)).map((s) => s.by), 'one copy, with the man he has now').toEqual([second.handle]);
+  });
+
   it('stop sharing deletes the server copy and records the withdrawal; only his own', async () => {
     const man = await join(), groot = await join(), other = await join();
     await mentor(man.id, groot.id);

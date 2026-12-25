@@ -94,6 +94,22 @@ test('an admin opens the vote; he votes, changes it, and after the close sees th
     await expect(a.locator('#bm28-said')).toHaveText(`Vote saved. You voted for ${B}.`);
     expect((await mine()).rows).toEqual([{ course_id: 'fatherhood-steady' }]); // changed, not added
 
+    // F154: he takes it back, and votes again
+    await expect(a.locator('main [data-demo]')).toContainText('No expert has written or checked them yet.');
+    await a.route('**/api/awards/vote', (r) => (r.request().method() === 'DELETE' ? r.abort() : r.continue()));
+    await a.getByRole('button', { name: 'Take my vote back' }).click();
+    await expect(a.locator('#bm-said')).toHaveText("MCSA didn't answer, so we can't say if your vote was taken back. Try again when you have signal.");
+    await a.unroute('**/api/awards/vote');
+    await a.getByRole('button', { name: 'Take my vote back' }).click();
+    await expect(a.locator('main[data-screen-code="BM-27"] #bm-said')).toHaveText('Your vote is taken back. You can vote again until voting closes.');
+    await expect(a.locator('#bm-said')).toBeFocused();
+    await expect(a.getByRole('radio', { checked: true })).toHaveCount(0);
+    await clean(a);
+    expect((await mine()).rows).toEqual([]);
+    await a.getByLabel(B).check();
+    await a.getByRole('button', { name: 'Vote', exact: true }).click();
+    await expect(a.locator('#bm28-said')).toHaveText(`Vote saved. You voted for ${B}.`);
+
     await b.goto('/profile/awards/vote');
     await expect(b.getByRole('radio')).toHaveCount(2);
     await expect(b.getByRole('radio', { checked: true })).toHaveCount(0); // nothing of what the other man picked
@@ -142,6 +158,7 @@ test('an admin opens the vote; he votes, changes it, and after the close sees th
     await a.goto('/profile/awards/vote');
     await expect(a.locator('main[data-screen-code="BM-28"] .name')).toHaveText(B);
     await expect(a.locator('main')).toContainText('Voting closed on');
+    await expect(a.locator('main [data-demo]')).toBeVisible();
     await expect(a.locator('main')).not.toContainText(/\d (men|votes)/);
     await expect(a.getByRole('radio')).toHaveCount(0);
     await clean(a);

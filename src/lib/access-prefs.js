@@ -205,8 +205,21 @@ export function speak(text, prefs, { synth = globalThis.speechSynthesis, lang = 
   u.rate = p.rate;
   synth.cancel();
   if (onEnd) endsWith(u, onEnd);
+  endOnLeave(onEnd);
   synth.speak(u);
   return { ok: true };
+}
+
+/** F154: some browsers go on reading after the page is gone, so his words could be heard on the help page or after he has left.
+ *  Any way out of the page ends the voice, and the page is told, as Back may bring it back as it was. @type {null | (() => void)} */
+let onLeave = null;
+let watching = false;
+/** @param {(() => void) | undefined} onEnd */
+function endOnLeave(onEnd) {
+  onLeave = onEnd ?? null;
+  if (watching || typeof window === 'undefined') return;
+  watching = true;
+  window.addEventListener('pagehide', () => { stopSpeaking(); const tell = onLeave; onLeave = null; tell?.(); });
 }
 
 /** The last utterance tells the page it is over. A reading that was cut off by Stop or by a new reading says
@@ -223,6 +236,7 @@ function endsWith(u, onEnd) {
 export function speakLines(texts, prefs, opts = {}) {
   const first = speak(texts[0] ?? '', prefs, { ...opts, onEnd: texts.length > 1 ? undefined : opts.onEnd }); // cancels anything already speaking
   if (!first.ok) return first;
+  endOnLeave(opts.onEnd);
   const synth = /** @type {Synth | undefined} */ (opts.synth ?? globalThis.speechSynthesis);
   const Utterance = opts.Utterance ?? globalThis.SpeechSynthesisUtterance;
   const p = sanitize(prefs);

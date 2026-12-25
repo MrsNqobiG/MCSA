@@ -27,6 +27,7 @@
     {#if data.coming || data.asked}
       <p>Still with you: {[data.coming ? n(data.coming, 'session coming up', 'sessions coming up') : '', data.asked ? n(data.asked, 'request to answer', 'requests to answer') : ''].filter(Boolean).join(' and ')}. They don't stop by themselves.</p>
       <a class="back" href="/expert/bookings">Your sessions</a>
+      <a class="back" href="/expert/handover">Can't make them? Tell the men, and name a colleague</a>
     {/if}
     <p><b>{data.onCall ? 'You are on call.' : 'You are not on call.'}</b> A pause does not change that, or any ticket you hold. The switch is on your desk.</p>
     <form method="POST" action={data.since ? '?/back' : '?/pause'}><button>{data.since ? "I'm back" : 'Pause now'}</button></form>

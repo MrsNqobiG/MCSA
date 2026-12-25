@@ -8594,3 +8594,10 @@ GUARD: `tests/e2e/staff-notice.spec.ts`
 Limits first. This changes a test, not the app. On Firefox and Chromium the list's code can already be on the phone, so there the words "Plan deleted" may show for a moment only; Safari's engine is where the wait is really made to happen, and there the words are still required.
 - On Firefox the list opened between the check for the heading and the check for the link. The heading, the focus, the words and the link are now read in one look.
 GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
+
+### F182 — Letting men know when he can't be there (PR-46) (25 Dec 2026)
+Limits first. Sessions only. Tickets, care conversations and questions are not handed over here, there is no handover note, and the colleague isn't asked by the app: the page says to ask him first. Who holds a man's record when a professional leaves is for the lawyer.
+- `/expert/handover`: he ticks the sessions he can't make, may name one colleague men can book now, and every man is told once. A session the man has moved since is left alone, and he is told that it was.
+- Nobody is moved to someone he did not choose. The man reads the name in his notification and beside the session in My bookings; if the colleague pauses or leaves, the name is no longer shown there. The colleague learns nothing about him. Migration 0105.
+GUARD: `tests/tier1/expert-handover.test.ts`
+GUARD: `tests/e2e/expert-handover.spec.ts`

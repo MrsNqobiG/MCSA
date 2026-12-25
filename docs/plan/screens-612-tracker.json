@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 100,
+    "partly": 101,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 9,
-    "not-found": 236,
+    "not-found": 235,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4884,10 +4884,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts",
+      "note": "F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked"
     },
     {
       "code": "N105",

@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 100 |
+| partly works | 101 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 9 |
-| not found in code | 236 |
+| not found in code | 235 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 8 | 0 | 2 | 0 | 5 | 0 | 51 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 6 | 9 | 0 | 2 | 0 | 5 | 0 | 50 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 11 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 3 | 0 | 0 | 1 | 2 | 0 | 43 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
@@ -520,7 +520,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-44 | Awards and ratings (professional view) | [P] changed | not found in code | text search |  |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
 | PR-45 | Pause or step back | [P] changed | partly works | set by hand | /expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F166: the pause and coming back; stepping back for good, with the handover, is not built |
-| PR-46 | Hand over open work | [P] keep | not found in code | text search |  |
+| PR-46 | Hand over open work | [P] keep | partly works | set by hand | /expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts — F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked |
 | N105 | Goodbye (professional) | [P] changed | not found in code | text search |  |
 | PR-47 | Suspended, lapsed or removed | [P] keep | not found in code | text search |  |
 | PR-54 | A report about you | [P] NEW | not found in code | text search |  |

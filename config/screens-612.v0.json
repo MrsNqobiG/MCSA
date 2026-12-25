@@ -1288,6 +1288,11 @@
       "status": "partly",
       "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts",
       "note": "F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open"
+    },
+    "PR-46": {
+      "status": "partly",
+      "evidence": "/expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts",
+      "note": "F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked"
     }
   }
 }

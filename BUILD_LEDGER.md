@@ -6332,7 +6332,8 @@ GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 - **PR-17:** requests from before this morning that nobody took, most urgent first, no name. Following one up is an ordinary claim: the first wins, and someone whose reads are held cannot take back the one he lost.
 - **HP-10:** the operator's line stands in the box as a suggestion. A person changes it or sends it. Nothing goes out by itself.
 - **PR-16, HP-11:** one gentle message for each silence, whoever holds him, never after he closed, never while he waits for an answer; then "We're here when you're ready."
-GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
+**Test moved, not loosened:** the rule that a held professional can't claim his own request back is now one function (`claimBarred`), so `held-handback` checks that function and every page that claims.
+GUARD: `tests/tier1/follow-up.test.ts`, `tests/tier1/held-handback.test.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
 
 ### F160 — FEAT: who checked which number, and a practice shift (25 Dec; operator: "Build pieces 3 to 9", piece 5)
 **Limits first.**
@@ -6345,7 +6346,8 @@ GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/un
 **What it does**
 - **AD-08, AD-09:** police and ambulance only against an official source with its name and date; every other line only by a person who called or messaged it. The app can add a check, never change or remove one. A check belongs to the number it was made on, so a changed number starts at "Not yet checked".
 - **PR-19:** one made-up page to the next. It has no way to reach the real queue. What he types is never sent; the page tells him what is kept and who sees it. Admins see the list at `/admin/practice`; it is in his own download and goes with his account.
-GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
+**DEFECT (mine, found by the full browser run before a push):** the three admin pages were in the professionals' list, so the accessibility sweep looked at their refusal and passed. They are now swept as an admin, and a staff page that refuses is a failure.
+GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`, `tests/e2e/a11y.spec.ts`.
 
 ### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)
 **Limits first.**
@@ -6378,6 +6380,7 @@ GUARD: `tests/tier1/grootman-handoff.test.ts`, `tests/e2e/grootman-handoff.spec.
 
 **DEFECT (found by the guard's own list before this was pushed):** the review page opened reviewers' notes by itself, up to 50 a load, uncounted. Now one at a time, with a reason, through `beforeDecrypt` (kind 'review', its own count).
 **Lists extended, not loosened:** the closed list of sealed fields has three new names; the list of files that may use the read guard has `desk.ts`, held to the same order check as the others.
+**Checks on 42a0047e:** 2,247 unit tests; 27 of 27 audits; the whole Chromium set 1,368 passed, 0 failed, 1 skipped; this piece's page tests and their neighbours in Firefox, WebKit, mobile Chrome and mobile Safari 104 passed, 0 failed; full Tier 1 on a real database 954 passed, 0 failed. All on one build machine, not in CI. The other four browsers did not run the whole set.
 GUARD: `tests/tier1/decrypt-guard.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/e2e/crisis-desk.spec.ts`, `tests/e2e/care-thread.spec.ts`.
 
 ### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")

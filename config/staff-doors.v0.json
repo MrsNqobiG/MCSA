@@ -115,6 +115,7 @@
         "expert/bookings/[id]",
         "expert/bookings/[id]/calendar",
         "expert/handover",
+        "expert/referrals",
         "api/expert/bookings"
       ]
     },

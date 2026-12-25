@@ -44,6 +44,7 @@ export const TARGETS: Target[] = [
   { name: '/appeals/outcome', url: '/appeals/outcome', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/ask-expert', url: '/ask-expert', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/ask-expert/mine', url: '/ask-expert/mine', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/pass-on/[id]', url: '/bookings/pass-on/00000000-0000-4000-8000-000000000000', group: 'native' }, // F222, PR-33
   { name: '/ask-expert/report', url: '/ask-expert/report', group: 'native' }, // F218
   { name: '/ask-expert/sent', url: '/ask-expert/sent', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/avatar/gallery', url: '/avatar/gallery', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -198,6 +199,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
   { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
+  { name: '/expert/referrals (signed in)', url: '/expert/referrals', group: 'staff' }, // F222, PR-33, PR-34
   { name: '/expert/reports (signed in)', url: '/expert/reports', group: 'staff' }, // F218, PR-54
   { name: '/expert/breaks (signed in)', url: '/expert/breaks', group: 'staff' }, // F209, PR-43
   { name: '/staff/watch (signed in)', url: '/staff/watch', group: 'staff' }, // F165, MD-21

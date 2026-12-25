@@ -33,6 +33,7 @@
         <p class="small">{b.mode} · {when(b)}</p>
         <p>{bookingLine(b, now)}</p>
         {#if b.suggests}<p data-suggests>They suggest {b.suggests}. You choose. It can be any professional in the list.</p>{/if}
+        {#if b.passOn}<a class="ghost" href="/bookings/pass-on/{encodeURIComponent(b.passOn)}">Passing you to a colleague<span class="vh">{of}</span></a>{/if}
         <a class="ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">{copy.detailsCta}<span class="vh">{of}</span></a>
         {#if canCancel(b) && !isPast(b, now)}<a class="ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">{copy.changeCta}<span class="vh">{of}</span></a>{/if}
         {#if canRate(b, now)}<a class="ghost" href="/bookings/after?id={encodeURIComponent(b.id)}">{b.rating ? 'Change my answer' : 'How was it?'}<span class="vh">{of}</span></a>{/if}

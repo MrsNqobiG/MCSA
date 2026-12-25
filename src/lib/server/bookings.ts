@@ -69,6 +69,7 @@ export async function myBookings(memberId: string) {
     `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt",
             b.remind_day AS "remindDay", b.remind_hour AS "remindHour", r.rating, COALESCE(r.chips, '{}') AS chips,
             (SELECT s.handle FROM operational.accounts s WHERE s.id = b.suggests_id AND ${bookable('s.id')}) AS suggests, -- F182: only while men can book him
+            (SELECT p.id FROM operational.referrals p WHERE p.booking_id = b.id AND p.status IN ('waiting', 'agreed') LIMIT 1) AS "passOn", -- F222: a question he can answer, or a yes he can take back
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
       WHERE b.member_account_id = $1 ORDER BY b.created_at DESC LIMIT 20`, [memberId]);

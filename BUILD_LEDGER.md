@@ -8856,3 +8856,10 @@ GUARD: `tests/unit/staff-status.test.ts`, `tests/tier1/staff-status.test.ts`, `t
 - **BUILT:** after he plays, cheers, changes or steps out, Undo puts back exactly what the server held before, also "not in it".
 - **Checked:** the full audits and tests ran on `1c0d87af` (F218): 26 of 27 audits, and all tests but two. One audit was two unused exports (F219). One test was a page left out of git (F218). One is F71, which PR 89 fixes on main.
 GUARD: `tests/e2e/challenges.spec.ts`
+
+### F222 — A professional passes a man on to a colleague (PR-33, PR-34) (25 Dec 2026)
+- **Limits first:** colleagues on MCSA only; no outside service is checked yet. The words he says yes to are ours, not signed by a lawyer (National Health Act, POPIA). The numbers are stand-ins: a man is asked once per session, and a question taken back before he answered can be sent again, three times at most.
+- **BUILT:** `0142_referrals.sql`, `referrals.ts`, `/expert/referrals`, and `/bookings/pass-on/[id]` where the man answers. The colleague sees nothing and is told nothing until he says yes. Then: his chosen name and who sent him. There is no box for a reason, because that would be health information. He books himself, and he can stop it later. The first professional sees whether he booked, not when; the man reads that before he answers.
+- **Kept:** his yes with the time and the version of the words; ids only in the audit log; his copy of his data has it; each page showing his name is in his "who has seen my record".
+- **DEFECT:** the list of sessions was wider than a 320 px screen. Found by the browser test before the first push. GUARD: `tests/e2e/referrals.spec.ts`
+GUARD: `tests/tier1/referrals.test.ts`

@@ -71,7 +71,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   questionAsked: () => [lines.questionAsked()],
   questionAnswered: () => [lines.questionAnswered()],
   verified: () => [lines.verified()],
-  declined: () => [lines.declined()], moreAsked: () => [lines.moreAsked()], inviteWrong: () => [lines.inviteWrong()], sideAsked: () => [lines.sideAsked()], sideGiven: () => [lines.sideGiven()], sideClosed: () => [lines.sideClosed()], postHeld: () => [lines.postHeld()], postLive: () => [lines.postLive()]
+  declined: () => [lines.declined()], moreAsked: () => [lines.moreAsked()], inviteWrong: () => [lines.inviteWrong()], passOnAsked: () => [lines.passOnAsked()], passedToYou: () => [lines.passedToYou()], sideAsked: () => [lines.sideAsked()], sideGiven: () => [lines.sideGiven()], sideClosed: () => [lines.sideClosed()], postHeld: () => [lines.postHeld()], postLive: () => [lines.postLive()]
 };
 
 describe('roomForLine: a room is named only if naming it reveals nothing', () => {

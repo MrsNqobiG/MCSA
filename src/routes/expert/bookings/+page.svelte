@@ -66,6 +66,7 @@
       {#if data.past.length === 50}<p>The latest 50 are shown.</p>{/if}
     {:else}<p>Nothing yet{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}
   {/if}
+  <a class="back" href="/expert/referrals">Pass a man on to a colleague</a>
   <a class="back" href="/expert/handover">Can't make several? Tell the men together</a>
   <a class="back" href="/expert">Back to the on-call desk</a>
 </main>

@@ -78,6 +78,8 @@
       "booking_reminder": "You see this because you asked to be reminded.",
       "booking_for_you": "You see this because you opened times for sessions.",
       "held_post": "You see this because you posted something that a room rule holds for a person to read.",
+      "pass_on": "You see this because you had something booked with them.",
+      "passed_to_you": "You see this because you work here as a professional.",
       "side_asked": "You see this because you work here as a professional and the team asked for your side.",
       "side_given": "You see this because you asked for it.",
       "expert_file": "You see this because you sent us your documents to be checked.",

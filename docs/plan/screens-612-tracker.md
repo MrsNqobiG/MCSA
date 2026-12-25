@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 190 |
-| partly works | 135 |
+| works (checked) | 191 |
+| partly works | 136 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 195 |
+| not found in code | 193 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 17 | 0 | 2 | 0 | 5 | 0 | 42 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 7 | 18 | 0 | 2 | 0 | 5 | 0 | 40 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 4 | 21 | 0 | 0 | 0 | 1 | 0 | 11 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 10 | 0 | 4 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 1 |
@@ -503,8 +503,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-30 | Correction request from him | [P] keep | not found in code | text search |  |
 | PR-31 | Ask for edit history | [D] keep | not found in code | text search |  |
 | PR-32 | Edit history received | [D] keep | not found in code | text search |  |
-| PR-33 | Refer out | [D] keep | not found in code | text search |  |
-| PR-34 | My referrals | [D] keep | not found in code | text search |  |
+| PR-33 | Refer out | [D] keep | partly works | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: to a colleague on MCSA, only after the man says yes, and only his chosen name. Not built: an outside service (the directory is empty until a person has checked one). A man asks for a grootman himself. A lawyer has not signed the consent words |
+| PR-34 | My referrals | [D] keep | works (checked) | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: waiting, said no, told, read, booked, closed. No session time is shown |
 | PR-35 | Sponsor-funded sessions | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | PR-36 | My lessons | [P] keep | not found in code | text search |  |
 | N120 | Lesson authoring: SMART templates | [D] changed | not found in code | text search |  |

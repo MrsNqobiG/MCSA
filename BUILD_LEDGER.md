@@ -8269,5 +8269,7 @@ Limits first: tried by posting the same form a phone's share sheet posts, never 
 - The phone's own helper (the service worker) answers the share, holds the words in memory, and hands them once, within five minutes, to the journal page alone. They are never in an address, and it all works with no signal.
 - They land in the box below anything he had not saved. "Leave it out" gives his own words back as they were.
 - Like any unsaved journal words, they are then kept encrypted on the phone until he saves or clears them.
+- **An older fault, found by this test:** in Firefox a reload puts his unsaved words back in the box by itself, and the journal then added the kept copy, so they stood there twice. They stand once now.
+- The Safari project in the tests blocks the helper, so the share itself is tested in Chromium and Firefox only.
 GUARD: `tests/unit/share-in.test.ts`
 GUARD: `tests/e2e/journal-share-in.spec.ts`

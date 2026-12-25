@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled } from './targets';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 
 /**
  * F145 (BM-42) — share into my journal. A phone's share sheet posts a form to /journal/shared; the same form is posted here.
@@ -24,13 +24,16 @@ const clean = async (page: Page) => {
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
 
-test('with no signal: shared words land in the box, are his to save or leave out, and never replace what he had', async ({ page, context, browserName }) => {
-  test.setTimeout(90_000);
+signalTest.use({ viewport: { width: 320, height: 640 } });
+signalTest('with no signal: shared words land in the box, are his to save or leave out, and never replace what he had', async ({ page, signal }) => {
+  signalTest.setTimeout(90_000);
   await page.goto('/journal');
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })); });
+  const worker = await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true).then(() => true, () => false);
+  signalTest.skip(!worker && signalTest.info().project.use.serviceWorkers === 'block', 'NO SERVICE WORKER in this project: the share leg DID NOT RUN');
+  expect(worker, 'the worker is running').toBe(true);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
-  await goTrulyOffline(context, page, browserName);
+  await signal.cut(page);
   const box = page.locator('#entry'), said = page.locator('#journal-status');
 
   await share(page, { title: 'A page', text: 'Words from another app', url: 'https://example.org/x' });
@@ -58,9 +61,19 @@ test('with no signal: shared words land in the box, are his to save or leave out
   await expect(box).toHaveValue('My own words');
 
   // given once: opening the same address again says nothing arrived, and invents nothing
-  await page.goto('/journal?shared');
+  await openFresh(page, '/journal?shared');
   await expect(said).toHaveText("What you shared didn't arrive. Go back to the other app and share it again.");
   await expect(box).toHaveValue('My own words');
+});
+
+test('F145: a reload never doubles his unsaved words, also where the browser puts the box back by itself (Firefox)', async ({ page }) => {
+  await page.goto('/journal');
+  await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
+  await page.locator('#entry').fill('My own words');
+  await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
+  await page.reload();
+  await expect(page.locator('#journal-status')).toHaveText('Your unsaved words are still here.');
+  await expect(page.locator('#entry')).toHaveValue('My own words');
 });
 
 test.describe('a phone with no worker yet', () => {

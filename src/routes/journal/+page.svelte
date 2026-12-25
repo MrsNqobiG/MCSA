@@ -88,7 +88,7 @@
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
-      if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
+      if (d) { kept = d; prompt ??= d.prompt; text = text.startsWith(d.text) ? text : text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it; F145: Firefox puts the box back by itself on a reload, so the same words are never doubled
         await say('Your unsaved words are still here.'); }
       else if (view === 'ready' && !text && started) text = START;
       if (sharedIn) await putShared(await takeShared().catch(() => null));

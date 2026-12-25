@@ -863,7 +863,9 @@
     // browser without requestIdleCallback (Safari) waits 2 s instead. Never on the critical path. A tap that lands while
     // it runs waits for it once (a tap to the numbers then reuses its work, so it is never slower than before L311).
     const ric = /** @type {any} */ (window).requestIdleCallback;
-    if (typeof ric === 'function') ric(() => warmHelpText());
+    // F73: opened on the crisis screen, his next tap is the numbers, so it runs at once, not when the phone is next idle.
+    if (new URL(location.href).searchParams.get('screen') === 'crisis') setTimeout(warmHelpText);
+    else if (typeof ric === 'function') ric(() => warmHelpText());
     else setTimeout(warmHelpText, 2000);
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:

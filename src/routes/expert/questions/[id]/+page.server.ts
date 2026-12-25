@@ -38,13 +38,15 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 const Answer = z.object({ text: z.string().catch('') });
 
 export const actions: Actions = {
-  open: async ({ locals, params }) => {
+  open: async ({ locals, params, request }) => {
     const me = expert(locals);
+    // F139: an answer he had begun comes along and goes back with the question
+    const draft = (await request.formData()).get('text'), kept = typeof draft === 'string' ? { text: draft } : {};
     try {
       const r = await openQuestion({ id: params.id, expertId: me.accountId });
-      return r.ok ? { question: r.question, answer: r.answer } : fail(r.reason === 'not_yours' ? 404 : 423, { message: WHY[r.reason] ?? WHY.try_later });
+      return r.ok ? { ...kept, question: r.question, answer: r.answer } : fail(r.reason === 'not_yours' ? 404 : 423, { ...kept, message: WHY[r.reason] ?? WHY.try_later });
     } catch {
-      return fail(503, { message: WHY.try_later });
+      return fail(503, { ...kept, message: WHY.try_later });
     }
   },
   answer: async ({ locals, params, request }) => {
@@ -56,7 +58,7 @@ export const actions: Actions = {
       return fail(400, { text, message: r.reason === 'empty' ? 'Not sent: write your answer first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Make it shorter.'
         : r.reason === 'answered' ? 'Not sent: this question already has your answer, and an answer can\'t be changed.' : NOT_YOURS });
     } catch {
-      return fail(503, { text, message: 'Not sent: MCSA didn\'t answer. Your words are still in the box. Try again.' });
+      return fail(503, { text, message: 'MCSA didn\'t answer, so we can\'t say if it was sent. Your words are still in the box. Send it again: it counts once.' });
     }
   }
 };

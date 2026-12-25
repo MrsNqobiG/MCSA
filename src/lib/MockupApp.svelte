@@ -343,11 +343,11 @@
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
-    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
+    saveExpertProfile: (profile) => sendDetails(profile),
     pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
-      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
-      catch { notice = 'Could not reach us. Try again — the help button still works.'; }
+      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else sayPro(r?.reason === 'documents_missing' ? 'Attach all three documents first.' : r?.reason === 'no_profile' ? 'Your details are missing. Go back one page, fill them in and press Continue.' : 'Could not submit. Try again.'); }
+      catch { sayPro('Could not reach us. Try again — the help button still works.'); }
     },
     openExpertView: () => { window.location.href = '/expert'; },
     // L706: the in-phone staff shells (E4/D2) show COUNTS ONLY from /api/staff/summary (B's L434, requireStaff). Fetched
@@ -815,8 +815,36 @@
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
-    if (!notice) await loadExpertStatus();
+    await sendPaper(credKind, file);
+  }
+  /** F232: what went wrong, on the papers screen itself (it used to be kept where only the delete panel shows it) */
+  const sayPro = (/** @type {string} */ line) => logic.setState({ x_proLine: line });
+  /** @param {string} kind @param {File} file @returns {Promise<void>} */
+  async function sendPaper(kind, file) {
+    sayPro('');
+    /** @type {string} */
+    const said = await import('./phone-errands').then((m) => m.attachPaper(kind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    if (said === 'notice_first') return readFirst(() => sendPaper(kind, file));
+    sayPro(said);
+    if (!said) await loadExpertStatus();
+  }
+  // PR-01 (F232): the server takes no details and no paper until he has read the notice. What he sent waits here, not on the phone's disk, and goes once he has read it.
+  /** @type {null | typeof import('./ProNoticePanel.svelte').default} */
+  let ProNotice = $state(null);
+  /** @type {(() => Promise<void>)[]} */
+  let afterReading = [];
+  async function readFirst(/** @type {() => Promise<void>} */ again) {
+    afterReading.push(again);
+    try { ProNotice = (await import('./ProNoticePanel.svelte')).default; }
+    catch { afterReading = []; sayPro('Could not reach us. Nothing was sent. Try again — the help button still works.'); }
+  }
+  async function hasRead() { const all = afterReading; afterReading = []; ProNotice = null; for (const go of all) await go(); }
+  /** @returns {Promise<void>} */
+  async function sendDetails(/** @type {object} */ profile) {
+    const r = await api('/api/expert/profile', profile).catch(() => null);
+    if (r?.reason === 'notice_first') return readFirst(() => sendDetails(profile));
+    if (!r?.ok && r?.reason !== 'already_checked') sayPro('Your details did not go through. Go back one page and press Continue again.');
+    await loadExpertStatus();
   }
 
   // restore what the server holds: his four switches and whether he checked in today
@@ -1157,6 +1185,7 @@
     </div>
   {/if}
 
+  {#if ProNotice && !onHelp()}<div class="panel" data-host-screen="pro-notice"><ProNotice {api} read={hasRead} close={() => (ProNotice = null)} /></div>{/if}
   {#if rep && !onHelp()}<div class="panel" data-host-screen="report"><Report {rep} who={myHandle} close={() => (rep = null)} /></div>{/if}
 
   {#if del}

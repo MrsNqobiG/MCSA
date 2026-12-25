@@ -195,7 +195,7 @@ export async function exportData(accountId: string) {
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
-  const staffNotice = await noticeRead(accountId); // MD-01: when he read what is written down about staff
+  const staffNotice = await noticeRead(accountId), proNotice = await noticeRead(accountId, 'pro'); // MD-01, PR-01: when he read what is written down about him
   const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
@@ -204,7 +204,7 @@ export async function exportData(accountId: string) {
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     passedOnToAnotherProfessional: await passOnExport(accountId), reportsYouWereAskedAbout: await mySides(accountId), secondReadingsOfDecisions: await againExport(accountId), earlierVersionsYouAskedFor: await askEditsExport(accountId), questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
-    postsShownToAReviewer: reviewed, grootman, staffNotice, staffChoices: await choicesExport(accountId), staffHuddle: await myHuddleWords(accountId), bans: await myBans(accountId), staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), staffStepBacks: await staffStepBacks(accountId), expertFile, staffAlerts,
+    postsShownToAReviewer: reviewed, grootman, staffNotice, proNotice, staffChoices: await choicesExport(accountId), staffHuddle: await myHuddleWords(accountId), bans: await myBans(accountId), staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), staffStepBacks: await staffStepBacks(accountId), expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };
 }

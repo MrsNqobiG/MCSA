@@ -1558,6 +1558,11 @@
       "status": "partly",
       "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
       "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser"
+    },
+    "PR-01": {
+      "status": "works",
+      "evidence": "/expert/notice and in the app after he makes his account — tests/tier1/pro-notice.test.ts, tests/e2e/expert-onboarding.spec.ts",
+      "note": "F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (the agreement and ethics) comes after it and is not built"
     }
   }
 }

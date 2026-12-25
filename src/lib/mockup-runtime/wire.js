@@ -223,6 +223,7 @@ export function wire(logic, host) {
     const hit = presortWith(lexicon, s.text ?? '');
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
+    v.proLine = s.x_proLine ?? ''; // F232
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
     for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];

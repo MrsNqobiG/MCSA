@@ -1,0 +1,50 @@
+{
+  "_note": "PR-01 (F232). What MCSA writes down about a professional who asks to join, read before his details or papers leave his phone. Each line was checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for the check is a lawyer's, and how long most of it is kept is not decided ⟦OPEN-OPERATOR⟧. The checks that watch staff come from staff-watch.ts and count as part of the words. A change needs a higher `version`, its hash in `wording` and a line in `changed`; tests/tier1/pro-notice.test.ts holds that.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md PR-01",
+  "version": 1,
+  "wording": "2dfb5569e539873e0c0d720789848daf74d9402caf7a3ac3be167f26d35a9361",
+  "changed": {
+    "1": ""
+  },
+  "why": [
+    "Men trust a checked professional with hard things. So a person reads your papers and phones your council about your registration number. No computer decides.",
+    "This says what is written down about you. It does not ask you to agree to anything."
+  ],
+  "items": [
+    {
+      "what": "Your account",
+      "kept": "The name you use here, that you asked to join as a professional, and when.",
+      "who": "You, and the moderators and admins who check professionals.",
+      "long": "Until your account is deleted."
+    },
+    {
+      "what": "What you tell us about your work",
+      "kept": "Your profession, your years, the languages you work in and your registration number. The number is scrambled where it is stored.",
+      "who": "You, and the moderators and admins who check professionals. They type a reason before they open the list, and they open one number at a time. Each time is written down. Once you are verified, men see your profession and languages. They never see the number.",
+      "long": "Until you change it or your account is deleted. Nothing more is decided yet."
+    },
+    {
+      "what": "Your three papers",
+      "kept": "Your certificate, your ID and your proof of practice.",
+      "who": "The moderators and admins who check professionals. Each time a paper is opened is written down. Men never see them.",
+      "long": "Until you replace them or your account is deleted. Nothing more is decided yet."
+    },
+    {
+      "what": "The check itself",
+      "kept": "Yes, no or \"we need more\", when, the words written to you, a note for staff, and what you say if you ask for a second look.",
+      "who": "The moderators and admins who check professionals. You see the answer and the words written to you, and the staff note is in your data copy.",
+      "long": "Until your account is deleted. Nothing more is decided yet."
+    },
+    {
+      "what": "What you do once you are verified",
+      "kept": "Each time you sign in, open a man's request or private thing, and decide something, with the time. Also the reason you type before you open it. These lines can't be changed or taken out, not even by us.",
+      "who": "You, in My record. Admins, in the log: your role and a short mark, not your name. If MCSA must prove what happened, an admin can export the whole log.",
+      "long": "Not decided yet."
+    }
+  ],
+  "rights": [
+    "You may see what is kept about you and ask us to correct it. The privacy centre gives you a copy, and you can write to us.",
+    "You can stop here. If you close your account, your details and papers are deleted after the days you have to change your mind. The lines in the log stay, without your name.",
+    "You may complain to the Information Regulator. The privacy centre in the app says how."
+  ]
+}

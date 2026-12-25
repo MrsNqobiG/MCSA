@@ -40,6 +40,7 @@
     {#if c.missing.length}<ul class="plain">{#each c.missing as m (m)}<li>{PAPER[m]}</li>{/each}</ul>{/if}
     <a class="go" href="/?screen=pro2">Add your papers and send your file</a>
   {/if}
+  <a class="back" href="/expert/notice">What is written down about you</a>
   <a class="back" href="/settings/contact">Ask the team a question</a>
   {#if c && c.status !== 'verified'}<a class="back" href="/?screen=privacy">Close my account</a>{/if}
   <a class="back" href="/">Back to the app</a>

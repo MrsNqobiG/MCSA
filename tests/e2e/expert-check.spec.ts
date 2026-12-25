@@ -15,6 +15,7 @@ test('he reads what is missing and why it is a no, and somebody else answers his
     test.skip(!(await signInAsDemoModerator(m, { fresh: true })), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); expect(await signInAsSyntheticAdmin(a)).toBeTruthy();
     expect((await page.request.post('/api/auth/signup', { headers, data: { handle, passphrase, role: 'expert', acks: [true, true, true], consents: [true, false, false, false] } })).ok()).toBeTruthy();
     await page.goto('/expert/check'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your check'); await expect(page.locator('main')).toContainText('You have not sent your file yet. These papers are still missing'); await clean(page);
+    expect((await page.request.post('/api/expert/notice', { headers, data: { wording: (await (await page.request.get('/api/expert/notice')).json()).wording } })).ok()).toBeTruthy(); // PR-01
     expect((await page.request.post('/api/expert/profile', { headers, data: { profession: 'Psychologist', years: '3–5', registration: 'SYNTHETIC', languages: ['English'] } })).ok()).toBeTruthy();
     for (const kind of ['certificate', 'id_document', 'proof_of_practice']) { const r = await page.request.post('/api/expert/credentials', { headers, multipart: { kind, file: { name: `${kind}.png`, mimeType: 'image/png', buffer: PNG } } }); expect(r.ok(), await r.text()).toBeTruthy(); }
     const send = async () => expect((await page.request.post('/api/expert/status', { headers })).ok()).toBeTruthy(); await send();

@@ -240,6 +240,7 @@ export const MODERATOR_TARGETS: Target[] = [
 export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/break-glass (signed in)', url: '/admin/break-glass', group: 'staff' }, // F192, AD-04
   { name: '/admin/approvals (signed in)', url: '/admin/approvals', group: 'staff' }, // F188, AD-02
+  { name: '/expert/notice (signed in)', url: '/expert/notice', group: 'staff' }, // F232, PR-01
   { name: '/expert/check (signed in)', url: '/expert/check', group: 'staff' }, // F195, PR-03, PR-04
   { name: '/staff/goodbye (signed in)', url: '/staff/goodbye', group: 'staff' }, // F190, PR-45
   { name: '/admin/settings (signed in)', url: '/admin/settings', group: 'staff' }, // F213, AD-14
@@ -441,6 +442,7 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
   const status = await page.evaluate(async (h) => {
     const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }) });
     if (r.status !== 200) return r.status;
+    const words = await (await fetch('/api/expert/notice')).json(); await fetch('/api/expert/notice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wording: words.wording }) }); // PR-01
     const p = await fetch('/api/expert/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profession: 'Counsellor', years: '3–5', registration: 'SYNTHETIC 0000', languages: ['English'] }) });
     if (p.status !== 200) return p.status;
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1, 1, 1, 1, 1]);

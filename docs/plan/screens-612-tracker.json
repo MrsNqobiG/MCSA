@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 195,
+    "works": 196,
     "partly": 142,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 183,
+    "not-found": 182,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4092,10 +4092,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/notice and in the app after he makes his account — tests/tier1/pro-notice.test.ts, tests/e2e/expert-onboarding.spec.ts",
+      "note": "F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (the agreement and ethics) comes after it and is not built"
     },
     {
       "code": "N42",

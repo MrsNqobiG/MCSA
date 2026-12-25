@@ -24,6 +24,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     const apply = async (page: Page, h: string, reg: string) => {
       await page.goto('/signin');
       expect(await post(page, '/api/auth/signup', { handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] })).toBe(200);
+      expect(await post(page, '/api/expert/notice', { wording: (await (await page.request.get('/api/expert/notice')).json()).wording })).toBe(200); // PR-01
       expect(await post(page, '/api/expert/profile', { profession: 'Counsellor', years: '3–5', registration: reg, languages: ['English'] })).toBe(200);
       expect(await page.evaluate(async () => {
         const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1, 1, 1, 1, 1]);
@@ -68,7 +69,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     const views = async () => {
       const c = new pg.Client({ connectionString: process.env.PG_URL_AUDIT });
       await c.connect();
-      try { return (await c.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'verify.queue_viewed'`)).rows[0].n as number; } finally { await c.end(); }
+      try { return (await c.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'verify.queue_viewed' AND meta->>'reason' = $1`, [why])).rows[0].n as number; } finally { await c.end(); }
     };
     const before = await views();
     expect((await mod.goto('/verify?/reveal&why=' + encodeURIComponent(why)))?.status()).toBe(200);

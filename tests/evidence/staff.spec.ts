@@ -93,6 +93,7 @@ test('staff: expert verification (/verify) — the documents, a human decision w
   const st = await p.evaluate(async ([h, png]) => {
     const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }) });
     if (r.status !== 200) return r.status;
+    const words = await (await fetch('/api/expert/notice')).json(); await fetch('/api/expert/notice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wording: words.wording }) }); // PR-01
     const pr = await fetch('/api/expert/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profession: 'Counsellor', years: '3–5', registration: 'SYNTHETIC 0000', languages: ['English'] }) });
     if (pr.status !== 200) return pr.status;
     for (const kind of ['certificate', 'id_document', 'proof_of_practice']) {

@@ -80,7 +80,7 @@ const failedAnswer = (status: number) => status >= 500 || status === 429 || stat
 const saved = new Set(savedFiles.map((path) => asset(path)));
 const build = immutable.map(({ path }) => asset(path)).filter((f) => saved.has(f) || !/\.(js|css)$/.test(f));
 const files = assets.map(({ path }) => asset(path));
-const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && f !== '/staff-alerts.js')];
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && !f.startsWith('/staff-'))];
 const ART = 'mcsa-art-v1';
 
 // F65: the phone's store of kept files can fail to answer at all (not "it is not here": nothing), and a wait on it with no

@@ -66,3 +66,64 @@ test('a double claim: the button waits with words, and the repeat says the ticke
   await expect(page.getByText('Another expert claimed this ticket first')).toHaveCount(0);
   await expect(page.locator('li.ticket.mine input[name="ticketId"][value="' + ticketId + '"]').first()).toHaveCount(1);
 });
+
+/** F76: pressed before the page's own code has arrived, the claim is sent by the form itself. It must look sent, and be sent once. */
+test('pressed before the page has its code: the button says Claiming…, a second press sends nothing, and it stays so when the code arrives', async ({ page, browser }) => {
+  const handle = await signInAsSyntheticExpert(page, { enrolCode: true });
+  test.skip(!handle, 'NO DATABASE / no staff sign-in — DID NOT RUN');
+  const anon = await browser.newContext({ serviceWorkers: 'block' });
+  expect((await anon.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(page.url()).origin } })).status()).toBeLessThan(300);
+  await anon.close();
+
+  let letCodeIn!: () => void;
+  const code = new Promise<void>((r) => { letCodeIn = r; });
+  await page.route('**/_app/**/*.js', async (r) => { await code; await r.fallback(); });
+  // a claim still on its way: counted and held in the page, because Playwright cannot read a page while a form is being sent
+  await page.addInitScript(() => {
+    const w = window as unknown as { sent: number; hold: boolean };
+    w.sent = 0; w.hold = true;
+    addEventListener('submit', (e) => { if (!e.defaultPrevented) w.sent++; if (w.hold) e.preventDefault(); });
+  });
+  const sent = () => page.evaluate(() => (window as unknown as { sent: number }).sent);
+  await page.goto('/expert', { waitUntil: 'commit' });
+  const button = page.locator('li.ticket form[action="?/claim"] button').first();
+  await expect(button).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-ready')), 'the code is held back').toBe(false);
+
+  await button.click();
+  await expect(button).toHaveText('Claiming…', { timeout: 3_000 });
+  await expect(button).toBeDisabled();
+  await button.click({ force: true });
+  await page.evaluate(() => document.querySelector<HTMLFormElement>('li.ticket form[action="?/claim"]')!.requestSubmit());
+  expect(await sent()).toBe(1);
+
+  // the code arrives while the claim is still on its way: nothing it draws may take the waiting state away
+  letCodeIn();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', /.*/);
+  await expect(button).toHaveText('Claiming…');
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  await expect(button).toHaveAttribute('aria-label', 'Claiming…');
+
+  expect(await sent()).toBe(1);
+
+  // and a press that is let through is a real claim
+  await page.reload();
+  await page.evaluate(() => { (window as unknown as { hold: boolean }).hold = false; });
+  await submitForm(page, button);
+  await expect(page.getByRole('status').filter({ hasText: 'Claimed. The ticket is yours' })).toBeVisible();
+});
+
+test('the claim script running twice in one visit does not block the claim', async ({ page }) => {
+  await page.goto('/signin'); // any page of ours that allows scripts (/help allows none): the script needs only the form
+  const went = await page.evaluate(async () => {
+    document.body.innerHTML = '<form method="POST" action="?/claim"><button aria-label="Claim ticket from 10:00">Claim</button></form>';
+    for (let i = 0; i < 2; i++) await new Promise((r) => { const s = document.createElement('script'); s.src = '/staff-claim.js'; s.onload = r; document.head.append(s); });
+    const answers: boolean[] = [];
+    addEventListener('submit', (e) => { answers.push(!e.defaultPrevented); e.preventDefault(); });
+    const f = document.querySelector('form')!;
+    f.requestSubmit(); f.requestSubmit();
+    return answers;
+  });
+  expect(went, 'the first claim goes, the second does not').toEqual([true, false]);
+});

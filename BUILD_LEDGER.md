@@ -6280,6 +6280,14 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F76 — DEFECT: Claim, pressed before the page's code had arrived, showed nothing (25 Dec; found re-reading L127)
+- **Limits first:** not tried on a real phone. Without JavaScript the button still shows nothing while the claim is sent; the server is the guard there, as before.
+- **DEFECT:** the "Claiming…" state came with the page's code. On a slow line a professional who pressed Claim before that saw nothing happen, and could press again. No ticket was ever claimed twice: the server answers "it is yours".
+- **Fixed:** `static/staff-claim.js` loads before the button is drawn and is now the only place that does this, before and after the code arrives. When the code takes over it writes the button's own label again, so a waiting button is given its words back.
+- **The first version of the new test failed for the wrong reason** (the test tool cannot read a page while a form is being sent). It was rewritten, then failed on the old code for the right one: the button still said "Claim".
+- `src/service-worker.ts` never saves a `/staff-` file on a man's phone. It named one file before.
+GUARD: `tests/e2e/claim-repeat.spec.ts`, `tests/unit/saved-pages.test.ts`.
+
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
 - **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.

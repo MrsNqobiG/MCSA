@@ -616,8 +616,8 @@
     },
     "ST-16": {
       "status": "partly",
-      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
+      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts, tests/unit/plans-export.test.ts (Chromium and the Safari engine pass 23 Dec 2026)",
+      "note": "says there is no backup; his journal (from /journal) and his Plans (here, F69) can each be exported to a plain text file made on the phone; no backup service exists: a real backup would keep his words off the phone, which is the operator's and the stores owner's decision"
     },
     "N14": {
       "status": "partly",

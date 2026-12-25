@@ -58,3 +58,21 @@ export async function deletePlan(goalId) {
   for (const r of records) if (r.value?.kind === 'plan-journal' && r.value.goalId === goalId) await store.remove(r.id);
   await store.remove(goalId);
 }
+
+/**
+ * F69: everything this store holds, from ONE read, for the file he keeps (ST-16): his Plans oldest first, each Plan's
+ * journal, the words of look-backs from before F16, and how many records this phone could not open.
+ * @returns {Promise<{ rows: { goal: Goal, journals: PlanJournal[] }[], oldWords: LookBack[], unreadable: number }>}
+ */
+export async function loadForExport() {
+  const { records, unreadable } = await store.list();
+  const rows = records
+    .filter((r) => r.value?.kind === 'goal')
+    .map((r) => ({
+      goal: /** @type {Goal} */ (r.value.goal),
+      journals: records.filter((j) => j.value?.kind === 'plan-journal' && j.value.goalId === r.id).map((j) => /** @type {PlanJournal} */ (j.value.entry))
+    }))
+    .sort((a, b) => a.goal.created - b.goal.created);
+  const oldWords = records.filter((r) => r.value?.kind === 'lookback').map((r) => /** @type {LookBack} */ (r.value.lb)).filter((l) => l.worked || l.next);
+  return { rows, oldWords, unreadable };
+}

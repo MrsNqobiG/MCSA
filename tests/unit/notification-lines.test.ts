@@ -36,6 +36,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   fund: () => [lines.fund()],
   grootAway: () => [lines.grootAway('Thabo_Rise')],
   grootBack: () => [lines.grootBack('Thabo_Rise')],
+  taskSet: () => [lines.taskSet('Thabo_Rise')], taskYes: () => [lines.taskYes('Thabo_Rise')], taskNo: () => [lines.taskNo('Thabo_Rise')], taskDone: () => [lines.taskDone('Thabo_Rise')], taskConfirmed: () => [lines.taskConfirmed('Thabo_Rise')],
   checkInAsked: () => [lines.checkInAsked('Thabo_Rise')], checkInYes: () => [lines.checkInYes('Thabo_Rise')], checkInOff: () => [lines.checkInOff('Thabo_Rise')], checkInSoon: () => [lines.checkInSoon()],
   grootStepped: () => [lines.grootStepped('Thabo_Rise')],
   grootEnded: () => [lines.grootEnded('Thabo_Rise')], grootPaired: () => [lines.grootPaired('Thabo_Rise')], grootPairedHis: () => [lines.grootPairedHis('Thabo_Rise')],

@@ -22,6 +22,7 @@ import { grootmanExport } from './grootman';
 import { steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
 import { checkInsExport } from './grootman-check-in';
+import { tasksExport } from './grootman-task';
 import { breaksExport } from './grootman-break';
 import { myQuestions } from './ask-expert';
 
@@ -173,7 +174,7 @@ export async function exportData(accountId: string) {
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
-  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), checkIns: await checkInsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
+  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {

@@ -8384,3 +8384,13 @@ Limits first. The consent wording is ours and ⟦LAWYER-UNSIGNED⟧, how long a 
 - Sealed (AES-256-GCM, bound to its row) in the operational store: migration `0090_shared_details.sql`. In his copy of his data, not in the professional's; gone with either account; no word in a log or a notice.
 GUARD: `tests/tier1/share-details.test.ts`
 GUARD: `tests/e2e/share-details.spec.ts`
+
+### F157 — A grootman sets his man a task; the man decides (GM-47, BM-31, BM-32) (25 Dec 2026)
+Limits first. It needs signal: setting and answering don't wait on the phone. The list of five kinds of task, 3 at once and 160 letters are stand-ins for the operator. Nothing reads the line for health words: the page says what may not go in it, and he can report the man who wrote it; the moderator then sees the report, not the task's words. Only the grootman can confirm: no co-signer or staff, and it earns no Man Power. Professionals can't set tasks. The words are not reviewed. The task in My plans and the task on this page are two things: finishing one does not finish the other.
+- **The inbox rule stays:** a task's line is free text from one man to another, so he can set one only if he may already write to that man. A block or his break stops it.
+- **The man decides:** accept, or "Not for me", at the same weight. A yes also makes it one of his Plans, on his phone. He can drop it any time; nobody is told and no reason is asked.
+- **Done is his to tell:** "Let him know I did it" is not ticked. Without it, his grootman's page and his grootman's copy of his data still say only that he said yes.
+- The line is sealed in the database. It goes when either man takes it off, when the pair ends, or with either account.
+- Tasks shown before F157 were a labelled made-up one; a signed-out demo build still shows that.
+GUARD: `tests/tier1/grootman-task.test.ts`
+GUARD: `tests/e2e/grootman-task.spec.ts`

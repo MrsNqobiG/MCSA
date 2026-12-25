@@ -1,10 +1,33 @@
-import type { PageServerLoad } from './$types';
+import { fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
 import { env } from '$lib/server/private-env.js';
 import { showcaseOn } from '$lib/server/showcase';
+import { answerTask, dropTask, myTasks, type Result } from '$lib/server/grootman-task';
+import { limited } from '$lib/server/ratelimit';
 
-/**
- * Batch 12 part 2 · BM-31 Task offer. No server sends task offers yet (pros and grootmen setting tasks is not built), so a
- * real build shows the honest empty state. A demo build (SHOWCASE=on + CLINICAL_RULES_MODE=demo, server-side) shows one
- * synthetic offer behind the demo banner, so the accept / decline mechanics can be seen.
- */
-export const load: PageServerLoad = () => ({ demo: showcaseOn(env) });
+/** BM-31 (F157): the tasks his grootman set him, and his answer. Signed out, a demo build shows one made-up offer, labelled. */
+const HERE = '/better-man/tasks/offer';
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'no-store' });
+  if (!locals.session) return { signedIn: false, failed: false, tasks: [], demo: showcaseOn(env) };
+  try { return { signedIn: true, failed: false, tasks: await myTasks(locals.session.accountId), demo: false }; }
+  catch { return { signedIn: true, failed: true, tasks: [], demo: false }; }
+};
+
+const Answer = z.object({ task: z.uuid(), tell: z.string().optional() });
+const act = (job: (me: string, id: string, tell: boolean) => Promise<Result>): Actions[string] => async ({ locals, request }) => {
+  if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(HERE)}`);
+  const me = locals.session.accountId, p = Answer.safeParse(Object.fromEntries(await request.formData()));
+  if (await limited(`task-answer:${me}`, 60, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing changed. Try again in an hour.' });
+  let r: Result;
+  try { r = p.success ? await job(me, p.data.task, p.data.tell === 'on') : { ok: false, reason: 'changed' }; } catch { return fail(503, { message: 'MCSA could not save that. Nothing changed. Try again.' }); }
+  return r.ok ? { done: true } : fail(409, { message: 'This changed while you were looking. Here is how it stands now.' });
+};
+export const actions: Actions = {
+  accept: act((me, id) => answerTask(me, id, 'yes')),
+  decline: act((me, id) => answerTask(me, id, 'no')),
+  done: act((me, id, tell) => answerTask(me, id, 'done', tell)),
+  tell: act((me, id) => answerTask(me, id, 'tell')),
+  drop: act((me, id) => dropTask(me, id))
+};

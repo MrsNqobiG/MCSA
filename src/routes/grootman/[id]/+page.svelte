@@ -28,6 +28,7 @@
     </ul>
   {/if}
   <a class="lk-btn wide ghost" href="/grootman/check-in/{page.params.id}" data-sveltekit-preload-data="off">Plan a time to talk</a>
+  <a class="lk-btn wide ghost" href="/grootman/task/{page.params.id}" data-sveltekit-preload-data="off">Set him a task</a>
   <p class="back"><a href="/grootman">Your men</a></p>
 </main>
 </LookPage>

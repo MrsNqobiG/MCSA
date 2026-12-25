@@ -500,9 +500,9 @@
       "note": "\"coming soon\" / not connected"
     },
     "BM-32": {
-      "status": "stub",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "\"coming soon\" / not connected"
+      "status": "partly",
+      "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
+      "note": "F157: the grootman who set it confirms, only when the man chose to tell him; no co-signer or staff confirming, no Man Power"
     },
     "BM-45": {
       "status": "works",
@@ -575,9 +575,9 @@
       "note": "F12 a brother's view, F144 a grootman's"
     },
     "BM-31": {
-      "status": "stub",
-      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no source of offers: empty state; demo build shows a synthetic offer"
+      "status": "partly",
+      "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; needs signal; professionals can't set one yet; earns no Man Power yet"
     },
     "N29": {
       "status": "partly",
@@ -1112,7 +1112,7 @@
     "N53": {
       "status": "partly",
       "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
-      "note": "L433, F153: goals he shared, plan a time to talk; no languages or province, wins, task or worried button yet"
+      "note": "L433, F153: goals he shared, plan a time to talk; F157: set him a task; no languages or province, wins or worried button yet"
     },
     "N28": {
       "status": "works",
@@ -1123,6 +1123,11 @@
       "status": "partly",
       "evidence": "/privacy/details — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
       "note": "F155: who has his name and area, and stop. A professional can't ask for them in the app"
+    },
+    "GM-47": {
+      "status": "partly",
+      "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
+      "note": "F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator"
     }
   }
 }

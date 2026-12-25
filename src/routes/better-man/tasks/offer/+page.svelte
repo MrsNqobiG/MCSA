@@ -1,23 +1,27 @@
-<!-- Batch 12 part 2 · BM-31 Task offer (accept or decline) [D]. Built by the Screens builder, 19 Dec 2026. Who set it →
-     the task (a fixed type + a short line) → the Man Power line → Accept · Not for me (same weight). Accept makes it an
-     active Plan on this phone (goals-store.js); "Not for me" costs nothing. No server sends offers yet: a real build
-     shows the empty state; only a demo build shows the synthetic offer, labelled. Never expires (Δ014). -->
+<!-- BM-31 Task offer (accept or decline) [D]; F157 made it real. Who set it → the task (a fixed type + a short line) → Accept · Not
+     for me (same weight). Accept makes it an active Plan on this phone too (goals-store.js); "Not for me" costs nothing and no
+     reason is asked. That it is done reaches his grootman only if he ticks that. Never expires (Δ014). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
+  import { enhance } from '$app/forms';
+  import type { SubmitFunction } from '@sveltejs/kit';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { addGoal } from '$lib/goals-store.js';
+  import { dayOf } from '$lib/sa-time';
   import { planFromOffer, PLANS_COPY } from '$lib/plans.js';
 
-  let { data } = $props();
+  let { data, form } = $props();
   const T = PLANS_COPY.taskOffer;
   const offer = T.demo;
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  let mounted = $state(false), busy = $state(false), lost = $state(false), said = $state(''), error = $state('');
   let answer = $state<'open' | 'declined'>('open');
-  let busy = $state(false);
-  let error = $state('');
+  let report = $state(false), about = $state('');
+  let head = $state<HTMLElement>();
+  onMount(() => { mounted = true; });
+  type Task = (typeof data.tasks)[number];
 
   async function accept() {
     if (busy) return;
@@ -26,17 +30,75 @@
     catch { error = "This phone's private storage didn't save it. Try again."; }
     finally { busy = false; }
   }
+  /** `plan`: his yes also makes it one of his Plans, which live on this phone only */
+  const send = (words: string, plan?: Task): SubmitFunction => () => {
+    busy = true; lost = false; said = '';
+    return async ({ result, update }) => {
+      if (result.type === 'error') lost = true;
+      else {
+        if (result.type === 'success' && plan) {
+          words = await addGoal(planFromOffer({ type: plan.kind, line: plan.line, theme: plan.theme, when: plan.day ? `it is ${dayOf(plan.day)}, or before` : 'I have the time' }))
+            .then(() => "It's yours now, and it's in My plans on this phone.", () => "It's yours now. This phone's private storage didn't keep it in My plans, so find it here.");
+        }
+        await update({ reset: false });
+        if (result.type === 'success') { said = words; await tick(); head?.focus(); }
+      }
+      busy = false;
+    };
+  };
 </script>
 
 <svelte:head><title>Task offer · Men's Conference SA</title></svelte:head>
 
+{#snippet press(action: string, id: string, word: string, line: string, words: string, look = 'ghost', plan: Task | undefined = undefined)}
+  <form method="POST" action="?/{action}" use:enhance={send(words, plan)}><input type="hidden" name="task" value={id} /><button class="lk-btn wide {look}" disabled={busy} aria-label="{word}: {line}">{word}</button></form>
+{/snippet}
+
 <HelpLink />
 <LookPage>
 <main class="to" data-screen-code="BM-31">
-  <h1>Tasks offered to you</h1>
-  {#if !data.demo}
-    <p>{T.emptyLine}</p>
-    <p class="meta">Pros and grootmen can't set tasks yet.</p>
+  <h1 tabindex="-1" bind:this={head}>Tasks offered to you</h1>
+  {#if lost}<p class="said" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, open this page again to see.</p>
+  {:else if form && 'message' in form}<p class="said" role="alert">{form.message}</p>
+  {:else if said}<p class="said" role="status">{said}</p>{/if}
+
+  {#if data.signedIn}
+    {#if data.failed}<p role="status">Your tasks can't load right now. Try again in a moment.</p>
+    {:else if !data.tasks.length}<p>{T.emptyLine}</p>
+    {:else}
+      <p class="meta">From your grootman. You decide, and you can drop one any time. No reason needed. {T.manPowerLine}</p>
+      <ul>
+        {#each data.tasks as t (t.id)}
+          <li class="lk-card lk-pad" data-task={t.stage}>
+            <p class="lk-label">From {t.by}</p>
+            <h2>{t.kind}</h2>
+            <p>{t.line}</p>
+            {#if t.day}<p class="meta">By {dayOf(t.day)}, if it suits you.</p>{/if}
+            {#if t.stage === 'offered'}
+              <div class="row">{@render press('accept', t.id, 'Accept', t.line, '', '', t)}{@render press('decline', t.id, 'Not for me', t.line, 'Passed. Nothing lost.', '')}</div>
+            {:else if t.stage === 'yes'}
+              <form method="POST" action="?/done" use:enhance={send('Good. Marked as done.')} class="done">
+                <input type="hidden" name="task" value={t.id} />
+                <label class="pick"><input type="checkbox" name="tell" /> <span>Let him know I did it</span></label>
+                <button class="lk-btn wide" disabled={busy} aria-label="I did it: {t.line}">I did it</button>
+              </form>
+              {@render press('drop', t.id, 'Drop it', t.line, 'Dropped. Nobody is told.')}
+            {:else if t.stage === 'done'}
+              <p class="said">You did it. He doesn't know: that's up to you.</p>
+              {@render press('tell', t.id, 'Let him know', t.line, 'He knows now.')}
+              {@render press('drop', t.id, 'Take it off my list', t.line, 'Off your list. Nobody is told.')}
+            {:else}
+              <p class="said">{t.stage === 'told' ? 'You did it, and he knows.' : 'You did it, and he confirmed it.'}</p>
+              {@render press('drop', t.id, 'Take it off my list', t.line, 'Off your list. Nobody is told.')}
+            {/if}
+            <button type="button" class="lk-btn wide ghost" disabled={!mounted} aria-label="Report {t.by}" onclick={() => { about = t.by; report = true; }}>Report {t.by}</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {:else if !data.demo}
+    <p>When your grootman sets you a task, it shows here once you're signed in.</p>
+    <a class="lk-btn wide" href="/signin?next=/better-man/tasks/offer" data-sveltekit-reload>Sign in</a>
   {:else}
     <p class="demo" role="note">Demo data: a synthetic offer, so you can see how it works.</p>
     {#if answer === 'declined'}
@@ -59,6 +121,7 @@
   <p><a href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
+{#if about}<ReportSheet bind:open={report} kind="member" ref={about} targetHandle={about} />{/if}
 
 <style>
   .to { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
@@ -70,4 +133,13 @@
   .said { margin: 0; font-weight: 700; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row > * { flex: 1 1 120px; }
+  ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .to > ul { margin: 0; }
+  .to > .lk-btn { width: calc(100% - 32px); box-sizing: border-box; }
+  li { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  li p, li h2 { margin: 0; overflow-wrap: anywhere; }
+  form { margin: 0; }
+  .done { display: flex; flex-direction: column; gap: 10px; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(16px * var(--lk-a)); }
+  .pick input { width: 24px; height: 24px; flex: none; }
 </style>

@@ -62,6 +62,11 @@ export const lines = {
   checkInAsked: (handle: string) => `${handle} suggested a time to talk. Say yes, or pick another.`,
   checkInYes: (handle: string) => `${handle} said yes to the time you picked.`,
   checkInOff: (handle: string) => `${handle} called off the time you planned. You can pick another.`,
+  taskSet: (handle: string) => `${handle} has a small task for you, if you want it.`,
+  taskYes: (handle: string) => `${handle} said yes to the task you set.`,
+  taskNo: (handle: string) => `${handle} passed on the task you set. That's his call.`,
+  taskDone: (handle: string) => `${handle} finished the task you set, and wanted you to know.`,
+  taskConfirmed: (handle: string) => `${handle} saw that you did it. Sharp.`,
   checkInSoon: () => 'You planned to talk with somebody soon. Open it for the time.',
   grootOffer: () => 'We may have a grootman for you. Say yes or no.',
   grootOfferHis: () => 'A man asked for a grootman. Could you walk with him?',
@@ -149,6 +154,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAsked': return '/cosign';
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': return '/grootman/ask';
+    case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
+    case 'taskAnswer': return ref ? `/grootman/task/${encodeURIComponent(ref)}` : null;
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
     case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';

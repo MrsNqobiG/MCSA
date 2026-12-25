@@ -11,7 +11,7 @@ const KEY_B = 'cd'.repeat(32);
 const LEGACY = 'ef'.repeat(32);
 const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x' };
 const ROW = 'row-ref-for-the-format-test';
-const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'share.details', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
+const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'share.details', 'grootman.task', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();

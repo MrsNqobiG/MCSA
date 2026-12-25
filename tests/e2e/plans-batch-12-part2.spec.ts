@@ -140,7 +140,7 @@ test('co-sign pages signed out ask for a sign-in and never send; BM-31 real buil
   await page.goto('/better-man/tasks/offer');
   await helpFirst(page);
   await expect(page.locator('main[data-screen-code="BM-31"]')).toBeVisible();
-  await expect(page.getByText(/No tasks waiting/)).toBeVisible();
+  await expect(page.getByText(/it shows here once you're signed in/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0);
   expect(sent).toEqual([]);
 });

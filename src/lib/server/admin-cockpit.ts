@@ -5,7 +5,6 @@ import { sessionsWaiting } from './booking-followups';
 import { breakGlassWaiting } from './break-glass';
 import { fundWaiting } from './brothers-fund';
 import { contactWaiting } from './contact';
-import { decryptMonitor } from './decrypt-guard';
 import { goodbyes } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
@@ -19,7 +18,6 @@ import { reportsWaiting } from './transparency';
 const count = async (sql: string): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${sql}`)).rows[0].n;
 const COUNTS = {
   incidents: incidentsOpen,
-  holds: async () => (await decryptMonitor()).held.length,
   breakGlass: async () => (await breakGlassWaiting()).n,
   breakGlassLate: async () => Number((await breakGlassWaiting()).late),
   bans: bansWaiting,
@@ -34,8 +32,9 @@ const COUNTS = {
   resting: menWithoutGrootman,
   goodbyes: async () => (await goodbyes()).length
 } satisfies Record<string, () => Promise<number>>;
-export type Waits = Record<keyof typeof COUNTS, number | null>;
-export async function waits(): Promise<Waits> {
-  const got = await Promise.all(Object.entries(COUNTS).map(async ([k, run]) => { try { return [k, await run()]; } catch { log.error('admin_count_failed', { kind: k }); return [k, null]; } }));
+export type Waits = Record<keyof typeof COUNTS | 'holds', number | null>;
+/** `holds` is the page's own: only staff pages may read the decryption monitor (tests/tier1/decrypt-guard.test.ts) */
+export async function waits(holds: () => Promise<number>): Promise<Waits> {
+  const got = await Promise.all(Object.entries({ holds, ...COUNTS }).map(async ([k, run]) => { try { return [k, await run()]; } catch { log.error('admin_count_failed', { kind: k }); return [k, null]; } }));
   return Object.fromEntries(got) as Waits;
 }

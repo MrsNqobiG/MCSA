@@ -1075,3 +1075,7 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Balance, same day:** "for the buttons, can they all be like the same size and just have a sense of like overall like visual balance ... follow design conventions where it'll like help us be balanced." The rules are under Balance in that folder's README. The operator likes the direction: "You're going in a very good direction on the app".
 - **Later the same day, the balance request is withdrawn:** "ignore what I said about the previous balance thing." The check-in is to be reworked into something more interactive and our own, not a copy of another app; the sliding coal is on hold until the operator approves a new version.
 - **Check-in and rally approved, 25 Dec ("Yes, build both"):** the check-in with five men in poses beside the fire (Heavy, Low, Okay, Sharp, Strong), and the rally where men walk in and stand with a brother. This ends the hold on the check-in. Rules are in that folder's README, under "Check-in and rally". Merging each PR still needs its own yes.
+
+## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
+- Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
+- This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.

@@ -1079,3 +1079,9 @@ The operator's words, in chat with the Crisis and security builder, in the order
 - **Which outside line a grootman is offered:** "all the lines applicable". The build's reading: every support line already on the help card. Police and ambulance are left out there because they are for danger, and the hand-off page still shows them. No new number was added.
 - **Limits for a man's Net:** "recommend". The build recommended 5 invites a day, 3 calls a day and 10 calls a week to any one man, and asked. **The operator, later that day: "COOLIO", taken as yes.** The Net itself stays off until a clinician signs its "How to respond" wording.
 - **Practice shift:** "keep records". Kept: who, when, how far, finished or not. Never what he typed. Seen by him and the admins. How long it is kept is OPEN (lawyer).
+
+## 25 Dec — A staff moderator may record any of the five review results (operator)
+- **The operator:** "Yes, all five", to "May staff moderators choose any of the five review results?" Asked and answered in the MCSA supervisor's chat, and passed on to the Crisis and security builder, who did not see it typed.
+- **The five:** bring in a professional, invite him to talk, refer to a service, waiting, no action needed.
+- **Goes with it:** each decision is logged with who and when. That a moderator may choose "No action needed" is ⟦CLINICIAN-UNSIGNED⟧: a clinician confirms it before launch.
+- **Unchanged:** nothing is chosen beforehand, "No action needed" is not first, one reviewer wins, no request goes under a man's name without his consent, and the abuse and distress queues stay separate.

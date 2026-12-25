@@ -389,6 +389,23 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       expect(desk.services()).toEqual([]);
       expect(await decide(i, 'refer', { service: 'made-up' })).toEqual({ ok: false, reason: 'no_service' });
     });
+    it('a staff moderator may pick any of the five, under the same rules as a professional, and each is logged as his (operator, 25 Dec)', async () => {
+      const mod = await man();
+      await op.query(`UPDATE operational.accounts SET role = 'moderator' WHERE id = $1`, [mod.id]);
+      const as = async (outcome: string, o: object = {}) => { const i = await item(await man()); return { i, r: await desk.decideReview({ itemId: i, reviewer: { accountId: mod.id, role: 'moderator' }, outcome, ...o }, tell) }; };
+      worriedCfg.askOn = true;
+      const done = [await as('professional', { tier: 2 }), await as('invite', { reason: NOTE }), await as('waiting', { hours: 5 }), await as('none', { reason: NOTE })];
+      for (const { i, r } of done) {
+        expect(r).toEqual({ ok: true });
+        expect((await row(i)).reviewed_by).toBe(mod.id);
+        expect((await au.query(`SELECT 1 FROM audit.log WHERE event_type = 'review.decided' AND actor = $1 AND meta->>'itemId' = $2`, [mod.id, i])).rowCount).toBe(1);
+      }
+      // the same limits as anyone: a listed service (none is yet), a reason, his consent
+      expect((await as('refer', { service: 'made-up' })).r).toEqual({ ok: false, reason: 'no_service' });
+      expect((await as('none')).r).toEqual({ ok: false, reason: 'note_required' });
+      const no = await item(await man(false));
+      expect(await desk.decideReview({ itemId: no, reviewer: { accountId: mod.id, role: 'moderator' }, outcome: 'professional', tier: 1 }, tell)).toEqual({ ok: false, reason: 'no_consent' });
+    });
     it('two reviewers at once: one decides; nobody decides about his own post', async () => {
       const him = await man(), i = await item(him), [a, b] = [await pro(false), await pro(false)];
       expect(await decide(i, 'none', { reason: 'x' }, him)).toEqual({ ok: false, reason: 'own_post' });

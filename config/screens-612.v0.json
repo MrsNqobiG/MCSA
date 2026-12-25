@@ -1158,7 +1158,7 @@
     "PR-10": {
       "status": "partly",
       "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
-      "note": "/review: a professional, waiting, and no action work; inviting is off (askOn), and referring waits for a first listed service"
+      "note": "/review: a professional, waiting, and no action work, for a staff moderator too (operator, 25 Dec; \"no action\" by a moderator is clinician-unsigned); inviting is off (askOn), and referring waits for a first listed service"
     },
     "AD-08": {
       "status": "partly",

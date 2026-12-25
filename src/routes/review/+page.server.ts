@@ -78,7 +78,7 @@ export const actions: Actions = {
     return r.ok ? { noteOf: itemId, note: r.text } : fail(r.reason === 'refused' ? 403 : 400, { message: r.reason === 'reason_required' ? 'Say why you are opening this queue first. It is logged.'
       : r.reason === 'gone' ? 'That one has been decided.' : 'You cannot read that note now: reading is paused, or your reads are held for review.' });
   },
-  // PR-10. Whether a staff moderator may pick all five is open for the operator; the page already lets one review.
+  // PR-10. A staff moderator may pick any of the five (operator, 25 Dec); whether that holds for "No action needed" is ⟦CLINICIAN-UNSIGNED⟧
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, REVIEWERS, 'reviewer role');
     const f = await request.formData();

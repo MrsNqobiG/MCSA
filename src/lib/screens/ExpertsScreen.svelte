@@ -19,7 +19,7 @@
         <span class="info">
           <span class="nm"><span class="n">{ex.name}</span><span class="verified">VERIFIED</span></span>
           <span class="role">{ex.role}</span>
-          <span class="lk-meta">{ex.langs}</span>
+          <span class="lk-meta">{ex.langs}{#if ex.isNew}{' · '}<b data-new>New here</b>{/if}</span>
           <span class="next">{ex.next}</span>
         </span>
       </button>

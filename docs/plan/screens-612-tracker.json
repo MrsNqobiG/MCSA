@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 95,
+    "partly": 96,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 10,
-    "not-found": 241,
+    "not-found": 240,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4202,10 +4202,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts",
+      "note": "F176: his choice to be shown as new for 30 days (stand-in), then his profile. The \"Working with men\" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page"
     },
     {
       "code": "N49",

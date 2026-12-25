@@ -8556,3 +8556,10 @@ Limits first. A grootman can't ask for support on this page yet, and nobody is r
 - A note is encrypted, is about him and never his men, and he can ask for a copy. He sees in his own log that it was read. Migration 0102.
 GUARD: `tests/tier1/grootman-support.test.ts`
 GUARD: `tests/e2e/grootman-support.spec.ts`
+
+### F176 — Welcome to the team (N107) (25 Dec 2026)
+Limits first. The "Working with men" module is not written: the clinical lead owns it, so nothing points at it. The page doesn't open by itself; it is a link on his own page. 30 days is a stand-in. No message goes to men about a new professional: they see two words beside his name.
+- `/expert/welcome`: a checked professional says whether men see "New here" beside his name in the list. Nothing shows until he says yes; no takes it away at once. The days run from his first yes.
+- Found on the way: his data copy left out what he writes about himself (F167) and his pause (F166). Both are in it now, with this choice. Migration 0103.
+GUARD: `tests/tier1/expert-welcome.test.ts`
+GUARD: `tests/e2e/expert-welcome.spec.ts`

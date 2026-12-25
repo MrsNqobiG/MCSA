@@ -278,7 +278,7 @@ export function wire(logic, host) {
       const demo = v.expertList[0] ?? {};
       const real = s.x_experts.map((e) => ({
         id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
-        bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'],
+        isNew: e.isNew === true, bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'],
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
         how: e.how || copyOverrides.additions.expertRealHow.value, real: true
       }));

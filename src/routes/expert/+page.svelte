@@ -112,6 +112,7 @@
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <p class="alerts-link"><a href="/expert/welcome" data-sveltekit-reload>Welcome to the team</a></p>
   <p class="alerts-link"><a href="/expert/profile" data-sveltekit-reload>What men read about you</a></p>
   <p class="alerts-link"><a href="/expert/pause" data-sveltekit-reload>Pause for a while, or come back</a></p>
   <p class="alerts-link"><a href="/staff/record" data-sveltekit-reload>My record: what is written down about your work</a></p>

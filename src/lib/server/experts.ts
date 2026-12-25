@@ -205,9 +205,24 @@ export async function decideVerification(staff: { accountId: string; role: strin
 /** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY a.handle LIMIT 100`);
-  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], verified: true }));
+  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], isNew: r.is_new === true, verified: true }));
+}
+
+/** N107 (F176): "New here" beside his name for this long, if he said yes. Stand-in, for the operator */
+export const NEW_DAYS = 30;
+/** null: he has not answered yet. undefined: he is not a checked professional */
+export async function announceChoice(me: string): Promise<boolean | null | undefined> {
+  return (await getPool('operational').query(`SELECT p.announce FROM operational.expert_profiles p JOIN operational.accounts a ON a.id = p.account_id WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified'`, [me])).rows[0]?.announce;
+}
+/** The 30 days run from his first yes: saying it again never starts them over. */
+export async function setAnnounce(me: string, on: boolean): Promise<boolean> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.expert_profiles p SET announce = $2, announced_at = CASE WHEN $2 THEN COALESCE(p.announced_at, now()) END
+       FROM operational.accounts a WHERE p.account_id = $1 AND a.id = p.account_id AND a.role = 'expert' AND a.expert_status = 'verified'`, [me, on]);
+  if (r.rowCount) await auditEvent(me, 'expert.announce_set', { on });
+  return r.rowCount === 1;
 }
 
 /** N49 (F167): what he may change himself after he was checked. Never his profession, his registration or his handle. */

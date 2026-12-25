@@ -1065,3 +1065,10 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+## 25 Dec — "Pull up to the fire": fewer cards, one live fire (operator, in chat with the MCSA supervisor)
+- **Why:** the operator: "we shouldn't be relying on like cards for everything", "it looks a bit bland", and "I want to stick to our brand colors and understand the restrictions of the devices that we're designing for".
+- **Shown:** a tappable prototype, now in `docs/design/fire-2026-12-25`. **Asked:** "Build the app this way?" **Answer: "Yes, build it".**
+- **What it changes:** the 11 Nov look relied on cards. A container now stays only where it does a job; the rest is type, space, lines, pictures and one fire that answers what a man does. Home and Rooms come first.
+- **What it does not change:** the 11 Nov decision's light default, dark mode, 3px corners, and "words, order, notifications and UX logic stay as built"; photos in Best experience only; the size limits; and every help and crisis screen, which stays plain.
+- **Not decided here:** new wording, and any merge. Each PR still needs its own yes.

@@ -8245,3 +8245,10 @@ Limits first. With no signal the phone can only go by the last real answer: wher
 - **Joined words:** a milestone's words opened in Post a win were joined to a win he had not finished. They are now alone in the box; his own stays kept, he is told, and it is there the next time. In that one visit, changes to the milestone's words are not kept.
 GUARD: `tests/e2e/kept-words.spec.ts`
 GUARD: `tests/unit/box-drafts.test.ts`
+
+### F142 — Picks for his profile: the page promises only what it does (25 Dec 2026)
+Limits first: picks with no answer are not sent from any other page, so a province he cleared with no signal stays visible to other men until he comes back and taps Save. The page now says so. Sending them from every page was not built: picks kept for days could overwrite a newer choice made on another phone. Found by the supervisor's review of PR 83.
+- The page said the picks "go when the signal is back". They went only while it was open. It now says: "If you leave this page, they are not saved until you come back here and tap Save."
+- When he came back, a later signal sent the old picks without his tap, although the page said "tap Save". Now only picks he tapped Save on in this visit go by themselves, and never a change made after that tap.
+- The kept picks follow F141: shown and kept only for the man who is here.
+GUARD: `tests/e2e/profile-picks-kept.spec.ts`

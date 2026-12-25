@@ -70,4 +70,46 @@ test('with the page still open, kept picks go by themselves when the signal is b
   await a.ctx.close();
 });
 
+// F142 (the supervisor's review of PR 83): the page says only what it does, and nothing goes without his tap
+test('he clears his province with no signal: the page says it is not saved, and only his own tap sends it', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  expect((await send(a.page, 'POST', '/api/profile/details', { province: 'Gauteng', languages: [] })).status).toBe(200);
+  await a.page.goto('/profile/edit');
+  const form = a.page.locator('[data-part="details"]'), status = form.getByRole('status');
+  await form.getByLabel('Province').selectOption('');
+  let posts = 0;
+  a.page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/profile/details')) posts++; });
+  await a.page.route('**/api/profile/details', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(status).toContainText('If you leave this page, they are not saved until you come back here and tap Save.');
+  await expect(status).not.toContainText('go when the signal is back');
+  await a.page.unroute('**/api/profile/details');
+  await a.page.goto('/?screen=home'); await a.page.goto('/profile/edit');
+  await expect(status).toContainText('Not saved yet: tap Save.');
+  await expect(form.getByLabel('Province')).toHaveValue('');
+  posts = 0;
+  await a.page.evaluate(() => window.dispatchEvent(new Event('online'))); // the signal comes and goes: old picks never overwrite what he may have chosen on another phone
+  await a.page.waitForTimeout(700);
+  expect(posts).toBe(0); expect((await stored(a.handle)).province).toBe('Gauteng');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(status).toHaveText('Saved. Neither one shows on your profile.');
+  expect((await stored(a.handle)).province ?? null).toBeNull();
+  await a.ctx.close();
+});
+
+test('page still open: only the picks he tapped Save on go by themselves, never a change he has not saved', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/profile/edit');
+  const form = a.page.locator('[data-part="details"]'), status = form.getByRole('status');
+  await form.getByLabel('Province').selectOption('Gauteng');
+  await a.page.route('**/api/profile/details', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(status).toContainText('tap Save');
+  await form.getByLabel('Province').selectOption('Limpopo'); // he is still choosing
+  await a.page.unroute('**/api/profile/details');
+  await a.page.evaluate(() => window.dispatchEvent(new Event('online'))); await a.page.waitForTimeout(700);
+  expect((await stored(a.handle))?.province ?? null).toBeNull();
+  await a.ctx.close();
+});
+
 // Log out wipes them with the rest: they sit in mcsa-drafts, which tests/unit/box-drafts.test.ts holds on the PRIVATE_DBS list.

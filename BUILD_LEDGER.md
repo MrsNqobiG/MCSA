@@ -6338,6 +6338,14 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L761 — in Firefox an accessibility check could hang for its whole two minutes (25 Dec 2026)
+**Limits first:** why Firefox stalls is not known, and 67 checks here did not reproduce it. The change takes away the step that stalled; whether anything else can stall will show in later runs.
+- **DEFECT:** five Firefox jobs in two days (159352821576, 159689074111, 159689151473, 159924375985, and 160048130397 on main) ran out of time in axe, each on a different page. The page itself was fine each time.
+- **Where:** `finishRun`. axe checks the page, then opens a second, blank tab to finish the report, and that tab never answered.
+- **Fix:** `tests/e2e/axe-in-page.ts`, loaded by `playwright.config.ts`, makes every check finish inside the page (axe's own setting for this). No test file changed, no time limit raised, no retry. The answers were compared both ways in Chromium on 18 pages at 320 px, with faults planted: every fault, pass and skipped rule was the same.
+- **What it cannot see:** frames from other sites. The app has none.
+- **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.

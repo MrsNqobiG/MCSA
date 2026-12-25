@@ -6338,6 +6338,13 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L760 — a browser install could still fail twice, because both tries used the same slow package server (25 Dec 2026)
+**Limits first:** not seen working in CI, where the slow server cannot be produced on demand. That the server crawled, and did not go silent, is worked out from the times. If Ubuntu's own server is slow too, the install still fails.
+- **DEFECT:** job 160049026808 (PR 85, with L757 in) failed before any test ran. The log lines L757 added show the second try downloading packages from `azure.archive.ubuntu.com` when its 5 minutes ran out.
+- **Cause:** tried here with a small package server: `apt` asks again after 30 seconds when a server goes silent, but never gives up on one that sends a little at a time, whatever time limit it is given. The second try went back to the same server.
+- **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
+- **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.

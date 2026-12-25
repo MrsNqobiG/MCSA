@@ -7,6 +7,8 @@
  * L757: `--with-deps` runs apt through sudo, as root and outside our process group. Stopping only the group left it holding
  * apt's lock, so the second try failed at once. Now everything the try started is stopped, through sudo where it is
  * root's, and dpkg finishes what it was in the middle of before the second try.
+ * L760: on 25 Dec both tries ran out while GitHub's copy of the Ubuntu packages was being downloaded. apt asks again when a server
+ * goes silent, but waits for ever on one that crawls. So the second try asks Ubuntu's own server instead.
  * Usage: node tools/install-browser.mjs <engine> [--with-deps]
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,6 +16,8 @@ import path from 'node:path';
 
 export const LIMIT_MS = 5 * 60_000; // normally well under a minute
 export const TRIES = 2;
+/** a shell line: in the apt folder it is given, GitHub's package server becomes Ubuntu's own */
+export const OTHER_SERVER = `grep -rlZF azure.archive.ubuntu.com "$1" | xargs -0r sed -i 's/azure\\.archive\\.ubuntu\\.com/archive.ubuntu.com/g'`;
 
 /** everything `pid` started, and what those started, whoever owns it @param {number} pid @returns {number[]} */
 const startedBy = (pid) => {
@@ -55,8 +59,11 @@ export async function runLimited(cmd, args, ms = LIMIT_MS, say = console.error, 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const [engine, ...rest] = process.argv.slice(2);
   if (!/^(chromium|firefox|webkit)$/.test(engine ?? '') || rest.some((a) => a !== '--with-deps')) { console.error('FAIL install-browser: usage: <chromium|firefox|webkit> [--with-deps]'); process.exit(1); }
-  // apt stopped half-way refuses to run again until dpkg has finished
-  const tidy = () => { if (rest.length) spawnSync('sudo', ['-n', 'dpkg', '--configure', '-a'], { stdio: 'inherit', timeout: 60_000 }); };
+  const tidy = () => {
+    if (!rest.length) return;
+    spawnSync('sudo', ['-n', 'dpkg', '--configure', '-a'], { stdio: 'inherit', timeout: 60_000 }); // apt stopped half-way refuses to run again until dpkg has finished
+    spawnSync('sudo', ['-n', 'sh', '-c', OTHER_SERVER, 'sh', '/etc/apt'], { stdio: 'inherit', timeout: 10_000 });
+  };
   if (!(await runLimited('npx', ['playwright', 'install', ...rest, engine], LIMIT_MS, console.error, tidy))) { console.error(`FAIL install-browser: ${engine} could not be installed`); process.exit(1); }
   process.exit(0); // even if something it could not stop still holds this output open
 }

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 172,
-    "partly": 57,
+    "partly": 58,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 285,
+    "not-found": 284,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -1650,10 +1650,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts",
+      "note": "F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps"
     },
     {
       "code": "BM-43",

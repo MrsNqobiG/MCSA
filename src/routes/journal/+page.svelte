@@ -9,6 +9,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when, spokenParts } from '$lib/journal.js';
   import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { takeShared } from '$lib/share-in.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
 
   type Entry = { id: number; at: number; prompt: string | null; text: string };
@@ -65,15 +66,32 @@
   $effect(() => { void text; void prompt; if (!mounted) return; draft = 'waiting'; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
   const START = 'What is on my mind today: ', onlyStart = () => text.trim() === START.trim();
+  // BM-42: words from another app go in the box after anything unsaved, and nothing is an entry until he taps Save
+  let shared = $state<{ before: string; whole: string } | null>(null);
+  async function putShared(words: string | null) {
+    if (!words) { await say("What you shared didn't arrive. Go back to the other app and share it again."); return; }
+    const before = text;
+    text = before.trim() ? `${before.trimEnd()}\n\n${words}` : words;
+    shared = { before, whole: text };
+    await say(before.trim() ? 'What you shared is below your unsaved words. Save it, or leave it out.' : 'What you shared is in the box. Save it, or leave it out.');
+    box?.focus();
+  }
+  async function leaveOut() {
+    if (!shared) return;
+    text = shared.before; shared = null;
+    await say('Left out. Nothing was saved.');
+    box?.focus();
+  }
   onMount(() => {
-    const started = new URLSearchParams(location.search).has('start');
-    if (started) history.replaceState(history.state, '', location.pathname);
+    const query = new URLSearchParams(location.search), started = query.has('start'), sharedIn = query.has('shared');
+    if (started || sharedIn) history.replaceState(history.state, '', location.pathname);
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
       if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
         await say('Your unsaved words are still here.'); }
       else if (view === 'ready' && !text && started) text = START;
+      if (sharedIn) await putShared(await takeShared().catch(() => null));
       mounted = true;
     })();
     const away = () => { if (document.visibilityState === 'hidden') void keepNow(); };
@@ -204,6 +222,7 @@
     <label for="entry">{prompt ?? 'Write what you want'}</label>
     <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status" readonly={saving}></textarea>
     <button type="submit" class="lk-btn wide" disabled={saving || !mounted}>{saving ? 'Saving…' : 'Save to this phone'}</button>
+    {#if shared && text === shared.whole && !saving}<button type="button" class="lk-btn ghost wide" onclick={leaveOut}>Leave it out</button>{/if}
   </form>
 
   <p id="journal-status" class="status" role="status" aria-live="polite">{status}</p>

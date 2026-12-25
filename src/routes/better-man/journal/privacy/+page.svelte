@@ -20,6 +20,7 @@
       <li>{PRIVACY_NOTE}</li>
       <li>{CHECK_NOTE}</li>
       <li>{BACKUP_LINE}</li>
+      <li>On most Android phones with MCSA installed, you can share words or a link from another app into your journal. They go into the box on this phone, not to MCSA, and nothing is saved until you tap Save.</li>
     </ul>
   </section>
   <a class="lk-btn wide" href="/journal">Got it: open my journal</a>

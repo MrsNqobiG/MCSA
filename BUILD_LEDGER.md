@@ -8263,3 +8263,11 @@ Limits first: who is a grootman, and for whom, is still set outside the app, so 
 GUARD: `tests/tier1/grootman.test.ts`
 GUARD: `tests/tier1/today.test.ts`
 GUARD: `tests/e2e/grootman-requests.spec.ts`
+
+### F145 — He can share words or a link into his journal from another app (25 Dec 2026)
+Limits first: tried by posting the same form a phone's share sheet posts, never from a real Android share sheet, so BM-42 stays "partly". The app must be installed; as far as we know iPhones do not offer web apps there. No pictures. If the phone stops the app's helper between the share and the page, the words are gone and the page says to share again. On a phone where the helper is not running yet, the words travel to MCSA's server, which never reads or keeps them. Another website could also post words into the box; they are only shown, and nothing is an entry until he taps Save. Wording not reviewed.
+- The phone's own helper (the service worker) answers the share, holds the words in memory, and hands them once, within five minutes, to the journal page alone. They are never in an address, and it all works with no signal.
+- They land in the box below anything he had not saved. "Leave it out" gives his own words back as they were.
+- Like any unsaved journal words, they are then kept encrypted on the phone until he saves or clears them.
+GUARD: `tests/unit/share-in.test.ts`
+GUARD: `tests/e2e/journal-share-in.spec.ts`

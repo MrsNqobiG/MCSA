@@ -1033,6 +1033,11 @@
       "status": "partly",
       "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
       "note": "F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes"
+    },
+    "BM-42": {
+      "status": "partly",
+      "evidence": "/journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts",
+      "note": "F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps"
     }
   }
 }

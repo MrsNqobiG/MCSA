@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 172 |
-| partly works | 57 |
+| partly works | 58 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 285 |
+| not found in code | 284 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -28,7 +28,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 15 | 11 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 17 | 17 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 17 | 18 | 4 | 0 | 0 | 6 | 0 | 4 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
@@ -201,7 +201,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-15 | Backup choice (journal and goals) | [D] keep | not found in code | text search |  |
 | BM-33 | Journal request received | [D] NEW | not found in code | text search |  |
 | BM-34 | Choose entries to send | [D] NEW | not found in code | text search |  |
-| BM-42 | Share into my journal (from another app) | [D] NEW | not found in code | text search |  |
+| BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts — F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
 | N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
 | BM-16 | Talk detail and sign-up | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |

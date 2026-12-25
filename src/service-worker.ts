@@ -10,6 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
+import { SHARE_IN_URL, TAKE, sharedWords, shareShelf } from '$lib/share-in.js';
 import savedFiles from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -150,8 +151,26 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// BM-42 (F145): words another app shares into his journal. Answered here, so they never reach the server; held in memory
+// only, and given once, to the journal page alone. A worker the phone stopped in between has lost them, and the page says so.
+const shelf = shareShelf();
+async function shareIn(request: Request): Promise<Response> {
+  shelf.put('');
+  try {
+    const f = await request.formData();
+    shelf.put(sharedWords(['title', 'text', 'url'].map((k) => { const v = f.get(k); return typeof v === 'string' ? v : null; })));
+  } catch { /* unreadable: the page says nothing arrived */ }
+  return Response.redirect(new URL('/journal?shared', location.origin).href, 303);
+}
+self.addEventListener('message', (event) => {
+  if ((event.data as { type?: unknown } | null)?.type !== TAKE || !event.ports[0]) return;
+  const from = event.source as WindowClient | null;
+  event.ports[0].postMessage(from && new URL(from.url).pathname === '/journal' ? shelf.take() : null);
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === SHARE_IN_URL) { event.respondWith(shareIn(event.request)); return; }
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
   // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.

@@ -30,6 +30,7 @@
     {#if data.older}<a class="back" href={more}>Older lines</a>{/if}
     {#if f.type || f.role || f.day || f.before}<a class="back" href="?why={encodeURIComponent(data.why)}">Clear filters</a>{/if}
   {/if}
+  <a class="back" href="/admin/approvals">Find out whose mark it is</a>
   <a class="back" href="/admin/chain">Check that nothing was changed</a>
   <a class="back" href="/admin">Back to the admin page</a>
 </main>

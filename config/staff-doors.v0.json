@@ -155,6 +155,17 @@
       ]
     },
     {
+      "name": "Things that need two admins",
+      "men": "Him, if it is about a role for him.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "A name behind a mark is shown only to the admin who asked, for a day.",
+      "doors": [
+        "admin/approvals"
+      ]
+    },
+    {
       "name": "The log of what staff did",
       "men": "Each man can see who opened his own things.",
       "expert": "no",

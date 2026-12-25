@@ -12,7 +12,7 @@ export const LOG_ROLES = { admin: 'Admin', moderator: 'Moderator', expert: 'Prof
 export type LogRole = keyof typeof LOG_ROLES;
 export interface LogRow { place: string; at: string; what: string; role: string; mark: string | null; reason: string | null }
 const PAGE = 50;
-const markOf = (id: string) => createHash('sha256').update('mcsa-log-mark:' + id).digest('hex').slice(0, 6);
+export const markOf = (id: string) => createHash('sha256').update('mcsa-log-mark:' + id).digest('hex').slice(0, 6);
 /** the kinds of entry he can pick: those staff can cause, in the words staff read about themselves */
 export const LOG_TYPES: [string, string][] = Object.entries(DID).map(([k, w]) => [k, w.replace(/^You(r)? /, (_, r) => (r ? 'Their ' : '')).replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'them').replace(/^./, (c) => c.toUpperCase())] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
 const WORDS = new Map(LOG_TYPES);

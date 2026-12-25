@@ -1,3 +1,4 @@
+import { rolesAskedFor } from './approvals';
 import { myRoleEnded } from './role-removal';
 import { noticeRead } from './staff-notice';
 import { pausedSince } from './expert-pause';
@@ -191,7 +192,7 @@ export async function exportData(accountId: string) {
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
-    postsShownToAReviewer: reviewed, grootman, staffNotice, staffRoleEnded: await myRoleEnded(accountId), expertFile, staffAlerts,
+    postsShownToAReviewer: reviewed, grootman, staffNotice, staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };
 }

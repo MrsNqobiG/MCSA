@@ -49,11 +49,11 @@
         {#if s.id === data.me}<span>This is you. Only another admin can take your role away.</span>
         {:else}<details><summary>Take the role away from {s.handle}</summary>
           <form method="POST" action="?/remove" class="fields"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="was" value={s.role} />
-            <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. You can't give the role back here.</p>
+            <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. Giving it back needs two admins.</p>
             <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Take the role away</button></form></details>{/if}
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
-    <p>A role can't be given on this page.</p>
+    <a class="back" href="/admin/approvals">Give somebody a staff role</a>
     <h2>Roles taken away</h2>
     {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.at + t.handle)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span></li>{/each}</ul>{:else}<p>None.</p>{/if}
   {/if}

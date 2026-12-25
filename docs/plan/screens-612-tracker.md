@@ -9,11 +9,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 104 |
+| partly works | 105 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 20 |
+| named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
 | not found in code | 232 |
 | skeleton only: hidden, not built (still to do) | 3 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 9 | 0 | 2 | 0 | 5 | 0 | 50 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 12 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 5 | 0 | 0 | 1 | 2 | 0 | 41 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 6 | 0 | 0 | 1 | 1 | 0 | 41 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -576,15 +576,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | N62 | Admin cockpit | [D] changed | not found in code | text search |  |
 | N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. Inviting staff and giving a role are not built: a new role waits for a second admin (AD-02) |
-| AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app, and two-person approval (AD-02) is not built. No cached copy with no signal |
-| AD-02 | Two-person approvals | [P] keep | named in code, no test (unchecked) | text search | src/lib/server/log-viewer.ts |
+| AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
+| AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason |
 | AD-04 | Break-glass record | [P] changed | not found in code | text search |  |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
 | AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
 | N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
-| AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. Turning a mark into a name waits for two-person approvals (AD-02) |
+| AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188) |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
 | N63 | Incident doc | [D] keep | not found in code | text search |  |

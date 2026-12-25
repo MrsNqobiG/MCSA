@@ -6,6 +6,7 @@ import { contactWaiting } from '$lib/server/contact';
 import { menWithoutGrootman } from '$lib/server/grootman-break';
 import { menWaiting } from '$lib/server/grootman-match';
 import { goodbyes } from '$lib/server/goodbye';
+import { approvalsWaiting } from '$lib/server/approvals';
 import { getPool } from '$lib/server/db';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
 
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 
   return {
     pendingExperts,
+    approvals: await approvalsWaiting(),
     fundWaiting: await fundWaiting(),
     contactWaiting: await contactWaiting(),
     menWaiting: await menWaiting(),

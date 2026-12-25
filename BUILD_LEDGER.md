@@ -8634,3 +8634,13 @@ Limits first. AD-01 counts as partly: the table is read only, there is no copy f
 GUARD: `tests/tier1/staff-doors.test.ts`
 GUARD: `tests/tier1/experts.test.ts`
 GUARD: `tests/tier1/report-decisions.test.ts`
+
+### F188 — Things that need two admins (25 Dec 2026)
+Limits first. AD-02 counts as partly: the evidence file (a bulk export) and key operations still need one admin. A staff member is not told when two admins look up the name behind his mark, and his copy of his data does not say so: a question for the lawyer. With one admin on the team nothing here can be approved, which is the point. Seven days and 24 hours are stand-ins. The words are a draft. The browser test had not run when this was committed.
+- `/admin/approvals`: one admin asks for a moderator or admin role for a man, or for the name behind a mark in the log, and writes why. A different admin says yes, or no with a reason. The one who asked can take it back.
+- Nobody decides his own request or one about himself. The database refuses the asker's own yes as well as the code.
+- Everything is checked again at the yes: a request dies when it is seven days old, when the asker is no longer an admin, or when the man has a role already or is deleting his account.
+- On a yes to a role he is signed out, told, and must set up a second step before any staff page opens. On a yes to a name, only the admin who asked sees it, for a day; the one who said yes sees the mark only.
+- The operator's decision of 25 Dec covers only taking a role away (one admin). Giving a role stays with two, as the 612 list says.
+GUARD: `tests/tier1/approvals.test.ts`
+GUARD: `tests/e2e/admin-approvals.spec.ts`

@@ -28,6 +28,7 @@
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true },
     { href: '/admin/events', title: 'Events', what: 'Post an event, call one off, and see how many are coming.', live: false },
     { href: '/admin/log', title: 'The log', what: 'What staff and the system did, newest first. No names.', live: false },
+    { href: '/admin/approvals', title: 'Things that need two admins', what: data.approvals ? `${data.approvals} waiting for a yes or a no.` : 'Nothing is waiting.', live: data.approvals > 0 },
     { href: '/admin/access', title: 'Who has access', what: 'Every staff role, when it was last used, and registrations to look up again.', live: false },
     { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.', live: false },
     { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.', live: false },

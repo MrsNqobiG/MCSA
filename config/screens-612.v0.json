@@ -1269,15 +1269,20 @@
       "evidence": "/expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts",
       "note": "F176: his choice to be shown as new for 30 days (stand-in), then his profile. The \"Working with men\" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page"
     },
+    "AD-02": {
+      "status": "partly",
+      "evidence": "/admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts",
+      "note": "F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin"
+    },
     "AD-01": {
       "status": "partly",
       "evidence": "/admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts",
-      "note": "F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app, and two-person approval (AD-02) is not built. No cached copy with no signal"
+      "note": "F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal"
     },
     "AD-07": {
       "status": "partly",
       "evidence": "/admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts",
-      "note": "F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. Turning a mark into a name waits for two-person approvals (AD-02)"
+      "note": "F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188)"
     },
     "MD-23": {
       "status": "partly",

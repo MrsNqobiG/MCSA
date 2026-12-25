@@ -61,6 +61,9 @@ export const lines = {
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
   roleEnded: () => 'Your staff role has ended. Open this to see why.',
   roleTaken: () => 'Another admin took a staff role away. Look at it under Who has access.',
+  roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
+  approvalAsked: () => 'Another admin asks for something that needs two people. Look at it.',
+  approvalDone: () => 'Another admin has decided what you asked for.',
   eventOff: (title: string) => `${title} is called off. Open it to see why.`,
   grootOver: (handle: string) => `You and ${handle} no longer walk together. It is not about you. You can ask for another grootman.`,
   grootBack: (handle: string) => `${handle} is back.`,
@@ -173,6 +176,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'contact': return '/settings/contact';
     case 'roleEnded': return '/staff/ended';
     case 'roleTaken': return '/admin/access';
+    case 'roleGiven': return '/staff/notice';
+    case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';

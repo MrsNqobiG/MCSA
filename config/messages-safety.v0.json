@@ -39,6 +39,8 @@
       "grootPaused": "You see this because you walk with men as their grootman, and that is paused for now.",
       "grootOpenAgain": "You see this because you walk with men as their grootman, and that was paused.",
       "grootRoleEnded": "You see this because you walked with men as their grootman, and that has ended.",
+      "roleEnded": "You see this because you worked here as staff.",
+      "roleTaken": "You see this because you are an admin.",
       "eventOff": "You see this because you said you were coming to this event.",
       "grootOver": "You see this because you had him as your grootman, and that has ended.",
       "grootEnded": "You see this because you walked with him as his grootman, and that has ended.",

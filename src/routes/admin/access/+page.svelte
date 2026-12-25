@@ -17,6 +17,7 @@
   <h1>Who has access</h1>
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.saved}<p class="box" role="status">Saved. His next check is due in {data.months} months.</p>{/if}
+  {#if data.removed}<p class="box" role="status">Done. The role is taken away, and the other admins are told.</p>{/if}
   {#if data.down}
     <p class="box" role="alert">The list could not be loaded. Open this page again in a moment.</p>
   {:else}
@@ -45,9 +46,16 @@
         <b>{s.handle}</b>
         <span>{s.lastUsed ? `Last used ${day(s.lastUsed)}` : `Never used. Opened ${day(s.since)}`}. Second step {s.secondStep ? 'on' : 'not set up'}.{s.check ? ` ${s.check.on ? `Registration checked ${day(s.check.on)}${s.check.result ? `: ${FOUND[s.check.result]}` : ''}.` : 'Registration check not on record.'}` : ''}</span>
         {#if s.quiet}<span><b>Not used in {data.quietDays} days.</b> Ask if this person still needs it.</span>{/if}
+        {#if s.id === data.me}<span>This is you. Only another admin can take your role away.</span>
+        {:else}<details><summary>Take the role away from {s.handle}</summary>
+          <form method="POST" action="?/remove" class="fields"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="was" value={s.role} />
+            <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. You can't give the role back here.</p>
+            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Take the role away</button></form></details>{/if}
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
-    <p>Roles can't be taken away on this page yet. Tell the operator.</p>
+    <p>A role can't be given on this page.</p>
+    <h2>Roles taken away</h2>
+    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.at + t.handle)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span></li>{/each}</ul>{:else}<p>None.</p>{/if}
   {/if}
   <a class="back" href="/admin">Back to the admin page</a>
 </main>

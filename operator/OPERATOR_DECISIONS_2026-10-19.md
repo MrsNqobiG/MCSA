@@ -1115,3 +1115,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Protected:** encrypted; each time the professional opens it is logged; he can see that log.
 - **He can stop at any time:** the shared copy is deleted. What the professional has already read can't be undone, and the page says so.
 - **Before real men use it:** a lawyer must approve the consent wording and how long the details are kept.
+
+## 25 Dec — One admin is enough to take a staff role away (operator, passed on by the MCSA supervisor)
+- **Asked:** "Must a second admin agree before a staff member's role is taken away?" **Answer: "One is enough".**
+- **What it covers, and nothing more:** taking a role away. Giving a role, and finding out who a mark in the log belongs to, stay as they are.
+- **As before:** a reason is asked for and logged, and his sessions end when his role changes.
+- **Added in the build, not the operator's words** (the supervisor's suggestion): the last admin can't be removed, and the other admins are told each time.

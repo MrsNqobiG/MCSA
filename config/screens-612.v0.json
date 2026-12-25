@@ -1237,7 +1237,7 @@
     "AD-03": {
       "status": "partly",
       "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
-      "note": "F171: every staff role, last use, second step, and a line when a role is not used. Taking a role away needs two admins (AD-02), not built"
+      "note": "F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason"
     },
     "AD-05": {
       "status": "partly",
@@ -1293,6 +1293,16 @@
       "status": "partly",
       "evidence": "/expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts",
       "note": "F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked"
+    },
+    "N72": {
+      "status": "partly",
+      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
+      "note": "F183: the staff list and taking a role away. Inviting staff and giving a role are not built: a new role waits for a second admin (AD-02)"
+    },
+    "MD-25": {
+      "status": "partly",
+      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
+      "note": "F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open)"
     }
   }
 }

@@ -8601,3 +8601,11 @@ Limits first. Sessions only. Tickets, care conversations and questions are not h
 - Nobody is moved to someone he did not choose. The man reads the name in his notification and beside the session in My bookings; if the colleague pauses or leaves, the name is no longer shown there. The colleague learns nothing about him. Migration 0105.
 GUARD: `tests/tier1/expert-handover.test.ts`
 GUARD: `tests/e2e/expert-handover.spec.ts`
+
+### F183 — An admin takes a staff role away (N72, AD-03, MD-25) (25 Dec 2026)
+Limits first. One admin is enough (operator, 25 Dec, passed on by the supervisor). One stolen admin account can still remove all the others; they are told, but by then they can't undo it in the app, because a role can't be given in the app. A ticket he held goes back to the queue when its time runs out, not at once: that is the Crisis builder's code. A question he had not answered stays unanswered, and the man is not told.
+- `/admin/access`: a reason, then at once: signed out everywhere, off call, off shift, no more staff alerts (his phones and number for alerts are deleted), and men with a session are told. His account stays, as a man's.
+- Nobody can take his own role away, and two admins who remove each other at the same moment can't both succeed, so one admin is always left.
+- `/staff/ended`: he reads what changed and the reason, and can write to the team. In his data copy. Migration 0106.
+GUARD: `tests/tier1/role-removal.test.ts`
+GUARD: `tests/e2e/role-removal.spec.ts`

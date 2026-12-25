@@ -147,7 +147,25 @@ export function privateStore(name) {
       req.result.onversionchange = () => req.result.close(); // never block a wipe
       resolve(req.result);
     };
-    req.onerror = () => { clearTimeout(timer); if (none) resolve(null); else reject(req.error); };
+    req.onerror = () => { clearTimeout(timer); if (none) void dropEmpty().then(() => resolve(null)); else reject(req.error); };
+  });
+  /** F125: a look that found no store gave the new one up (abort above). Chromium and Safari then keep nothing; Firefox can
+   *  keep an empty version 1 with no tables, which a log-out check then finds "still there". So look once more: a store
+   *  with no tables is nobody's (a real one gets its tables in the same step it is made), and it is deleted. One with tables
+   *  was made by another tab meanwhile and is left alone. Never throws. @returns {Promise<void>} */
+  const dropEmpty = () => new Promise((resolve) => {
+    try {
+      const r = indexedDB.open(here(name));
+      const t = setTimeout(() => resolve(), OPEN_MS);
+      r.onerror = () => { clearTimeout(t); resolve(); };
+      r.onsuccess = () => {
+        const db = r.result, empty = !db.objectStoreNames.length;
+        db.close();
+        if (!empty) { clearTimeout(t); resolve(); return; }
+        const d = indexedDB.deleteDatabase(here(name));
+        d.onsuccess = d.onerror = () => { clearTimeout(t); resolve(); };
+      };
+    } catch { resolve(); }
   });
 
   /** Open; first delete it if it was left from before a log-out (its marker changed). @param {boolean} make @returns {Promise<IDBDatabase | null>} */

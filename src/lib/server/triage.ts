@@ -92,6 +92,38 @@ export async function ticketByRef(ref: string): Promise<{ raisedBy: string | nul
   const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
   return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
 }
+/**
+ * N20: "I'm not <handle>". The request on this phone went under the signed-in man's name; the man who pressed it says he is
+ * someone else. The name comes off, the request itself is untouched (same place in the queue). Not once there are messages:
+ * those belong to a thread. Only the account it went under can do this, so nobody can strip another man's request.
+ * Limit: the audit log is append-only, so its "created" entry keeps the account id.
+ */
+export async function takeNameOff(ref: string, accountId: string): Promise<boolean> {
+  const r = await getPool('clinical').query(
+    `UPDATE clinical.crisis_tickets t SET raised_by = NULL WHERE t.client_ref = $1 AND t.raised_by = $2
+        AND NOT EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id) RETURNING t.id`, [ref, accountId]);
+  if (r.rowCount) await auditEvent('anonymous', 'ticket.name_removed', { ticketId: r.rows[0].id });
+  return (r.rowCount ?? 0) > 0;
+}
+
+export type RequestState = 'waiting' | 'alerted' | 'taken' | 'nobody_yet' | 'closed';
+/**
+ * N21: where his own request is, and never more than this server knows. 'alerted' = the push service accepted a real alert
+ * to an on-call professional in this round (not to an admin, not a pretend one); it does not say anyone read it. 'taken' =
+ * a professional's claim is live now. 'nobody_yet' = the time ran out, or a claim lapsed, and nobody has it.
+ */
+export async function requestState(ref: string, accountId: string): Promise<RequestState | null> {
+  const t = (await getPool('clinical').query(
+    `SELECT t.status, (t.lease_until IS NULL OR t.lease_until > now()) AS live,
+            EXISTS (SELECT 1 FROM clinical.alert_outbox o WHERE o.ticket_id = t.id AND o.round = t.alert_round AND o.status = 'sent' AND o.step IN ('push', 'sms', 'backup')) AS alerted
+       FROM clinical.crisis_tickets t WHERE t.client_ref = $1 AND t.raised_by = $2`, [ref, accountId])).rows[0] as { status: string; live: boolean; alerted: boolean } | undefined;
+  if (!t) return null;
+  if (t.status === 'closed') return 'closed';
+  if (t.status === 'claimed') return t.live ? 'taken' : 'nobody_yet';
+  if (t.status === 'fallback') return 'nobody_yet';
+  return t.alerted && process.env.ALERT_SENDER === 'push' ? 'alerted' : 'waiting';
+}
+
 export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
   const r = await insertTicket(getPool('clinical'), opts);
   await auditRaised(opts.raisedBy, r);

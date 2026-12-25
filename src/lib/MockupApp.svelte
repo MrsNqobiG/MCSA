@@ -17,13 +17,14 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, wipeAllPrivate } from './private-wipe.js';
+  import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
+import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
   import { wordingVersion } from './consent-version.js';
 
-  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '' } = $props();
+  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '', demo = false } = $props();
 
   let signedIn = $state(false);
   /** @type {null | { payload: any, resume: () => void }} */
@@ -233,11 +234,20 @@
     }
   }
 
+  // N21: where his request is, once it was sent as his. Looks only while the help screen is up and in front of him.
+  const watch = createRequestWatch({
+    atSeconds: retryCfg.statusAtSeconds,
+    up: () => Boolean(v.is?.help) && document.visibilityState === 'visible',
+    set: (where) => logic.setState({ x_where: where })
+  });
+  const helpUp = $derived(Boolean(v.is?.help)); // once per visit: `v` is rebuilt at every change, its answer included
+  $effect(() => { if (helpUp) untrack(() => void watch.look()); });
+
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
-    setState: (st) => logic.setState({ x_ticket: st }),
+    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
@@ -508,6 +518,7 @@
       // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
       let noConsent = false;
       const sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
+      sent.then((r) => { if (r?.ok) logic.setState({ x_heavyTold: true }); }); // MJ-03: the card's line about the list, only now
       toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
     },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
@@ -537,7 +548,7 @@
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
+    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(true); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
@@ -575,23 +586,33 @@
     }
   });
   // svelte-ignore state_referenced_locally
+  if (demo) logic.state.x_demo = true;
+  // svelte-ignore state_referenced_locally
   if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
+  let clearing = 0;
   async function wipeDevice({ keepCrisisCard }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
-    try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    const place = clearLocal(keepCrisisCard); // F135: a log-out keeps the other men's list of whose records are whose; a deletion keeps nothing
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     // K4: his encrypted journal and goals go now too, not only the next time a store is opened (the marker cleared above
     // stays the backstop). A store another tab holds open is waited for 3 s at most, so log-out can never hang on it.
-    await Promise.race([wipeAllPrivate(), new Promise((r) => setTimeout(r, 3000))]);
-    if (keepCrisisCard || !('caches' in window)) return;
+    // F206: not done in time: whoever called keeps the clearing written down (this returns 'w'), so closing the app cannot lose it.
+    // It is crossed off when the deletes do finish, or by the next open.
+    const mine = ++clearing, gone = keepCrisisCard ? wipeAfter(place) : wipeAllPrivate();
+    let late = 'w', waited = false;
+    void gone.then(() => { late = ''; if (waited && mine === clearing) setTimeout(() => owe(owes('o') ? 'o' : '')); });
+    await Promise.race([gone, new Promise((r) => setTimeout(r, 3000))]);
+    waited = true;
+    if (keepCrisisCard || !('caches' in window)) return late;
     for (const k of await caches.keys()) await caches.delete(k);
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
+    return late;
   }
 
   /** @type {any} F42: loaded when he asks to log out */
@@ -600,7 +621,7 @@
   /** @type {(() => void) | undefined} */
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
-  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; } });
+  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -614,6 +635,7 @@
   async function logOut() {
     const before = asking();
     owe('ow'); // before anything: closing the app now does not undo it
+    await leavingMan(myHandle); // F135: whose records go is written down too
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
     owe(out ? 'w' : 'ow');
     if (out) { signedIn = hinted = false; dropTicket(); }
@@ -623,7 +645,7 @@
       return;
     }
     const wiped = wipeDevice({ keepCrisisCard: true }); // it clears the note above at once, so it is written again
-    owe(out ? 'w' : 'ow'); await wiped; owe(out ? '' : 'o');
+    owe(out ? 'w' : 'ow'); const late = await wiped; owe((out ? '' : 'o') + late);
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
     signedIn = hinted = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
@@ -631,7 +653,7 @@
   }
   /** who is here? a log-out still owed goes first, and until it has gone nobody is */
   async function askMe() {
-    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); await wiped; owe(o); }
+    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); owe(o + (await wiped)); }
     await settleOut();
     if (owes('o')) throw new Error('log-out owed');
     return api('/api/me');
@@ -648,7 +670,7 @@
       const m = await import('./leave-check');
       Leave = m.LeavePanel;
       [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
-        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
+        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }).then(owe); }, pass);
     } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -953,6 +975,7 @@
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
+    document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check

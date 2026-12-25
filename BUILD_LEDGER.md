@@ -6392,7 +6392,7 @@ GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
 GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
 
 ## L765 — one slow answer could refuse a test's sign-up at random (25 Dec 2026)
-**Limits first:** this gives the tests room; it does not make the shared count faster. How many sign-ups each part really reaches will show in CI from now on (the new check prints it); it is not known yet. The live limit is unchanged.
+**Limits first:** this gives the tests room; it does not make the shared count faster. Counted here for Chromium's two parts only: 250 and 275 (about 525 in one job, over the new stop of 480). The other browsers' counts will show in CI, where the new check prints them. The live limit is unchanged.
 - **DEFECT:** mobile-chrome failed on main (job 160104353741, 1 of 1,316 tests: `protect-offline.spec.ts:207`), a sign-up answered 429. All of a part's sign-ups come from one address. When the shared count takes over 300 ms the server counts alone and halves the limit (L98): 600 becomes 300 for the tests.
 - **Shown on main's code:** with 301 sign-ups counted, an ordinary one passed, one made while the count was held back 450 ms was refused, and the next passed. The same delay with few sign-ups counted refused nobody.
 - **Fix:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `ci.yml` and `playwright.config.ts`, the two lines the operator approved on 24 Dec ("Raise test limit", F90 on build/men-review). Tests get 1,200 an hour, 600 when halved. A production server still refuses to start with any multiplier.

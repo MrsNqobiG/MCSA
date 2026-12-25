@@ -13,6 +13,13 @@ test.afterAll(async () => { await sql.end(); });
 const db = async (page: Page) => (await (await page.request.get('/api/health')).json()).accounts;
 const name = (p: string) => p + Math.random().toString(36).slice(2, 10);
 const send = (page: Page, url: string, body: unknown) => page.evaluate(async ([u, b]) => { const r = await fetch(u as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json() }; }, [url, body] as const);
+/** F80: the first Home on a phone asks the server who he is, and only after that answer can the phone keep things for him. "Network
+ *  quiet" came before that question was even sent on a slow machine (CI's Firefox), so these tests wait for the answer itself. */
+async function homeThatKnowsHim(page: Page) {
+  const named = page.waitForResponse((r) => r.url().includes('/api/dm/receipts') && r.ok());
+  await page.goto('/?screen=home');
+  await named;
+}
 async function signup(page: Page, handle: string) {
   await page.goto('/help');
   expect((await send(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] })).status).toBe(200);
@@ -137,7 +144,28 @@ test('the first time on this phone, he reports a post from Home with no signal: 
   const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
   const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
   await signup(page, me);
-  await page.goto('/?screen=home');
+  await homeThatKnowsHim(page);
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.route('**/api/**', (r) => r.abort());
+  await post.getByRole('button', { name: 'Report', exact: true }).click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  expect(await reports(me)).toHaveLength(0);
+  await page.unroute('**/api/**');
+  await page.goto('/goals');
+  await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
+});
+
+test('G81: the same on a slow phone that is still finding out whose it is: it is kept, and goes', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pf_'), bro = name('pg_'), words = 'to report ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
+  await signup(page, me);
+  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 1500)); return real(...a); }; });
+  await homeThatKnowsHim(page); // L776: that answer first; the slow part of his phone comes after it
   const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
   await expect(post).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -211,7 +239,7 @@ test('what the server refuses later is said once, on whatever page he is; a man 
   const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string;
   await send(b, '/api/posts', { roomId: 'father', body: more });
   await signup(page, me);
-  await page.goto('/?screen=home');
+  await homeThatKnowsHim(page);
   const home = page.locator('[data-screen-label="A4 Home feed"]');
   const post = home.locator('.post', { hasText: words });
   await expect(post).toBeVisible();

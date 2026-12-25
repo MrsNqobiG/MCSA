@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import alerting from '../../config/alerting.v0.json';
 import gbv from '../../config/gbv.v0.json';
 import notifCfg from '../../config/notifications.v0.json';

@@ -6323,6 +6323,13 @@ GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards tak
 - **What it cannot see:** frames from other sites. The app has none.
 - **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
 
+## L769 — Firesides and My goals no longer log an error for a man who is not signed in (25 Dec 2026)
+**Limits first:** no man could see this fault; only a browser's own log and Lighthouse showed it. Other addresses still refuse a signed-out man with a 401, as they should: only the two that a public page asks by itself changed.
+- DEFECT: both pages ask the server for something of his as they open (`/api/firesides`, `/api/cosign`). Signed out, the answer was a 401, which browsers log as an error, so Lighthouse gave both pages 96 for best practices.
+- Fix: those two reads now answer "signed out" plainly, as `/api/me` does. Neither gives anything else, and a change (share, join, leave, take back) is still refused. The Firesides page also shows its "can't load" line when the server fails; before, that answer was taken for a list.
+- Not done on purpose: the page's own HTML does not say whether he is signed in. The phone keeps the goals page for no signal, so that word would go stale.
+GUARD: `tests/e2e/signed-out-quiet.spec.ts` (every public page Lighthouse opens, signed out: nothing refused) and `tests/unit/shares-client.test.ts`.
+
 ## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
 DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
 - Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
@@ -6353,6 +6360,29 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L767 — a delete test gave the signal back too soon (25 Dec 2026)
+**Limits first:** the cause below was reproduced in Chromium, not in Firefox. The page CI saved for the failure was another test's (a crew huddle): Playwright saves the first window still open in that worker, and a test that opens its own windows and leaves them open can be the one saved. So a saved page can mislead; check that it belongs to the failed test.
+- **DEFECT:** `delete-reply-lost.spec.ts:26` waited 2 minutes for "Check again" (PR 99, firefox 1/3, job 160128344824). A test fault: the checking panel shows while the app is still asking the server. The test gave the signal back in that gap, so the app got its answer, said "Done." and had no button left to press.
+- **Shown:** with that question held back 1.5 seconds the old test failed the same way, with "Done." on screen; the new one passes.
+- **Fix:** the test waits for the button first, as F81 on the build/men branches already does. Two more tests in the file give the signal back the same way and now wait too; they did not fail under the delay, so that is a precaution.
+- **GUARD:** `tests/e2e/delete-reply-lost.spec.ts`
+
+## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
+**Limits first:** the load run used the notice fix (L763) and this one together, on one machine with synthetic data. An act can still wait for another one on the same messages; it no longer waits both ways.
+- **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.
+- **Fix:** all three (`src/lib/server/dm.ts`) now take the messages in the order of their ids before changing them.
+- **Under load** (notices, reads, removals and deletions on one conversation, 12 seconds): 12 lock-outs, 11 of them shown to the caller as errors, and waits of about a second before; none after, longest lock wait 25.7 ms. Every act got through about four times as often.
+- **GUARD:** `tests/tier1/dm.test.ts` holds the first message and checks that the act waits for it while holding none of the others; it failed for all three acts before the fix.
+
+## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
+**Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
+- **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
+- **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
+- **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
+- **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
+- **Still open here, fixed in L766:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **GUARD:** `tests/tier1/dm.test.ts`
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
@@ -6361,12 +6391,49 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
 GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
 
+## L764 — the browser tests are shared out by how long they take, not by how many there are (25 Dec 2026, operator: "Yes, split them")
+**Limits first:** the plan uses times from one CI run (51785189555, main 27ff9d76). The new times below are worked out from it, not yet measured in CI. Two parts of the same length by plan can still differ by a few minutes on GitHub's machines. The times go stale slowly: a new test file counts as a middling one until someone measures again.
+- **Before:** 9 jobs, and a run waited for the longest: chromium 26 min, mobile-safari 26 and 13, mobile-chrome 21, webkit 19 and 12, firefox 17, 14 and 15.
+- **Now:** 12 jobs. Chromium 2 parts, mobile-chrome 2, mobile-safari 3, webkit 2, firefox 3. By plan: 12 to 16 minutes each, setup included.
+- **How:** `tools/e2e-part.mjs` gives each file, longest first, to the part with the least work so far (`config/e2e-times.v0.json`). A file is never cut in two. Workers, retries and time limits are unchanged; no new action or dependency.
+- **Nothing lost:** Playwright's own list for all 12 parts was compared with its full list for each browser: 1338, 1316, 1307, 1316 and 1307 tests, each in exactly one part. `scripts/audit/e2e-parts.mjs` makes the same comparison on what really ran, in the required `report` check; it failed when one file, and when one part, was left out.
+- **GUARD:** `tests/unit/e2e-part.test.ts` and `scripts/audit/e2e-parts.mjs`
+## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
+- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
+- **DEFECT (tests):** bugs like these passed every test: an audit entry lost without a word or a count; "Check the chain" counting entries it never looked at, or running with no time limit; "I'm not safe" answered wrongly when the consent store fails; the words of four consents saved empty, or under the wrong purpose if a screen changed; a care reply saved after the claim went to someone else; two copies of one reply arriving together; a report about a broken address ending in a fault.
+- **Fix:** four new test files. The 98 bugs that got through were planted again: the new tests catch 88 (`audit` 7 of 7, `chain-check` 10 of 10, `crisis-consent` 12 of 12, `consent-wording` 16 of 18, `care` 39 of 46, `reports` 4 of 5).
+- **Still not caught:** the other 10 look harmless on reading: a default that is refused anyway, a ref written in capitals before it is scrambled, an extra look that finds nothing.
+- **OPEN:** `audit-queue` has no score yet; it is being rewritten elsewhere.
+GUARD: `tests/tier1/audit-unwritten.test.ts`, `tests/unit/consent-said-exactly.test.ts`, `tests/tier1/care-edges.test.ts`, `tests/tier1/reports-edges.test.ts`
+
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
 - **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L768 — the help card says in one line what it is (25 Dec 2026)
+**Limits first:** the line is new wording and no one has signed it off (⟦COPY-UNREVIEWED⟧). English only. It is one of the few changes ever made to the card, so it is its own reviewed step (L90); the operator asked for it as its own PR.
+- DEFECT: the card had no description, the line a search engine or a shared link shows under the title, and Lighthouse gave it 90 of 100 for search. Added in `tools/gen-crisis-card.mjs`: "Crisis lines, police and ambulance in South Africa. Tap a number to call. You don't need an account."
+- Reviewed diff: that one line in the page's head, the same in the served card, the kept copy and the error page. No number, link, colour or visible word changed; no JavaScript; 6,091 bytes of 51,200. Pin updated.
+GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 characters with no phone number; the pinned bytes; the two copies identical).
+
+## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
+**Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
+- **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
+- **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
+GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
+- **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
+- **DEFECT (tests):** bugs like these passed every test: a session living longer than its 12 hours; a wrong recovery code, a recovery or a change of consent leaving nothing on the audit trail; one recovery code working twice at the same moment; a man's old codes lost when new ones could not be saved; the wrong time on the one-time yes in a crisis; a removed post sent to the AI; "keep" shown to the moderator as nothing.
+- **Fix:** `session-life`, `consent-trail`, `recovery-trail` and `ai-suggestion-record` are new; `signin-step` checks the exact waits. The bugs that got through were planted again: the new tests catch 13 of 18 for `auth`, 78 of 90 for `identity` and 45 of 46 for `moderation-assist`.
+- **Still not caught:** the 10 of `crypto` and the other 18 look harmless on reading: a default written out, one millisecond at a limit, an empty list that finds nothing anyway, a message's wording, or something refused one step later.
+- **OPEN:** `audit`, `chain-check` and `audit-queue` have no score yet.
+GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/recovery-trail.test.ts`, `tests/tier1/ai-suggestion-record.test.ts`.
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
@@ -6376,6 +6443,13 @@ GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without 
 - **Still not caught:** the other 4 look harmless: three starting values that are always replaced or never used, and a map count for a repeat, which the map itself refuses.
 - **OPEN:** `crypto`, `auth`, `identity` and `moderation-assist` have no score yet.
 GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
+
+## L765 — one slow answer could refuse a test's sign-up at random (25 Dec 2026)
+**Limits first:** this gives the tests room; it does not make the shared count faster. Counted here for Chromium's two parts only: 250 and 275 (about 525 in one job, over the new stop of 480). The other browsers' counts will show in CI, where the new check prints them. The live limit is unchanged.
+- **DEFECT:** mobile-chrome failed on main (job 160104353741, 1 of 1,316 tests: `protect-offline.spec.ts:207`), a sign-up answered 429. All of a part's sign-ups come from one address. When the shared count takes over 300 ms the server counts alone and halves the limit (L98): 600 becomes 300 for the tests.
+- **Shown on main's code:** with 301 sign-ups counted, an ordinary one passed, one made while the count was held back 450 ms was refused, and the next passed. The same delay with few sign-ups counted refused nobody.
+- **Fix:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `ci.yml` and `playwright.config.ts`, the two lines the operator approved on 24 Dec ("Raise test limit", F90 on build/men-review). Tests get 1,200 an hour, 600 when halved. A production server still refuses to start with any multiplier.
+- **GUARD:** `scripts/audit/e2e-signups.mjs` reads the server's own count after every browser part and fails above 480 (80% of the halved limit), or if it finds no count; `tests/unit/e2e-signups.test.ts`.
 
 ## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
@@ -6387,6 +6461,34 @@ GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns i
 - **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
 - **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
 GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
+
+## L776 — two tests cut the signal in a gap where the app itself still loses his report (25 Dec 2026)
+**Limits first:** seen once, on main in Firefox (run 51797645489); proven here in Chromium by holding the server's answer back, not in Firefox. **The gap is in the app and is NOT fixed here:** Home knows his name from `/api/me`, but keeps nothing for him until a second answer, `/api/dm/receipts`, is in. A man who loses signal between the two loses his report; the app tells him it can't say if it was sent. The Screens builder has that fix, with its own test.
+- **DEFECT:** the two G81 tests waited for "network quiet", which can come before that second question is even asked. With the signal cut then, they met the gap above by chance, instead of the slow phone they are about.
+- **Fix, tests only:** both wait for that answer first, as the other tests in those files do since L777. The slow part of the phone they are about comes after it.
+- **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
+- **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
+**Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
+- **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. The fix is in pull request 122 (F221), not merged yet.
+- **OPEN, Firefox's empty store after log-out.** Run 51837280983, firefox 1/3, `tests/e2e/dm.spec.ts:407`: `mcsa-messages` still listed, version 1, no stores, so none of his messages are in it. What makes it is still not known (F116, F125, F133).
+
+## L779 — every colour scan waits for the screen to stop moving (25 Dec 2026)
+**Limits first:** run here in Chromium only; Firefox and Safari are left to CI. Text that is too faint only during a fade is no longer found by a lucky scan (L758 was found that way; `tests/unit/no-loading-fade.test.ts` keeps that one).
+- **DEFECT:** 55 browser test files scanned colours without waiting for a fade to end. A scan that landed in the 180 ms ease-in failed with nothing wrong in the app: F79, F94, F106, F118, F134, and main's run 51837220833 (L777). Each was mended in its own file.
+- **Fix, tests only:** the wait (`tests/e2e/settled.ts`, moved out of `targets.ts` unchanged) is now in the one file every scan goes through, `tests/e2e/axe-in-page.ts`. After 6 s it scans anyway.
+- **Shown:** a scan asked for in the middle of a 1.2 s fade failed before and passes now; words that are really too faint are still found. All 70 files that scan: 573 passed, 0 failed.
+- **GUARD:** `tests/e2e/axe-waits.spec.ts` (failed first)
+
+## L777 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
+**Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
+- **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.
+- **Fix, tests only:** wait for the server's answer to "who is he?" on a first Home (F80, F83); read a phone store without ever making an empty one, which stopped the app saving in it (F81, F88, F92); scan colours once the screen has stopped moving (F79, F94); let a page arrive before going to the next (F86); wait for the post to reach the server's door, and for a mark to clear (F89).
+- **Also:** the weekly Fireside test looked for "Pinned." and matched "Nothing pinned." too whenever the moderator held another room with no pins. Seen here only, on a database with a room left over from an earlier run; the test now wants the exact words (`tests/e2e/fireside-weekly.spec.ts`).
+- **Seen on main before this was in:** 25 Dec, run 51837220833 (6889d27f), WebKit part 1 of 2, job 160259862260: 688 passed, 1 failed, `delete-reply-lost.spec.ts` line 29, colour contrast on "Checking if your delete went through". Shown here in Chromium, not in Safari: with the panel's 180 ms fade stretched, the same check fails (1.07:1 near the start of the fade); once it has ended, nothing is found. The app's colours are not at fault. That job was to be re-run once, for this known cause.
+- **Left out:** F84 (the app itself now waits, G80), F82 and F85 (main has its own), a change that only prints more detail, and tests for screens main does not have.
+- **GUARD:** `tests/e2e/post-offline.spec.ts`, `tests/e2e/protect-offline.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/today-card.spec.ts`, `tests/e2e/journal.spec.ts`, `tests/e2e/profile-details.spec.ts`, `tests/e2e/delete-reply-lost.spec.ts`
 
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
@@ -7928,6 +8030,25 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
 
+### F163 — The help queue mends an empty leftover store, so "I'm not safe" is kept (25 Dec 2026; found by the Integration/CI builder)
+Limits first: nobody has seen this happen by itself; the empty store is made by hand here too, and what would make one is not shown. Where another tab holds the empty store open, the mend gives up after 1 second and his request goes live only, not kept, as before. The app version before this one cannot open a mended queue, so a rollback would bring the fault back on such a phone. A look (Waiting, log-out) does not mend; only a write does.
+
+**DEFECT:** `mcsa-queue` at version 1 with no tables could keep nothing: not his request, a consent change or a check-in, nor the hint of who is here. With no signal he was told "this phone could not keep it. Please use a number above now", and nothing went later.
+**FIX (`src/lib/offline-queue.js`):** a write that finds tables missing opens the next version, which adds them in one step. It never deletes, unlike F133: a delete could take a request that another tab had just kept. A look treats an empty store as none, so "Nothing is waiting" shows instead of an error. `static/early-help.js` closes an empty store at once, so it can't hold up the mend. A whole queue opens as before, with no added wait; the numbers never wait for any of it.
+**CHECKS:** its 4 tests in all 5 browser projects; 237 neighbouring offline, help, log-out and early-press tests in Chromium and WebKit, 0 failed; 2,208 unit tests; 27 of 27 audits; sizes pass. The full Chromium set and Tier 1 were not run for this change (nothing on the server changed).
+GUARD: `tests/e2e/queue-repair.spec.ts` (on main's code 3 of its 4 fail; the fourth holds the mend's own time limit)
+
+### F164 — The word list knows direct suicide and self-harm wording, and both help cards use it (25 Dec 2026; found by the full build, asked for by the MCSA supervisor)
+Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always miss some wording: spellings and text-speak it does not hold, a double space or line break inside a phrase, hints ("the kids would be better off without me"), and every language but English (isiXhosa and isiZulu stay ⟦NEEDS-SOURCE⟧, Setswana and Afrikaans have no list). The Help button and the report control stay the safety net. A post reaches the queue only with his crisis-features consent, as before. Room and rally replies still show no card, though they do reach the queue. The card still says "Heavy day?", which is the design's wording, not a clinician's.
+
+**DEFECT 1:** the "distress" list held only the design's nine phrases, so "I want to kill myself" matched nothing: no card, no person.
+**DEFECT 2:** the cards in the composer and the design's message screen did not use the config list at all, but the design's own copy of the nine phrases (`src/lib/mockup/logic.js`), so new words alone would have shown no card there.
+**FIX:** `config/lexicon.v2.json`, 47 new English terms after the nine; the last version is kept as `config/lexicon.v1.superseded.json`. Every reader uses version 2, and `src/lib/mockup-runtime/wire.js` decides both cards by it. The matching itself is unchanged.
+**A match does more than ask for a glance:** by the operator's F1 decision it also closes replies on that post, so a false alarm does too.
+**False alarms accepted, for a clinician to read** (all in `tests/fixtures/presort/direct.v2.json`): "kill myself laughing", "wanted to die" from embarrassment, "don't want to die", running "suicides" in training, "Suicide Squad", "take my life seriously", "shoot myself in the foot", "overdose on the pap". Not a false alarm, but the same effect: a man who lost someone to suicide has replies to his post closed. The questions for the clinician are in `docs/quality/signoff/clinician-crisis-path.md`.
+**Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
+GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
@@ -7950,3 +8071,27 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
+- **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
+- **FIX (`src/routes/journal/+page.svelte`):** the press takes his words, the page and the word "Journal" in the tab's title off the screen at once; Help stays. Then the page waits for whatever is being written, up to two seconds, and leaves.
+- PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
+GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
+
+### G81 — What he does just after the app opens is kept: report, block, mute, post, message (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report and the post are tested in the browser; block, mute and a message on the store's own functions with a stand-in store. A phone that needs longer than the wait still says it could not keep it.
+- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". A post read "Not posted" and a message "not sent"; those words stayed in the box. Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`) and a red Firefox job on PR 84 (`post-offline.spec.ts:110`).
+- **FIX (`src/lib/message-store.ts`):** `actSafe()`, `act()` and `share()` (`post-store.ts`) wait for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
+- **DEFECT (older, found by the new tests):** once the server had named another man, a page still open for the first could keep his report there. The server would have refused it. Now nothing is kept for a man who is not the one last named.
+GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e2e/protect-offline.spec.ts` and `tests/e2e/post-offline.spec.ts` (both G81 tests failed before)
+
+### G82 — The passphrase test waits for the panel before it reads its colours (25 Dec 2026)
+Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
+The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
+GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
+**Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
+- DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
+GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.

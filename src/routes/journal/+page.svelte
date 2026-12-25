@@ -50,12 +50,13 @@
   // F13 (BM-11 "draft kept"): words he hasn't saved are kept on this phone, encrypted like the entries, until he saves or clears them
   let timer: ReturnType<typeof setTimeout> | undefined;
   let kept = { prompt: null as string | null, text: '' };
-  async function keepNow() {
+  let keeping: Promise<unknown> = Promise.resolve(); // G80: what is still being written to the phone, so leaving can wait for it
+  function keepNow(): Promise<unknown> {
     clearTimeout(timer);
     const his = onlyStart() ? '' : text; // erased back to the start: what he took out goes too
-    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return;
+    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return keeping;
     kept = { prompt, text: his };
-    await keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
+    return (keeping = keepDraft(kept).catch(() => {})); // storage refused: the box still has his words, and Save says so
   }
   $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
@@ -149,17 +150,24 @@
     await focusId('export');
   }
 
-  /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
+  /** quick exit (spec §4 "his control"): leave without a Back step into the journal. G80: his words are off the screen at
+   *  once; then the phone gets up to two seconds to finish keeping them, since leaving the page stops that half-way. */
+  let leaving = $state(false);
   async function leave() {
-    await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 200))]); // never held up by a slow phone
+    if (leaving) return;
+    leaving = true;
+    await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 2000))]);
     location.replace('/');
   }
 </script>
 
-<svelte:head><title>Journal · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted. No person and no AI reads it." /></svelte:head>
 
 <HelpLink />
 <LookPage>
+{#if leaving}
+<main><p role="status">One moment…</p></main>
+{:else}
 <main class="journal" data-screen-code="N119" data-state={view}>
   <div class="top">
     <h1>Journal</h1>
@@ -168,7 +176,7 @@
   <p class="lede">{PRIVACY_NOTE}</p>
   <p class="lede">{CHECK_NOTE}</p>
 
-  <form onsubmit={save}>
+  <form onsubmit={(e) => { if (saving) e.preventDefault(); else keeping = Promise.all([keeping, save(e)]); }}>
     <fieldset class="prompts">
       <legend>A prompt, if you want one</legend>
       {#each PROMPTS as p (p)}
@@ -237,6 +245,7 @@
   </section>
   <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
 </main>
+{/if}
 </LookPage>
 
 <style>

@@ -22,9 +22,11 @@ export function wipeDb(name) {
   });
 }
 
+export const WIPED = 'mcsa-wiped';
 /** Log-out and account deletion: every private store. @returns {Promise<boolean>} true if all are gone */
 export async function wipeAllPrivate() {
   const r = await Promise.all(PRIVATE_DBS.flatMap((name) => Array.from({ length: SLOTS }, (_, i) => wipeDb(slotName(name, i)))));
+  globalThis.dispatchEvent?.(new Event(WIPED)); // F156: a page that stays open after its own log-out starts again (private-store.js)
   return r.every(Boolean);
 }
 

@@ -8331,7 +8331,7 @@ GUARD: `tests/tier1/grootman-step-back.test.ts`
 GUARD: `tests/e2e/grootman-step-back.spec.ts`
 
 ### F152 — My safety plan (25 Dec 2026)
-Limits first: every title and prompt is our own wording and ⟦CLINICIAN-UNSIGNED⟧; no clinician has seen the page. Nobody is alerted by what he writes, and the page says so. There is no backup and no file copy: a lost phone or a log-out is the end of the plan. If his sign-in ends by itself, the plan stays on the phone, as his journal does. On Safari the no-signal leg does not run (the test browser there has no service worker). "People I can ask" is his own words, not a contact list (N15 not built); no voice input.
+Limits first: every title and prompt is our own wording and ⟦CLINICIAN-UNSIGNED⟧; no clinician has seen the page. Nobody is alerted by what he writes, and the page says so. There is no backup and no file copy: a lost phone or a log-out is the end of the plan. If his sign-in ends by itself, the plan stays on the phone, as his journal does. Not tried on a real phone. "People I can ask" is his own words, not a contact list (N15 not built); no voice input.
 - **Kept on his phone, encrypted, never sent** (operator, 25 Dec: "YEP"). `/safety-plan` makes no request with his words, by test. A visit alone leaves nothing on the phone.
 - **N24:** six steps, blank ones say so, read aloud by the phone's own voice, change, delete all (asked first). The help lines are always on the page, from the list kept with the app, also when the phone can keep nothing.
 - **HP-19:** one step at a time, "Save, then the next step", unsaved words kept and named, "Leave now" as in the journal (hidden first, then kept, 2 seconds at most).

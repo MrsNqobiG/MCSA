@@ -315,7 +315,8 @@ jobs:
         continue-on-error: true
         run: |
           case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
-          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          # L757: if it fails, its last lines go in the job's own log too
+          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/ci-out/07a-playwright-install.log"; exit 1; }
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"

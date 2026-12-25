@@ -87,6 +87,7 @@ test('what he sees is what is saved, even when the page did not know him yet; a 
   await expect(a.page.getByRole('radio', { name: /Evening campfire/ })).toBeChecked();
   await a.page.getByRole('radio', { name: /Evening campfire/ }).focus(); await a.page.keyboard.press('ArrowDown');
   await expect(a.page.getByRole('radio', { name: /Mountain ridge/ })).toBeChecked();
+  await expect(a.page.getByRole('img', { name: 'Your avatar' })).toBeVisible(); // the page knows him by now: signed out before that answer, it is a visitor's page and rightly says nothing
   await a.ctx.clearCookies();
   await a.page.getByRole('button', { name: 'Use this scene' }).click();
   await expect(a.page.getByRole('alert')).toContainText('you have been signed out');

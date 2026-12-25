@@ -129,11 +129,17 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
   });
 
   it('F71: a report about a real man\'s messages is not marked demo, however he typed the name; one about a made-up name still is', async () => {
-    const him = await join(), reporters = [await join(), await join()]; // two men: the same man's second report joins his first (F30)
+    const him = await join();
     const handle = (await op.query('SELECT handle FROM operational.accounts WHERE id = $1', [him.accountId])).rows[0].handle as string;
     const nobody = `nobody_${Date.now()}`;
-    for (const [who, ref] of [[0, handle], [1, handle.toUpperCase()], [0, nobody]] as const) expect(await reports.fileReport(reporters[who].accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
-    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = ANY($1) AND target_kind = 'dm'`, [reporters.map((r) => r.accountId)])).rows;
+    // one man each: a second report by the same man about the same man, however he typed the name, joins his open one (F30)
+    const reporters: string[] = [];
+    for (const ref of [handle, handle.toUpperCase(), nobody]) {
+      reporters.push((await join()).accountId);
+      expect(await reports.fileReport(reporters.at(-1)!, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
+    }
+    expect(await reports.fileReport(reporters[0], { kind: 'dm', ref: handle.toUpperCase(), reason: 'synthetic' })).toEqual({ ok: true, already: true });
+    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = ANY($1) AND target_kind = 'dm'`, [reporters])).rows;
     expect(Object.fromEntries(mine.map((r) => [r.target_ref, r.is_demo_target]))).toEqual({ [handle]: false, [handle.toUpperCase()]: false, [nobody]: true });
   });
 

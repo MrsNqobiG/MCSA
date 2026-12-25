@@ -1,4 +1,11 @@
 # K2 — accepted findings, each with a reason, an expiry and a guard. An entry past its expiry stops being ignored.
 # G17 (20 Dec 2026): CVE-2026-128120 (SvelteKit remote functions `form` DoS) is gone with @sveltejs/kit 3.x, so
 # its acceptance is removed; tests/unit/no-remote-functions.test.ts keeps it from coming back unannounced.
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2026-146838
+    statement: >-
+      glibc writes past a buffer in wcrtomb/wcsrtombs under the CP1255 character set, which only the yi_US locale uses
+      (GLIBC-SA-2026-0036). The runtime image has no locale files and sets no locale (its layers were read on 25 Dec 2026),
+      so that locale cannot be in use. No fixed Debian 13 package on that date. Accepted by the operator, 25 Dec 2026 (L759).
+      Guard: tests/unit/image-exceptions.test.ts.
+    expired_at: 2027-01-31

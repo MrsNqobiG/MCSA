@@ -1,0 +1,90 @@
+<!-- Batch 12 part 2 · BM-08 Co-sign answer (his view) [P]. Built by the Screens builder, 19 Dec 2026. The outcomes the
+     server really records: "Co-signed by your grootman. Respect." / "He suggests: <line>" with Use it · Keep mine / no
+     answer yet. "Can't co-sign this one" is not shown: the server has no decline (N117 says so to the grootman). The Plan
+     carries on whatever the answer. "Use it" changes only his step's "I will" part, on this phone, when he taps it. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { changeGoal } from '$lib/goals-store.js';
+  import { ifThen } from '$lib/goals.js';
+  import { planIdOf, cosignState, useTweak } from '$lib/plans.js';
+  import { loadPlans, type PlanRow } from '$lib/plans-client';
+
+  let { data } = $props();
+  const id = $derived(planIdOf(page.url.searchParams.get('plan')));
+  let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
+  let row = $state<PlanRow | null>(null);
+  let busy = $state(false);
+  let error = $state('');
+  const cs = $derived(row ? cosignState(row.goal, data.shares) : { state: 'none' as const });
+  const who = $derived(data.grootman ? `@${data.grootman}` : 'Your grootman');
+
+  onMount(async () => {
+    if (id === null) { view = 'missing'; return; }
+    const r = await loadPlans();
+    if (r.state !== 'ready') { view = 'unavailable'; return; }
+    row = r.rows.find((x) => x.id === id) ?? null;
+    view = row ? 'ready' : 'missing';
+  });
+
+  async function useIt(tweak: string) {
+    if (busy || id === null) return;
+    busy = true; error = '';
+    try { await changeGoal(id, (g) => useTweak(g, tweak)); await goto(`/better-man/plans/${id}`); }
+    catch (e) { error = (e as Error).message === 'gone' ? 'This Plan was deleted on this phone.' : (e as Error).message || 'That did not save. Try again.'; }
+    finally { busy = false; }
+  }
+</script>
+
+<svelte:head><title>Co-sign answer · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="ans" data-screen-code="BM-08">
+  <h1>Co-sign answer</h1>
+  {#if error}<p class="err" role="alert">{error}</p>{/if}
+  {#if !data.signedIn}
+    <p>Sign in to see your co-sign answers. <a href="/signin">Sign in</a></p>
+  {:else if data.sharesFailed}
+    <p role="alert">No connection to the server right now, so the answer can't load. Your Plan carries on.</p>
+  {:else if view === 'loading'}
+    <p role="status">Loading…</p>
+  {:else if view === 'unavailable'}
+    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
+  {:else if view === 'missing' || !row}
+    <p>This Plan isn't on this phone. It may have been deleted.</p>
+  {:else if cs.state === 'cosigned'}
+    <p class="big">Co-signed by {who}. Respect.</p>
+    {#if cs.share.tweak}<p class="meta">He also suggested: {cs.share.tweak}</p>{/if}
+  {:else if cs.state === 'tweak'}
+    <p class="big">{who} suggests:</p>
+    <blockquote>{cs.share.tweak}</blockquote>
+    <p class="meta">Your step now: {ifThen(row.goal.step)}</p>
+    <div class="row">
+      <button type="button" class="lk-btn" disabled={busy} onclick={() => cs.state === 'tweak' && useIt(cs.share.tweak ?? '')}>Use it</button>
+      <a class="lk-btn ghost" href="/better-man/plans/{row.id}">Keep mine</a>
+    </div>
+  {:else if cs.state === 'waiting'}
+    <p>No answer yet. Your Plan has already started.</p>
+    <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
+  {:else}
+    <p>There's no co-sign request for this Plan.</p>
+    <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
+  {/if}
+  <a class="lk-btn ghost wide" href={id === null ? '/better-man/plans' : `/better-man/plans/${id}`}>Back to the Plan</a>
+</main>
+</LookPage>
+
+<style>
+  .ans { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px; }
+  h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
+  .big { margin: 0; font-weight: 700; font-size: calc(18px * var(--lk-a)); overflow-wrap: anywhere; }
+  blockquote { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); overflow-wrap: anywhere; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); overflow-wrap: anywhere; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row > * { flex: 1 1 120px; }
+  .err { margin: 0; font-weight: 700; }
+</style>

@@ -5,7 +5,6 @@ import { auditEvent } from './audit';
 import { countOnMap } from './majita-map';
 import { insertTicket, auditRaised, type Raised } from './triage';
 import triageCfg from '../../../config/triage.v0.json';
-// @ts-expect-error generated JS module without types
 import { Component } from '../mockup/logic.js';
 
 /**

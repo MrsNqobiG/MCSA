@@ -44,6 +44,7 @@ export const lines = {
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string) => `${expert} could not make that time. Pick another.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
+  bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',

@@ -11,7 +11,14 @@ import { TARGETS } from './targets';
  */
 test.use({ javaScriptEnabled: false });
 
-for (const t of TARGETS) {
+/** G51: message boxes on the app's first screens whose Send has the early-tap gap today. Not fixed here (they are on main, and
+ *  their own change); listed so the list can only shrink: a new one fails, and so does one that is fixed but still listed. */
+const KNOWN_SILENT_SEND = ['room', 'rally', 'dm', 'dm locked', 'session', 'sticker overlay'];
+
+// G51: pages for one crew, post or tool are not in TARGETS; these are the ones a signed-out man can type on
+const ONE_THING = ['/posts/demo-1/edit', '/better-man/tools/grounding/after', '/crews/crew-dads-gp/huddle', '/crews/crew-dads-gp/awards', '/crews/crew-dads-gp/awards/suggest'];
+
+for (const t of [...TARGETS, ...ONE_THING.map((url) => ({ name: url, url }))]) {
   test(`no form can reload the page and lose his words before the code runs: ${t.name}`, async ({ page }) => {
     await page.goto(t.url);
     const risky = await page.$$eval('form:not([action]):not([method="post" i])', (forms) =>
@@ -26,5 +33,14 @@ for (const t of TARGETS) {
       })
     );
     expect(risky).toEqual([]);
+    // G51: a text box outside a form with a button right beside it. Tapped before the code runs it does nothing, silently.
+    const silent = await page.$$eval('textarea, input:not([type]), input[type=text]', (boxes) =>
+      boxes.flatMap((b) => {
+        const beside = (b.closest('label') ?? b).parentElement;
+        if (b.closest('form') || !beside || /^Search/.test(b.getAttribute('placeholder') ?? '')) return []; // a search has no send
+        return [...beside.querySelectorAll('button')].filter((x) => !x.disabled).map((x) => `"${x.textContent?.trim() || x.getAttribute('aria-label')}" beside "${b.id || b.getAttribute('placeholder')}"`);
+      })
+    );
+    expect(silent.length, silent.join('; ')).toBe(KNOWN_SILENT_SEND.includes(t.name) ? 1 : 0);
   });
 }

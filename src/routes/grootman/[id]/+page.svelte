@@ -2,6 +2,7 @@
   // L433 — co-sign one man's shared goals. Website look. Help first. He co-signs or suggests one line; he can never edit
   // or block a goal. He sees only what the man chose to share: the goal, its step, and how many days he showed up.
   import HelpLink from '$lib/HelpLink.svelte';
+  import { page } from '$app/state';
   let { data, form } = $props();
 </script>
 
@@ -24,7 +25,7 @@
       {#each data.shares as s (s.shareId)}
         <li class="gm-goal">
           <p class="gm-meta">{s.daysShowedUp === 1 ? '1 day' : `${s.daysShowedUp} days`} he showed up</p>
-          <h2 class="gm-title">{s.title}</h2>
+          <h2 class="gm-title"><a href="/grootman/{page.params.id}/cosign/{s.shareId}">{s.title}</a></h2>
           <p class="gm-step">{s.step}</p>
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
@@ -64,6 +65,7 @@
   .gm-goal { border-top: 1px solid var(--t-line); padding-top: 14px; }
   .gm-meta { font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--w-ember-text); margin: 0; }
   .gm-title { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 26px; line-height: 1.05; margin: 4px 0; color: var(--w-paper); }
+  .gm-title a { color: inherit; display: inline-block; min-height: 48px; }
   .gm-step { font-size: 16px; color: var(--w-sand); margin: 0 0 12px; overflow-wrap: anywhere; }
   .gm-done { font-weight: 600; color: var(--w-glow); }
   .gm-tweak { font-size: 15px; color: var(--w-sand); margin-top: 10px; }

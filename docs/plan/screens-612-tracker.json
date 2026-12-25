@@ -1,15 +1,15 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 32,
-    "partly": 5,
-    "demo": 2,
-    "listed-built": 20,
-    "code+test": 6,
-    "code-only": 13,
-    "test-only": 3,
-    "not-found": 493,
-    "stub": 0,
+    "works": 33,
+    "partly": 77,
+    "demo": 50,
+    "listed-built": 16,
+    "code+test": 18,
+    "code-only": 25,
+    "test-only": 15,
+    "not-found": 333,
+    "stub": 7,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 11,
@@ -22,9 +22,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -33,9 +33,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -44,10 +44,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "reads what is really kept on the phone; the first-visit banner on Landing is not built"
     },
     {
       "code": "N1",
@@ -77,10 +77,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "18+ gate page; help first, 320 px, axe"
     },
     {
       "code": "ON-28",
@@ -88,9 +88,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -99,9 +99,9 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-03-part1.spec.ts",
       "note": ""
     },
     {
@@ -121,10 +121,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/screen-stubs.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no audio/video; read-aloud uses the phone voice"
     },
     {
       "code": "N5",
@@ -132,9 +132,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts",
       "note": ""
     },
     {
@@ -154,10 +154,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "guidance copy CLINICIAN-UNSIGNED"
     },
     {
       "code": "ON-32",
@@ -165,10 +165,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "family guidance removed until a clinician signs it"
     },
     {
       "code": "A2",
@@ -187,9 +187,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-03-part2.test.ts",
       "note": ""
     },
     {
@@ -198,10 +198,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "stop 3 copy CLINICIAN-UNSIGNED"
     },
     {
       "code": "ON-07",
@@ -209,10 +209,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "plain help page; no form, no storage, works with JS off"
     },
     {
       "code": "A2b",
@@ -231,10 +231,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/access-prefs.js, src/lib/AccessSettings.svelte, tests/unit/access-prefs.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reuses AccessSettings"
     },
     {
       "code": "ON-09",
@@ -242,9 +242,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
       "note": ""
     },
     {
@@ -264,9 +264,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-03-part3.spec.ts",
       "note": ""
     },
     {
@@ -275,9 +275,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-03-part3.test.ts",
       "note": ""
     },
     {
@@ -286,10 +286,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
     },
     {
       "code": "ON-13",
@@ -297,10 +297,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "scene kept on the phone only; no server field"
     },
     {
       "code": "N2",
@@ -310,7 +310,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -321,7 +321,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -341,9 +341,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -352,9 +352,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -363,9 +363,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -374,10 +374,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "strip posting not connected; strip data is demo"
     },
     {
       "code": "ON-16",
@@ -407,9 +407,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-04-part1.test.ts",
       "note": ""
     },
     {
@@ -418,9 +418,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
       "note": ""
     },
     {
@@ -429,9 +429,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
       "note": ""
     },
     {
@@ -440,10 +440,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "PIN lock NOT switched on (operator item)"
     },
     {
       "code": "N101",
@@ -451,9 +451,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/milestones/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -462,9 +462,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
       "note": ""
     },
     {
@@ -495,9 +495,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts",
       "note": ""
     },
     {
@@ -528,9 +528,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -539,10 +539,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "nothing links to it yet"
     },
     {
       "code": "ON-26",
@@ -550,9 +550,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -572,10 +572,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "strip posting not connected; strip data is demo"
     },
     {
       "code": "A16",
@@ -616,9 +616,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/majita.js, tests/e2e/majita-batch-05-part1.spec.ts",
       "note": ""
     },
     {
@@ -649,9 +649,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -660,9 +660,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/majita/week/+page.svelte",
       "note": ""
     },
     {
@@ -683,9 +683,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "set by hand",
+      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "synthetic aggregates; mood layer is the open mood-ring question"
     },
     {
       "code": "A11",
@@ -704,10 +704,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/tier1/firesides-community.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real requestFireside action; e2e covers the signed-out state only"
     },
     {
       "code": "A10",
@@ -726,9 +726,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/mockup-runtime/wire.js, src/lib/MockupApp.svelte, tests/tier1/firesides-community.test.ts",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -737,9 +737,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts",
       "note": ""
     },
     {
@@ -759,9 +759,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -770,9 +770,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -781,9 +781,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -792,9 +792,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -803,9 +803,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -814,9 +814,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -825,9 +825,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -836,9 +836,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -847,10 +847,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/server/fireside-community.ts, tests/tier1/firesides-community.test.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "ritual time NEEDS-SOURCE"
     },
     {
       "code": "MJ-06",
@@ -858,9 +858,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -882,7 +882,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts",
       "note": ""
     },
     {
@@ -913,10 +913,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "copy CLINICIAN-UNSIGNED"
     },
     {
       "code": "N8",
@@ -924,10 +924,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo post; Report and Block go to the real endpoints"
     },
     {
       "code": "MJ-10",
@@ -935,10 +935,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo post; Report and Block go to the real endpoints"
     },
     {
       "code": "MJ-11",
@@ -946,10 +946,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo post; Report and Block go to the real endpoints"
     },
     {
       "code": "MJ-12",
@@ -957,10 +957,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no author edit/delete API exists"
     },
     {
       "code": "MJ-13",
@@ -968,10 +968,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no author edit/delete API exists"
     },
     {
       "code": "N9",
@@ -979,10 +979,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
     },
     {
       "code": "MJ-14",
@@ -990,10 +990,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "plain page; sending a worry is NOT connected"
     },
     {
       "code": "MJ-15",
@@ -1001,9 +1001,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1012,9 +1012,9 @@
       "tag": "-",
       "disposition": "open a rally?\" [D] — keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1034,9 +1034,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1045,9 +1045,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/mockup-runtime/wire.js, tests/unit/wire-screens.test.ts",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1056,9 +1056,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1067,9 +1067,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1078,9 +1078,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1089,9 +1089,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1100,9 +1100,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1111,9 +1111,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1122,9 +1122,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -1133,10 +1133,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "N89",
@@ -1144,10 +1144,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "MJ-33",
@@ -1155,10 +1155,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "N90",
@@ -1166,10 +1166,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "MJ-34",
@@ -1177,10 +1177,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "MJ-35",
@@ -1188,10 +1188,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "MJ-20",
@@ -1199,10 +1199,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "MJ-21",
@@ -1210,10 +1210,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "crew chat has no per-message report control"
     },
     {
       "code": "N114",
@@ -1221,10 +1221,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-01",
@@ -1232,10 +1232,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "L1",
@@ -1254,10 +1254,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo course; Man Power not connected"
     },
     {
       "code": "L2",
@@ -1276,10 +1276,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo course; Man Power not connected"
     },
     {
       "code": "BM-04",
@@ -1287,10 +1287,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "demo course; Man Power not connected"
     },
     {
       "code": "BM-05",
@@ -1298,10 +1298,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
     },
     {
       "code": "BM-06",
@@ -1309,10 +1309,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
     },
     {
       "code": "N115",
@@ -1320,10 +1320,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N116",
@@ -1331,10 +1331,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
       "code": "BM-07",
@@ -1342,10 +1342,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
       "code": "N117",
@@ -1353,10 +1353,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
       "code": "BM-08",
@@ -1364,10 +1364,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
       "code": "N91",
@@ -1375,10 +1375,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/goals.js, src/routes/goals/+page.svelte, tests/e2e/goals.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
       "code": "N92",
@@ -1386,10 +1386,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/goals/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
       "code": "BM-09",
@@ -1397,10 +1397,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
       "code": "BM-30",
@@ -1408,10 +1408,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "saved encrypted on the phone; prompts PRO-UNREVIEWED"
     },
     {
       "code": "BM-31",
@@ -1419,10 +1419,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no source of offers: empty state; demo build shows a synthetic offer"
     },
     {
       "code": "BM-32",
@@ -1430,10 +1430,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
     },
     {
       "code": "BM-35",
@@ -1441,10 +1441,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-36",
@@ -1452,10 +1452,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-37",
@@ -1463,10 +1463,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-38",
@@ -1474,10 +1474,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-39",
@@ -1485,10 +1485,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-41",
@@ -1496,9 +1496,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/better-man/tools/+page.svelte",
       "note": ""
     },
     {
@@ -1518,10 +1518,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N93",
@@ -1529,10 +1529,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N94",
@@ -1540,10 +1540,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N95",
@@ -1551,10 +1551,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N119",
@@ -1595,10 +1595,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-14",
@@ -1661,9 +1661,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte",
       "note": ""
     },
     {
@@ -1683,9 +1683,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte",
       "note": ""
     },
     {
@@ -1694,9 +1694,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -1705,9 +1705,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte",
       "note": ""
     },
     {
@@ -1716,10 +1716,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N12",
@@ -1727,9 +1727,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte, src/routes/events/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -1738,10 +1738,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
     },
     {
       "code": "BM-46",
@@ -1760,9 +1760,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte",
       "note": ""
     },
     {
@@ -1815,10 +1815,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-25",
@@ -1837,9 +1837,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/milestones/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -1881,9 +1881,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2046,9 +2046,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2200,9 +2200,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2211,9 +2211,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2222,9 +2222,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2233,9 +2233,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2310,10 +2310,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real booking read; calendar download untested"
     },
     {
       "code": "HP-31",
@@ -2343,10 +2343,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real GET /api/bookings; signed-out line; lists his bookings"
     },
     {
       "code": "HP-28",
@@ -2354,10 +2354,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real cancel via POST /api/bookings; change = cancel and rebook"
     },
     {
       "code": "N30",
@@ -2387,9 +2387,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/better-man/tools/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -2431,9 +2431,9 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts",
       "note": ""
     },
     {
@@ -2442,9 +2442,9 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts",
       "note": ""
     },
     {
@@ -2453,9 +2453,9 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/partners.js, src/routes/partners/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts",
       "note": ""
     },
     {
@@ -2541,10 +2541,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real thread, block and report; no mute, read receipts, delete, profile link or offline queue; the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2640,10 +2640,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB"
     },
     {
       "code": "MS-13",
@@ -2662,10 +2662,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "his real list; no offline queue; blocks cover posts and DMs"
     },
     {
       "code": "MS-14",
@@ -2673,10 +2673,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue"
     },
     {
       "code": "N9",
@@ -2684,10 +2684,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
     },
     {
       "code": "MS-15",
@@ -2695,9 +2695,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/components/ReportSheet.svelte, tests/unit/batch-08-part2.test.ts",
       "note": ""
     },
     {
@@ -2728,9 +2728,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2739,9 +2739,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2750,10 +2750,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no appeals API; Send always disabled"
     },
     {
       "code": "MS-21",
@@ -2761,9 +2761,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2783,9 +2783,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/messages-batch-08-part3.spec.ts",
       "note": ""
     },
     {
@@ -2794,9 +2794,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2805,9 +2805,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/messages-batch-08-part3.spec.ts",
       "note": ""
     },
     {
@@ -2838,10 +2838,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
     },
     {
       "code": "A14",
@@ -2860,9 +2860,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2871,9 +2871,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2893,10 +2893,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "avatar and which rooms show on his profile are real; bio, languages and province have no server field"
     },
     {
       "code": "PF-02",
@@ -2904,9 +2904,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2915,9 +2915,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
       "note": ""
     },
     {
@@ -2937,9 +2937,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
       "note": ""
     },
     {
@@ -2948,9 +2948,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2959,9 +2959,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -2970,10 +2970,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built"
     },
     {
       "code": "A17",
@@ -3014,10 +3014,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "uses $lib/phone-mode.js; offline/saver behaviours \"Coming\""
     },
     {
       "code": "ST-01",
@@ -3047,10 +3047,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
     },
     {
       "code": "ST-04",
@@ -3058,10 +3058,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "translations unreviewed; Setswana/Afrikaans show English"
     },
     {
       "code": "ST-25",
@@ -3069,10 +3069,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "province only, kept on the phone; only /events reads it"
     },
     {
       "code": "N31",
@@ -3135,10 +3135,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
     },
     {
       "code": "ST-09",
@@ -3245,10 +3245,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
     },
     {
       "code": "ST-17",
@@ -3289,9 +3289,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts",
       "note": ""
     },
     {
@@ -3300,9 +3300,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts",
       "note": ""
     },
     {
@@ -3311,10 +3311,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "his real list; no offline queue; blocks cover posts and DMs"
     },
     {
       "code": "N35",
@@ -3322,10 +3322,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real /api/me/export; no re-confirm step"
     },
     {
       "code": "ST-20",
@@ -3355,10 +3355,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     {
       "code": "ST-24",
@@ -3399,10 +3399,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "company and IO details NEEDS-SOURCE"
     },
     {
       "code": "ST-27",
@@ -3454,9 +3454,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -3476,9 +3476,9 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/settings-account.js",
       "note": ""
     },
     {
@@ -3762,10 +3762,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
       "code": "GM-20",
@@ -5478,9 +5478,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
       "note": ""
     },
     {
@@ -6149,10 +6149,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "pages work; nothing detects the condition yet"
     },
     {
       "code": "N83",
@@ -6160,10 +6160,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "pages work; nothing detects the condition yet"
     },
     {
       "code": "X-11",
@@ -6193,10 +6193,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "nothing links to it yet"
     },
     {
       "code": "X-12",
@@ -6259,10 +6259,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "pages work; nothing detects the condition yet"
     },
     {
       "code": "N85",

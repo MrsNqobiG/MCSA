@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-// @ts-expect-error generated JS module without types
 import { Component } from '../mockup/logic.js';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import copyDefaults from '../mockup/copy-defaults.json';

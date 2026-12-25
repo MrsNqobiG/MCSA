@@ -1,0 +1,51 @@
+{
+  "version": "v0",
+  "source": "Screens 612 rows N29 My bookings, HP-28 Reschedule or cancel, HP-26 Booking confirmation (docs/plan/screens-612-tracker.json). Reads and cancels through the existing /api/bookings (src/routes/api/bookings/+server.ts). Copy first drafted by Gemini (batch 02 part 2), cut down and reviewed 19 Dec 2026.",
+  "status": "⟦COPY-UNREVIEWED⟧ Zero helpline numbers live here. Not built (listed, not faked): sponsor codes and session pools, the waitlist, reminders, after-session questions, the in-app session room, the booking thread.",
+  "timeoutMs": 12000,
+  "statusLabels": {
+    "requested": "Requested. Waiting for the professional to confirm.",
+    "confirmed": "Confirmed by the professional.",
+    "declined": "The professional couldn't make that time. You can pick another.",
+    "cancelled": "Cancelled. No penalty."
+  },
+  "n29": {
+    "title": "My bookings",
+    "lead": "Your sessions with verified professionals. No penalty for cancelling.",
+    "loading": "Getting your bookings…",
+    "signedOut": "Sign in to see your bookings. Help never needs an account.",
+    "error": "Couldn't get your bookings just now. Check your signal and try again.",
+    "retry": "Try again",
+    "empty": "No sessions booked yet.",
+    "bookCta": "Book a session",
+    "detailsCta": "Details",
+    "changeCta": "Cancel or change"
+  },
+  "hp26": {
+    "title": "Booking confirmation",
+    "missing": "That booking isn't in your list.",
+    "addCalendarLabel": "Add to my calendar",
+    "calendarPrivacyNote": "Downloads a plain calendar file called 'MCSA appointment', with no professional's name, no health words and no account link.",
+    "calendarDone": "Calendar file downloaded.",
+    "noTime": "This booking has no exact time saved, so there is no calendar file for it.",
+    "pickAnotherSlot": "Pick another time",
+    "myBookingsLabel": "See my bookings"
+  },
+  "hp28": {
+    "title": "Reschedule or cancel",
+    "lead": "No penalty and no reason needed.",
+    "changeTimeCta": "Pick a new time",
+    "changeTimeNote": "Changing the time means cancelling this one and booking again.",
+    "cancelCta": "Cancel session",
+    "cancelTitle": "Cancel this session?",
+    "cancelDesc": "Your professional will see it is cancelled. There is no penalty.",
+    "cancelConfirm": "Cancel session",
+    "cancelKeep": "Keep my session",
+    "cancelling": "Cancelling…",
+    "cancelledHeadline": "Session cancelled. No penalty.",
+    "cancelStill": "No answer came back in time. When we looked again, it was still booked. Try again.",
+    "cancelUnknown": "No answer came back, so we don't know if it was cancelled. Look in My bookings before you try again.",
+    "cancelFailed": "Couldn't cancel it just now. Nothing changed. Try again in a little while.",
+    "notChangeable": "This booking is already declined or cancelled, so there is nothing to change."
+  }
+}

@@ -69,6 +69,17 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(JSON.stringify(ev)).not.toMatch(new RegExp(ex.handle + '|' + SECRET));
   });
 
+  it('N37: a man lists only the men HE blocked, by handle; the blocked man never learns it from his own list; unblock clears it', async () => {
+    const a = await account(), b = await account(), c = await account();
+    await dm.setBlock(a.accountId, b.handle, true);
+    await dm.setBlock(c.accountId, a.handle, true);
+    expect(await dm.listBlocked(a.accountId)).toEqual([b.handle]); // not c: he is never told who blocked him
+    expect(await dm.listBlocked(b.accountId)).toEqual([]);
+    await dm.setBlock(a.accountId, b.handle, false);
+    expect(await dm.listBlocked(a.accountId)).toEqual([]);
+    expect(await dm.listBlocked(c.accountId)).toEqual([a.handle]); // his unblock does not lift another man's block
+  });
+
   it('member ↔ member: locked until earned, then only with a man he talked with in a room; block cuts both ways', async () => {
     const a = await account();
     const b = await account();
@@ -86,13 +97,28 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     const threadId = (t as { threadId: string }).threadId;
     expect(await dm.send(a.accountId, threadId, 'hi bra')).toMatchObject({ ok: true });
     expect((await dm.threads(b.accountId))[0]).toMatchObject({ id: threadId, handle: a.handle, unread: true, expert: false });
+    // MS-05 (G34): conversation info names no room, marks nothing read, and is for the two men only
+    expect(await dm.threadInfo(b.accountId, threadId)).toEqual({ handle: a.handle, met: 'fireside', blockedByMe: false });
+    expect((await dm.threads(b.accountId))[0].unread).toBe(true);
+    expect(await dm.threadInfo(c.accountId, threadId)).toBeNull();
+    expect(await dm.threadInfo(b.accountId, 'not-an-id')).toBeNull();
     // block: nothing gets through either way, and the thread leaves both inboxes
     expect(await dm.setBlock(b.accountId, a.handle, true)).toEqual({ ok: true, blocked: true });
-    expect(await dm.send(a.accountId, threadId, 'still there?')).toEqual({ ok: false, reason: 'blocked' });
+    expect((await dm.threadInfo(b.accountId, threadId))!.blockedByMe).toBe(true);
+    expect((await dm.threadInfo(a.accountId, threadId))!.blockedByMe).toBe(false); // he is never told he was blocked
+    // G35: a (blocked) is never told so: no 'blocked' flag, reason or changed header; b, who blocked, sees his own block
+    expect(await dm.messages(a.accountId, threadId)).toMatchObject({ blocked: false, metIn: 'Fatherhood' });
+    expect(await dm.messages(b.accountId, threadId)).toMatchObject({ blocked: true });
+    expect(await dm.send(a.accountId, threadId, 'still there?')).toEqual({ ok: false, reason: 'unavailable' });
     expect(await dm.send(b.accountId, threadId, 'no')).toEqual({ ok: false, reason: 'blocked' });
-    expect(await dm.openThread(a.accountId, b.handle)).toEqual({ ok: false, reason: 'blocked' });
+    expect(await dm.openThread(a.accountId, b.handle)).toEqual(await dm.openThread(a.accountId, 'nobody_here_zz')); // the same answer as no such man
+    expect(await dm.openThread(b.accountId, a.handle)).toEqual({ ok: false, reason: 'blocked' });
     expect(await dm.threads(a.accountId)).toEqual([]);
     expect(await dm.setBlock(b.accountId, a.handle, false)).toEqual({ ok: true, blocked: false });
+    // G33 (operator, 22 Dec 2026): after an unblock the old conversation comes back, for both men, with its messages
+    for (const man of [a, b]) expect((await dm.threads(man.accountId)).map((t) => t.id)).toContain(threadId);
+    expect((await dm.messages(a.accountId, threadId))!.blocked).toBe(false);
+    expect((await dm.messages(a.accountId, threadId))!.messages.length).toBeGreaterThan(0);
     expect(await dm.send(a.accountId, threadId, 'back')).toMatchObject({ ok: true });
     // c posted in a different room only → not met
     await posts.createPost({ accountId: c.accountId, roomId: 'mind', body: 'c elsewhere' });

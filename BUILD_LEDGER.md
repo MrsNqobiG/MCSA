@@ -5491,49 +5491,49 @@ GUARD: `tests/e2e/native-look.spec.ts`
 Files: src/lib/screens/ConsentScreen.svelte, src/lib/look/Icon.svelte (Lucide chart, mail), tests/e2e/consent-cards.spec.ts. Consent wording unchanged (consent-words green).
 Audits: audit:all exit 0; vitest 195 pass; e2e consent-cards + a11y + look-modes + text-spacing + no-mid-word-breaks + onboarding 77 pass.
 Open: dead "What each one means" link (also in mock-up A2b) — operator/lawyer question, not changed.
-GUARD: tests/e2e/consent-cards.spec.ts (state word matches aria-checked; no bare-letter glyph).
+GUARD: `tests/e2e/consent-cards.spec.ts` (state word matches aria-checked; no bare-letter glyph).
 U4b (review nit): S2 privacy centre switches get the same icons + On/Off word (PrivacyScreen.svelte); S2 case added to consent-cards.spec.ts. Reviewer (sonnet): PASS. vitest 1442 pass, e2e 75 pass, audit:all 0.
-GUARD: tests/e2e/consent-cards.spec.ts (S2 case).
+GUARD: `tests/e2e/consent-cards.spec.ts` (S2 case).
 
 ### SPEED-1 — parallel mutation runs (opt-in) + local build skip (6 Dec, operator "coolio" to free speed-ups 1-3)
 Files: tools/mutation-run.mjs (--workers N: N copies of the seeded test DB, made from it as template, dropped after), tools/mutation-worker.mjs (each run takes a free DB slot by O_EXCL lock; never a non-zero exit for a wait-out reason, since the command runner reads that as "killed"), scripts/dev/build-if-changed.sh (local only), tests/unit/mutation-worker.test.ts. Default (--workers 1) unchanged.
 Measured, passkeys: --workers 1 = 542 s, --workers 3 = 407 s (1.3x on 4 CPUs: CPU-bound); 127/127 mutants same status, 0 differ. Build skip saves ~10 s per unchanged build. Stryker incremental NOT used: the command runner can't see test changes, so it would reuse stale "survived" results.
 Audits: audit:all exit 0 with DB env (none skipped). One earlier audit:all exit 1 against the default DB was not reproduced, not explained.
-GUARD: tests/unit/mutation-worker.test.ts (refuses non-test DB, bad args); equivalence = per-mutant diff above (manual, re-run when the runner changes).
+GUARD: `tests/unit/mutation-worker.test.ts` (refuses non-test DB, bad args); equivalence = per-mutant diff above (manual, re-run when the runner changes).
 
 ### LOOK-U3 — A19/A20/A26/A17 layout + empty states (8 Dec, after the operator's "resume the build too")
 Files: src/lib/look/EmptyState.svelte (new), DmListScreen/DmScreen/NotifsScreen/SavedScreen.svelte, wire.js (+dmMsgsLoaded: no "no messages" flash while a thread loads), config/copy-overrides.v0.json (+7 additions, COPY-UNREVIEWED, no facts; Saved gives no "tap to save" hint, saving isn't built), tests/e2e/empty-states.spec.ts.
 A20: Report + Block on their own row, equal, 48px, never in a menu; messages sit by the message box. Empty lists: icon + line + next step only where one exists; empty filter offers Show all.
 Audits: audit:all exit 0 (25/25, DB env); vitest 1447 pass; e2e 136 pass (empty-states, dm, notifications-learn, a11y, text-spacing, no-mid-word-breaks, look-modes, feel-craft, scan-steps, crisis-path). Slip: 2 type errors (v used before declared) caught by type-ratchet before commit, fixed.
-GUARD: tests/e2e/empty-states.spec.ts; type-ratchet (caught the slip).
+GUARD: `tests/e2e/empty-states.spec.ts`; type-ratchet (caught the slip).
 U3b (reviewer sonnet: PASS, 3 medium): A19 empty line now "No messages yet." (the old second sentence left out experts who write first); test asserts the exact text; A20 Report/Block fully on screen at 320px tested. Listed, not fixed: a real thread that fails to load shows a blank thread with no error (pre-existing; needs a host failure state); EmptyState's role="status" may not be announced when inserted (needs an always-mounted live region); A17 empty state untested (Saved is demo data).
 SPEED-1b defect: build-if-changed.sh hashed only src/ static/ + build config and skipped a rebuild after config/copy-overrides.v0.json changed, so a test ran against a stale build (it passed only because its check was loose). Now hashes every file except tests and prose; probe confirmed (a new config file triggers a rebuild).
-GUARD: none possible as an automatic test without a build-in-the-test fixture — the probe above is manual; the helper is local-only, never CI. Operator review per RT1.
-GUARD: tests/e2e/empty-states.spec.ts (exact A19 text; A20 at 320px).
+GUARD: none possible — as an automatic test without a build-in-the-test fixture; the probe above is manual; the helper is local-only, never CI. Operator review per RT1.
+GUARD: `tests/e2e/empty-states.spec.ts` (exact A19 text; A20 at 320px).
 
 ### LOOK-U5 — onboarding A1 Role fork + A3 Describe your avatar (8 Dec)
 Files: src/lib/screens/RoleScreen.svelte (greeting + choices in the thumb zone, chevrons; words unchanged), src/lib/MockupApp.svelte (A3 describe panel only: class lk, display type, look fields/buttons, demo line = info mark not a dashed box, words unchanged; other host panels untouched), tests/e2e/onboarding-look.spec.ts.
 Found on the way: .lk-page (look.css) is for whole native pages (static, block, 100vh) and fights a host panel; used .lk alone.
 Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 143 pass (onboarding-look, avatar-describe, onboarding, switch-role, expert-onboarding, a11y, text-spacing, no-mid-word-breaks, look-modes, feel-craft, scan-steps, crisis-path).
-GUARD: tests/e2e/onboarding-look.spec.ts.
+GUARD: `tests/e2e/onboarding-look.spec.ts`.
 U5b (reviewer sonnet: PASS, 3 low): A3 "nothing matched" line no longer all-caps (sentence style), A3 panel on the page tone like every look screen, A1 bottom padding back to the kit's 112px (clears the sync line). Tests added: HELP on top and one tap to A8 from A1 and A3; the no-match line is not uppercased. e2e 77 pass, audit:all 0.
-GUARD: tests/e2e/onboarding-look.spec.ts.
+GUARD: `tests/e2e/onboarding-look.spec.ts`.
 
 ### LOOK-U6a — E4 on-call switch + D2 rally choices (8 Dec)
 Files: src/lib/screens/ExpertDashScreen.svelte (on call in the look's colours, dot + word + aria-pressed; header wraps so the title stays one line), ModQueueScreen.svelte (rally choices stacked, one line each), tests/e2e/staff-look.spec.ts.
 Defect found: E4's on/off colour came from the demo's own state field, which wire.js leaves stale when the server's switch differs (on could draw as off). The new state reads the label, which follows the server.
 Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 73 pass (staff-look, never-cut-off, a11y, text-spacing, no-mid-word-breaks, look-modes).
-GUARD: tests/e2e/staff-look.spec.ts (aria-pressed + word flip together). Stale-colour case with a real server switch not exercised (needs a staff sign-in fixture) — listed.
+GUARD: `tests/e2e/staff-look.spec.ts` (aria-pressed + word flip together). Stale-colour case with a real server switch not exercised (needs a staff sign-in fixture) — listed.
 U6b next: E5, D1, D3 are still inline mock-up markup in Phone.svelte (rounded cards, dashed note): rebuild as look screens.
 U6a-b (reviewer sonnet: PASS, 1 medium): E4's toggle kept a name that flipped to "Off" (read "Off, not pressed"); now one name "On call", state by aria-pressed + filled/hollow dot + fill. Test asserts the stable name and that fill and dot change (the old "not black" check was vacuous).
-GUARD: tests/e2e/staff-look.spec.ts.
+GUARD: `tests/e2e/staff-look.spec.ts`.
 
 ### LOOK-U6b — E5 Session thread, D1 Room health, D3 Escalation rebuilt in the look (8 Dec)
 Files: src/lib/screens/{SessionScreen,HealthScreen,EscalationScreen}.svelte (new; same v, words unchanged; D3 chosen path by aria-pressed + ring; E5 supervision line an info line, not a dashed box), tools/convert-mockup.mjs (3 seam entries), src/lib/mockup/Phone.svelte (regenerated: only those 3 blocks changed; converter's drift check passed), tests/unit/text-size-seam.test.ts (the 40px bar height check follows D1 to its component; shown to fail at 4px), tests/e2e/staff-look.spec.ts.
 Audits: audit:all exit 0 (DB env); vitest 1459 pass; e2e 131 pass (staff-look, crisis-path, scan-steps, a11y, text-spacing, no-mid-word-breaks, look-modes, never-cut-off, feel-craft).
-GUARD: tests/e2e/staff-look.spec.ts; tests/unit/text-size-seam.test.ts.
+GUARD: `tests/e2e/staff-look.spec.ts`; `tests/unit/text-size-seam.test.ts`.
 U6b-b (reviewer sonnet: PASS; regeneration reproduces Phone.svelte): E4 colour checks polled (transition-safe), run 3x green. LISTED (pre-existing, demo "On the fire" screens): Start, send and Record decision are live-looking buttons with no handler, so a screen reader hears working buttons; needs a demo-state treatment decided for all On the fire screens at once.
-GUARD: tests/e2e/staff-look.spec.ts (repeat-each 3).
+GUARD: `tests/e2e/staff-look.spec.ts` (repeat-each 3).
 
 ### U7 — Best-experience motion + opt-in sound (Screens and look, 8 Dec 2026)
 Files: src/lib/look/sound.svelte.js (new, WebAudio tone, no file), look.css (A4 react spring, A20 sent-bubble rise), Home/Dm/SettingsScreen.svelte, phone-mode.js BUILT.sound=true, copy-overrides (soundsName/soundsWhat COPY-UNREVIEWED), tests/e2e/best-motion.spec.ts.
@@ -5541,29 +5541,29 @@ Gated: Best only (no data-mode), not Calm screen, not reduced motion, never a sc
 Defect in loop: first look.css edit silently not applied, test went RED on it. GUARD: tests/e2e/best-motion.spec.ts (transition-property checks).
 Open: operator to look at A4/A20/S1 before more screens get motion; "Sounds on/off" status line is build wording.
 U7b — reviewer (sonnet) FAIL on U7, fixed: send tone now only after the server took the message (MockupApp sendDm r.ok); sound also silent under reduced motion, Calm screen and any on-screen data-plain card; other-tab switch followed; A20 rise targets the last .row only; switch named by its label. vitest 1462, e2e 24/24, audit:all 0.
-GUARD: tests/unit/sound-gate.test.ts (shown RED with the tone moved out of r.ok) + tests/e2e/best-motion.spec.ts (reduced motion / Offline-ready / Calm / plain-card / newest-bubble cases).
+GUARD: `tests/unit/sound-gate.test.ts` (shown RED with the tone moved out of r.ok) + `tests/e2e/best-motion.spec.ts` (reduced motion / Offline-ready / Calm / plain-card / newest-bubble cases).
 LISTED: switch still shows under Calm screen (sound muted there, no note); switch track uses an inset box-shadow line like the existing radios.
 U8 — motion rollout (operator 8 Dec, via supervisor: "Roll it out"). 21 member screens carry data-motion (exact list guarded); one rule set in look.css: button/row press spring, first 8 list rows rise in 30 ms apart, A20 newest message. Still on purpose: help, crisis, A9 check-in, A5 composer, A12 rally, A2/A2b consent, S2, staff. Sound moved into the host, only after the server said ok: reaction turned on, DM or sticker sent, room joined (A4 tone used to play on the tap, before confirmation). vitest 1464, e2e 93/93, audit:all 0.
-GUARD: tests/unit/sound-gate.test.ts (shown RED with a tone ahead of the reply) + tests/e2e/best-motion.spec.ts (real saved post; refused save silent; silent under reduced motion, Offline-ready, Battery saver, Calm, plain card).
+GUARD: `tests/unit/sound-gate.test.ts` (shown RED with a tone ahead of the reply) + `tests/e2e/best-motion.spec.ts` (real saved post; refused save silent; silent under reduced motion, Offline-ready, Battery saver, Calm, plain card).
 U8b — reviewer (sonnet) FAIL on U8, fixed: a confirmed Solidarity on the still A12 rally played the tone (sound now needs every screen on show to be marked, so A12 or an A9 sheet keeps it silent); no join tone at all (support-room membership can imply health status); row stagger removed (it delayed press feedback) and base press transitions kept; A16 Search rows never re-rise per keystroke. vitest green, e2e 83/83, audit:all 0.
-GUARD: tests/e2e/best-motion.spec.ts (still-screen-on-show case, row delay 0s + box-shadow kept, A16 rows) + tests/unit/sound-gate.test.ts (no join tone).
+GUARD: `tests/e2e/best-motion.spec.ts` (still-screen-on-show case, row delay 0s + box-shadow kept, A16 rows) + `tests/unit/sound-gate.test.ts` (no join tone).
 LISTED: sound e2e legs skip (marked DID NOT RUN) without a database; sticker tone has no e2e of its own.
 U8c — S1 Sounds line no longer mentions room joins (no join tone since U8b). GUARD: none possible — copy accuracy is a human read; operator reviews the line.
 U9 — A17 Saved made real (supervisor relaying operator 6 Dec order: make the mock-up screens fully work). Migration 0046 operational.saved_posts (FK cascade from account and post); src/lib/server/saved.ts (save only a post he may see; list only what he may still see); /api/saved GET+POST; feed mySaved; s23 export adds saved post ids (one line in rights.ts — told Crisis). A4 real posts get a Save button (changes only after the server's yes); A17 lists from the server with loading, error + Try again, empty; Remove. Demo posts have no Save. Copy COPY-UNREVIEWED.
-GUARD: tests/tier1/saved.test.ts (shown RED with the still-visible filter removed) + tests/e2e/saved.spec.ts. vitest 1470, e2e 89/89, audit:all 0.
+GUARD: `tests/tier1/saved.test.ts` (shown RED with the still-visible filter removed) + `tests/e2e/saved.spec.ts`. vitest 1470, e2e 89/89, audit:all 0.
 U9b — migration renumbered 0046 → 0047_saved_posts.sql (Crisis already holds 0046 on wip/delete-keeps-ticket; supervisor). Reviewer (sonnet) PASS on U9; its findings done: stale list loads ignored (sequence), one request per double tap, focus moves to the list when a row is removed. Sign-out already reloads the page (no stale list). LISTED: s23 export lists saved ids even for posts later hidden (ids only); GET /api/saved not rate-limited (capped at 100).
-GUARD: tests/e2e/saved.spec.ts (focus after Remove); race fixes have no deterministic test — GUARD: none possible — timing race between two fetches, operator review.
+GUARD: `tests/e2e/saved.spec.ts` (focus after Remove); race fixes have no deterministic test — GUARD: none possible — timing race between two fetches, operator review.
 U9c — the Screens List (docs/plan/screen-inventory-2026-11-09.md) marks A17 WORKS; 'saved' leaves the On-the-fire tag set; the inventory test now expects 30 of 40. GUARD: tests/unit/website-components.test.ts (tag set == inventory DEMO ONLY list; WORKS count).
 U10 — D1 Room health from real data (operator 6 Dec order, via supervisor). src/lib/server/room-health.ts inside the staff summary (moderators/admins, second factor): per open or sensitive room (private Firesides out) 14 SA days of top-level posts, this week vs last, open ABUSE reports (never the distress queue), last moderator decision; state word by config/room-health.v0.json (OPS-UNSIGNED, numbers from the mock-up's own sample). D1 shows loading/error/Refresh in words, never the sample for staff; per-room moderator line not tracked so not shown. Screens List: D1 WORKS; 31 of 40.
-GUARD: tests/tier1/room-health.test.ts + tests/tier1/staff-summary.test.ts (room keys exact, counts only) + tests/e2e/room-health.spec.ts. vitest 1474, e2e 94/94, audit:all 0.
+GUARD: `tests/tier1/room-health.test.ts` + `tests/tier1/staff-summary.test.ts` (room keys exact, counts only) + `tests/e2e/room-health.spec.ts`. vitest 1474, e2e 94/94, audit:all 0.
 U10b — reviewer (sonnet) PASS on U10; findings done: a support room withholds a small week and a 1–4 open-report count (could point at one man; sensitiveMinCount 5, OPS-UNSIGNED), D1 failing never takes D2's counts with it (.catch → rooms null, "Couldn't load room health."), an expert sees "Room health is for moderators.", demo decisions no longer set the last-decision day, the posts join is index-cut.
-GUARD: tests/tier1/room-health.test.ts (support-room suppression; demo post and reply legs now must really happen) + tests/tier1/staff-summary.test.ts (room keys exact incl. suppressed). vitest 1475, e2e 61/61 (room-health, staff-look, a11y), audit:all 0 after the test-file type count was put back to 24.
+GUARD: `tests/tier1/room-health.test.ts` (support-room suppression; demo post and reply legs now must really happen) + `tests/tier1/staff-summary.test.ts` (room keys exact incl. suppressed). vitest 1475, e2e 61/61 (room-health, staff-look, a11y), audit:all 0 after the test-file type count was put back to 24.
 U11 — A15 Member profile real (operator 6 Dec order, via supervisor). Block is the same server block as A20 (label from profileRooms' new blockedByMe; never whether HE was blocked; busy while it travels; a failed block says so); Give Respect says respect goes on a post; rooms say loading / failed + Try again / not available / none / sign in; a demo person's Block says there is no one to block. Copy COPY-UNREVIEWED. Screens List: A15 WORKS, 32 of 40.
 Reviewer (sonnet) PASS; done: "he can't open your profile" dropped (not true app-wide), always-present live regions, focus to the rooms heading on Try again, only his own A20 thread marked blocked, no double tap. LISTED: a man who blocked you back shows "not available" and cannot be unblocked from A15 (A20 still can); "Blocked." line stays until reload.
-GUARD: tests/unit/wire-screens.test.ts (U11 block/rooms/respect/busy) + tests/tier1/room-prefs.test.ts (blockedByMe one way only) + tests/e2e/member-profile.spec.ts (×5 repeat, first focus target was racy). vitest 1484, e2e 74/74, audit:all 25/25; type-ratchet src 215 → 212 locked.
+GUARD: `tests/unit/wire-screens.test.ts` (U11 block/rooms/respect/busy) + `tests/tier1/room-prefs.test.ts` (blockedByMe one way only) + `tests/e2e/member-profile.spec.ts` (×5 repeat, first focus target was racy). vitest 1484, e2e 74/74, audit:all 25/25; type-ratchet src 215 → 212 locked.
 U12 — A2b "What each one means" (operator 8 Dec, via supervisor: "plain explainer with an expansion option in a button leading to the full notice"). The dead href="#" is now a disclosure: each switch in its own title and line (the recorded wording, same bindings) with On/Off, and "Read the full notice" showing A2's lead, sections and footer through A2's own bindings (overrides included). Only 3 labels new: COPY-UNREVIEWED, LAWYER-UNSIGNED. Consent wording, recording, help line untouched.
 Reviewer (sonnet) PASS; done: intro no longer says "the words you agree to" (signed out nothing is recorded yet), the link has its own 48 px line (no negative margins). FLAG operator + lawyer: the guarded App experience line still says "your streak" though streaks were removed 17 Oct — now shown twice; changing it makes a new wording version, their call.
-GUARD: tests/unit/consent-words.test.ts (U12: no href="#", bindings only, labels marked) + tests/e2e/consent-explainer.spec.ts (A2 text match, state follows switch, focus, 48 px, axe + 320 px open). vitest 1487, e2e 84/84 (consent, onboarding, journeys, a11y), audit:all 25/25.
+GUARD: `tests/unit/consent-words.test.ts` (U12: no href="#", bindings only, labels marked) + `tests/e2e/consent-explainer.spec.ts` (A2 text match, state follows switch, focus, 48 px, axe + 320 px open). vitest 1487, e2e 84/84 (consent, onboarding, journeys, a11y), audit:all 25/25.
 
 ### K1 — the UI kit on free libraries, wearing our look (13 Dec 2026)
 Operator, 13 Dec (word for word): "yes, add all five, but definitely, please, make sure that they're on brand and, still like upgrade them to basically match our mastery standards. Like, it cannot be obvious that we used free things, right? So we can use them as a base, but definitely upgrade them." (§12.3 yes for the packages below.)
@@ -5591,7 +5591,7 @@ Cause: the eager hero `<Photo eager>` rendered only after hydration (the server 
 Fix: an eager photo is now in the server HTML as a CSS background (`.lk-photo-bg`, inline custom properties for the AVIF/WebP addresses) that only `html:not([data-mode])` turns on (look.css). static/theme-boot.js marks Offline-ready and Battery saver on <html> before first paint, and a browser fetches a CSS background only when its rule matches, so neither mode requests a photo; a mode switch removes it at once. static/hero-boot.js (same-origin, after the head) asks for the hero named by `<meta name="lk-hero">` at high priority, in Best experience only, because a CSS background is otherwise found late. Non-hero photos keep the lazy client-only path. Behaviour change: with JavaScript off the hero now shows (default mode is Best); other photos still don't.
 Files: src/lib/look/Photo.svelte, src/lib/look/look.css, static/hero-boot.js, src/app.html, lighthouserc.cjs (home back on the same hard budgets as every page), tests/unit/look-kit.test.ts, tests/e2e/look-modes.spec.ts.
 Measured (local, simulated mobile, this laptop): home 5 runs perf 0.75/0.65/0.93/0.99/0.91, LCP 4362/3183/1847/1903/1939 ms (middle 0.91 / 1.9 s); /access 5 runs perf 0.89/0.75/0.95/0.91/0.98, LCP 1139-2263 ms. The first, cold run is still slow and the swings track host CPU (TBT 106-1130 ms). lhci assert: pass. Unlighthouse 11 pages one at a time: every page within budget, home 0.97.
-GUARD: tests/unit/look-kit.test.ts ("the eager hero is a decorative CSS background turned on ONLY by html:not([data-mode])"); tests/e2e/look-modes.spec.ts ("no photograph is requested in Offline-ready or Battery saver…", at the network, and "…Battery saver removes it at once"); lighthouserc.cjs holds home to perf ≥0.9 and LCP ≤2.5 s as errors.
+GUARD: `tests/unit/look-kit.test.ts` ("the eager hero is a decorative CSS background turned on ONLY by html:not([data-mode])"); `tests/e2e/look-modes.spec.ts` ("no photograph is requested in Offline-ready or Battery saver…", at the network, and "…Battery saver removes it at once"); lighthouserc.cjs holds home to perf ≥0.9 and LCP ≤2.5 s as errors.
 Checks: audit:all 24 PASS + 2 SKIP (no database: store-isolation, db-grants); vitest 1395 pass, 9 fail (the same shared-limits ×8 and sound-gate ×1 as the untouched base); look-modes e2e on Chromium (dev server): 11 of 13 pass, both new tests among them. The 2 that fail ("the app's own panels sit above the tab bar" — button not found; "switching to Battery saver in Settings" — data-mode never set) fail the same way on 599fe43, before this change: pre-existing, LISTED for their own unit. One more (axe light/best 412px, "execution context destroyed") failed once and passed on rerun.
 LISTED: the cold first run; the CI Lighthouse step has not run on GitHub yet.
 
@@ -5600,14 +5600,14 @@ Operator, 16 Dec: "specify how many assistive technologies throughout the entire
 - docs/accessibility/assistive-tech-matrix.md: 16 assistive technologies and access needs in 5 groups, each with what a machine checks, what only a person on a real device can check, and its status. 0 of 16 checked by a person yet. Gaps named: forced colours (Windows High Contrast) has no styles; axe's spoken-name rule (Voice Access/Control) is off; 48 dp targets not measured by machine; 400% reflow untested.
 - Knip: 32 unused exports, 2 types and 1 duplicate cleared to 0 (baseline lowered; config/dead-code-baseline.json). Names used inside their own file lost only `export`; four never-used names were deleted (AI_MODES, STATUSES, NOT_BUILT, the journal-store re-export of wipeAllPrivate). Knip was WRONG four times — names loaded by a dynamic import it cannot follow: VERDICTS, NON_CONTACT_FIELDS, publishedRecord (tools/directory-verify.mjs, scripts/audit/extraction-accuracy.mjs) and _forgetCache (tests/tier1/security-console.test.ts, which skips without a database, so vitest stayed green). Each is kept and marked @public with its reader named.
 - DEFECT found by Knip: private-store.js's wipeAllPrivate() ("for wipeDevice") had no caller. Log-out and account deletion cleared only the localStorage marker, so his encrypted journal and goals stayed in IndexedDB until a store was next opened (device storage policy, Gate 0.5; s24 on the phone). Fix: MockupApp wipeDevice now awaits wipeAllPrivate() (3 s cap, so a store another tab holds can never hang log-out; the marker stays the backstop).
-GUARD: tests/e2e/logout-wipes-private.spec.ts (sign up, save a journal line, log out, the store is gone). Run 18 Dec with the database up (Chrome): PASS with the fix; FAIL with the wipeAllPrivate line removed (the journal store was still listed after log-out). It waits for the network to go quiet before saving: a click before the page's code runs saves nothing, (the 4 older journal failures: fixed in K5).
-GUARD: scripts/audit/dead-code.mjs at baseline 0 (any new unused export fails the build).
+GUARD: `tests/e2e/logout-wipes-private.spec.ts` (sign up, save a journal line, log out, the store is gone). Run 18 Dec with the database up (Chrome): PASS with the fix; FAIL with the wipeAllPrivate line removed (the journal store was still listed after log-out). It waits for the network to go quiet before saving: a click before the page's code runs saves nothing, (the 4 older journal failures: fixed in K5).
+GUARD: `scripts/audit/dead-code.mjs` at baseline 0 (any new unused export fails the build).
 Checks: build OK; audit:all 24 PASS + 2 SKIP (no database: store-isolation, db-grants); type-ratchet PASS (274, test errors back to 24 after _forgetCache was restored); vitest 1395 pass, 9 fail (the same shared-limits ×8 and sound-gate ×1 as the base). Browser, Chrome, one worker, journal + goals: identical before and after this change (10 pass, the same 4 journal tests fail on 16225d5 too — LISTED for their own fix).
 
 ### K5 — the 4 failing journal tests: a real defect behind them; Save waits for the page's code (18 Dec)
 Operator, 18 Dec: "fix the 4 failing journal tests".
 - DEFECT (product, not only test): /journal is drawn by the server first. A tap on Save before the page's code ran was the browser's own form send: the page reloaded to /journal? and his words were gone, with no message. Reproduced with JavaScript off (the URL became /journal?, the box empty). On a slow phone this is a man losing what he wrote. Fix: Save is disabled until the page's code is mounted (src/routes/journal/+page.svelte); words typed before that are kept and save once it runs.
-GUARD: tests/e2e/journal.spec.ts "before the page's code runs (a slow phone)": (1) with JavaScript off, Save is disabled and the page does not reload; (2) with the app's code held back, typed words survive and Save then saves them. Both FAIL with the fix removed, PASS with it.
+GUARD: `tests/e2e/journal.spec.ts` "before the page's code runs (a slow phone)": (1) with JavaScript off, Save is disabled and the page does not reload; (2) with the app's code held back, typed words survive and Save then saves them. Both FAIL with the fix removed, PASS with it.
 - Three tests (encrypted storage; empty entry / delete; log-out wipe) failed only from that early tap: they pass now with no waits added. tests/e2e/logout-wipes-private.spec.ts drops its K4 networkidle wait for the same reason.
 - The no-signal test: on the local dev server it can never pass (the dev server's code files are not kept for offline use; CI runs the production build, as does this check now with CI=true). On WebKit, Playwright cannot complete any navigation while the network is blocked (probed 1 Oct, crisis-path.spec.ts); the journal test now steps down to the same cache-level proof and records it as an annotation, never as an offline pass.
 - LISTED (same pattern, not changed here): forms whose save needs the page's code in src/routes/goals, src/routes/firesides, src/routes/expert and src/lib/MockupApp.svelte. Each needs the same check.
@@ -5616,7 +5616,7 @@ Checks (production build, CI=true): journal + goals + log-out on all 5 browsers 
 ### K6 — the same early-tap defect checked on every other form; one more found and fixed; a guard over every screen (18 Dec)
 Operator, 18 Dec: "Yes, fix them" (the four forms K5 listed).
 - Checked each, with JavaScript OFF (what the page is before its code runs): /goals and /firesides draw their forms only after the code has loaded their data (safe); the expert claim form posts to the server and works without the code (safe); the fireside-request form appears only after a tap (safe). DEFECT: the avatar "Describe your avatar" form (MockupApp, /?screen=avatar) is drawn by the server and its "Find my avatar" button worked before the code ran: a tap reloaded the page and lost his description. Fix: disabled until mounted, as K5.
-GUARD: tests/e2e/early-tap.spec.ts — every member and public screen (52) with JavaScript off; fails on any form that neither posts to the server nor has an action and could send itself (an enabled submit button, or Enter in a lone one-line field). FAILS on avatar with the fix removed; PASSES with it. Sign-in posts to the server (method POST), so it is allowed: his passphrase never goes into the address. LISTED: staff pages are not walked (they need a sign-in this mode cannot do).
+GUARD: `tests/e2e/early-tap.spec.ts` — every member and public screen (52) with JavaScript off; fails on any form that neither posts to the server nor has an action and could send itself (an enabled submit button, or Enter in a lone one-line field). FAILS on avatar with the fix removed; PASSES with it. Sign-in posts to the server (method POST), so it is allowed: his passphrase never goes into the address. LISTED: staff pages are not walked (they need a sign-in this mode cannot do).
 Checks (production build, CI=true): early-tap + avatar-describe + session-race-more + journal on all 5 browsers: 340 pass; type-ratchet PASS; audits 26/26 PASS with the database.
 
 ### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
@@ -6337,3 +6337,543 @@ GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without 
 - **Why this step:** in the same Firefox build, `claim()` made never to finish gives the same signs: `/help` blank for 58 to 60 seconds, then the same error page. A page handler that never answers does not: Firefox then loads the page itself after 60 seconds.
 - **Fix:** the step waits for it 1 second at most. With the same hang forced, `/help` opened within 1 second. If it is only slow, it still takes effect when it finishes.
 GUARD: `tests/tier1/sw-stall.test.ts` (never answers, and fails; failed first).
+
+---
+
+## L746 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)
+
+### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
+Defect: tests/unit/screen-stubs.test.ts built its tests from the skeleton pages it found; with none (this branch has none committed; Gemini built all five pilots) vitest failed the suite as empty. Fix: one test that holds when the list is empty. Proven: passes on this branch and on the Gemini review copy; a probe skeleton with no 404 and no "stub" status still fails 2 tests.
+GUARD: `tests/unit/screen-stubs.test.ts` (the empty-list test; the per-skeleton tests unchanged).
+
+### G12 — batch 12 part 2 built: Plans and co-sign (Screens and look builder, 19 Dec 2026)
+Gemini's reply for batch 12 part 2 was never downloaded (only N115 arrived whole; cosign/choose was cut short and is dropped). Built from MCSA_Screens_List_v1.md §Better Man on the EXISTING stores, nothing parallel: a Plan is a goal from goals.js (Δ032 rename), encrypted on the phone by goals-store.js (log-out wipe unchanged); co-signing is the existing consent-recorded L433 grootman share.
+- N91 /better-man/plans · N92 /better-man/plans/new · BM-09 /better-man/plans/[id] · BM-30 /better-man/plans/[id]/journal (WOOP + the merged N118 reflection; new goals-store kind 'plan-journal', deleted with its Plan) · N116 /better-man/plans/cosign/choose · BM-07 …/cosign/sent (Cancel = stopSharing) · BM-08 …/cosign/answer (Use it changes only the "I will" part, on the phone) · N117 /grootman/[id]/cosign/[shareId] (authorised by the mentorship, 404 otherwise; /grootman/[id] titles now link to it) · BM-31 /better-man/tasks/offer.
+- Honest limits on the screens: only a grootman can co-sign (brother / moderator / myself shown "not built"); no "Seen", no "Change co-signer", no decline ("Not me this time") — the server has none; reminders, weekly grootman check-in, Stuck?, share-to-crew not built; BM-31 has no source of offers, so a real build shows the empty state and only a demo build (showcaseOn) shows a synthetic offer behind a demo line.
+- Copy: config/plans.v0.json COPY-UNREVIEWED; the WOOP/reflection prompts PRO-UNREVIEWED; gratitude evidence ⟦NEEDS-SOURCE⟧. Spec mismatch for the operator: N116 says sharing is pre-set to "ticks only", but the existing L433 share sends the Plan's title + step + days showed up (the recorded consent wording says so); kept as-is, not narrowed.
+GUARD: `tests/unit/plans.test.ts` (journal entry refuses empty/over-long, co-sign state by title, Use it touches only "I will", ids from the URL, no "proven"/"treatment") + `tests/e2e/plans-batch-12-part2.spec.ts` (help first; N92→BM-09→BM-30→N91 saved on the phone with NO non-GET request; pause/delete; signed-out co-sign pages send nothing; axe + 320 px on all 8 member pages; with the database: N116 send → BM-07 → N117 tweak + co-sign → BM-08 Use it → BM-07 cancel deletes the share; another member gets 404 on N117). chromium 5/5 with Postgres 16 locally (CI env values).
+
+### G0 — DEFECT: merging tools/scaffold put 9 implicit-any parameters into the tools type count (19 Dec)
+Found by the pre-start findings (FINDINGS-BEFORE-START.md on the inbox branch) and confirmed by svelte-check: tools/gemini/scaffold.mjs had 9 untyped parameters, so the type ratchet's tools count would rise on any branch that merges tools/scaffold. Fixed with JSDoc types only; behaviour unchanged.
+GUARD: `scripts/audit/type-ratchet.mjs` (tools count; it is what caught it) + `tests/unit/screen-stubs.test.ts` still passes.
+
+### G1 — Gemini onboarding screens reviewed and taken in: welcome, avatar, lock, recover, goodbye (group A, batches 03–04; 19 Dec)
+18 screens kept and fixed: ON-27, ON-07, ON-05, ON-06, ON-01, ON-02, ON-28, ON-30, ON-12, ON-13, ON-08, N99, N100 (welcome card), N4, ON-25, N6, ON-26, N104. 20 dropped. The reasons for each file are in `review/screens-build/review-group-A.md`; the per-file list is in `review/screens-build/dispositions.md`.
+**DEFECTS FOUND (in Gemini's code, fixed or dropped before it entered the branch):**
+- /welcome/join sent hard-coded consents without the A2 screen, and kept recovery codes in sessionStorage. Dropped.
+- striving and customise put health and faith data in plain localStorage. Dropped.
+- The avatar do-over Report sheet sent nothing. Dropped.
+- The PIN lock (N4) was offered as if it worked. It now says "not switched on yet", and submit waits for mount.
+- Mangled `$state` and `<Icon>` lines on the install pages.
+- Quoted component props across the group.
+- Unsourced "verified helplines", "sponsor-funded" and SASL claims removed. The youth helpline and the SASL provider are ⟦NEEDS-SOURCE⟧.
+- `hasHeavyWordsInText` now goes through the one pre-sort (`presortWith`, `src/lib/lexicon.js`). It never blocks or decides.
+Stubbed: N4 lock (off); N100 strip posting (not connected); ON-13 scene is kept on the phone only.
+GUARD: `tests/unit/batch-03-part1.test.ts` `tests/unit/batch-03-part2.test.ts` `tests/unit/batch-03-part3.test.ts` `tests/unit/batch-04-part1.test.ts` `tests/unit/batch-04-part2.test.ts` `tests/unit/batch-04-part3.test.ts` (static: help before main, no storage/@html/hex/tel:/digits/Crisis imports) + `tests/e2e/onboarding-batch-03-part1.spec.ts` … `tests/e2e/onboarding-batch-04-part3.spec.ts` (help first, 320 px, axe incl. target-size, under-18 with JS off, avatar 401/500 shown honestly). chromium pass 19 Dec on the production build.
+
+### G2 — Gemini messages, safety and profile screens reviewed (group C, batches 08–09; 19 Dec)
+Kept:
+- Real: N10 `/safety/block` (POST /api/dm block, with timeout) and the N9/MS-15 ReportSheet (POST /api/reports, `ref` required).
+- Demo-labelled: MS-18, MS-19, MS-24, N27, PF-01, PF-02, PF-06.
+- Plain: MJ-14 `/worried` ("not connected — nothing is sent") and ON-32 `/for-family`. PlainNumbersBlock is replaced by the plain /help block.
+Dropped (reasons in `review/screens-build/review-group-C.md`): all of His Net; the "Can we talk?" DM request flow MS-01..04 (it weakens the LOCKED DM design); message edit, delete, mute and read receipts; profile edit, Man Power and awards; the A25 grootman profile (§12.6); /messages/worried.
+**DEFECTS FOUND (Gemini's code):**
+- Fake success with no backend: "Call my net" said "saved, will send"; the DM request said "Conversation opened".
+- MS-19 read the reason and length from the URL, so a crafted link could show any words as an official notice. Now ignored.
+- An invented legal citation and points scheme (Man Power).
+- A named professional body was attached to a demo person.
+GUARD: `tests/unit/batch-08-part2.test.ts` `tests/unit/batch-08-part3.test.ts` `tests/unit/batch-09-part1.test.ts` `tests/unit/block-filter.test.ts` + `tests/e2e/messages-batch-08-part2.spec.ts` (N10 200/401/500/abort, body checked; /worried sends nothing) `tests/e2e/messages-batch-08-part3.spec.ts` (MS-19 URL-injection guard) `tests/e2e/profile-batch-09-part1.spec.ts`. chromium pass 19 Dec.
+
+### G3 — Gemini settings screens reviewed (group D, batches 10–11; 19 Dec)
+Kept 4:
+- N35 `/settings/download-data`: the real `/api/me/export`, with a 15 s timeout. A button that waits for mount.
+- N41 `/settings/about`.
+- ST-04 `/settings/language`: the app's real `mcsa.lang` key.
+- N113 `/settings/phone-mode`: on the tracked `$lib/phone-mode.js`.
+Everything else is dropped; reasons in `review/screens-build/review-group-D.md`.
+**DEFECTS FOUND (Gemini's code):**
+- sms-reminders collected a phone number and kept it in localStorage while saying "stored encrypted". This breaks pseudonymity.
+- delete-account said "all six stores" (STOP item), faked a re-confirm, and on 401 showed "deletion confirmed".
+- The research prompt passed `ethicsApproved: true` with no study behind it.
+- Settings pages showed "saved" toasts for preferences nothing reads.
+- The settings access log showed invented staff reads to signed-out users.
+- An invented "(Pty) Ltd" company line, now ⟦NEEDS-SOURCE⟧.
+GUARD: `tests/unit/batch-11-part1.test.ts` (N35 copy vs the real export route, N41 links exist, language/mode keys vs the real modules) + `tests/e2e/settings-batch-11-part1.spec.ts` (signed out, export 500, language survives reload, phone mode sets the real mode). chromium pass 19 Dec.
+
+### G4 — Gemini moderator, admin and research screens: 58 of 61 dropped (group G, batches 17–19; 19 Dec)
+Kept, trimmed:
+- `src/lib/research-workspace.js` (disclosure rule only).
+- Its config, with the thresholds marked ⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE⟧.
+- `ResearchMicroSurveySheet` (honest demo).
+Added `tests/unit/research-disclosure.test.ts`. No route kept. Reasons are in `review/screens-build/review-group-G.md`.
+**DEFECTS FOUND (Gemini's code):**
+- Authorisation on staff pages was client-side only.
+- The six-store roles (§12.5 STOP; batches 17–19 assume them too).
+- Fake success on moderation actions.
+- The abuse and distress queues were merged, which breaches the two-queue rule.
+- Invented regulator registration numbers. They are redacted in the review copy.
+GUARD: `tests/unit/research-disclosure.test.ts` (small cells hidden, rounding, secondary suppression) + `scripts/audit/staff-authz.mjs` (unchanged: no staff route was added).
+
+### G5 — Gemini system, appeals and shared pieces reviewed (group H, batches 00, 20–22; 19 Dec)
+Kept:
+- N82 /system/update-available, N83 /system/storage-cleared, N84 /system/maintenance. The pages work, but nothing detects these conditions yet.
+- MS-20 /appeals/new: not connected, Send always disabled.
+- MS-21 /appeals/outcome: demo.
+- The A13 map panel and `brotherhood-map.js`, with secondary suppression added.
+Dropped: all public/legal pages (no sourced content), the other system pages, device-wipe / journal-crypto-store / offline-queue-store / phone-mode-runtime / host-navigation (each would be a second copy of a guarded module), and 8 components. All 6 overwrites of tracked files were rejected: wire.js, +error.svelte, admin/+page.svelte, grootman/+page.svelte, copy-overrides.v0.json and grootman.v0.json stay at the git version. Reasons are in `review/screens-build/review-group-H.md`.
+**DEFECTS FOUND (Gemini's code):**
+- "Operator decisions" were cited (12 Dec) that have no record in the repo.
+- A map disclosure rule had no secondary suppression.
+GUARD: `tests/unit/batch-20-part1.test.ts` `tests/unit/batch-00-panels.test.ts` `tests/unit/brotherhood-map.test.ts` + `tests/e2e/system-batch-20-part1.spec.ts`. chromium pass 19 Dec.
+
+### G6 — Gemini Better Man screens reviewed (group E, batches 12–14; 19 Dec)
+Kept, 23 routes: N114, BM-01, L1, BM-02, L2, BM-03, BM-04, BM-05, N115, BM-10, BM-32 (stub), BM-35..39, N93, N94, N95, BM-13, BM-40, BM-45 (stub), BM-24.
+- N115 makes a real Plan through `newGoal` + `addGoal` (encrypted goals store).
+- N93 writes to the encrypted journal.
+Dropped (reasons in `review/screens-build/review-group-E.md`): `config/better-man.v0.json`, ToolEvidenceSheet, the better-man/journal pages (the real /journal exists), downloads, tools/patterns, plans/starters, resources, talks, brothers-fund/status.
+**DEFECTS FOUND (Gemini's code):**
+- Invented lesson text and evidence levels: courses are now labelled DEMO, and tool steps are CLINICIAN-UNSIGNED.
+- Man Power was promised everywhere but is not connected.
+- An `EVENT_RSVP_KEY` export was left unused (found by the dead-code audit). Removed.
+Stubbed: BM-38 answers are not kept (there is no third encrypted store; operator item). BM-05 is "coming soon". BM-32 and BM-45 are not connected.
+GUARD: `tests/unit/better-man.test.ts` `tests/unit/batch-12-part1.test.ts` `tests/unit/batch-13-part1.test.ts` `tests/unit/batch-14-part1.test.ts` + `tests/e2e/better-man.spec.ts` (23 routes: help first, 320 px, axe; lesson → real Plan with a Done tick; look-back in the encrypted journal; no server writes) + `scripts/audit/dead-code.mjs`. chromium pass 19 Dec.
+
+### G7 — Gemini bookings, ask-an-expert, partners and webinars reviewed (group F, batch 02; 19 Dec)
+Kept 24 files:
+- Real, through `/api/bookings`: /bookings (N29), /bookings/confirmation (HP-26), /bookings/change (HP-28).
+- Not connected: /ask-expert (HP-20..23).
+- Demo: /partners (N121, N122) and /webinars (N5).
+- /directory/[id] (HP-32) always 404s until directory records exist.
+Dropped (reasons in `review/screens-build/review-group-F.md`): all /pro and /sponsor pages; Gemini's grootman workspace (§12.6); 12 bookings pages (reminders took a phone number).
+**DEFECTS FOUND (Gemini's code):**
+- Booking reminders collected a phone number.
+- A legal rule was cited that is not in /docs.
+- The pro workspace authorised on the client only.
+NOT COUNTED in the tracker: none of these routes has a spec of its own. Only the a11y/early-tap/scan-steps sweeps visit the routes that take no id. This is a known gap.
+GUARD: `tests/unit/batch-02-part1.test.ts` `tests/unit/batch-02-part2.test.ts` `tests/unit/batch-02-part3.test.ts` `tests/unit/directory-filter.test.ts` + `tests/e2e/a11y.spec.ts` `tests/e2e/early-tap.spec.ts` (sweep only).
+
+### G8 — Gemini community screens reviewed: majita, firesides, challenges, posts, wins, crews, rally, events (group B, batches 05–07 + 14; 19 Dec)
+Kept, nearly all labelled demo: N100 strip, MJ-23, A13, N7, MJ-04, MJ-25..32, N11, MJ-06, MJ-09, N8, MJ-10..13, N9, MJ-15/16, N96, MJ-17, N97, N102, N103, N86..N90, MJ-18..21, MJ-33..35, N101, N12.
+Real wiring:
+- N7 calls the existing `requestFireside`.
+- N9 and the Report on /posts/[id] POST to /api/reports.
+- Block goes to the real /safety/block.
+Dropped (reasons in `review/screens-build/review-group-B.md`): composer-feeling, feed-mode, firesides/better-man-journey (MJ-05), events/[id]/feedback.
+**DEFECTS FOUND (Gemini's code):**
+- MJ-05 used a client-side GBV/distress regex to decide hold or reroute. That bypasses the server pre-sort and the human queue (CLAUDE.md §2). Dropped.
+- A private classifier (`classifySensitiveDraft`) in firesides-challenges.js. Removed.
+- Invented ritual time. Now ⟦NEEDS-SOURCE⟧.
+- The event RSVP was kept in localStorage. It is now page state only.
+- The `DEMO_POSTS` export was unused (dead-code audit).
+- Crew chat has no per-message report control (§2): operator item.
+GUARD: `tests/unit/batch-05-part1.test.ts` `tests/unit/batch-05-part2.test.ts` `tests/unit/batch-06-part1.test.ts` `tests/unit/batch-06-part2.test.ts` `tests/unit/batch-07-part1.test.ts` `tests/unit/batch-07-part2.test.ts` (incl. N12 guards: no localStorage.setItem, no Man Power promise) + `tests/e2e/majita-batch-05-part1.spec.ts` … `tests/e2e/majita-batch-07-part2.spec.ts` + `scripts/audit/dead-code.mjs`. chromium pass 19 Dec.
+
+### G9 — integration: e2e sweep over the new routes, BM-09 → BM-10 link, 612 tracker, dispositions list (19 Dec)
+- `tests/e2e/targets.ts` gains the 93 new routes that take no id, so `a11y`, `early-tap` and `scan-steps` cover them. Routes that take an id rely on their own specs.
+- BM-09 links "I reached this goal" to `/better-man/plans/done?plan=<id>`.
+- `config/screens-612.v0.json` is created. 107 rows are set by hand, and each names its route and its passing spec. Tracker: works 33 (was 32), partly 60 (was 5), demo 50 (was 2), stub 7, not-found 346. The sweep-only screens of G7, plus N12, N101 and MS-15, are left to the generator's "unchecked" label.
+- `review/screens-build/` holds the per-file dispositions of all 684 Gemini files, plus the eight review reports.
+Run on the integrated tree, 19 Dec, CI env with Postgres 16:
+- `npm run build`: exit 0.
+- type-ratchet: PASS, at baseline 274.
+- vitest: 178 files and 2158 tests pass on a freshly seeded database. One run on a database the e2e run had already used failed 6 Tier-1 tests (alert-outbox, reports) on its leftover data; on a fresh one they pass. This is the L320 note in ci.yml (CI reseeds between runs).
+- chromium e2e (early-tap, a11y, scan-steps, plans, goals, grootman, journal, and every reviewed spec): 360/360.
+- `audit:all`: 25 of 26 PASS. ratchet passes after the fix below; bundle-budget still FAILS (below).
+**DEFECT:** the dead-code audit failed on three unused exports from the review: `DEMO_POSTS`, `EVENT_RSVP_KEY`, and a `Goal` re-export in `src/lib/plans-client.ts`. Fixed.
+GUARD: `scripts/audit/dead-code.mjs`.
+**DEFECT (ratchet):** `scripts/audit/ratchet.mjs` splits the ledger only at `## L…` headings, so every `###` entry after L320 (K…, S1b, U…, G…) is read as part of L320. G1–G8 brought the first bold DEFECT labels into that block. That made the ratchet check all of the block's GUARD lines, and 28 older lines named their files without backticks. Fixed as formatting only: the paths are now in backticks and all of them exist. One "none possible" line gained the dash the ratchet looks for; its wording is unchanged. The commits G1–G8 fail the ratchet one by one; this commit makes it pass.
+GUARD: `scripts/audit/ratchet.mjs` (now passes: 62 of 62 defect entries guarded).
+**FINDING (bundle budget, OPEN — operator):** total client JS is 476.6 KB gz against the 300 KB shell budget of Gate 0.1 C2. The base `build/quality-tools` is 233.6 KB, so this branch adds about 243 KB:
+- route pages: +144 KB, about 120 new pages, each loaded only when opened;
+- shared chunks: +97 KB, mostly the look kit and the Svelte runtime split into chunks of their own, plus the new configs.
+The audit adds up every chunk, so lazily loaded pages count against the shell. Either the budget measures the shell and the first route, or screens are cut. That is an operator decision; the budget was NOT changed here.
+GUARD: `scripts/audit/bundle-budget.mjs` (it is what caught this; it stays red until the operator decides).
+
+### G11 — bundle budget measures the first load (operator decision, 20 Dec 2026; 20 Dec)
+Operator, 20 Dec 2026, relayed by the supervisor session: "Measure first load". The CI sessions are stopped, so this builder made the change.
+- **What `scripts/audit/bundle-budget.mjs` now checks:**
+  - **First load per route ≤ 300 KB gz.** First load = the client entry + the app + the root layout + that route's layouts + its page, each with every chunk it imports statically. It is read from the build's `.vite/manifest.json` and the generated route dictionary. Every route is checked, because a man can arrive on any shared link; "/" is the headline. The 300 figure is not raised.
+  - **Lazy-route guard (new).** It fails if the shell (entry + app + root layout + root error) statically imports any page or nested layout, and if any route's first load statically imports another route's page.
+  - **Total of all chunks:** printed as information only.
+  - **Crisis card ≤ 50 KB raw with no `<script>`:** absolute and unchanged. It now covers `static/help-card.html` as well as the generated card.
+- **Before (old measure, every chunk added up):** 476.6 KB gz > 300, FAIL. The base `build/quality-tools` was 233.6 KB.
+- **After, on the same build:**
+  - first load of "/": **138.8 KB gz**, the heaviest of all 152 routes;
+  - shell alone: 48.6 KB gz;
+  - all chunks together: 476.6 KB gz, information only;
+  - bundle-budget PASS.
+- **Note:** Gate 0.1 C2 also names a 150 KB initial-route figure. The old script only mentioned it and never enforced it, and it is not enforced now either. "/" is at 138.8 KB, under it today.
+**FINDING:** the old audit added up every lazily loaded screen, so adding screens failed a budget meant for what a phone downloads on first visit. It also did not look at whether a lazy route's code had leaked into the first load.
+GUARD: `scripts/audit/bundle-budget.mjs` + `tests/unit/bundle-budget.test.ts`. The tests use a fake build and show each rule failing on its own: a route over 300; the shell pulling in a page; one page pulling in another; a dynamic import not counted; 300 and the two 50 KB card limits pinned.
+
+### G14 — bookings screens get a spec of their own: N29, HP-26, HP-28 (20 Dec)
+`tests/e2e/bookings-native.spec.ts` covers two cases. Signed out, N29 says so and sends only the read. With the database, a member's real booking shows on N29, opens on HP-26 (status "requested"), and is cancelled from HP-28 through the real POST /api/bookings; the API then reports it "cancelled". Every page passes help-first, 320 px and axe. The tracker moves the three rows from "unchecked" to partly.
+Not tested: the HP-26 calendar download. Changing a booking means cancelling and booking again; there is no reschedule endpoint.
+GUARD: `tests/e2e/bookings-native.spec.ts`. chromium 2/2 pass 20 Dec on a freshly seeded database; `tests/e2e/bookings.spec.ts` still passes.
+
+### G15 — DEFECT: `npm ci` failed in CI on every branch based on build/quality-tools; lock file re-recorded by npm 10 (20 Dec)
+**DEFECT:** CI runs Node 22 with npm 10. The lock file had been written by npm 11, which leaves out the optional peer `joi` (and 7 `@hapi/*` packages) of `@nuxt/ui`, inside the `@unlighthouse` dev tool. npm 10 wants those entries, so `npm ci` stopped with "Missing: joi@18.3.2 from lock file" and every CI step after it failed. `build/quality-tools` is red the same way (e.g. 6679c7e).
+- **Fix:** `npm install --package-lock-only --ignore-scripts` under npm 10.9. It adds the 8 lock entries and drops 52 `libc` fields, which are npm-11-only metadata. No direct dependency changes; package.json is untouched.
+- **Shown:** `npm ci --dry-run` fails with EUSAGE before the change and passes after it.
+- **Note:** a contributor on npm 11 who runs `npm install` will add the `libc` fields back, which is harmless.
+GUARD: `.github/workflows/ci.yml` (its `npm ci` step is the check that caught it; a lock written by the wrong npm turns it red again).
+
+### G16 — @sveltejs/kit 2.70.3 → 2.70.4, vite 8.3.6 → 8.4.4; size-limit measures the first load; DEFECT: contrast on 47 screens from G-series styles (20 Dec)
+**Operator yes (20 Dec): "yes to both, upgrade kit and vite"** — both the patch upgrades, and size-limit measuring the first load instead of the whole build.
+- **Upgrade:** package.json pins the new versions; the lock was re-recorded with npm 10. `npm audit` no longer reports the critical vite advisory. One high advisory remains: kit GHSA-3r8g-jcqq-3p5j, in remote functions `form`, fixed only in kit 3.x. This app has no remote functions; the finding is already accepted in `.trivyignore.yaml`, guarded by `tests/unit/no-remote-functions.test.ts`. `npm audit` has no ignore list, so CI's depaudit step stays red until the operator decides on kit 3.0 or on how depaudit reads accepted findings.
+- **size-limit:** `.size-limit.cjs` now measures the first load of "/" (JS and CSS) through the new shared `scripts/audit/first-load.cjs`, which `scripts/audit/bundle-budget.mjs` uses too (one reader of the build, not two). Before, it measured whole-build totals: all JS 478.76 kB against a 240 kB limit, all CSS 86.56 kB against 33 kB, entry 9.65 kB against 5 kB — red since those totals stopped being the first load. After: first-load JS 141.63 kB against 142 kB, CSS 17.4 kB against 18 kB, crisis card 5.95 kB against 50 kB. These limits only ever go down. `first-load.cjs` now throws on a missing build or an unknown route, so size-limit can never measure nothing and pass.
+- **DEFECT (mine, found by the e2e a11y sweep after the rebuild, not caused by the upgrade):** 47 native screens added or reviewed in G1–G14 failed axe color-contrast at 4.34:1 (or 3:1 on `/lock/unlock`):
+  - (a) "Demo data" chips drew `.lk-label`'s ember colour on the wash background (58 files now set `color: var(--t-text)`);
+  - (b) four page link styles lost to the global `.lk-page a:not(…)` rule (specificity 0,2,1 beats a scoped 0,2,0), so they painted ember text on wash or dark. They are now written `:global(.lk-page) a.<class>` (partners, firesides/rules, lock/unlock) or `.help-note .help-cta` (welcome/age);
+  - (c) the `/webinars` inline help link now carries an underline and the text colour (link-in-text-block).
+- **Shown:** axe found 44 failing tests before the fix. After a rebuild and reseed, the e2e set passes 316/316.
+- **Still open:** in CI, depaudit (above), trivy and gameday (crisis sweep, not this branch's code).
+GUARD: `tests/e2e/a11y.spec.ts` (axe on every screen at 320 px caught all 47; no screen is added to `config/a11y-known.v0.json` for this).
+GUARD: `tests/unit/first-load.test.ts` (what the first load includes and leaves out; it throws rather than measuring nothing).
+
+### G17 — SvelteKit 3 (kit 3.5.3, adapter-node 6.0.7, Svelte 5.63.0, vite-plugin-svelte 7.3.3) (20 Dec)
+**Operator yes (20 Dec): "Upgrade to kit 3"**, given instead of teaching CI's depaudit step to skip accepted findings.
+- **Why:** kit 3 fixes CVE-2026-128120 / GHSA-3r8g-jcqq-3p5j (remote functions `form` DoS, affected kit ≤ 3.1.0), which kept CI's `npm audit --audit-level=high` red. Its acceptance in `.trivyignore.yaml` is removed (list now empty).
+  - `bits-ui` reaches kit through `runed`, which declares kit 2 as an optional peer. npm nested a second copy of kit 2.70.4 for it, and that copy kept the advisory alive. A `package.json` override points `runed` at the root kit. It is safe because only runed's `use-search-params` helper imports kit, and neither bits-ui nor svelte-toolbelt uses that helper.
+  - Both CI audit steps now pass: no high, and no moderate in production dependencies.
+- **Migration (from kit 3's own errors and source, and its changelog; the svelte.dev migration guide was not reachable from this session):**
+  - `svelte.config.js` is no longer read. The adapter and the L63 CSP move unchanged into `sveltekit({...})` in `vite.config.ts`. `vite.config.ts` takes `defineConfig` from `vitest/config` so its `test:` block type-checks.
+  - `$lib` is renamed `#lib`. It is kept through kit's documented `alias: { $lib: 'src/lib' }`, which kit now marks deprecated; renaming the 300+ imports is a separate unit.
+  - `tsconfig.json` extends `$app/tsconfig` (kit 3 no longer writes `.svelte-kit/tsconfig.json`).
+  - `Handle` is imported from `@sveltejs/kit/hooks`.
+  - 5 `@ts-expect-error` lines went stale (kit 3's tsconfig types the JS modules they guarded) and are removed. svelte-check errors fall from 274 to 269.
+  - **Service worker (crisis path):** `$service-worker` is removed. File lists now come from `$app/manifest` and `version` from `$app/env`. `$app/manifest` paths come without the leading `/` (e.g. `_app/immutable/...`), so every path is normalised to `/…` once. Without that, the `/avatars/` and `/look/` exclusions would silently stop matching and Battery saver would precache Best-experience photographs.
+  - **Env (CLAUDE.md §4):** kit 3's `$env/dynamic/private` exposes only variables declared with `defineEnvVars`; it is no longer a view of the environment. Under kit 3 it came back empty, and 206 tests failed with "REFUSING TO START: AGE_POLICY is not set". The same would have happened in production.
+    - New server-only `src/lib/server/process-env.ts` exports `process.env`. Kit 2's dynamic private env on the Node adapter was the same minus `PUBLIC_` names, and the startup schema reads none of those, so behaviour is unchanged.
+    - The 4 importers, the 6 test mocks and `tools/gemini/scaffold.mjs` point at it.
+    - `scripts/audit/secret-scan.mjs` now also refuses `$lib/server/process-env`, `$app/env/private` and raw `process.env` in client code. Shown: it failed on a planted client import, which was then removed.
+    - Moving to kit 3's declared env vars is listed as a follow-up.
+  - **adapter-node 6** still reads `ORIGIN` from the environment when `paths.origin` is unset (read in its `src/handler.js`), so the demo link and deploy setup keep working unchanged.
+  - The other breaking changes were checked by grep and are not used here: `$app/stores`, `$app/paths` base/assets, `invalidateAll`, `goto` noScroll/keepFocus, `preload="off"`, `error(status, {…})`, `checkOrigin`, external redirects, `Server`/`SSRManifest`. Every `cookies.set` names its path.
+  - `engines.node` is `>=22.17`, kit 3's floor; CI's Node 22 resolves to the latest 22.x.
+- **Size:** first-load JS fell from 141.63 kB to 130.53 kB gz. The size-limit JS limit is lowered to 131 kB (limits only go down). CSS 17.4 kB, crisis card 5.95 kB.
+- **CSP regression caught and fixed:** Svelte 5.63 server-renders `onerror={…}` on `<img>` as an inline `onerror="…"` attribute. The CSP refuses inline handlers, so `/avatar/gallery` showed 40 `script-src-attr` violations. The page now attaches the listener in the browser (`{@attach}`), which also catches an image that failed before hydration. No other media element in `src` carries `onerror`/`onload`. csp, help-csp and gallery specs pass (14/14).
+- **Full chromium e2e:** 853 passed, 8 failed.
+  - CSP: fixed above.
+  - Two expert specs refuse a database not named `*test*` outside GitHub Actions; they passed in CI on 474cd9a.
+  - Five (majita batch 05/06 specs, text-spacing on better-man screens) already failed in CI on 474cd9a, before the upgrade. Open, for the next unit.
+- **Production server:** `node build` started under kit 3. `/api/health` 200, `/help` 200, a cross-site JSON write 403, CSP header present.
+- **Svelte 5.63 deprecation warnings** (84 `class:`, 16 `{@const}`, 12 actions) are warnings only, listed for a later unit.
+- **Shown:** build OK; vitest 180 files / 2168 tests pass; `audit:all` 26/26; type-ratchet PASS at 269; bundle-budget OK.
+GUARD: `tests/unit/no-remote-functions.test.ts` (kit must stay past 3.1.0, and the CVE must not be re-accepted).
+GUARD: `scripts/audit/secret-scan.mjs` (no private-env read reaches client code through the new module names).
+GUARD: `tests/tier1/shared-limits.test.ts` (with the other env-mocking suites, fails if the env module stops carrying the real environment, as the first kit 3 run showed).
+GUARD: `tests/e2e/csp.spec.ts` (caught the inline onerror attribute on its first kit 3 run).
+
+### G18 — DEFECT: five e2e failures on this branch that predate kit 3 (failed in CI on 474cd9a) (21 Dec)
+**Operator (20 Dec): "Fix the five failures".**
+- **N100 (`majita-batch-05-part1`):** the "Demo only: nothing was sent" toast renders in the kit's Toaster (role=status), outside `<main>`. The spec looked inside `<main>`. It now reads the toaster region.
+- **MJ-25 and N8/MJ-10 sheets (`majita-batch-05-part2`, `majita-batch-06-part2`):** each sheet has the dialog's icon Close and a footer Close, so `getByRole('button', { name: 'Close' })` matched two and Playwright's strict mode refused. The specs now press the footer Close inside the dialog and check that the sheet really closed (they didn't before).
+- **N8 `/posts/demo-1` contrast:** the rally link chip lost to the global `.lk-page a:not(…)` link colour, ember on wash at 4.34:1, the same cause as G16a. It is now `:global(.lk-page) a.chip { color: var(--t-text) }`.
+- **text-spacing (`/better-man/challenges`, `/better-man/tools`, `/better-man/tools/is-this-normal`):** the "clipped" text was `.vh`, visually-hidden screen-reader text in a 1px clipped box. The test skipped `.sr-only` but not this class. It now skips any element that is visually hidden by computed style (absolute, ≤1px, clipped to nothing), whatever its class. Real clipping still fails.
+- **Shown:** these 4 spec files plus `tests/e2e/a11y.spec.ts`, 171/171 on a fresh build and reseeded database.
+GUARD: `tests/e2e/text-spacing.spec.ts` (the visually-hidden rule is by style, so a new hidden-text class cannot be reported as clipped, and visible clipped text still fails).
+GUARD: `tests/e2e/majita-batch-06-part2.spec.ts` (axe on N8 at 320 px; the sheet-close steps now prove the sheet closed).
+
+### G19 — DEFECT (mine, from G17): the first-load reader read a stale kit 2 file; CI's size-limit failed and bundle-budget skipped (21 Dec)
+- **What happened:** kit 3 writes the build's route list to `.svelte-kit/generated/build/client-optimized/app.js`. `scripts/audit/first-load.cjs` and `bundle-budget.mjs` still read kit 2's `.svelte-kit/generated/client-optimized/app.js`.
+  - Locally, a leftover kit 2 copy was still on disk, so both checks passed, but on old route data.
+  - In CI (28aff7e) the file did not exist, so size-limit threw "no client build" and bundle-budget skipped (run-all treats a skip as not green).
+  - The G17 figure (130.53 kB) and its 131 kB limit therefore came from stale data.
+- **Fix:** one `appJsPath()` in `scripts/audit/first-load.cjs` names kit 3's path, and both readers use it. Kit 2's path is never read, so a stale file cannot be measured instead.
+  - Checked that kit 3's second client entry, `payload.js`, is loaded on a first visit (the built home page references it), so counting it is right.
+- **Measured on kit 3's own data:** first-load JS 131.06 kB gz. The limit is 132 kB, correcting G17's 131 kB, which rested on the stale reading; it is still below the 142 kB before kit 3. CSS 17.4 kB, card 5.95 kB. bundle-budget: heaviest first load "/" 128.3 KB of 300.
+GUARD: `tests/unit/first-load.test.ts` (a build with only a kit 2-path dictionary must throw, never be measured).
+
+### G20 — trivy (image): drop the base image's unused npm from the runtime stage; Debian findings left for the operator (21 Dec)
+- **CI on 28aff7e, `trivy image`:**
+  - 35 Node findings (HIGH 34, CRITICAL 1): brace-expansion, cross-spawn and tar, all inside `/usr/local/lib/node_modules/npm`, the npm that `node:22-bookworm-slim` bundles. The app's own packages have 0 findings (`trivy fs` reports 0 too, now that kit 3 is in).
+  - 10 Debian package findings (HIGH 9, CRITICAL 1). Debian reports no fix for any of them yet (fix_deferred, will_not_fix or affected).
+- **Fix (Node part):** the runtime stage runs only `node build/index.js`, and no runbook, compose file or script runs npm inside the container. The runtime stage now deletes npm, npx, corepack and the yarn/pnpm shims. The build stage keeps npm.
+- **Not verified here:** this session has no Docker daemon. The next CI run's `docker build` and `trivy image` are the check.
+- **Open, operator decision:** the 10 Debian findings have no fix to install. The options are a different base image (e.g. distroless), `--ignore-unfixed`, or accepting them with reasons and expiries in `.trivyignore.yaml`.
+GUARD: `.github/workflows/ci.yml` (its `trivy image` step scans the built image on every run; any Node finding back in the runtime image turns it red).
+
+### G21 — runtime image on distroless (operator, 20 Dec: "Switch to distroless") (21 Dec)
+- **Why:** the `node:22-bookworm-slim` runtime carried 10 HIGH/CRITICAL Debian findings with no fix available (dpkg, perl, ncurses, systemd libs, acl, gzip, zlib), plus the bundled npm's 35 (G20).
+- **Image:** the runtime stage is now `gcr.io/distroless/nodejs22-debian12:nonroot`, pinned by digest `sha256:13593b75…4f8e` (read from gcr.io on 20 Dec; bump it deliberately).
+  - It has no shell, no package manager and no npm. It runs as the image's own non-root user 65532.
+  - Debian 12 is the same Debian as the build stage, so argon2's glibc prebuild runs against the C library it was built for.
+  - `/data` (the AD1 audit-queue volume) is created in the build stage and copied over with its owner, because there is no `RUN` in the runtime.
+  - `ENTRYPOINT []` and `CMD ["/nodejs/bin/node", "build/index.js"]`: node is named by its absolute path, so commands run inside the image do exactly what they say. G20's npm removal is no longer needed.
+- **Deploy commands that ran inside the image:**
+  - `fly.toml`'s `release_command` chained two scripts with `&&`, which needs a shell. It is now `/nodejs/bin/node tools/release.mjs`. The new `tools/release.mjs` runs migrate, then provision-db, without a shell and stops at the first failure. Shown here: both steps ran on a fresh database (exit 0); with `PG_URL_OWNER` unset it exited 1.
+  - `docs/DEPLOY.md`'s seed step over `fly ssh` now names `/nodejs/bin/node`.
+- **Not verified in this session:** there is no Docker daemon here, so the image build, its start and its trivy scan are checked by CI's `docker build` and `trivy image` on the next run. How Fly runs a release command against a cleared entrypoint has not been run for real; deploying is a §12.2 stop point. Distroless Debian 12 still ships glibc, OpenSSL and zlib, so trivy may still report findings in those; CI's scan will say.
+GUARD: `tests/unit/distroless-image.test.ts` (pinned distroless base, no RUN in the runtime, absolute node path in CMD, release_command and the ssh step, each script present, no shell operators).
+
+### G22 — WIP at the operator's pause: build and runtime images on Debian 13 (21 Dec)
+- **Why:** CI on f25e44e showed `trivy image` still finding 8 HIGH/CRITICAL in distroless Debian 12. All 8 are in glibc and OpenSSL builds older than Debian's own fixes.
+- **Shown:** a remote trivy 0.77.0 scan of `gcr.io/distroless/nodejs22-debian13:nonroot` found 0 HIGH/CRITICAL.
+- **Change:** the runtime is pinned to that image by digest. The build stage moves to `node:22-trixie-slim` so both stages use the same Debian. Not yet built by CI.
+- **Open at the pause:**
+  - Firefox e2e on f25e44e: 29 failures, mostly the offline service worker (`sw-proxy-errors` ×21, `help-csp`, `offline-pages`, `crisis-ask-now`, `csp`, `fonts`). These are crisis-path tests and must be investigated first; G17's service-worker change is the first suspect.
+  - WebKit/mobile-Safari failure counts are unchanged from before kit 3.
+  - Chromium: `no-mid-word-breaks`.
+  - Lighthouse `/` score (task: home-page perf).
+  - gameday (Crisis team's area).
+GUARD: `tests/unit/distroless-image.test.ts` (Debian 13 runtime pinned by digest, built on the same Debian).
+
+### G23 — browser failures: one real app bug, and "no signal" made real in every browser (21 Dec)
+- **Real bug, fixed:** on `/access`, a phone voice engine that throws replaced the whole page (text size, light/dark) with a "500". Reproduced in Chromium with a throwing engine; the settings now stay and the page says there is no voice. This is the likely cause of WebKit's `access-settings` and `theme-switch` failures. Not proven: WebKit cannot run in this session, so CI's WebKit jobs are the check.
+- **"Relationships" broke mid-word** on Find your room at 320 px while the fallback font showed. The room name is now a little smaller there and never splits.
+- **`/admin/security/verify`:** the file picker may no longer be wider than a 320 px screen.
+- **Offline and proxy tests:** Firefox's service worker went past Playwright's fake network to the live server, so Firefox "no signal" tests could pass or fail without being offline. `tests/e2e/gate.ts` is a real local gateway whose connection is cut. It is used by `sw-proxy-errors`, `offline-pages`, `offline-cold-open` and `crisis-path`; the WebKit skip on `sw-proxy-errors` is gone.
+  - Still on the old method: `offline-session-hint`, `offline-what-works`, `demo-rehearsal`, `access-settings`, `journal`, `theme-switch`. Their Firefox offline results are weaker proof than they look.
+- **Test-only:** `crisis-ask-now` listened for an answer after it could have arrived; `fonts` accepts an unquoted family name; the CSP specs ignore only Firefox's own `/favicon.ico` request, which the policy refuses.
+- **Correction to G22:** 28 of the 29 Firefox failures were already there before kit 3 (compared test by test with 474cd9a). The kit 3 service worker was not the cause.
+- **Open, not explained:** WebKit `gbv`, `rally`, `expert-refresh`, `lockdown`, `admin-evidence-ui`; mobile-Safari ON-08 focus.
+GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e/gate.ts` with `tests/e2e/sw-proxy-errors.spec.ts` (every test counts the requests that reached the gate), `tests/e2e/no-mid-word-breaks.spec.ts`.
+
+### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
+- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
+- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
+- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
+GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+
+### G25 — /access and same-id voices; words typed before the app starts (21 Dec)
+- **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. CI on 6bf1651 showed WebKit still failing after G23's fix, so G23's cause was real but not WebKit's; this one is the better candidate. Not proven until CI's WebKit jobs run.
+- **Real bug, fixed:** the composer is on screen before the app has started. On a slow connection, words typed in that time were wiped and the "Heavy day?" card never showed. They are now kept and checked. This also explains WebKit's `gbv` failure, and probably `rally`.
+  - Not checked: other boxes a man can type in before the app starts (direct messages, room replies, search).
+- **Test:** `help-csp`'s offline leg now cuts a real connection (G23's gate) instead of `setOffline`, under which WebKit fails every navigation.
+- **Still open:** WebKit never delivers the evidence download (`admin-evidence-ui`, `lockdown`); the Crisis team added diagnostics for it on their branch.
+GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e/composer-early-words.spec.ts`.
+
+### G26 — second look at the dropped Gemini pages: the sorted list (21 Dec 2026)
+- **Limitation first:** this is a plan only. No page is recovered yet, and not every page was re-read in full; each is read again before it is rebuilt.
+- **Asked for** by the supervisor session, which says the operator approved it: keep and edit what is useful, discard the rest. No merge is approved.
+- **Result** (`review/screens-build/second-look.md`), 165 pages: 68 recover, 31 duplicates, 32 stay out, 18 wait for the Crisis builder, 16 mentor pages wait for a §12.6 proposal.
+- The other dropped files are 56 being rebuilt by Crisis and 113 supporting files, which come back only where a recovered page needs them. Total 334.
+- **Checked by script:** every dropped page appears exactly once, and every 612 code used exists in the tracker.
+GUARD: none possible — a sorting decision, not a defect; each recovered page brings its own spec.
+
+### G27 — expert-refresh no longer reads another spec's tickets as a failure (21 Dec 2026)
+- **Limitation first:** a test fix, run here in Chromium only; WebKit and Firefox run in CI. The app did not change.
+- **Found in CI, WebKit:** the queue count fell from 64 to 10 (da3cdc2) and from 65 to 11 (4a7b057). `expert-queue-paging` closes its own 55 tickets while `expert-refresh` waits for the count to rise.
+- **Fixed:** the spec now requires a fresh `/expert` page from the server after each tap, then finds the new ticket by its id.
+- **Mutation-checked:** with `data-sveltekit-reload` removed from the form (the L147 fault), the spec fails; restored, it passes.
+- **Still open:** `expert-queue-paging` failed once on 4a7b057 because another spec's ticket arrived during its walk. BM-09 delete failed once in WebKit on da3cdc2, cause not found.
+GUARD: `tests/e2e/expert-refresh.spec.ts`.
+
+### G28 — recovered Gemini pages, batch 1: blocked list, unblock, your area, my pros and bookings (21 Dec 2026)
+- **Limitation first:** checked in Chromium only; WebKit and Firefox run in CI. The block list has no offline queue. PF-07 leaves out sponsor codes, refer a brother, "How was it?" and ratings (not built); its Ask an expert part is demo and says so.
+- **Recovered** (Gemini's layout and wording, our stores): N37 `/settings/blocked`, MS-14 `/settings/blocked/unblock`, ST-25 `/settings/area`, PF-07 `/profile/pros`.
+- **Store:** operational only. New read `GET /api/dm/blocks` gives a man the handles HE blocked and never who blocked him. The province stays on the phone.
+- **Wording changed to match the code:** Gemini and the 612 list say old conversations stay closed after an unblock. In `dm.ts` they come back for both men, so the page says that. OPEN-OPERATOR: which is wanted.
+- **Dropped from the drafts:** the town box (nothing uses a town), demo handles, a second confirm dialog.
+- **Links:** the Privacy centre's "Blocked" row did nothing when tapped; it now opens the list. Profile and Settings link to the other two.
+- **Checks:** vitest 183 files, 2190 passed (2 skipped, 1 todo); 26 of 26 audits; 415 Chromium e2e (new pages, a11y, early-tap, scan-steps, settings, profile, bookings, DMs).
+GUARD: `tests/e2e/recovered-batch-1.spec.ts` (the Blocked row opens the list; a failed unblock never says "unblocked"), `tests/tier1/dm.test.ts` (N37), `tests/unit/recovered-batch-1.test.ts`.
+
+### G29 — a stricter wait in the "not his ticket" expert test (22 Dec 2026)
+- **Limitation first:** the cause is NOT proven. WebKit failed `expert-view-claimed.spec.ts:54` once on `1aff96d`; my next push cancelled that run before the error printed. The same test passed in the eight WebKit runs before it and in mobile Safari on the same commit.
+- **Suspected:** after the Claim tap the test waited for "page loaded", which the page he is leaving already meets. Slowing the claim by 1.5 s did not reproduce it in Chromium; WebKit is not installed here.
+- **Changed:** it now waits until the ticket is in his claimed list. Every status, wording and audit-log check is unchanged. Chromium: 2 of 2 pass on a throwaway database.
+GUARD: `tests/e2e/expert-view-claimed.spec.ts` (waits for the claimed ticket itself). If WebKit fails here again, read the printed error first.
+
+### G30 — two tests that measured too early: Calm screen and the Block page's contrast (22 Dec 2026)
+- **Limitation first:** proven and fixed in Chromium; mobile Safari is checked in CI only. One WebKit failure on `7a8f8bd` stays unexplained: `messages-batch-08-part2.spec.ts:49` (the second Block confirm never became still, then the page closed). Seen once in the runs read; watch it.
+- **Also unexplained, watch it (help path):** on `7a8f8bd` Firefox once failed to open `/?screen=crisis` (`page.goto: <unknown error>` after about a minute, `crisis-ticket.spec.ts:80`). It passed in the seven earlier Firefox runs read. The gameday drill "connections dropped mid-claim" still fails on this branch (help without numbers); its fix is on PR #1.
+- **Calm screen (`feel-craft`, mobile Chrome):** the test set the attribute by hand, and the starting app wiped it when it applied the saved settings. Reproduced by slowing the app's code. It now uses the real saved setting and reloads.
+- **Block page contrast (N10, mobile Safari, seen in three runs):** the check ran while the button was still fading in. Settled: no violation; at 0.75 opacity: the same violation as CI. It now waits for the button and for running animations to finish.
+- **App unchanged:** both were test timing.
+- **Checks:** 72 of 72 in Chromium and mobile Chrome (each test three times). Mutation: with both Calm rules removed (`look.css`, `app.css`) the Calm test fails; with only one removed it passes, because the other still stops the motion.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/messages-batch-08-part2.spec.ts`.
+
+### G31 — two test files taken from PR #1 (22 Dec 2026)
+- **Limitation first:** CI on `c92c1c9` is still red from three things whose fixes are on PR #1 only: evidence download (`admin-evidence-ui`, `lockdown`, both Safari engines) and the gameday drill "connections dropped mid-claim" (help without numbers).
+- **Taken unchanged from `gemini/crisis-build` (GC14):** `crisis-ask-now.spec.ts` (Firefox: it began listening for `/api/me` after the page had opened, so an early answer was missed and the test stalled; my G23 fixed only one of the four places) and `look-modes.spec.ts` (mobile Safari: contrast measured mid-fade).
+- **Held in the same CI run:** G29 and G30's tests passed in all five browser projects. The Firefox crisis-page load error and the WebKit Block stall on `7a8f8bd` did not come back; still unexplained.
+GUARD: `tests/e2e/crisis-ask-now.spec.ts`, `tests/e2e/look-modes.spec.ts`.
+
+### G32 — the offline cold-open test waits for the screen he asked for (22 Dec 2026)
+- **Limitation first:** offline, a man sees Landing for a moment before his screen appears: the cached page is always Landing and the app switches it. That is today's behaviour, not changed here.
+- **Failure:** mobile Chrome on `32f1ee6`, once: "learn (opened: A0 Landing)". The test read the screen once, at the first readable moment. Watched in the browser: Landing at `loading`, `interactive` and `complete`, then the right screen (Learn, Home and Crisis alike).
+- **Changed:** the test waits up to 5 s for the right screen. A screen that never opens still fails (checked with an address the app does not know).
+- **Same CI run:** Firefox 861 passed, 0 failed; both G31 tests passed everywhere. Still red until PR #1 lands: evidence download (Safari engines) and the "connections dropped" drill.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+### G33 — after an unblock, the old conversation comes back (operator decision, 22 Dec 2026)
+- **Decision:** asked whether an old conversation should come back or stay closed after an unblock, the operator chose "Let old chats come back". This closes the open item in G28 and replaces the 612 list's MS-14 line "Old conversations don't reopen".
+- **Changed:** nothing in the app; `dm.ts` and the unblock page already did and said this. The tracker note and the page comment now carry the decision.
+- **Not done:** `handoff/docs/claude/MCSA_Screens_List_v1.md` keeps its old wording, and `operator/OPERATOR_DECISIONS_2026-10-19.md` has no entry yet.
+GUARD: `tests/tier1/dm.test.ts` (after an unblock both men have the thread and its messages again).
+
+### G34 — recovered Gemini pages, batch 2: conversation info, notifications, ready without signal, backup (22 Dec 2026)
+- **Limitation first:** all four are "partly" in the tracker. Not built, and said so on the pages: mute, read receipts, deleting a conversation, quiet hours, push, supportive messages, SMS reminders, any backup, and exporting goals. The first-visit "getting ready" banner on Landing is not built. The "I'm worried about him" link leads to a demo page (MJ-14). Run here in Chromium and mobile Chrome only; Firefox and the Safari engines run in CI.
+- **Built:** `/messages/[id]/info` (MS-05), `/settings/notifications` (N32), `/welcome/ready` (ON-03), `/settings/backup` (ST-16). Links added from the message screen, Settings and the journal. The Settings "Notifications" row said "Coming soon"; it now opens the page.
+- **Left out of Gemini's drafts:** every setting saved only on the phone with a "saved" message, "Syncing your journal", demo handles, preview switches, and links to pages that do not exist.
+- **Privacy:** conversation info reads no message and marks nothing read, never names the room (Δ082), and shows only a block HE made. Private Firesides are not in the room list.
+- **Finding, not fixed:** the message screen (A20) uses a flag that is true for a block in EITHER direction, so a blocked man with the conversation still open can see "Unblock" and learn he was blocked. It needs its own change to `messages()` in `dm.ts`.
+- **Tests changed for the new behaviour:** `journeys.spec.ts` (Notifications is a link now) and `look-kit.test.ts` (the row's words).
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/recovered-batch-2.test.ts`, `tests/tier1/dm.test.ts` (MS-05), `tests/tier1/room-prefs.test.ts` (N32).
+
+### G35 — a blocked man is no longer told he was blocked (22 Dec 2026)
+- **Limitation first:** the conversation still leaves a blocked man's inbox, as before, and he can no longer send. He may guess; the app no longer says it. A conversation also disappears when the other man is deleting his account.
+- **Defect (found in G34, older than it):** three giveaways on the message screen (A20): the button read "Unblock"; sending said "This thread is blocked"; and the "Met in" line changed. Trying to open a new conversation also answered `blocked`.
+- **Fixed:** `dm.ts` reports a block only to the man who made it. The blocked man's message is refused as `unavailable` ("Not sent. You can't message this person now."), and opening a conversation answers the same as for a handle that does not exist.
+- **Also changed:** a message to a man who is deleting his account is now refused with the same `unavailable`, where before it was accepted. The block itself still works both ways.
+GUARD: `tests/tier1/dm.test.ts` (G35 lines), `tests/e2e/dm.spec.ts`.
+
+### G36 — recovered Gemini pages, batch 3: edit profile, shared phone, downloads, lock-screen preview, low battery (22 Dec 2026)
+- **Limitation first:** all five are "partly". Not built, and said so on the pages: bio, languages and province on a profile; an app PIN that is asked for; quick exit, a neutral icon and leave-no-trace; downloading courses and talks. The low-battery sheet that would appear on any screen is not built and only the tracker says so. Run here in Chromium and mobile Chrome only.
+- **Built:** `/profile/edit` (N14), `/settings/shared-phone` (ST-22), `/better-man/downloads` (BM-06), `/messages/lock-preview` (MS-27), `/settings/low-battery` (ST-03), with links from Profile, Settings, Phone mode and Notifications.
+- **Changed from G34:** the room switches are one component (`RoomSwitches.svelte`) for Notifications and Edit profile. `GET /api/rooms/prefs` with no room now lists all his rooms, and replaces `/api/notifications/rooms`.
+- **Privacy:** private Firesides and rooms never named on a profile (health, faith, sensitive) are not offered on Edit profile. The battery level is read on the phone and not sent.
+- **Left out of Gemini's drafts:** "Profile saved" with nothing saved, a made-up 18% battery, demo downloads with invented sizes, and "This phone is set up for sharing", which would not be true.
+- **Held back:** `welcome/pin-offer` and `welcome/phone-safety` would promise a PIN lock the app does not enforce yet; `welcome/back` is a banner, not a page.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`, `tests/unit/recovered-batch-3.test.ts`, `tests/tier1/room-prefs.test.ts`.
+- **Checks (22 Dec 2026):** vitest 2214 passed; 26 of 26 audits; full Chromium 905 passed, 1 failed (`help-csp.spec.ts:65`, the service worker was not ready within the test's 8 s while three check suites shared the machine; it then passed 4 of 4 repeats). Load is the likely cause, not proven; the test is unchanged.
+
+### G37 — two CI failures from batches 2 and 3: the ON-03 test in WebKit, and the home page's first load (22 Dec 2026)
+- **Limitation first:** WebKit cannot run here, so the ON-03 fix is proven only in Chromium until CI runs it. Still failing in CI and not touched: `admin-evidence-ui.spec.ts:21` and `lockdown.spec.ts:56` (WebKit), the gameday "connections dropped mid-claim" step, and a new HIGH finding in the base image's glibc (CVE-2026-146838, no fixed version listed); accepting or waiting on that is an operator decision.
+- **ON-03 in WebKit and mobile Safari:** `playwright.config.ts` turns the service worker off there unless a test opts in, and this one had not. The page was right to say "Not saved yet". The test now opts in; its checks are unchanged.
+- **First load of "/":** batches 2 and 3 took the JavaScript to 132.76 kB gzipped, over the 132 kB budget. The browser was also downloading the decision notes kept beside every wording in `copy-overrides.v0.json`. `tools/strip-copy-notes.mjs` leaves them out of the browser build only: 129.43 kB. The budget is unchanged and no wording changed.
+- **Sound rule:** the shared-phone page (G36) imported the sound module, which only the app host and Settings may use. It now reads the saved switch only. The guard uses `git grep`, so it could not see the page until it was committed.
+- **Checks:** vitest 2217 passed on a fresh database; 26 of 26 audits; 64 related Chromium tests, then 76 in Chromium and mobile Chrome after the sound change. The full browser suites were left to CI.
+- **Missed because:** `size-limit` runs in CI and not in `scripts/audit/run-all.mjs`, so the local "all audits pass" did not cover it.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/client-copy.test.ts` (CI's version, since G39), `tests/unit/sound-gate.test.ts`, `tests/unit/recovered-batch-3.test.ts`, `.size-limit.cjs`.
+
+### G38 — the Downloads test in WebKit (22 Dec 2026)
+- **Limitation first:** WebKit cannot run here, so this is proven only in Chromium and mobile Chrome until CI runs it. The cause is a guess: with the service worker off, WebKit's test session found an empty picture store after a reload. If the page itself is wrong on WebKit, the test still fails.
+- **CI on `4ce5e5c`:** the ON-03 fix (G37) passes in WebKit and mobile Safari, and the first-load budget passes. `recovered-batch-3.spec.ts` BM-06 failed in both.
+- **Changed:** the test opts in to the worker, as on a real phone, and leaves and returns inside the app instead of reloading. What it checks is unchanged.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`.
+
+### G39 — `main` merged into this branch: PRs 1, 3 and 4 (22 Dec 2026)
+- **Limitation first:** WebKit, Firefox and the container build cannot run here; CI has to prove them. Nothing was merged into `main`.
+- **Which version was kept:** CI's for SvelteKit 3, Vite (8.3.7, so this branch's 8.4.4 goes), the environment seam, `/access` and the offline tests, as agreed. This branch's for the first-load size budget (operator, 20 Dec: "Measure first load") and `sw-proxy-errors.spec.ts`, which meets a real proxy and so runs in every browser; `main`'s copy skips Firefox and WebKit. Its entries in `config/e2e-skips.v0.json` are now unused; they record the operator's answer, so they are left for review.
+- **Dropped as duplicates:** this branch's `process-env.ts` and `strip-copy-notes.mjs` (G37); `main` has `private-env.ts` and `client-copy.mjs`.
+- **Broken by the automatic merge, fixed:** the G25 voices test was there twice, and Playwright refuses to start on a repeated title, so no browser test ran. An unused `@ts-expect-error` in `hooks.server.ts` put the type count up by one.
+- **First load of "/":** the merge took it to 132.98 kB of JavaScript, over the 132 kB budget, mostly the help numbers now on every error page. That stays. `tools/vite/client-notes.mjs` keeps the internal notes of four config files out of the browser build instead (131.69 kB). The budgets are unchanged.
+- **Found, not fixed here (needs the operator):** at install the service worker saves every built file, for every page (`shellAssets`): 444 files, about 760 kB compressed, against about 150 kB for the first screen. The design is `main`'s; this branch's extra pages roughly double it. The size budgets do not see it, and one failed file out of 444 fails the install, so the help card would not open offline. The card and its numbers are unaffected with signal.
+- **Kept from this branch in a crisis test:** the worker gets 20 s to install in `crisis-path.spec.ts` (as here since G23; `main` has 5 s and skips the test when it runs out), now also in `gc1-help-adversarial.spec.ts`. Over the HTTPS test server the 444 files can take more than 5 s. Both still fail or skip loudly if it never installs.
+- **Also removed:** `.lk-status` in `look.css`, which nothing uses (CSS 17.93 of 18 kB). **Migrations:** no number clashes with `main`.
+- **Checks:** vitest 2296 passed; 27 of 27 audits; full Chromium 937 passed, 1 failed and 1 skipped, both on the 5 s wait above. After the 20 s wait those files pass 86 of 86 in Chromium and in mobile Chrome (that also covers `sw-proxy-errors`); 76 of 76 related tests in mobile Chrome. The full Chromium suite was not repeated after that last change; CI runs it.
+GUARD: `tests/unit/client-notes.test.ts`, `.size-limit.cjs`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/crisis-path.spec.ts`, `tests/e2e/gc1-help-adversarial.spec.ts`, `tests/e2e/access-settings.spec.ts`.
+
+### G40 — both size limits in the gate: first screen and totals (operator, 22 Dec 2026: "Keep both limits")
+- **Why:** the G39 merge kept this branch's first-load budget and so dropped `main`'s totals; nothing limited the whole app.
+- **Now:** all client JS 520 kB (measured 515.99), all client CSS 96 kB (measured 94.26), raised from `main`'s 250 and 34 kB for 169 pages against 30. First load of "/" stays at 132 and 18 kB. The crisis card limit is untouched.
+- **Limitation:** the totals have little room left, so the next batch of pages will need savings or a new operator decision.
+- **Seeded:** with the totals set to 500 and 90 kB, size-limit FAILS on both; restored, it passes.
+GUARD: `.size-limit.cjs`
+
+### G41 — `main` merged again for PR 18 (22 Dec 2026)
+- `main`'s cold-open test (GC20) replaces this branch's G32 wait, which the G39 merge had dropped. Both ledger entries kept. No app code changed.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`
+
+### G42 — `main` merged for PR 19, dependency updates (22 Dec 2026)
+- `main`'s versions taken whole; the only conflict was the ledger. This section's heading moves from L729 to L731, because `main` used L729 and L730.
+- CI on `f10b1a3` (G39): Firefox 923, Chromium 939, mobile Chrome 923, mobile Safari 914 and vitest 2296 passed. WebKit 913 passed, 1 failed: the cold-open test, read too early, which G41 brings the fix for.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`, `scripts/audit/ratchet.mjs`
+
+### G43 — no accent strips anywhere in the app (operator, 23 Dec 2026: "no accent strips on anything in the app")
+- **Removed:** every coloured bar along one edge of a card, notice, error, tab or choice, across 73 files; most were one copied `.panel.highlight` rule.
+- **Instead:** a chosen language, phone mode or webinar has a full outline; the chosen tab has a filled background. Hairlines between rows stay.
+- **Limitation:** in dark mode the chosen tab's fill is faint; its brighter label and `aria-current`/`aria-selected` also mark it. A person should check it on a real phone.
+- **Size:** all client CSS 94.26 → 92.22 kB, all client JS 516 → 515.55 kB.
+GUARD: `tests/unit/no-accent-strips.test.ts`, which fails on a bar drawn as an inset shadow, a thick or dashed one-sided border, or a `::before`/`::after`.
+
+### G46 — demo pages no longer promise a person who is not there (supervisor's review of PR 2, 23 Dec 2026)
+- **The fault:** the crew chat said "Heavy words stay pre-sorted for human care". Nothing on that page is sent, so a man in trouble could think someone had seen his words. The help card also vanished when he pressed Send, on the crew chat and six more demo pages.
+- **Now:** the crew chat and huddle say nobody gets messages there. After heavy words are sent, the help card stays on all seven: crew chat, huddle, post replies, Pass it down (answers too), wins, shoutouts and new link-ups.
+- **Five more false lines reworded:** Pass it down ("A grootman will see this"), Join a crew ("We'll start a crew"), new link-ups, Ask an expert, and the timeout page's appeal note.
+- **Removed:** `ResearchMicroSurveySheet`, which no page used and which linked to a page that does not exist. ST-26 goes back to not built.
+- **Limitation:** the wording guard knows only these six lines; a new false promise in other words still needs a person to notice it. The word list is unsigned by a clinician.
+- (G44 and G45 are batches 4 and 5, on `gemini/screens-batch-4`.)
+GUARD: `tests/unit/demo-no-promise.test.ts`, `tests/e2e/demo-heavy-words.spec.ts`
+
+### G47 — `main` and PR 21 (`gemini/ci-gate`) merged in (23 Dec 2026)
+- The only conflict was this ledger; every entry from both sides is kept. This section's heading moves from L731 to L739, because `main`'s side now uses L731 to L738.
+- **Taken as they are:** PR 21's CI, and the crisis, consent, sign-in and migration files (0048 to 0052). This branch keeps its own size limits (operator, 22 Dec: "Keep both limits").
+- **Would have broken silently:** SG3 (PR 23) made the data download ask for his passphrase, and `/settings/download-data` still used the old call, so it could never have downloaded anything. It now asks for the passphrase and sends it as the Privacy centre does.
+GUARD: `tests/e2e/settings-batch-11-part1.spec.ts`, `scripts/audit/ratchet.mjs`, `.size-limit.cjs`
+
+### G51 — Pass it down: "Add answer" did nothing until the page's code had loaded (23 Dec 2026)
+- **Found by:** mobile-safari on PR 2 (run 51223453626). The button could be tapped before the page was ready: his words went nowhere, with no message, and heavy words brought no help card.
+- **Now:** the button waits until the page is ready, and words typed before then are kept. The help card appears beside the answer as he types, not only at the top of the page after he sends.
+- **Why the early-tap check missed it:** it read forms only, and this box is not in one. It now also reads a text box with a button right beside it.
+- **Same fault, fixed too:** the comment box on a crew's awards page.
+- **Still not walked with the code off:** the goal journal, co-sign, lesson-plan, one-grootman and Firesides pages, which need a sign-in or a stored plan first. Read by hand: each uses a form or waits for the page.
+- **Same gap, NOT fixed here:** Send on six of the app's first screens (room, rally, message thread, locked thread, session chat, room behind the stickers). They are on `main`, not part of this branch's work, and are named in the test so the list can only shrink.
+GUARD: `tests/e2e/demo-heavy-words.spec.ts`, `tests/e2e/early-tap.spec.ts`
+
+### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
+- Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
+GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
+
+### G53 — our own codes off the pages (23 Dec 2026)
+Limits first: `config/help-safety.v0.json` (the help pages) still shows codes on this branch. It is the Crisis builder's file and PR 49 fixes it; the new test skips that one file until PR 49 is on `main`.
+**DEFECT:** pages showed notes meant for us: decision numbers ("Δ123" on `/pass-it-down`), section numbers, open marks (⟦OPEN-OPERATOR…⟧), "in this build", and screen numbers in links ("Post a win to this crew (MJ-17)"). Asked for by the supervisor session.
+- The sentences stay and the codes go. An open mark now reads as plain words ("not decided yet", "not set yet"); nothing was decided or invented. ⟦COPY-UNREVIEWED⟧
+- The marks are kept in a `_refs` block in each config file, or a comment on the page, so they can still be found. `_refs` is not sent to phones.
+- The Man Power terms page no longer shows a question about the Consumer Protection Act. It says a lawyer has not checked the terms; the question is in `_refs`.
+- PR 5 has rewritten some of the same lines for features this branch does not have. Where they clash, PR 5's words win on its own pages.
+GUARD: `tests/unit/no-builder-notes.test.ts` (every page, and every config file whose words reach one; fails on the old words). It found one that a search by hand missed, on a tool's evidence page.
+Checked once by hand in Chromium: 215 addresses, pages for one crew, tool or post included. Only the help pages' codes were left, and the screen numbers now removed.
+
+### G54 — buttons that looked ready too early now wait (23 Dec 2026)
+Limits first: only the pages where a lost tap matters most. Other demo pages still have the gap; the list is on PR 2. Only Chromium runs here.
+**DEFECT:** on a slow phone these could be tapped before the page's code had arrived, and nothing happened: the keypad on `/lock/unlock`, "I agree, join" on `/crews/charter`, the choices on `/wins/new`, "Delete post", and every button on `/better-man/tools/[id]`.
+- They cannot be pressed until they work, the same way as PR 52 does it for `/tools/[id]`. Words and ticks made early are still kept, and heavy words in a win still bring the help card. The help link is a real link and is never held.
+GUARD: `tests/e2e/early-tap-held.spec.ts` (five of its eight tests fail on the old pages).
+
+### G55 — `main` at `83717f98` brought in, after PR 53 (23 Dec 2026)
+Limits first: help opens about 24 ms later on a first visit than on `main` (below). Only Chromium runs here. The four "Ask an expert" pages are still not connected: `main` now has the server side, but no address for a page to call.
+- `config/ask-expert.v0.json` is `main`'s (the real rules). This branch's words for the demo pages moved to `config/ask-expert-pages.v0.json`. **To settle when they are connected:** the pages say 1,200 characters at most, the rules say 2,000 letters.
+- Settings keeps this branch's three links and `main`'s `form="help-now"` on "Help & safety". No crisis, consent, sign-in or store file of `main`'s was changed.
+- Builder notes: `client-copy.mjs` (F40) and `client-notes.mjs` (G39) both named triage, lexicon and gbv, so the second never ran on them. Those three are now only on `main`'s list.
+- The help files are checked for our codes too, now that PR 49 is on `main`.
+- **OPEN DEFECT, this branch's own, holds the push:** help opens too slowly on a first visit when the phone is busy. Two full local runs failed help-speed tests (208 and 224 ms, then 232 and 280, against 200). Alone, all taps pass (typical 112 ms here, 88 on `main`). With the processor kept equally busy, 18 taps each: `main` never over 200 (slowest 160), this branch 3 over (slowest 352).
+- **Cause, checked:** the service worker saves every built file on a first visit, 398 on `main` and 729 here. With it switched off on this branch, 18 busy taps were all under 130 ms; with it on, 5 of 18 were over 200. The help card is saved before all of that. Tried and taken out: the same files 4 at a time (3 of 27 still over). A fix means not saving every page up front, which changes what works offline: the operator's and the Crisis builder's decision.
+GUARD: `tests/unit/client-notes.test.ts` (no file on both lists); `tests/e2e/interaction-latency.spec.ts` (the 200 ms limit).
+
+### G56 — the phone saves only Home and the pages that work with no signal; help is quick again (24 Dec 2026)
+Limits first: the margin is thinner than on `main` (slowest busy tap 192 ms here, 120 there, limit 200). With no signal, a page not on the list no longer opens from a link inside the app; it says so, with the help numbers and Try again. Only Chromium runs here.
+- **Fixes the open defect in G55.** Operator, 23 Dec: "Save only those pages" (recorded in the decisions file on `build/full-features`, PR 5). This is PR 5's own mechanism (F52, `f30d41d9`), not a second one: the same worker filter, saved-files step, limits and error page.
+- **Measured** with the processor kept equally busy, 36 taps each: over 200 ms, none here and none on `main` (it was 3 of 18 here). The phone saves 235 scripts and styles; before, 428. By weight, 345 kB of scripts and 55 kB of styles; before, 515 and 93.
+- **The list here** is PR 5's, less the pages this branch does not have. 38 more pages never ask the server here; in PR 5 they do, or are gone. They are named as needing signal, each with its reason. When PR 5 merges, its list wins.
+- **What works offline on `main` still does:** every page of `main`'s that is not on the list asks the server before it opens, except sign-in and recovery, which can do nothing without it.
+- **The same on every phone:** the worker never keeps a page's files because a man opened it.
+- The better error page put the first visit 135 bytes over. The notes in `help-safety.v0.json` no longer go to phones, which brings it to 131.79 of 132 kB. The file itself is unchanged.
+GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's, with three floors set for this branch's fewer pages); `tests/e2e/interaction-latency.spec.ts`.
+
+### G57 — main merged (PRs 48, 54, 55, 56, 61), and the first visit trimmed back under its limit (24 Dec 2026)
+- **Limits first:** the first visit has 32 bytes to spare (131.968 of 132 kB), so the next page or crisis change will pass it. The operator's "Raise to 140 kB" (23 Dec) is recorded on PR 5 and is not used here. Only Chromium runs here.
+- **Service worker:** `main`'s new version (F65: no wait on the phone's store without a limit) as it is, plus the saved-files filter from G56. Nothing else in it is ours. The only conflict was this ledger; both sides are kept.
+- **Trim:** the merge put the first visit 307 bytes over. Phones no longer download where each translated word came from, or the note on how the avatar tones were made. Every word and its "not checked" mark still arrive.
+- **Measured** with the processor kept equally busy, 36 help taps each: none over 200 ms on either; slowest 176 ms here, 120 on `main` (`d079d24f`).
+- **Test change:** F65's worker test runs the real worker with stand-in files; they are now on the saved list too, as on PR 5. No expectation changed.
+GUARD: `tests/unit/client-notes.test.ts`, `tests/unit/saved-pages.test.ts`, `tests/e2e/interaction-latency.spec.ts`
+
+### G64 — "Edit post": what he changed before the page had started was wiped (24 Dec 2026)
+- **Limits first:** the page is still a demo; Save changes nothing and says so. Only Chromium runs here, so CI's Safari engine is the proof there. (G58 to G63 are on `gemini/screens-batch-4`.)
+- **Found by CI** (Safari engine, part 2 of 2, on `fe69c315`): the page opened with an empty box and wrote his post into it once its code ran, over anything he had typed by then. So the words were lost, and heavy words typed early did not bring the help card.
+- **Now** his post is in the box from the start and nothing is written over it. Seen failing on the old page, then passing.
+GUARD: `tests/e2e/early-tap-held.spec.ts` (last test).
+
+### G70 — the full review's faults: a page never claims what did not happen, and never loses his words (24 Dec 2026)
+- **Limits first:** only Chromium runs here. The clinician marks say "not signed off"; no clinician has read those words. (G65, G66 are on `gemini/screens-batch-4`; G67, G68 on `gemini/send-early-tap`; G69 was folded in here.)
+- **Deleting a Plan or a goal takes the copy his grootman has.** It used to stay on the server. This is PR 5's own mechanism (F12, F13: `shares-client.ts`, `/api/cosign`), less the crew backers this branch does not have. If the copy can't be deleted, My plans says so and lets him finish it there. A man who deletes while signed out is told his grootman keeps the copy until he signs in.
+- **Known limit:** a copy is matched by its title, as on PR 5. If two Plans on the phone have the same title, deleting one leaves the copy, because the other may own it. "Stop sharing" on Goals still removes it.
+- **His words are kept:** a step that did not save stays in its form; the guided journal shows all ten answers, has no form for a Plan that is gone, and no longer calls a saved entry lost; a half-saved weekly look-back says which half, and a second try does not write the first answer twice.
+- **"Shared", "copied", "cancelled" only when it happened:** milestones, crew awards and post links; after a cancel with no answer the page asks the server again and says what it found, or that we don't know. The professional now gets a notice when a man cancels, which the page already promised.
+- **Labels:** milestones, the brother's fund and the two course end pages say demo. "You did it" says a reached goal isn't recorded yet. Tool steps say no clinician has signed them off. The draft "How to talk to him" words are off the public page until a clinician signs them, as on For family. The webinars page says there is no sound, video or captions yet.
+- **Smaller:** a man's first question to an expert gets "not connected", not "you already have one waiting"; the milestone link that led nowhere; two comments with the same words; a report note cut short at 300; cheering for side B shown as side A; three pages that spoke of a "last saved copy" nothing had saved.
+- **Size:** the first visit is 131,989 of 132,000 bytes, so 11 are left. The operator's "Raise to 140 kB" (23 Dec, recorded on PR 5) is not used here.
+- **Seen failing first:** all ten browser tests failed on the old build and pass on the new one.
+GUARD: `tests/e2e/honest-pages.spec.ts`, `tests/unit/honest-pages.test.ts`, `tests/tier1/bookings.test.ts` (the cancel notice), `tests/e2e/onboarding-batch-04-part2.spec.ts` (the milestone share).
+
+### G71 — `main` at `d3a9ddc6` brought in (25 Dec 2026)
+- **Limits first:** MrsNqobiG/MCSA#77, 78 and 79 are approved but were not in `main` yet, so they are not here. Only Chromium runs here.
+- **No conflicts.** Nothing on the crisis path, consent, sign-in or the stores was changed on this side. It clears the type-count clash that turned CI red on `3c559631`.
+- **Size:** the first visit is 131,609 of 132,000 bytes. The 140 kB limit is still not used.
+- **Seen failing on the old build:** the parts of G70's tests that sat behind an earlier failure were run alone on `9839cfcb`, and each failed there.
+- **Corrected:** G70 named the milestone share test as a guard, but on `3c559631` only the page fix was there. The test is added here.
+GUARD: `scripts/audit/type-ratchet.mjs`, `tests/e2e/honest-pages.spec.ts`, `tests/e2e/onboarding-batch-04-part2.spec.ts` ("N101: the milestone share says only what really happened")

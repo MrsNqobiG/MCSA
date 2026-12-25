@@ -53,7 +53,9 @@
     <div class="lk-card lk-rows">
       <div class="lk-row soon" data-soon="account"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="soon-tag">Coming soon</span></div>
       <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Privacy &amp; data</b><small>Your data. Your call.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
-      <div class="lk-row soon" data-soon="notifications"><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Once a day, batched</small></span><span class="soon-tag">Coming soon</span></div>
+      <a class="lk-row" href="/settings/notifications" data-notifications-link><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Which rooms can reach you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/welcome/ready" data-ready-link><span class="lead"><Icon name="cloud" /></span><span class="tx"><b>Ready without signal</b><small>What is saved on this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/shared-phone" data-shared-link><span class="lead"><Icon name="users" /></span><span class="tx"><b>Shared phone check-up</b><small>If someone else uses this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <button class="lk-row" data-action="goHelp" form="help-now" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
     <!-- J1: the pages this account can open, listed by the server (/api/me doors). Links only: each page checks the
@@ -71,6 +73,7 @@
       <div class="lk-row wrap"><span class="lead"><Icon name="globe" /></span><span class="tx"><b>Language</b><small>Help page always shows all three</small></span>
         <div class="lk-seg langs">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.short}</button>{/each}</div></div>
       <a class="lk-row" href="/access#appearance" data-access-link="appearance"><span class="lead"><Icon name="sun" /></span><span class="tx"><b>Appearance</b><small>Dark or light: your choice</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/area" data-area-link><span class="lead"><Icon name="map" /></span><span class="tx"><b>Your area</b><small>Your province, for events near you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
     </div>
     <div class="lk-card lk-rows">
       <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>
@@ -95,7 +98,7 @@
   .trade { grid-column: 2 / 4; margin-top: 8px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
   .trade strong { color: var(--t-text); font-weight: 600; }
   /* operator, 11 Nov: planned behaviour is shown, but marked, never presented as working */
-  .coming { grid-column: 2 / 4; margin-top: 6px; padding-left: 10px; border-left: 2px dashed var(--t-line); color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); line-height: 1.45; font-style: italic; }
+  .coming { grid-column: 2 / 4; margin-top: 6px; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); line-height: 1.45; font-style: italic; }
   .promise { display: flex; align-items: center; gap: var(--rel-sm); margin: 12px 16px 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-text); color: var(--t-surface); font: 600 calc(15px * var(--lk-a)) / 1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .said { display: flex; align-items: flex-start; gap: var(--rel-xs); min-height: 1px; margin: 10px 20px 0; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .said:empty { margin: 0; }

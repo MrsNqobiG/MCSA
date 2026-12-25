@@ -1,0 +1,206 @@
+{
+  "_refs": {
+    "on30.stops.2.line": "⟦CLINICIAN-UNSIGNED⟧",
+    "on07.youthStatus": "⟦NEEDS-SOURCE: a South African youth helpline, re-dialled by a human (§12.4) before it is listed⟧",
+    "n5.saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧"
+  },
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, welcome and onboarding (Gemini batch 03, reviewed 19 Dec 2026). Kept: ON-01, ON-02, ON-27, ON-28, ON-30, ON-07, ON-05, ON-06, and N5 (used by /webinars). Dropped with their screens: N1, ON-03, ON-09, ON-29, ON-31 (and the founding-cohort demo codes), ON-32 copy. No helpline numbers live here: the numbers are only ever on /help, from docs/extracted/crisis-lines.json.",
+  "on01": {
+    "title": "Add MCSA to your home screen",
+    "whyLine": "Keep MCSA one tap away on your phone.",
+    "installLabel": "Add to home screen",
+    "notNowLabel": "Not now",
+    "installedNotice": "MCSA is already installed on this phone.",
+    "offlineNotice": "You are offline right now. Add MCSA next time you have signal.",
+    "iosNotice": "On iPhone, add MCSA from Safari's Share menu instead.",
+    "iosGuideLabel": "See the 3 iPhone steps",
+    "manualNotice": "Your browser did not show an automatic install prompt. Open your browser menu and choose 'Add to home screen' or 'Install app'.",
+    "dismissedNotice": "No problem. Carry on in the browser."
+  },
+  "on02": {
+    "title": "Add to home screen on iPhone",
+    "whyLine": "On iPhone, MCSA can only be added from Safari's Share menu. Web notifications on iPhone also need the app added to your home screen first.",
+    "steps": [
+      {
+        "number": 1,
+        "title": "Tap the Share button in Safari",
+        "detail": "Look for the square with an upward arrow at the bottom of Safari."
+      },
+      {
+        "number": 2,
+        "title": "Tap 'Add to Home Screen'",
+        "detail": "Scroll down the Safari menu until you see 'Add to Home Screen'."
+      },
+      {
+        "number": 3,
+        "title": "Tap 'Add' at the top right",
+        "detail": "MCSA appears on your home screen."
+      }
+    ],
+    "gotItLabel": "Got it",
+    "installedNotice": "MCSA is already on your home screen."
+  },
+  "on27": {
+    "title": "Before we start",
+    "statement": "MCSA is for men 18 and over.",
+    "detail": "This is the only check before you look around. Help stays open to anyone, any age, right now.",
+    "confirmLabel": "I'm 18 or older",
+    "under18Label": "I'm under 18",
+    "helpBeforeGateNote": "Need someone right now? The help numbers need no account and no age check."
+  },
+  "on28": {
+    "title": "Welcome to MCSA",
+    "skipLabel": "Skip",
+    "nextLabel": "Next",
+    "backLabel": "Back",
+    "finishLabel": "Let's go",
+    "panels": [
+      {
+        "kicker": "Show up",
+        "heading": "A brotherhood built for South African men",
+        "body": "Pick a handle — never your real name. Step into Firesides where men talk straight about fatherhood, money, pressure, and life."
+      },
+      {
+        "kicker": "Back-up",
+        "heading": "Brothers in your corner, without the noise",
+        "body": "No ads and no streak guilt. Back a brother with Respect or Solidarity, or join a small weekly crew."
+      },
+      {
+        "kicker": "Grow",
+        "heading": "Practical steps at your own pace",
+        "body": "Short calm tools, a private journal kept encrypted on your phone, and small Plans that never punish you for a missed day."
+      },
+      {
+        "kicker": "Step up",
+        "heading": "Real human help when a week gets heavy",
+        "body": "No AI ever decides anything about a man in pain. The help numbers are one tap away on every screen, and the help card works with no signal."
+      }
+    ]
+  },
+  "on30": {
+    "title": "Show me around",
+    "offerHeading": "Want me to show you around?",
+    "offerBody": "Five short stops on real screens, at your own pace. No timers, and Help stays first on every screen.",
+    "startLabel": "Show me around",
+    "selfLabel": "I'll look around myself",
+    "nextLabel": "Next stop",
+    "backLabel": "Previous stop",
+    "skipLabel": "Skip tour",
+    "doneLabel": "Go to Majita",
+    "moderatorNotice": "Moderators have their own runbook and practice shift instead of the member tour.",
+    "suppressedNotice": "The tour stays out of the way right now so nothing stands between you and help.",
+    "stops": [
+      {
+        "number": 1,
+        "screen": "Help route",
+        "heading": "Help is always one tap away",
+        "line": "Every screen keeps the Help route first — offline, without an account, and without data.",
+        "href": "/help"
+      },
+      {
+        "number": 2,
+        "screen": "Majita (Home)",
+        "heading": "Your Today card and Firesides",
+        "line": "Newest posts from your Firesides first. Nothing here is ranked by an algorithm.",
+        "href": "/?screen=home"
+      },
+      {
+        "number": 3,
+        "screen": "Daily check-in",
+        "heading": "A quiet 5-second check-in",
+        "line": "Tap how today feels. On a heavy day, the help numbers come first.",
+        "href": "/?screen=home&overlay=checkin"
+      },
+      {
+        "number": 4,
+        "screen": "Better Man",
+        "heading": "Tools, Plans and Journal",
+        "line": "Short calm tools, small Plans, and a journal kept encrypted on this phone.",
+        "href": "/better-man"
+      },
+      {
+        "number": 5,
+        "screen": "Profile & Settings",
+        "heading": "Your privacy stays in your hands",
+        "line": "Change your language, your consent switches and what you share. Nothing here changes what Help does.",
+        "href": "/?screen=settings"
+      }
+    ]
+  },
+  "on07": {
+    "title": "Help for you right now",
+    "kindLine": "MCSA is built for men 18 and over, so you can't create an account here. You are still welcome to the help numbers, right now, any age.",
+    "youthStatus": "Lines made for people under 18 are not listed yet.",
+    "zeroStorageNote": "Nothing was saved about your visit, not even your age answer.",
+    "backLabel": "Back to start"
+  },
+  "on05": {
+    "title": "What is MCSA?",
+    "lead": "A brotherhood for South African men: a place to belong, to grow, and to find real human help when it counts.",
+    "mediaPendingNote": "There is no recorded audio or video clip yet. Read the explainer below, or let your phone read it aloud.",
+    "transcriptHeading": "The explainer",
+    "transcript": [
+      "Men's Conference SA is a pseudonymous brotherhood built for South African men, 18 and over.",
+      "You pick a handle — never your real name — join Firesides that fit your life, build practical habits at your own pace, and back other brothers without streaks or scores.",
+      "When a week gets heavy, real people are on the other side, and the help numbers work from a card saved on your phone.",
+      "MCSA is not an emergency or medical service. If someone is in immediate danger, use the emergency numbers on the help card right away."
+    ],
+    "ctaLabel": "Take me to majita",
+    "backLabel": "Back",
+    "noTrackingNote": "Nothing about watching or reading this page is tracked or saved."
+  },
+  "n5": {
+    "title": "Free webinars",
+    "lead": "Read sample talks without an account. Nothing has been recorded yet. Nothing about what you open here is tracked or saved.",
+    "gateHeading": "Confirm you are 18 or older to view webinars",
+    "gateLead": "No account is needed. Help stays open to anyone of any age right now.",
+    "audioDefaultNote": "There is no sound or video here yet. Once talks are recorded, audio comes first to save data, and video warns you before it plays. The sizes below are samples.",
+    "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
+    "mediaPendingNote": "No recording and no captions exist yet. You can read the sample transcript, or let your phone read it aloud.",
+    "saslNote": "A sign language version is not available yet.",
+    "endCardHeading": "Want to go deeper with the brothers?",
+    "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
+    "endCardCta": "Join MCSA to go deeper",
+    "emptyDownloaded": "No webinars saved for this visit yet. Switch off 'Saved only' to browse all free talks.",
+    "demoWebinars": [
+      {
+        "id": "web-money-stress",
+        "title": "Carrying money pressure without shutting down (Synthetic)",
+        "speaker": "Mr Naidoo_demo",
+        "role": "Psychologist (synthetic demo profile, not a real or verified person)",
+        "length": "18 min",
+        "audioMb": 4.2,
+        "videoMb": 42.0,
+        "summary": "Practical steps when debt and family expectations pile up at the end of the month.",
+        "transcript": [
+          "Money pressure is one of the quietest weights South African men carry. Many of us stop talking at home when the numbers stop balancing.",
+          "Start by separating what needs a decision this week from what feels overwhelming as a whole. One clear conversation beats a month of silent panic.",
+          "If stress starts affecting your sleep, temper, or safety, bring a person in early — a brother, a grootman, or a verified professional."
+        ]
+      },
+      {
+        "id": "web-showing-up-dad",
+        "title": "Showing up as a father after a rough week (Synthetic)",
+        "speaker": "Mr Khumalo_demo",
+        "role": "Social worker (synthetic demo profile, not a real or verified person)",
+        "length": "14 min",
+        "audioMb": 3.1,
+        "videoMb": 31.5,
+        "summary": "How to repair after snapping, stay present for 15 phone-free minutes, and ask for backup.",
+        "transcript": [
+          "Good fatherhood is not about never losing your cool. It is about noticing when your fuse is short, stepping out for five minutes, and repairing honestly afterwards.",
+          "Fifteen minutes of phone-free attention counts more than waiting for a perfect weekend that never arrives."
+        ]
+      }
+    ]
+  },
+  "on06": {
+    "title": "Here for someone else",
+    "lead": "Thank you for looking out for him. No account is needed, nothing is stored, and we never ask for his name or details.",
+    "dangerHeading": "If he is in danger right now",
+    "forFamilyCta": "For the people who love him",
+    "directoryCta": "Open free services directory",
+    "backLabel": "Back"
+  }
+}

@@ -1,0 +1,42 @@
+// ON-03 (G34): what is REALLY saved on this phone, read from the caches the service worker fills (src/service-worker.ts).
+// Nothing here is assumed: a part counts as saved only when its page is in the cache.
+export const HELP_CACHE = 'mcsa-help-v1';
+export const SHELL_PREFIX = 'mcsa-shell-';
+export const PARTS = [
+  { path: '/help', label: 'Help numbers' },
+  { path: '/', label: 'The app' },
+  { path: '/tools', label: 'Tools' },
+  { path: '/journal', label: 'Your journal page' },
+  { path: '/goals', label: 'Your goals page' },
+  { path: '/access', label: 'Accessibility settings' }
+] as const;
+
+type Part = { path: string; label: string; saved: boolean };
+export type Ready = { state: 'ready' | 'partly' | 'saving' | 'none' | 'unsupported'; parts: Part[] };
+
+/** Worker: 'active' answers with no signal; 'pending' is still installing; 'none' means the kept copies would not be used. */
+export type Worker = 'active' | 'pending' | 'none';
+
+export async function readOffline(store: Pick<CacheStorage, 'keys' | 'match'>, worker: Worker): Promise<Ready> {
+  const shells = (await store.keys()).filter((k) => k.startsWith(SHELL_PREFIX));
+  const parts: Part[] = [];
+  for (const p of PARTS) {
+    let saved = false;
+    for (const cacheName of p.path === '/help' ? [HELP_CACHE] : shells) saved ||= Boolean(await store.match(p.path, { cacheName }));
+    parts.push({ ...p, saved });
+  }
+  if (worker === 'pending') return { state: 'saving', parts };
+  if (worker === 'none' || !parts[0].saved) return { state: 'none', parts };
+  return { state: parts.every((p) => p.saved) ? 'ready' : 'partly', parts };
+}
+
+/** Reads this phone. A browser that keeps nothing (or refuses) is 'unsupported', never 'ready'. */
+export async function checkThisPhone(): Promise<Ready> {
+  try {
+    if (!('serviceWorker' in navigator) || !('caches' in globalThis)) return { state: 'unsupported', parts: [] };
+    const reg = await navigator.serviceWorker.getRegistration();
+    return await readOffline(caches, reg?.active ? 'active' : reg?.installing || reg?.waiting ? 'pending' : 'none');
+  } catch {
+    return { state: 'unsupported', parts: [] };
+  }
+}

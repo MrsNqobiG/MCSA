@@ -405,7 +405,7 @@
       } catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     sendDm: async (threadId, body, handle) => {
-      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { play('send'); const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked') bookNotice = copyOverrides.additions.dmBlockedNotice.value; }
+      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { play('send'); const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked' || r?.reason === 'unavailable') bookNotice = copyOverrides.additions[r.reason === 'blocked' ? 'dmBlockedNotice' : 'dmUnavailableNotice'].value; }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     blockDm: async (handle, on) => {

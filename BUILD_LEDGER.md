@@ -7992,3 +7992,13 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F198 — Two tabs clearing an empty store no longer get in each other's way (25 Dec 2026)
+Limits first. Asked for by the Crisis builder from reading the code: "the second tab could wipe what the first has just kept". Measured, not guessed: three tabs saving at once on an empty leftover store, 200 rounds in each of Chromium, Firefox and WebKit. **No saved words were lost in any of the 600 rounds.** The browsers keep one tab's close and delete together. But **64 of about 1,600 saves were refused** ("the database connection is closing"): one tab's delete closed the store another had just made. He keeps his words in the box then and is told; a tab that is slow to send its delete could still have taken saved words away. A browser without tab locks (old Safari) keeps the old behaviour between tabs. Real phones were not tried.
+- **FIX (`src/lib/private-store.js`):** one tab clears at a time, and each looks again when its turn comes; a store with tables is left alone. After the fix: 900 rounds, 2,400 saves, none lost, none refused, in all three.
+- Not the Crisis builder's way (adding the missing tables): that needs a new version number for eight stores, and a page still open from before the update could then not open them. Taking turns needs no new version.
+GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F212 — The lost-delete contrast check waits for the panel to settle (25 Dec 2026)
+Limits first: a test change only, and the same fault as F79, whose fix is on a branch not merged yet. It failed this pull request once on Safari in CI (`e2e-browsers (webkit 1/2)`, 688 others passed): the panel was read half-way through its fade-in, when its words are paler than they end. The check still runs on the colours he ends up seeing.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`

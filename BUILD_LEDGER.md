@@ -6450,11 +6450,11 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 ## L769 — two tests cut the signal in a gap where the app itself still loses his report (25 Dec 2026)
 **Limits first:** seen once, on main in Firefox (run 51797645489); proven here in Chromium by holding the server's answer back, not in Firefox. **The gap is in the app and is NOT fixed here:** Home knows his name from `/api/me`, but keeps nothing for him until a second answer, `/api/dm/receipts`, is in. A man who loses signal between the two loses his report; the app tells him it can't say if it was sent. The Screens builder has that fix, with its own test.
 - **DEFECT:** the two G81 tests waited for "network quiet", which can come before that second question is even asked. With the signal cut then, they met the gap above by chance, instead of the slow phone they are about.
-- **Fix, tests only:** both wait for that answer first, as the other tests in those files do since L768. The slow part of the phone they are about comes after it.
+- **Fix, tests only:** both wait for that answer first, as the other tests in those files do since L777. The slow part of the phone they are about comes after it.
 - **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
 - **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 
-## L768 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
+## L777 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
 **Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
 - **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.
 - **Fix, tests only:** wait for the server's answer to "who is he?" on a first Home (F80, F83); read a phone store without ever making an empty one, which stopped the app saving in it (F81, F88, F92); scan colours once the screen has stopped moving (F79, F94); let a page arrive before going to the next (F86); wait for the post to reach the server's door, and for a mark to clear (F89).

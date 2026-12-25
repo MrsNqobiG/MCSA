@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 85 relations
+### `mcsa_op` (store: operational) — 89 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -72,6 +72,9 @@
 | `operational.message_settings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mutes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_call_to` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_calls` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_members` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.plan_backers` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -79,6 +82,7 @@
 | `operational.post_stickers` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.post_wins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.practice_runs` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rate_buckets` | table | SELECT, INSERT, UPDATE, DELETE |

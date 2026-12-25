@@ -30,7 +30,9 @@ describe('links to a plain page', () => {
     const src = fs.readFileSync('src/lib/server/notifications.ts', 'utf8');
     const whys = [...src.slice(src.indexOf('export function hrefFor')).matchAll(/case '(\w+)':/g)].map((m) => m[1]);
     const toPlain = whys.map((w) => hrefFor(w as never, 'X')).filter((h): h is string => !!h && isPlain(h));
-    expect(toPlain).toEqual(['/care/question', '/care']);
-    expect(fs.readFileSync('src/lib/screens/NotifsScreen.svelte', 'utf8')).toContain("data-sveltekit-reload={n.href.startsWith('/care')");
+    expect(toPlain).toEqual(expect.arrayContaining(['/care/question', '/care', '/net', '/net/call/X']));
+    const rule = fs.readFileSync('src/lib/screens/NotifsScreen.svelte', 'utf8').match(/data-sveltekit-reload=\{\/(.+?)\/\.test\(n\.href\)/);
+    expect(rule, 'the notice list has its rule').toBeTruthy();
+    expect(toPlain.filter((h) => !new RegExp(rule![1]).test(h)), 'would open blank').toEqual([]);
   });
 });

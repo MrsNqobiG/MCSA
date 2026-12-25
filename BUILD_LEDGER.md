@@ -6363,7 +6363,8 @@ GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, 
 - Leaving and removing are silent and work while the Net is closed. A block ends it both ways.
 - A yes takes away the "Can we talk?" step between the two. Messages must still be earned first (LOCKED).
 - It is in his download, without the other man's words, and goes with either account.
-GUARD: `tests/tier1/net.test.ts`, `tests/e2e/net.spec.ts`.
+**DEFECT (mine, found by the unit tests before a push):** a Net notice opened its page through the app's own router, which leaves a plain page blank, numbers and all. The notice list now asks for a full load, and the test checks every notice that leads to a plain page.
+GUARD: `tests/tier1/net.test.ts`, `tests/unit/plain-page-links.test.ts`, `tests/e2e/net.spec.ts`.
 
 ### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)
 **Limits first.**

@@ -16,7 +16,7 @@
     "lead": "Every notification comes from something you did or chose.",
     "changeLabel": "Change what you get",
     "sources": {
-      "net_ask": "You see this because a brother asked you to be in his Net.",
+      "net_ask": "You see this because you're a member, and a brother asked you to be in his Net. Only you decide.",
       "net_yes": "You see this because you asked him to be in your Net.",
       "net_call": "You see this because you said yes to being in his Net. You can leave it at any time.",
       "care": "You see this because you have messages open with MCSA. Open it to read them.",

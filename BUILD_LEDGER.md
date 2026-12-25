@@ -6330,6 +6330,14 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
+- **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.
+- **DEFECT:** the other 10 passed 44 test files that touch tickets (454 tests). A heavy check-in, a flagged post or "other danger" could get no level; every help tap or check-in could get the wrong one; the Tier 1 timeout could be in the past; a ticket that is not Tier 1 could be recorded as broadcast.
+- **Fix:** one test gives each setting its own made-up number, because two of the real ones are equal and a mix-up would not show. One checks every route in the real database: level, timeout, events and audit entries. Both read the levels from config. The new tests catch all 10.
+- The mutation list for `triage` now has these two files and three older ones it had missed. Its baseline stays unset until the new score is measured.
+GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
+
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
 - **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.

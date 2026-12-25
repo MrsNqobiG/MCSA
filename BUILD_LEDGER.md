@@ -8527,3 +8527,10 @@ Limits first. A role can't be taken away here: that should need two admins (AD-0
 - Six months after the last check a professional is due again. An admin shows his number with a reason (the same guard and log as the first check), looks him up on the council's register, and saves what it says. The result is in the professional's own data copy. Migration 0098.
 GUARD: `tests/tier1/staff-access.test.ts`
 GUARD: `tests/e2e/admin-access.spec.ts`
+
+### F172 — What are you working towards? (N98) (25 Dec 2026)
+Limits first. "A healthier body" and "closer to my faith" are left out: they need their own consent, a lawyer's question. "Something else" in his own words is not built. He is not asked when he joins; he finds it under Edit profile. It needs signal to save. The ten picks are a first draft.
+- `/profile/aims`: up to three picks from two equal lists. Nobody sees them until he says who may: nobody, men in his crews, or any man. Each pick leads to a Plan he can start and a crew theme, already filled in.
+- What others see comes from one place, for his public profile and for his own preview. His picks are in his data copy. Migration 0099.
+GUARD: `tests/tier1/aims.test.ts`
+GUARD: `tests/e2e/aims.spec.ts`

@@ -1243,6 +1243,11 @@
       "status": "partly",
       "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
       "note": "F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "/profile/aims — tests/e2e/aims.spec.ts, tests/tier1/aims.test.ts",
+      "note": "F172: ten picks, who sees them, and where each leads. Waits for the lawyer: health and faith picks. Not built: \"Something else\" in his own words, asking when he joins, keeping it with no signal"
     }
   }
 }

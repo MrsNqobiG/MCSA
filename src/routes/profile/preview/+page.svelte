@@ -48,6 +48,11 @@
         <p>{f.languages.length ? 'Speaks ' + f.languages.join(', ') : 'Languages not shown.'}</p>
         <a class="quiet" href="/profile/edit">Change these</a>
       </section>
+      <section class="panel" data-part="aims">
+        <h2>Working towards</h2>
+        <p>{f.aims.labels.length && (f.aims.who === 'everyone' || (f.aims.who === 'crews' && as === 'crew')) ? f.aims.labels.join(', ') : 'Not shown.'}</p>
+        <a class="quiet" href="/profile/aims">Change these</a>
+      </section>
       <section class="panel" data-part="rooms">
         <h2>Rooms</h2>
         <p>{f.rooms.length ? f.rooms.join(', ') : 'None shown.'}</p>

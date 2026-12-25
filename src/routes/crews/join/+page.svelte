@@ -1,6 +1,7 @@
 <!-- N87 Join a crew, and ON-15's "Match me". F7 (22 Dec 2026): real, POST /api/crews/match. Rules only: his four picks. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import CrewCard from '$lib/look/CrewCard.svelte';
@@ -12,7 +13,7 @@
   let picks = $state<Picks>({ theme: '', language: '', time: '', province: null });
   let found = $state<Card | null | undefined>(undefined);
   let error = $state(''), busy = $state(false), mounted = $state(false);
-  onMount(() => { mounted = true; });
+  onMount(() => { mounted = true; const t = page.url.searchParams.get('theme'); if (c.themes.some((x) => x.id === t)) picks.theme = t!; }); // F172: from what he is working towards
   async function go() {
     if (busy) return;
     found = undefined;

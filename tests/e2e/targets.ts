@@ -126,6 +126,7 @@ export const TARGETS: Target[] = [
   { name: '/session-expired', url: '/session-expired', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/pros', url: '/profile/pros', group: 'native' }, // G28 (route with no id)
   { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
+  { name: '/profile/aims', url: '/profile/aims', group: 'native' }, // F172, N98
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
   { name: '/privacy/details', url: '/privacy/details', group: 'native' }, // F155, ST-18

@@ -2,12 +2,12 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 91,
+    "partly": 92,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 21,
-    "test-only": 11,
+    "test-only": 10,
     "not-found": 242,
     "stub": 3,
     "not-started": 8,
@@ -341,10 +341,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/aims — tests/e2e/aims.spec.ts, tests/tier1/aims.test.ts",
+      "note": "F172: ten picks, who sees them, and where each leads. Waits for the lawyer: health and faith picks. Not built: \"Something else\" in his own words, asking when he joins, keeping it with no signal"
     },
     {
       "code": "ON-15",

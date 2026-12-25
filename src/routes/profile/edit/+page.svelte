@@ -44,6 +44,8 @@
       <ProfileDetails/>
     </section>{/if}
 
+    <p><a class="back" href="/profile/aims">What are you working towards?</a></p>
+
     <section aria-labelledby="n14-rooms">
       <h2 id="n14-rooms">Rooms on your profile</h2>
       <p class="small">When a room is on, other men can see on your profile that you are in it.</p>

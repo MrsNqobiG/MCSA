@@ -1,0 +1,21 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ F172 (25 Dec 2026), N98. The list in the screens list is a proposal; this is a first draft of it. Left out until the lawyer confirms a separate consent: a healthier body, closer to my faith or values. `theme` is a crew theme; `plan` is a theme and the place of one of its starters in config/goals.v0.json.",
+  "most": 3,
+  "groups": [
+    { "id": "build", "title": "Things I want to build or own", "aims": [
+      { "id": "job", "label": "Steady work", "theme": "skills", "plan": "money.2" },
+      { "id": "business", "label": "My own business", "theme": "money", "plan": "money.3" },
+      { "id": "home", "label": "A home of my own", "theme": "money", "plan": "money.1" },
+      { "id": "debt", "label": "A life with no debt", "theme": "money", "plan": "money.0" },
+      { "id": "trade", "label": "A trade or a qualification", "theme": "skills", "plan": "skills.1" }
+    ] },
+    { "id": "be", "title": "The man I want to be", "aims": [
+      { "id": "father", "label": "A father who is there", "theme": "fatherhood", "plan": "family.0" },
+      { "id": "partner", "label": "A better partner", "theme": "fatherhood", "plan": "family.1" },
+      { "id": "word", "label": "A man who keeps his word", "theme": "skills", "plan": "skills.4" },
+      { "id": "friend", "label": "A friend men can count on", "theme": "skills", "plan": "skills.2" },
+      { "id": "son", "label": "A better son or brother", "theme": "fatherhood", "plan": "family.3" }
+    ] }
+  ]
+}

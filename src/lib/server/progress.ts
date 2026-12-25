@@ -1,5 +1,6 @@
 import cfg from '../../../config/walls.v0.json';
 import notifCfg from '../../../config/notifications.v0.json';
+import { aimsOf, leadsTo, type AimsFor } from './aims';
 import { getPool } from './db';
 import { knownRoom } from './posts';
 import { neverOnProfile, profileRooms } from './room-prefs';
@@ -60,6 +61,8 @@ export interface PublicFace {
   handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[]; province: string | null; languages: string[]; scene: string | null;
   /** his crews: only the men in one see his name there, and not when he hid it */
   crews: { id: string; name: string; hidden: boolean }[];
+  /** F172: what he is working towards, and who may see it */
+  aims: { labels: string[]; who: AimsFor };
   shoutouts: { from: string; line: string; reason: string | null }[];
   posts: { id: string; room: string; body: string; at: string }[];
 }
@@ -71,8 +74,8 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
   const me = (await op.query(
     `SELECT a.handle, a.created_at, p.avatar_recipe FROM operational.accounts a LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [accountId])).rows[0];
   if (!me) return null;
-  const [rooms, shoutouts, crews, posts] = await Promise.all([
-    profileRooms(accountId, me.handle), profileShoutouts(accountId, me.handle),
+  const [aims, rooms, shoutouts, crews, posts] = await Promise.all([
+    aimsOf(accountId).then((a) => ({ labels: leadsTo(a.picks).map((x) => x.label), who: a.who })), profileRooms(accountId, me.handle), profileShoutouts(accountId, me.handle),
     op.query(`SELECT c.id, c.name, m.hide_row AS hidden FROM operational.crew_members m JOIN operational.crews c ON c.id = m.crew_id AND c.status = 'open' WHERE m.account_id = $1 ORDER BY c.name, c.id`, [accountId]),
     op.query(
       `SELECT p.id, p.room_id, r.name AS room, p.body, p.created_at FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
@@ -81,7 +84,7 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
   return {
     handle: me.handle, avatarRecipe: me.avatar_recipe ?? {}, joinedAt: me.created_at.toISOString(),
     rooms: rooms.ok ? (await Promise.all(rooms.rooms.map(knownRoom))).flatMap((r) => (r ? [r.name] : [])) : [],
-    province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], scene: rooms.ok ? rooms.scene : null, crews: crews.rows,
+    province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], scene: rooms.ok ? rooms.scene : null, crews: crews.rows, aims,
     shoutouts,
     posts: posts.rows.filter((r) => !neverOnProfile(r.room_id)).slice(0, 5).map((r) => ({ id: r.id, room: r.room, body: r.body, at: r.created_at.toISOString() }))
   };

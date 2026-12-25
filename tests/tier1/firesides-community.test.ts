@@ -222,7 +222,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     await posts.joinRoom(a.accountId, roomId);
     expect(await prefs.getPrefs(a.accountId, roomId)).toMatchObject({ showOnProfile: false });
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: [], blockedByMe: false, province: null, languages: [], scene: null });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: [], blockedByMe: false, province: null, languages: [], scene: null, aims: [] });
     expect((await prefs.setPref(a.accountId, roomId, 'showOnProfile', true)).ok).toBe(true); // his choice
     expect((await prefs.profileRooms(viewer.accountId, a.handle) as { rooms: string[] }).rooms).toEqual([roomId]);
     expect(notif.roomForLine({ id: roomId, name: 'After the Loss', sensitive: false })).toBeNull();

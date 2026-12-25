@@ -16,7 +16,7 @@
 <main class="asks" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
   <h1>Plans to back</h1>
   {#if form?.message}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>
-  {:else if page.url.searchParams.has('left') && data.mine.length}<p class="said" role="alert">The Plan is deleted from this phone, but a copy you shared may not be. If you see it below, take it back.</p>{/if}
+  {:else if page.url.searchParams.has('left')}<p class="said" role="alert">The Plan is deleted from this phone, but a copy you shared may not be. If you see it below, take it back. If nothing shows here, sign in or try again, then look here once more.</p>{/if}
   {#if data.failed}<p role="alert">These didn't load. <a href="/cosign">Try again</a></p>
   {:else if data.asks.length === 0}<p role="status">No Plans waiting for you. When a brother from your crew asks, it shows here.</p>
   {:else}

@@ -238,8 +238,9 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
 
   it('a crew on a private theme has awards only when more than half of the men want them', async () => {
     await approve();
-    const { men, crewId } = await inAwards({ theme: 'habits' }), rest: Man[] = [];
+    const { men, crewId } = await inAwards(), rest: Man[] = [];
     for (let i = 0; i < 4; i++) { const m = await man(); rest.push(m); await crews.joinCrew(m.accountId, crewId); }
+    await owner.query(`UPDATE operational.crews SET theme = 'habits' WHERE id = $1`, [crewId]); // F131: a crew from before the private theme was switched off
     expect((await hud.awards(men[0].accountId, crewId, start))!.state).toBe('group_off'); // four of eight
     await hud.awardsSwitch(rest[0].accountId, crewId, true);
     expect((await hud.awards(men[0].accountId, crewId, start))!.state).toBe('on');

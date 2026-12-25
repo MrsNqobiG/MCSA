@@ -2,6 +2,8 @@
 <!-- F36 (ST-23, N36): "Delete your data": his passphrase first (SG3), then still finding out, or done. Loaded when he asks. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   let { now, line = '', busy, press, again, close }: { now: string; line?: string; busy: boolean; press: (passphrase: string) => void; again: () => void; close: () => void } = $props();
+  import { otherMenHere } from './private-wipe.js';
+  const others = otherMenHere();
   let his = $state(''); // only ever here: it goes when it is sent, and with this panel when he closes it or opens Help
   let field = $state<HTMLInputElement>(), head = $state<HTMLElement>();
   $effect(() => { void now; head?.focus(); }); // the button he pressed is gone, and the words changed
@@ -17,6 +19,7 @@
       <p>You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal and goals, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
       <label for="leave-pass">Your passphrase, so we know it's you</label>
       <input id="leave-pass" name="passphrase" type="password" autocomplete="current-password" maxlength="200" required bind:value={his} bind:this={field} aria-invalid={line ? 'true' : undefined} aria-describedby={line ? 'leave-line' : undefined} />
+      {#if others}<p data-others><strong>Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.</strong></p>{/if}
       {#if line}<p id="leave-line" role="alert"><strong>{line}</strong></p>{/if}
       <p>Lost it? <a href="/recover">Use a recovery code</a></p>
     </div>

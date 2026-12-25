@@ -8563,3 +8563,10 @@ Limits first. The "Working with men" module is not written: the clinical lead ow
 - Found on the way: his data copy left out what he writes about himself (F167) and his pause (F166). Both are in it now, with this choice. Migration 0103.
 GUARD: `tests/tier1/expert-welcome.test.ts`
 GUARD: `tests/e2e/expert-welcome.spec.ts`
+
+### F177 — The log, for admins (AD-07) (25 Dec 2026)
+Limits first. It shows staff and system entries only. A man's own entries are left out, and the page says so: side by side they could show that he asked for help. A staff member is a role and a short mark, not a name; turning a mark into a name needs two people (AD-02), which is not built. A small team can guess who a mark is.
+- `/admin/log`: a reason first, written down before anything is read. Then what happened, when, by which role, and the reason that was given, by kind, role and day, 50 at a time.
+- A reason typed to open a man's own words is not shown here: it can be about his health. Nothing can be changed from the page; "Check the log" is one press away.
+GUARD: `tests/tier1/log-viewer.test.ts`
+GUARD: `tests/e2e/admin-log.spec.ts`

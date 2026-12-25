@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 96 |
+| partly works | 98 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 19 |
-| named in a test only | 10 |
-| not found in code | 240 |
+| named in code, no test (unchecked) | 20 |
+| named in a test only | 9 |
+| not found in code | 238 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -34,8 +34,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 15 | 0 | 0 | 0 | 1 | 0 | 27 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 8 | 0 | 2 | 0 | 5 | 0 | 51 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 9 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 2 | 0 | 0 | 1 | 1 | 1 | 44 | 0 | 4 | 1 | 3 |
+| §9 Moderators | 2 | 10 | 0 | 0 | 0 | 1 | 0 | 23 | 0 | 1 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 3 | 0 | 0 | 1 | 2 | 0 | 43 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -565,7 +565,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-20 | Practice shift | [P] keep | partly works | set by hand | /staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built |
 | MD-21 | What the system watches you for | [P] changed | partly works | set by hand | /staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts — F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31) |
 | MD-22 | My record | [P] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
-| MD-23 | Moderation log (audit trail view) | [P] keep | not found in code | text search |  |
+| MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts — every decided report: what, who, when and the note. Not in it: pauses and second looks, and it can't be read one room at a time |
 | MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
 | MD-25 | Access paused or removed | [P] keep | not found in code | text search |  |
 | N106 | Goodbye (moderator) | [P] changed | not started (set by hand) | set by hand | shares its code with the grootman's goodbye (F161), which is built; the moderator's is not |
@@ -577,14 +577,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N62 | Admin cockpit | [D] changed | not found in code | text search |  |
 | N72 | Staff and roles | [P] keep | not found in code | text search |  |
 | AD-01 | Role permissions matrix | [P] changed | not found in code | text search |  |
-| AD-02 | Two-person approvals | [P] keep | not found in code | text search |  |
+| AD-02 | Two-person approvals | [P] keep | named in code, no test (unchecked) | text search | src/lib/server/log-viewer.ts |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. Taking a role away needs two admins (AD-02), not built |
 | AD-04 | Break-glass record | [P] changed | not found in code | text search |  |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
 | AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
 | N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
-| AD-07 | Audit log viewer | [P] keep | named in a test only | text search | tests/unit/prelaunch-gates-audit.test.ts |
+| AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. Turning a mark into a name waits for two-person approvals (AD-02) |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
 | N63 | Incident doc | [D] keep | not found in code | text search |  |

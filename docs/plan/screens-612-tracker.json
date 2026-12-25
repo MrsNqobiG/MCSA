@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 96,
+    "partly": 98,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
-    "code-only": 19,
-    "test-only": 10,
-    "not-found": 240,
+    "code-only": 20,
+    "test-only": 9,
+    "not-found": 238,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -5324,10 +5324,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate/decisions — tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts",
+      "note": "every decided report: what, who, when and the note. Not in it: pauses and second looks, and it can't be read one room at a time"
     },
     {
       "code": "MD-24",
@@ -5401,9 +5401,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/log-viewer.ts",
       "note": ""
     },
     {
@@ -5478,10 +5478,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts",
+      "note": "F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. Turning a mark into a name waits for two-person approvals (AD-02)"
     },
     {
       "code": "N73",

@@ -5,6 +5,13 @@ import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
 import { limited } from '$lib/server/ratelimit';
 import { canonicalHandle } from '$lib/server/handle';
+import { whyNotHim } from '$lib/server/confirm';
+
+const NOT_HIM = { // ⟦COPY-UNREVIEWED⟧
+  passphrase_needed: 'Type your passphrase to get new codes.',
+  passphrase_wrong: 'That is not your passphrase. The codes you have still work.',
+  rate_limited: 'Too many tries. Wait 15 minutes and try again. The codes you have still work.'
+};
 
 /**
  * Recovery (Gate 0.4 as revised): handle + any unused recovery code + a new passphrase.
@@ -30,8 +37,11 @@ export const actions: Actions = {
     return { recovered: true, remaining: res.remaining };
   },
 
-  regenerate: async ({ locals }) => {
+  // F69: his passphrase first. New codes cancel the ones he saved, and whoever holds them can set a new passphrase.
+  regenerate: async ({ locals, request }) => {
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
+    const no = await whyNotHim(locals.session, (await request.formData()).get('passphrase'));
+    if (no) return fail(no.status, { renew: true, message: NOT_HIM[no.reason] });
     const codes = await regenerateRecoveryCodes(locals.session.accountId);
     return { recovered: true, remaining: 5, codes };
   }

@@ -85,11 +85,11 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    // random ids are taken out first: "deaf" is also four hex letters, and a post id held them once (22 Dec 2026)
-    // F117: and any other run of 8 or more hex letters (a crew's room id, "k-" and ten of them, held "deaf" on 24 Dec 2026). A real
+    // F69 (theirs): a random id is hex, so it can spell "deaf" by chance (as L746); what we wrote is still read whole.
+    // F117 (ours): and any other run of 8 or more hex letters (a crew's room id, "k-" and ten of them, held "deaf" on 24 Dec 2026). A real
     // leak would be the Fireside's own id or name, "fs-deaf" or "Deaf": neither is a long hex run, so both are still caught.
-    const any = await audit.query(`SELECT 1 FROM audit.log WHERE regexp_replace(regexp_replace(meta::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g'), '[0-9a-f]{8,}', '', 'g') ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
-    expect(any.rowCount).toBe(0);
+    const any = (await audit.query(`SELECT meta FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)'`)).rows;
+    expect(any.filter((r) => /fs-|lgbt|deaf|blind|wheelchair/i.test(withoutIds(r.meta).replace(/[0-9a-f]{8,}/g, '')))).toEqual([]);
   });
 
   it('an 18+ Fireside refuses a man not known to be 18 or over', async () => {

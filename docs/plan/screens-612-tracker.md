@@ -9,15 +9,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 106 |
+| partly works | 108 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 231 |
+| not found in code | 230 |
 | skeleton only: hidden, not built (still to do) | 3 |
-| not started (set by hand) | 8 |
+| not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -33,8 +33,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 10 | 0 | 2 | 0 | 5 | 0 | 49 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 12 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 3 |
+| §8 Professional (pro) journey | 6 | 11 | 0 | 2 | 0 | 5 | 0 | 48 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 13 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 6 | 0 | 0 | 1 | 1 | 0 | 41 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -519,9 +519,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-43 | Exposure and breaks | [D] keep | not found in code | text search |  |
 | PR-44 | Awards and ratings (professional view) | [P] changed | not found in code | text search |  |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
-| PR-45 | Pause or step back | [P] changed | partly works | set by hand | /expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F166: the pause and coming back; stepping back for good, with the handover, is not built |
+| PR-45 | Pause or step back | [P] changed | partly works | set by hand | /expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts — F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's) |
 | PR-46 | Hand over open work | [P] keep | partly works | set by hand | /expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts — F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked |
-| N105 | Goodbye (professional) | [P] changed | not found in code | text search |  |
+| N105 | Goodbye (professional) | [P] changed | partly works | set by hand | /staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts — F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown |
 | PR-47 | Suspended, lapsed or removed | [P] keep | partly works | set by hand | /staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183, F189: removed, why, what it changes, and a second look by an admin who did not decide it. Suspended, lapsed and below a rating threshold are not built: nobody has decided what happens then |
 | PR-54 | A report about you | [P] NEW | not found in code | text search |  |
 
@@ -568,7 +568,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/tier1/notices.test.ts, tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts — F179: every decided report by room: what, who, when, the note, the pause and the second look. Read from the reports themselves, not the hash-chained log the spec names, because that log never holds a note. Rally words have their own page |
 | MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
 | MD-25 | Access paused or removed | [P] keep | partly works | set by hand | /staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open) |
-| N106 | Goodbye (moderator) | [P] changed | not started (set by hand) | set by hand | shares its code with the grootman's goodbye (F161), which is built; the moderator's is not |
+| N106 | Goodbye (moderator) | [P] changed | partly works | set by hand | /staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts — F190: one tap, an undo window, then thanks and his own numbers, for him only. Supervision for 30 days and the outside support line need a decision and a number checked by a person |
 
 ## §10 Admin, partners, sponsors and research
 

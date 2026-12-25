@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { revealRegistration } from '$lib/server/experts';
 import { REASON_MOST, answerLook, rolesTaken, takeRoleAway } from '$lib/server/role-removal';
+import { staffLeavingSoon } from '$lib/server/staff-step-back';
 import { QUIET_DAYS, RECHECK_MONTHS, recordRecheck, staffWithAccess } from '$lib/server/staff-access';
 
 // plain page: the app's own code is not loaded here
@@ -14,7 +15,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = admin(locals), base = { months: RECHECK_MONTHS, quietDays: QUIET_DAYS, saved: url.searchParams.has('saved'), removed: url.searchParams.has('removed'), looked: url.searchParams.get('looked'), me: me.accountId, most: REASON_MOST };
-  try { return { ...base, down: false, staff: await staffWithAccess(me), taken: await rolesTaken(me) }; } catch { return { ...base, down: true, staff: [], taken: [] }; }
+  try { return { ...base, down: false, staff: await staffWithAccess(me), leaving: Object.fromEntries(await staffLeavingSoon()) as Record<string, string>, taken: await rolesTaken(me) }; } catch { return { ...base, down: true, staff: [], leaving: {} as Record<string, string>, taken: [] }; }
 };
 const Show = z.object({ id: z.uuid(), why: z.string().trim().min(1).max(200) });
 const Check = z.object({ id: z.uuid(), result: z.enum(['same', 'changed', 'missing']), note: z.string().trim().min(1).max(300) });

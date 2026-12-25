@@ -1160,9 +1160,9 @@
       "note": "F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator"
     },
     "N106 · Goodbye (moderator)": {
-      "status": "not-started",
-      "evidence": "",
-      "note": "shares its code with the grootman's goodbye (F161), which is built; the moderator's is not"
+      "status": "partly",
+      "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
+      "note": "F190: one tap, an undo window, then thanks and his own numbers, for him only. Supervision for 30 days and the outside support line need a decision and a number checked by a person"
     },
     "N46": {
       "status": "partly",
@@ -1194,10 +1194,15 @@
       "evidence": "/staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts",
       "note": "F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31)"
     },
+    "N105": {
+      "status": "partly",
+      "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
+      "note": "F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown"
+    },
     "PR-45": {
       "status": "partly",
-      "evidence": "/expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F166: the pause and coming back; stepping back for good, with the handover, is not built"
+      "evidence": "/expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts",
+      "note": "F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's)"
     },
     "N49": {
       "status": "partly",

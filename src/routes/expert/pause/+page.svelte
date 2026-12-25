@@ -32,5 +32,6 @@
     <p><b>{data.onCall ? 'You are on call.' : 'You are not on call.'}</b> A pause does not change that, or any ticket you hold. The switch is on your desk.</p>
     <form method="POST" action={data.since ? '?/back' : '?/pause'}><button>{data.since ? "I'm back" : 'Pause now'}</button></form>
   {/if}
+  <a class="back" href="/staff/goodbye">Step back for good</a>
   <a class="back" href="/expert">Back to the on-call desk</a>
 </main>

@@ -46,6 +46,7 @@
       {#if list.length}<ul class="rows">{#each list as s (s.id)}<li>
         <b>{s.handle}</b>
         <span>{s.lastUsed ? `Last used ${day(s.lastUsed)}` : `Never used. Opened ${day(s.since)}`}. Second step {s.secondStep ? 'on' : 'not set up'}.{s.check ? ` ${s.check.on ? `Registration checked ${day(s.check.on)}${s.check.result ? `: ${FOUND[s.check.result]}` : ''}.` : 'Registration check not on record.'}` : ''}</span>
+        {#if data.leaving[s.id]}<span><b>Steps back on {day(data.leaving[s.id])}.</b></span>{/if}
         {#if s.quiet}<span><b>Not used in {data.quietDays} days.</b> Ask if this person still needs it.</span>{/if}
         {#if s.id === data.me}<span>This is you. Only another admin can take your role away.</span>
         {:else}<details><summary>Take the role away from {s.handle}</summary>

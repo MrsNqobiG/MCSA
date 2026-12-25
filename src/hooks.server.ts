@@ -5,6 +5,7 @@ import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
+import { finishStaffStepBacks } from '$lib/server/staff-step-back';
 import { finishStepBacks } from '$lib/server/grootman-step-back';
 import { sweepCheckIns } from '$lib/server/grootman-check-in';
 import { forgetWhoCame } from '$lib/server/events';
@@ -65,6 +66,7 @@ function initOnce() {
     setInterval(() => {
       sweepReminders().catch(() => { log.error('booking_reminders_failed', {}); }); // F21: HP-27
       finishStepBacks().catch(() => { log.error('step_back_sweep_failed', {}); }); // F151: GM-35
+      finishStaffStepBacks().catch(() => { log.error('staff_step_back_sweep_failed', {}); }); // F190: PR-45
       sweepCheckIns().catch(() => { log.error('check_in_sweep_failed', {}); }); // F153: GM-13
       sweepTasks().catch(() => { log.error('task_sweep_failed', {}); }); // F157: GM-47
       forgetWhoCame().catch(() => { log.error('event_sweep_failed', {}); }); // F173: N12

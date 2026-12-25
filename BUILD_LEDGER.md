@@ -8652,3 +8652,13 @@ Limits first. PR-47 counts as partly: only "removed" exists. Suspended, a lapsed
 - "It changes" gives nothing back by itself. A moderator or admin role becomes a request that yet another admin must agree to. A professional goes back to the list where a person checks his papers, and opens nothing until then.
 GUARD: `tests/tier1/role-removal.test.ts`
 GUARD: `tests/e2e/role-removal.spec.ts`
+
+### F190 — Stepping back from the team (25 Dec 2026)
+Limits first. PR-45, N105 and N106 count as partly. The undo window is 24 hours, the same stand-in as for a grootman. A ticket he holds is not handed over at once: it goes back when its time runs out, as for anybody who goes silent. No letter, no hours on call (they are not kept), no 30 days of support and no outside line. Coming back needs a person to give the role again. The browser test ends the window in the database itself; the sweep that does it for real is proven in the tier-1 test.
+- `/staff/goodbye`, linked from his shift page and the pause page: one tap, no reason asked, 24 hours to undo it. Nothing changes until then. The admins are told, and Who has access shows the day.
+- When the window closes the role ends the way it does when an admin ends it, through the same code: signed out, off call, off shift, no staff alerts, sessions called off and those men told.
+- Then a thank-you and what he did here in whole numbers, for him alone, never beside anybody else's.
+- The last admin who stays can't step back, checked at the tap and again when the window closes.
+- The first version of the last-admin test took the admin role from every other account in the test database for a moment, which could have broken tests running beside it. It now runs inside a transaction that is rolled back.
+GUARD: `tests/tier1/staff-step-back.test.ts`
+GUARD: `tests/e2e/staff-goodbye.spec.ts`

@@ -242,7 +242,8 @@
     "api/passkeys/register/verify",
     "mfa",
     "mfa/enrol",
-    "signin/next"
+    "signin/next",
+    "staff/goodbye"
   ],
   "notInTheApp": [
     "room moderator with a page of his own",

@@ -2,15 +2,15 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 106,
+    "partly": 108,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 231,
+    "not-found": 230,
     "stub": 3,
-    "not-started": 8,
+    "not-started": 7,
     "blocked": 0,
     "roadmap": 4,
     "closed": 27
@@ -4875,8 +4875,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F166: the pause and coming back; stepping back for good, with the handover, is not built"
+      "evidence": "/expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts",
+      "note": "F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's)"
     },
     {
       "code": "PR-46",
@@ -4895,10 +4895,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
+      "note": "F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown"
     },
     {
       "code": "PR-47",
@@ -5357,10 +5357,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-started",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "",
-      "note": "shares its code with the grootman's goodbye (F161), which is built; the moderator's is not"
+      "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
+      "note": "F190: one tap, an undo window, then thanks and his own numbers, for him only. Supervision for 30 days and the outside support line need a decision and a number checked by a person"
     },
     {
       "code": "N62",

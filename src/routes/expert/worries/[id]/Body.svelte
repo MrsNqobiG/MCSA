@@ -3,7 +3,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   let { data, form }: Omit<PageProps, 'params'> = $props();
   const when = (d: string | Date) => new Date(d).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
-  const FROM = { brother: 'A brother', grootman: 'A grootman', crew: 'A man in his crew' };
+  const FROM = { brother: 'A brother', grootman: 'A grootman', crew: 'A man in his crew', staff: 'A reviewer on our team' };
 </script>
 
 <!-- PR-11, PR-12 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Never who sent it. The status shows only what the server knows. -->

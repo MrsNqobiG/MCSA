@@ -991,13 +991,13 @@
     },
     "HP-05": {
       "status": "partly",
-      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
-      "note": "/care: numbers first, messages both ways, stop and start again; no voice input, call-back, or message kept with no signal"
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/care-thread.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "/care: numbers first, whether a professional has his request, messages both ways; no voice input, call-back, or message kept with no signal"
     },
     "HP-12": {
       "status": "partly",
-      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
-      "note": "\"Stop messages\" works; no question first, no note of what stays, and no outcome on the professional's side"
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/care-thread.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "asked first, says what stays, keep or close; no safety plan or Net to point to yet, and not with no signal"
     },
     "N23": {
       "status": "partly",
@@ -1006,23 +1006,23 @@
     },
     "PR-13": {
       "status": "partly",
-      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
-      "note": "/expert/care/[id]: read with a logged reason, write, stopped by him; no handle, call-back or location tools"
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "his handle after a logged reason, how it opened, numbers, hand over; no location, call-back, tasks or journal request"
     },
     "N43": {
       "status": "partly",
-      "evidence": "tests/e2e/expert-view-claimed.spec.ts (chromium, 25 Dec 2026)",
-      "note": "claim, reason, his words; \"First contact made\" in demo-rehearsal.spec.ts; no outcome, closing or handover"
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "/expert/ticket/[id]: tier, time, how to reach him, renew, first contact, messages, hand over; closing is off"
     },
     "PR-07": {
       "status": "partly",
-      "evidence": "tests/tier1/alert-outbox.test.ts, tests/tier1/staff-push.test.ts; tests/e2e/staff-alerts.spec.ts (chromium, 25 Dec 2026)",
-      "note": "neutral push, reminders and escalation; SMS is off (needs a provider), no clinical lead is named, and no alert page of its own; never tried on a real phone"
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "/expert/alert, opened by a tap on an on-call alert: tier, time since the tap, \"Another professional has him\". SMS is off (needs a provider), no clinical lead is named; never tried on a real phone"
     },
     "PR-09": {
-      "status": "partly",
-      "evidence": "tests/tier1/claim-lease.test.ts (25 Dec 2026)",
-      "note": "renewing, lapsing and returning are tested in the database; the page shows \"Renew by\" but no browser test covers it, and there is no countdown"
+      "status": "works",
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "on /expert/ticket/[id]: renew by, a countdown, \"Still with him\", and the returned line. Lease length CLINICIAN-UNSIGNED"
     },
     "MS-16": {
       "status": "partly",
@@ -1084,8 +1084,9 @@
       "note": "not built"
     },
     "PR-18": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "handing over works; closing is built and switched off (closeOn) until a clinician signs; no end-of-shift step yet"
     },
     "N15": {
       "status": "not-started",
@@ -1141,8 +1142,9 @@
       "note": "not built; the grootman page only points to the help options"
     },
     "PR-10": {
-      "status": "not-started",
-      "note": "not built: /review has one button, \"Mark reviewed\", and records no outcome"
+      "status": "partly",
+      "evidence": "tests/tier1/crisis-desk.test.ts, tests/e2e/crisis-desk.spec.ts (all 5 browser projects, 25 Dec 2026, production build)",
+      "note": "/review: a professional, waiting, and no action work; inviting is off (askOn), and referring waits for a first listed service"
     },
     "AD-08": {
       "status": "not-started",

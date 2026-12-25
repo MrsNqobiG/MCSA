@@ -259,5 +259,6 @@ self.addEventListener('push', (event) => {
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow('/signin/next')])); // his own desk, or sign-in
+  const urgent = event.notification.tag === 'mcsa-staff-alert'; // PR-07: an on-call alert opens the page about it
+  event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow(urgent ? '/signin/next?alert=1' : '/signin/next')])); // his own desk, or sign-in
 });

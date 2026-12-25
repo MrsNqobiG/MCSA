@@ -174,6 +174,7 @@ export const TARGETS: Target[] = [
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
   { name: '/expert/worries (signed in)', url: '/expert/worries', group: 'staff' }, // PR-11
+  { name: '/expert/alert (signed in)', url: '/expert/alert', group: 'staff' }, // PR-07
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },

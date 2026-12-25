@@ -35,6 +35,8 @@ export type RaiseOpts = {
   source: TicketSource;
   hint?: string;
   text?: string;
+  /** a tier a PERSON chose (PR-10, a reviewer); absent: the source's default */
+  tier?: 1 | 2;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
   /** L95 floodGroup: a burst from one source, labelled for the humans (src/lib/server/flood.ts); it never changes routing */
   meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string };
@@ -50,7 +52,7 @@ type Q = Pick<pg.PoolClient, 'query'>;
  * ticket (created: false). The audit writes go to another store, so they run AFTER the caller commits: auditRaised().
  */
 export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
-  const tier = defaultTier(opts.source, opts.hint);
+  const tier = opts.tier ?? defaultTier(opts.source, opts.hint);
   const contentEnc = opts.text ? encryptField(opts.text) : null;
   const isTier1 = tier === 1;
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
@@ -64,6 +66,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
+    await reopenTicket(ref!, q, 'client_ref');
     const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
     return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
   }
@@ -75,6 +78,26 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
   return { ticketId, tier, broadcast: isTier1, created: true };
+}
+
+/**
+ * PR-18: a closed request opens again when he writes again, or presses the button again with the same request: everyone on call is
+ * alerted as for a new one. Never by the system on its own. False when it was not closed.
+ */
+export async function reopenTicket(ref: string, q: Q = getPool('clinical'), by: 'id' | 'client_ref' = 'id'): Promise<boolean> {
+  const { rows } = await q.query(
+    `WITH back AS (
+       UPDATE clinical.crisis_tickets SET status = CASE WHEN severity_tier = 1 THEN 'broadcast' ELSE 'open' END,
+              timeout_at = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $2) END, alert_round = alert_round + 1, round_started_at = now()
+        WHERE ${by} = $1 AND status = 'closed' RETURNING id, severity_tier
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind)
+       SELECT b.id, v.kind FROM back b CROSS JOIN (VALUES (1, 'reopened'), (2, 'broadcast')) AS v(o, kind) WHERE v.kind = 'reopened' OR b.severity_tier = 1 ORDER BY v.o RETURNING 1
+     ) SELECT id, severity_tier FROM back`, [ref, triageCfg.tier1TimeoutSeconds]);
+  if (!rows.length) return false;
+  await auditEvent('system', 'ticket.reopened', { ticketId: rows[0].id });
+  if (rows[0].severity_tier !== 1) await tellOnCall(null);
+  return true;
 }
 
 /** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */

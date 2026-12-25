@@ -6321,6 +6321,25 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
+**Limits first.**
+- Closing a request is built and switched OFF (`config/crisis-desk.v0.json` closeOn): what "finished" means is a clinician's decision. The outcomes are the build's proposal. "Invite him to talk" is off with the ask-first question. "Refer to a service" shows only once a service is listed; none is.
+- All new wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Never tried on a real phone. The countdown needs JavaScript; the time itself does not.
+- Handing over needs a second professional who is on call and says yes. If there is none, the page says so. End of shift (PR-51) does not send him here yet.
+- His download says that staff wrote a note about his request and when, not its words ⟦LAWYER-UNSIGNED: s23⟧.
+- Left out, for the operator: may a staff moderator pick all five review outcomes; may a message be kept on his phone with no signal; voice input (it would use an outside service); SMS and a named clinical lead.
+
+**What it does**
+- **PR-18, N43, PR-09:** one page per request he holds. The giver keeps the man until the other professional accepts; a claim that ran out wins over a late yes. Notes are sealed and read with a logged reason.
+- **Closing (off):** only its holder, after contact, and not while his last message has no answer. If he writes again, or sends the same request again, it opens again and the team is alerted.
+- **PR-10:** five outcomes, none chosen beforehand; one reviewer wins; no crisis request under his name without his consent.
+- **PR-07, PR-13, HP-05, HP-12:** where an alert lands; his handle after a logged reason; whether a professional has his request; a question before he closes the messages.
+- Closing and handing over are in the ticket table, the random-sequence test and the Alloy model (7 properties, 3 sanity runs).
+
+**DEFECT (found by the guard's own list before this was pushed):** the review page opened reviewers' notes by itself, up to 50 a load, uncounted. Now one at a time, with a reason, through `beforeDecrypt` (kind 'review', its own count).
+**Lists extended, not loosened:** the closed list of sealed fields has three new names; the list of files that may use the read guard has `desk.ts`, held to the same order check as the others.
+GUARD: `tests/tier1/decrypt-guard.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/e2e/crisis-desk.spec.ts`, `tests/e2e/care-thread.spec.ts`.
+
 ### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")
 - **Limits first:** every new word is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧; the home-safety lines also need a lawyer and a GBV-sector reviewer. Not tried on a real phone or with a screen reader. Not built because they belong to later pieces: "Call my net", the safety plan, a call-back. The post under the home-safety card still goes up at once (HP-15 waits for the operator).
 - **N20:** with his Crisis-features switch off, one screen asks both questions with three answers. With it on, the request goes at once as before, because an unanswered question must not hold up help; "I'm not <handle>" then takes the name off the same request, unless it already has messages. **Limit:** the audit log can't be changed, so its entry for a request that had already gone still holds the account id.

@@ -25,6 +25,28 @@
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
   {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
 
+  {#if form?.declined}<p class="ok" role="status">You said no. He stays with the professional who has him.</p>{/if}
+  {#if data.closed && !form}<p class="ok" role="status">The request is closed.</p>{/if}
+
+  <!-- PR-18: another professional asks him to take over -->
+  {#if data.handovers.offers.length}
+    <h2 class="section">You are asked to take over</h2>
+    <ul class="tickets" data-handovers>
+      {#each data.handovers.offers as o (o.id)}
+        <li class="ticket" class:tier1={o.tier === 1}>
+          <h3>{o.tier ? `Tier ${o.tier}` : 'Unassessed'} ticket from {new Date(o.since).toLocaleTimeString()}</h3>
+          <p class="meta">Until you say yes, he stays with the professional who asked you.</p>
+          <form method="POST" action="?/handover" class="row">
+            <input type="hidden" name="id" value={o.id} />
+            <button name="answer" value="yes" aria-label="Yes, take over the ticket from {new Date(o.since).toLocaleTimeString()}">Yes, take over</button>
+            <button name="answer" value="no" class="ghost" aria-label="No, I can't take the ticket from {new Date(o.since).toLocaleTimeString()}">No, I can't</button>
+          </form>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if data.handovers.taken.length}<p class="ok" role="status">Another professional took over {data.handovers.taken.length === 1 ? 'one request' : `${data.handovers.taken.length} requests`} from you today, most recently at {new Date(data.handovers.taken[0]).toLocaleTimeString()}.</p>{/if}
+
   <!-- ST5: his claimed tickets are leases — a progress event keeps each one his; silence returns it to the queue -->
   {#if data.mine.length}
     <h2 class="section">Your claimed tickets</h2>
@@ -48,6 +70,7 @@
               <button class="ghost">Read his words</button>
             </div>
           </form>
+          <p class="alerts-link"><a href="/expert/ticket/{m.id}" data-sveltekit-reload>Open this request: renew, hand over, close</a></p>
           {#if m.care}<p class="alerts-link"><a href="/expert/care/{m.id}" data-sveltekit-reload>Messages, ticket from {new Date(m.created_at).toLocaleTimeString()}</a></p>{/if}
         </li>
       {/each}

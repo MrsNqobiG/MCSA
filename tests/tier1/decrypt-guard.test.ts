@@ -245,8 +245,19 @@ export const actions = {
     const wq = strip(fs.readFileSync(worried, 'utf8')).match(/export async function openWorry\([\s\S]*?\n\}/)?.[0] ?? '';
     const steps = ['const since = await his();', 'if (!since) return', "{ kind: 'worry', subject: input.id", 'if (!d.ok) return', 'open(NOTE'].map((x) => wq.indexOf(x));
     expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${worried}: ${steps}`).toBe(true);
+    // F158: the two notes staff can open again. Whose it is, then the guard, then the read; and nothing else in that file opens one
+    const desk = 'src/lib/server/desk.ts', d = strip(fs.readFileSync(desk, 'utf8'));
+    for (const [name, inOrder] of [
+      ['readHandoverNote', ['await deskTicket(input.id, input.expertId)', 'if (!t?.handedNote) return', 'await beforeDecrypt(', 'if (!d.ok) return', 'open(HANDOVER']],
+      ['openReviewNote', ["queue = 'distress' AND status = 'open'", 'if (!enc) return', "{ kind: 'review', subject: input.itemId", 'if (!d.ok) return', 'open(REVIEW']]
+    ] as const) {
+      const f = d.match(new RegExp(`export async function ${name}\\([\\s\\S]*?\\n\\}`))?.[0] ?? '';
+      const where = inOrder.map((x) => f.indexOf(x));
+      expect(where.every((x, i) => x > (i ? where[i - 1] : -1)), `the order in ${name}: ${where}`).toBe(true);
+    }
+    expect(d.match(/\bopen\(/g), 'one way to open each note').toHaveLength(2);
     for (const p of importers) {
-      if (p === care || p === ask || p === worried) continue;
+      if (p === care || p === ask || p === worried || p === desk) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

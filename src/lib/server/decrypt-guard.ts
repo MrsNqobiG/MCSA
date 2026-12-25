@@ -49,11 +49,12 @@ export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: t
 // 'worry' (I'm worried about him) follows the same rules as 'question', with a count of its own: a flood of worries must never
 // close the crisis path either. In a lockdown (operator, 25 Dec) he may
 // read one he claimed before it began, as with a conversation he already held, and only when the entry is really in the log.
-type ReadKind = 'help_request' | 'registration' | 'question' | 'worry';
-type OwnCount = 'question' | 'worry';
-const ownCount = (k?: ReadKind): k is OwnCount => k === 'question' || k === 'worry';
+// 'review' (a reviewer's own note on a distress item, F158): as 'question', with its own count.
+type ReadKind = 'help_request' | 'registration' | 'question' | 'worry' | 'review';
+type OwnCount = 'question' | 'worry' | 'review';
+const ownCount = (k?: ReadKind): k is OwnCount => k === 'question' || k === 'worry' || k === 'review';
 type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null };
-const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt', worry: 'worry.decrypt' };
+const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt', worry: 'worry.decrypt', review: 'review.decrypt' };
 const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`; // what counts towards a hold
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {

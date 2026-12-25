@@ -44,7 +44,8 @@ const isOnCall = async (accountId: string) => (await roster()).some((r) => r.id 
 const isVerified = async (accountId: string) => UUID.test(accountId) && Boolean((await getPool('operational').query(
   `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [accountId])).rowCount);
 
-export type SentAs = 'brother' | 'grootman' | 'crew';
+/** staff: a reviewer's "Invite him to talk" (PR-10). No daily limit, and only decideReview sends it. */
+export type SentAs = 'brother' | 'grootman' | 'crew' | 'staff';
 /** onDuty: is any professional on call to see it now? The page says so honestly; the worry is kept either way. */
 export type RaiseResult = { ok: true; onDuty: boolean } | { ok: false; reason: 'too_long' | 'not_found' | 'yourself' | 'limit' };
 
@@ -69,8 +70,8 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
     await cl.query(`SELECT pg_advisory_xact_lock(hashtext('worry:' || $1::text))`, [input.accountId]);
     const n = (await cl.query(
       `SELECT count(*) FILTER (WHERE client_ref = $2)::int AS same, count(*) FILTER (WHERE at > now() - interval '24 hours')::int AS today
-         FROM clinical.worry_reports WHERE raised_by = $1`, [input.accountId, ref])).rows[0] as { same: number; today: number };
-    if (n.same || n.today >= cfg.perDay) {
+         FROM clinical.worry_reports WHERE raised_by = $1 AND sent_as <> 'staff'`, [input.accountId, ref])).rows[0] as { same: number; today: number };
+    if (n.same || (input.from !== 'staff' && n.today >= cfg.perDay)) {
       await cl.query('ROLLBACK');
       return n.same ? { ok: true, onDuty } : { ok: false, reason: 'limit' };
     }
@@ -286,7 +287,7 @@ export async function worryOpen(aboutId: string, staff: { accountId: string; rol
 /** His own, for his download (s23): who he was worried about, when, and his words. */
 export async function worriesSentBy(accountId: string): Promise<{ about: string | null; at: Date; note: string | null }[]> {
   const { rows } = await getPool('clinical').query(
-    `SELECT r.id, r.at, r.note_enc, w.about_ref FROM clinical.worry_reports r JOIN clinical.worries w ON w.id = r.worry_id WHERE r.raised_by = $1 ORDER BY r.at, r.id`, [accountId]);
+    `SELECT r.id, r.at, r.note_enc, w.about_ref FROM clinical.worry_reports r JOIN clinical.worries w ON w.id = r.worry_id WHERE r.raised_by = $1 AND r.sent_as <> 'staff' ORDER BY r.at, r.id`, [accountId]);
   const names = new Map((await getPool('operational').query(
     `SELECT id, handle FROM operational.accounts WHERE id = ANY($1::uuid[])`, [rows.map((r) => r.about_ref)])).rows.map((r) => [r.id, r.handle as string]));
   return rows.map((r) => ({ about: names.get(r.about_ref) ?? null, at: r.at, note: r.note_enc ? open(NOTE, r.id, r.note_enc) : null }));

@@ -25,11 +25,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
   const held = await careHeldBy(params.id, me.accountId);
   if (!held) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
-  return { ref: randomUUID() as string, saidYes: held.saidYes };
+  return { id: params.id, ref: randomUUID() as string, saidYes: held.saidYes };
 };
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
-async function read(me: ReturnType<typeof expert>, ticketId: string, why: string): Promise<{ mine: boolean; messages?: CareMessage[]; message?: string }> {
+async function read(me: ReturnType<typeof expert>, ticketId: string, why: string): Promise<{ mine: boolean; handle?: string; messages?: CareMessage[]; message?: string }> {
   const held = await careHeldBy(ticketId, me.accountId);
   if (!held) return { mine: false, message: GONE };
   if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
@@ -44,7 +44,9 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   }
   await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   const r = await readCareThread({ ticketId, readerId: me.accountId, reason: why });
-  return r.ok ? { mine: true, messages: r.messages } : { mine: false, message: GONE };
+  // PR-13: his handle, only with a read that was given a reason and logged
+  const handle = (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [held.him])).rows[0]?.handle as string | undefined;
+  return r.ok ? { mine: true, handle, messages: r.messages } : { mine: false, message: GONE };
 }
 
 export const actions: Actions = {
@@ -60,7 +62,7 @@ export const actions: Actions = {
     const sent = await postCareMessage({ ticketId: params.id, senderId: me.accountId, text, clientRef: ref });
     const r = await read(me, params.id, why);
     if (sent.ok) return { why, ...r, done: 'Sent.' };
-    const not = sent.reason === 'closed' ? 'Not sent. He stopped these messages. If he writes again, you can answer.'
+    const not = sent.reason === 'closed' ? 'Not sent. He closed this conversation. If he writes again, you can answer.'
       : sent.reason === 'empty' ? 'Write something first.' : sent.reason === 'too_long' ? 'Not sent: over 2000 letters. Send it in two parts.' : 'Not sent.';
     return fail(400, { why, text, ...r, message: r.message ? `${not} ${r.message}` : not });
   }

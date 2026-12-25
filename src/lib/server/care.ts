@@ -29,7 +29,7 @@
 import { getPool } from './db';
 import { seal, open } from './crypto';
 import { auditEvent } from './audit';
-import { CHECK_IN, recordProgress } from './triage';
+import { CHECK_IN, recordProgress, reopenTicket } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
 import alerting from '../../../config/alerting.v0.json';
@@ -88,13 +88,14 @@ const LAST = `SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND k
 const isClosed = async (ticketId: string) => ((await getPool('clinical').query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
 
 /** saidYes: it opened with his yes to a check-in, so no page may say he asked for help. */
-export type OwnThread = { id: string; at: Date; closed: boolean; saidYes: boolean };
+export type OwnThread = { id: string; at: Date; closed: boolean; saidYes: boolean; held: 'yes' | 'no' | 'closed' };
 /** His own requests that have a thread, newest first. Metadata only: nothing is decrypted. */
 export async function ownThreads(accountId: string): Promise<OwnThread[]> {
   if (!UUID.test(String(accountId ?? ''))) return [];
   const { rows } = await getPool('clinical').query(
     `SELECT t.id, t.created_at AS at, t.derived_from IS NOT DISTINCT FROM '${CHECK_IN}' AS "saidYes", COALESCE((SELECT x.kind = 'thread_closed' FROM clinical.ticket_events x
-              WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), false) AS closed
+              WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), false) AS closed,
+            CASE WHEN t.status = 'closed' THEN 'closed' WHEN t.status = 'claimed' AND (t.lease_until IS NULL OR t.lease_until > now()) THEN 'yes' ELSE 'no' END AS held
        FROM clinical.crisis_tickets t
       WHERE t.raised_by = $1 AND ${THREAD_SQL}
       ORDER BY t.created_at DESC, t.id LIMIT 20`, [accountId]);
@@ -112,9 +113,9 @@ export async function closeThread(ticketId: string, accountId: string): Promise<
 }
 
 /** Does this expert hold the live claim on a request that has a thread, since when, and how did it open? null = he does not. */
-export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null; saidYes: boolean } | null> {
+export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null; saidYes: boolean; him: string } | null> {
   const t = await loadTicket(ticketId);
-  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at, saidYes: t.derived_from === CHECK_IN } : null;
+  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at, saidYes: t.derived_from === CHECK_IN, him: t.raised_by as string } : null;
 }
 
 /**
@@ -167,6 +168,8 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
     const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     return { ok: true, messageId: won.id };
   }
+  // PR-18: his request was closed, also while he was writing: his message opens it again and the team is alerted
+  if (role === 'member') await reopenTicket(input.ticketId);
   if (closed) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_reopened')`, [input.ticketId]);
   await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId: id });
   // the professional holding his request is told there is a message; with no live claim the alert ladder is already running

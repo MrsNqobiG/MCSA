@@ -1,0 +1,16 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧",
+  "note": "How a professional's part in a request ends (PR-18), and what a reviewer can decide about a distress item (PR-10).",
+  "closeOn": false,
+  "closeOnStatus": "OFF until a clinician says what 'resolved' means. Off: no request can be closed. If he writes again after a close, his request opens again and the team is alerted.",
+  "outcomes": [
+    { "id": "safe_now", "label": "He told me he is safe now" },
+    { "id": "with_someone", "label": "He is with a person or a service that is helping him" },
+    { "id": "he_ended", "label": "He ended the conversation himself" }
+  ],
+  "outcomesStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build. There is no 'I could not reach him': a man nobody reached is handed over or goes back to the queue, never closed.",
+  "maxLetters": 1000,
+  "followUpHours": { "min": 1, "max": 72 },
+  "followUpStatus": "1 to 72 hours: the screens list (PR-10)."
+}

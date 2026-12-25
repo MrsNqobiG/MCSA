@@ -53,10 +53,31 @@ pred leaseLapse[t: Ticket] {
   t.status' = Fallback and no t.claimer'
   others[t]
 }
+-- answerHandover (src/lib/server/desk.ts): the holder offered it and the one it was offered to accepts, while the claim is still live
+pred handOver[t: Ticket, e: Expert] {
+  t.status in Claimed and some t.claimer and e != t.claimer
+  t.status' = Claimed and t.claimer' = e
+  others[t]
+}
+-- closeTicket (src/lib/server/desk.ts): actor = claimedBy, contact is recorded, his last message is answered, and config/crisis-desk.v0.json closeOn (OFF: CLINICIAN-UNSIGNED)
+pred close[t: Ticket] {
+  some t.status -- 'in' is also true of an empty status, so a request never raised is ruled out by name
+  t.status in Claimed
+  t.status' = Closed and no t.claimer'
+  others[t]
+}
+-- reopenTicket: tier = 1, and he writes again / tier != 1, and he writes again
+pred reopen[t: Ticket] {
+  some t.status
+  t.status in Closed
+  t.tier = T1 implies t.status' = Broadcast else t.status' = Open
+  no t.claimer'
+  others[t]
+}
 pred stutter { status' = status and claimer' = claimer }
 
 fact traces {
-  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or some e: Expert | claim[t, e] or progress[t, e])
+  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or close[t] or reopen[t] or some e: Expert | claim[t, e] or progress[t, e] or handOver[t, e])
 }
 
 -- the sweep runs (hooks interval): ASSUMED weak fairness, stated, not proven
@@ -65,20 +86,23 @@ pred sweepFair {
   all t: Ticket | (eventually always lapseEnabled[t]) implies (always eventually leaseLapse[t])
 }
 
--- A Tier-1 ticket is always broadcast, claimed or fallback: never 'open' (the slow queue) and never closed by the system.
-assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies t.status in Broadcast + Claimed + Fallback }
+-- A Tier-1 ticket is always broadcast, claimed or fallback: never 'open' (the slow queue) and never closed by the system. Only the professional holding it can close it.
+assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies t.status in Broadcast + Claimed + Fallback + Closed }
+-- only the one holding a request can close it: never from the queue
+assert closedOnlyFromClaim { always all t: Ticket | (t.status != Closed and t.status' = Closed) implies t.status = Claimed }
 -- A ticket is claimed exactly when it has a claimer.
 assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.claimer }
--- a held claim is never taken over by another expert without first returning (oneClaimer, onlyClaimerProgresses)
-assert noTakeover { always all t: Ticket | (t.status = Claimed and t.status' = Claimed) implies t.claimer' = t.claimer }
+-- a held claim is never taken over by another expert without first returning, or a handover its holder offered (oneClaimer, onlyClaimerProgresses)
+assert noTakeover { always all t: Ticket | (t.status = Claimed and t.status' = Claimed) implies (t.claimer' = t.claimer or handOver[t, t.claimer']) }
 -- the sweep can always reach a Tier-1 ticket that is waiting (broadcast) or held (claimed): no dead end
 assert sweepReachesTier1 { always all t: Ticket | (t.tier = T1 and t.status in Broadcast + Claimed) implies (timeoutEnabled[t] or lapseEnabled[t]) }
 -- Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim.
 assert tier1EventuallyHandled { sweepFair implies always all t: Ticket | t.status = Broadcast implies eventually t.status in Claimed + Fallback }
--- nothing ever goes back to "not raised", and nothing reaches 'closed' (knownGap: no code path closes a ticket)
+-- nothing ever goes back to "not raised"
 assert noUnraise { always all t: Ticket | some t.status implies always some t.status }
 
 check tier1NeverParked for 3 but 2 Expert, 1..12 steps expect 0
+check closedOnlyFromClaim for 3 but 2 Expert, 1..12 steps expect 0
 check claimedIffClaimer for 3 but 2 Expert, 1..12 steps expect 0
 check noTakeover for 3 but 2 Expert, 1..12 steps expect 0
 check sweepReachesTier1 for 3 but 2 Expert, 1..12 steps expect 0
@@ -90,3 +114,5 @@ run claimThenLapseThenReclaim {
   some t: Ticket, e1, e2: Expert | t.tier = T1 and eventually (t.status = Claimed and t.claimer = e1 and eventually (t.status = Fallback and eventually (t.status = Claimed and t.claimer = e2)))
 } for 2 but 2 Expert, 1..10 steps expect 1
 run timeoutFallsBack { some t: Ticket | eventually (t.status = Broadcast and after t.status = Fallback) } for 2 but 1 Expert, 1..6 steps expect 1
+run handedOver { some t: Ticket, disj e1, e2: Expert | eventually (t.claimer = e1 and handOver[t, e2]) } for 2 but 2 Expert, 1..8 steps expect 1
+run closedThenReopened { some t: Ticket | t.tier = T1 and eventually (t.status = Closed and after t.status = Broadcast) } for 2 but 1 Expert, 1..8 steps expect 1

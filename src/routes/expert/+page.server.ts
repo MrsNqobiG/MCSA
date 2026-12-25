@@ -11,6 +11,7 @@ import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { answerHandover, handoversFor } from '$lib/server/desk';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -79,8 +80,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // PR-11: how many worries wait. Never in the way of the queue: null = not known
   const worries = await Promise.all([waitingWorries(me.accountId), myClaimedWorries(me.accountId)])
     .then(([w, m]) => ({ waiting: w.length, mine: m.length })).catch(() => null);
+  const handovers = await handoversFor(me.accountId); // PR-18
   return {
-    mark, worries,
+    mark, worries, handovers, closed: url.searchParams.get('done') === 'closed',
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
@@ -102,6 +104,16 @@ export const actions: Actions = {
     if (res.ok) return { progress: kind };
     if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
     return fail(400, { message: res.reason === 'bad_kind' ? 'Bad request.' : 'That ticket is not claimed by you.' });
+  },
+  // PR-18: his answer to "please take over"
+  handover: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const accept = form.get('answer') === 'yes';
+    const res = await answerHandover({ noteId: String(form.get('id') ?? ''), expertId: me.accountId, accept });
+    if (!res.ok) return fail(409, { message: res.reason === 'held' ? 'You cannot take him over: your reads are held for review. He stays with the professional who has him.' : 'Not taken over. That request went back to the queue, or it is not offered to you any more.' });
+    if (accept) throw redirect(303, `/expert/ticket/${res.ticketId}`);
+    return { declined: true };
   },
   oncall: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');

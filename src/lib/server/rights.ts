@@ -154,8 +154,11 @@ export async function exportData(accountId: string) {
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const worriesYouSent = await worriesSentBy(accountId);
   const checkInsOfferedToYou = await checkInsOffered(accountId);
+  // PR-18: that a note exists, and when. Its words are staff's words about him: whether they belong here is the lawyer's ⟦LAWYER-UNSIGNED: s23⟧
+  const staffNotes = (await cl.query(
+    `SELECT n.at, n.kind FROM clinical.ticket_notes n JOIN clinical.crisis_tickets t ON t.id = n.ticket_id WHERE t.raised_by = $1 ORDER BY n.at`, [accountId])).rows;
   const reviewed = (await cl.query(
-    `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT post_ref, created_at, categories, status, outcome, outcome_note_enc IS NOT NULL AS note FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
   // F35: the same list as "Who has seen your record" (N33), so the file and the page can't differ: role, why and when, never a name
   const whoHasSeenYourRecord = (await accessLogFor(accountId)).map(({ at, who, purpose }) => ({ at, line: `${who} ${purpose}.` }));
@@ -176,6 +179,7 @@ export async function exportData(accountId: string) {
     questionsAskedOnce: await askedExport(accountId),
     // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
     notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',
+    notesStaffWroteAboutYourRequests: staffNotes, aboutThoseNotes: 'You see here that a note was written, not its words. Ask us if you want to read them.',
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };

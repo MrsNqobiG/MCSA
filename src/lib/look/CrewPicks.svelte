@@ -7,7 +7,7 @@
 </script>
 
 <fieldset class="grp"><legend>Theme</legend><div class="chips">
-  {#each c.themes as t (t.id)}<button type="button" class="chip" aria-pressed={picks.theme === t.id} onclick={() => (picks.theme = t.id)}>{t.label}{t.sensitive ? ' (private theme)' : ''}</button>{/each}
+  {#each c.themes.filter((t) => !('open' in t) || t.open !== false) as t (t.id)}<button type="button" class="chip" aria-pressed={picks.theme === t.id} onclick={() => (picks.theme = t.id)}>{t.label}{t.sensitive ? ' (private theme)' : ''}</button>{/each}
 </div></fieldset>
 <fieldset class="grp"><legend>Language</legend><div class="chips">
   {#each c.languages as l (l)}<button type="button" class="chip" aria-pressed={picks.language === l} onclick={() => (picks.language = l)}>{l}</button>{/each}

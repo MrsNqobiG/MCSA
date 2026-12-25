@@ -176,3 +176,25 @@ test('the panel can not be fetched and nothing answers: he is still asked, and s
   await page.locator('[data-action="logOut"]').click();
   await expect(page.getByText("This phone is cleared, but MCSA didn't answer")).toBeVisible();
 });
+
+// F131 (the supervisor's review of PR 5): a log-out or an account deletion clears every man's journal and goals on a shared phone.
+// Both panels now say so before he confirms; a man alone on his phone is not told about anybody else.
+test('on a phone two men have used, log-out and "Delete your data" both say the other man\'s journal and goals go too', async ({ page, context }) => {
+  await join(page); await write(page, 'The first man\'s synthetic line.');
+  await settings(page);
+  await page.locator('[data-action="logOut"]').click();
+  await expect(panel(page)).toContainText('Logging out deletes');
+  await expect(panel(page).locator('[data-others]')).toHaveCount(0);
+  await context.clearCookies(); // his sign-in ends without a log-out, and his journal stays on the phone
+  await join(page); await write(page, 'The second man\'s synthetic line.');
+  await settings(page);
+  await page.locator('[data-action="logOut"]').click();
+  await expect(panel(page).locator('[data-others]')).toHaveText('Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.');
+  await clean(page);
+  await page.goto('/?screen=privacy');
+  await page.locator('[data-action="deleteData"]').click();
+  await expect(page.locator('[data-host-screen="delete-confirm"] [data-others]')).toContainText('Another man has signed in on this phone too.');
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})))); // a colour half-way through its fade is not the colour he reads
+  expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-confirm"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});

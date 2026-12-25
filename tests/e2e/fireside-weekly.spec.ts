@@ -35,7 +35,6 @@ test.describe('with the database', () => {
   test('the moderator writes rules, pins and a weekly time; it starts when he opens it; men answer; he closes it', async ({ page: a, browser, baseURL }) => {
     test.setTimeout(120_000);
     const sa = new Date(Date.now() + 2 * 3_600_000);
-    test.skip(sa.getUTCHours() === 23 && sa.getUTCMinutes() > 50, 'NOT RUN: the day changes in South Africa during this test');
     const open = async () => (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 320, height: 640 } })).newPage();
     const b = await open(), mod = await open(), ha = 'wa_' + rnd(), hb = 'wb_' + rnd();
     test.skip(!(await signInAsDemoModerator(mod)), 'NO SEED_MOD_PASSPHRASE — this leg DID NOT RUN');

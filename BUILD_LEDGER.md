@@ -8007,6 +8007,14 @@ Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always mis
 **Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
 GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
+### F234 — Three tests left themselves out around midnight, and CI went red (26 Dec 2026)
+Limits first: tests only; nothing in the app changed. A crew huddle whose hour runs past midnight would show as next week's (`huddleAt`); no huddle time on offer does (08:00, 16:00, 19:00, an hour each), so the app is left as it is. If a late time is ever added, that must change first.
+
+**DEFECT:** two tests in `tests/e2e/crew-huddles.spec.ts` and one in `tests/e2e/fireside-weekly.spec.ts` skipped themselves for 3 to 10 minutes around midnight in South Africa. The skip check rightly counts a test that did not run as a failure, so CI on PR 101 went red in Chromium and Firefox with no test failed (run 51847923076). A third huddle test had no such guard, and fails if midnight falls inside it.
+**FIX:** none of them skips for the time any more. The server's clock decides the day and no test can move it, so: a huddle test whose day would end within 90 seconds starts just after midnight instead; the "he comes early" test sets the start to this very minute, never to yesterday's; the weekly Fireside needed nothing, the app already carries it over midnight. The skip check is as strict as before.
+- Checked in a copy where the South African midnight can be put at any moment: both files pass whole when started 212, 112, 72, 32 and 11 s before it (Chromium); the huddle tests and the weekly one pass with midnight a few seconds into them. With the wait taken out, two huddle tests fail there.
+GUARD: `tests/e2e/crew-huddles.spec.ts`, `tests/e2e/fireside-weekly.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

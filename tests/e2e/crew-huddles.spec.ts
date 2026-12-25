@@ -19,10 +19,20 @@ const clean = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
+const SA = 2 * 3_600_000, DAY = 86_400_000; // South Africa is UTC+2 all year
+/** F234: a huddle belongs to its South African day, by the server's clock, which no test can move. When the day would end while the
+ *  test runs, it starts just after midnight instead (at most a minute and a half later). It is never left out. */
+async function dayHolds() {
+  const left = DAY - ((Date.now() + SA) % DAY);
+  if (left > 90_000) return;
+  test.setTimeout(test.info().timeout + left + 1000);
+  await new Promise((r) => setTimeout(r, left + 1000));
+}
 async function openCrew(db: pg.Client, handles: string[], over: { language?: string } = {}) {
+  await dayHolds();
   const id = 'k-' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 16).toString(16)).join(''), name = 'Crew ' + rnd();
-  // the hour it runs in may not cross midnight, or it would become next week's
-  const sa = new Date(Date.now() + 2 * 3_600_000), minute = Math.max(0, sa.getUTCHours() * 60 + sa.getUTCMinutes() - 5);
+  // just after midnight it starts at midnight: earlier would be yesterday's, which is next week's now
+  const sa = new Date(Date.now() + SA), minute = Math.max(0, sa.getUTCHours() * 60 + sa.getUTCMinutes() - 5);
   const mod = (await db.query(`SELECT id FROM operational.accounts WHERE handle = 'Mod_demo'`)).rows[0].id;
   await db.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, code, status, held_by, charter_version, huddle_weekday, huddle_minute) VALUES ($1, $2, 'skills', $3, 'Sunday afternoons (16:00)', $4, 'open', $5, 'v0', $6, $7)`,
     [id, name, over.language ?? 'isiZulu', Array.from({ length: 8 }, () => CODE[Math.floor(Math.random() * CODE.length)]).join(''), mod, sa.getUTCDay(), minute]);
@@ -42,7 +52,6 @@ test.describe('with the database', () => {
 
   test('the huddle: the turn passes, both talk, the man who opens closes it, and it stays closed', async ({ page: a, browser, baseURL }) => {
     test.setTimeout(90_000);
-    test.skip(new Date(Date.now() + 2 * 3_600_000).getUTCHours() === 23 && new Date().getUTCMinutes() > 56, 'NOT RUN: the day changes in South Africa during this test');
     const b = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 320, height: 640 } })).newPage();
     const ha = 'ha_' + rnd(), hb = 'hb_' + rnd();
     await signup(a, ha); await signup(b, hb);
@@ -129,17 +138,15 @@ test.describe('with the database', () => {
   });
 
   test('he comes early: the page opens the huddle by itself, and his presence is sent', async ({ page }) => {
-    const today = new Date(Date.now() + 2 * 3_600_000);
-    test.skip(today.getUTCHours() === 0 && today.getUTCMinutes() < 5 || today.getUTCHours() === 23 && today.getUTCMinutes() > 55, 'NOT RUN: the day changes in South Africa during this test');
     const h = 'he_' + rnd();
     await signup(page, h);
     const crew = await openCrew(db, [h]);
     await page.clock.install();
-    const sa = new Date(Date.now() + 2 * 3_600_000 + 120_000);
-    await db.query('UPDATE operational.crews SET huddle_weekday = $2, huddle_minute = $3 WHERE id = $1', [crew.id, sa.getUTCDay(), sa.getUTCHours() * 60 + sa.getUTCMinutes()]);
+    const at = (sa: Date) => db.query('UPDATE operational.crews SET huddle_weekday = $2, huddle_minute = $3 WHERE id = $1', [crew.id, sa.getUTCDay(), sa.getUTCHours() * 60 + sa.getUTCMinutes()]);
+    await at(new Date(Date.now() + SA + 120_000)); // near midnight this is tomorrow's, and still to come
     await page.goto(`/crews/${crew.id}/huddle`);
     await expect(page.locator('main')).toHaveAttribute('data-huddle', 'upcoming');
-    await db.query('UPDATE operational.crews SET huddle_minute = huddle_minute - 3 WHERE id = $1', [crew.id]); // the server's clock can't be moved, so its start is
+    await at(new Date(Date.now() + SA)); // the server's clock can't be moved, so its start is: this very minute, so never yesterday's
     const here = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/huddle'));
     await page.clock.fastForward(125_000);
     await expect(page.locator('main')).toHaveAttribute('data-huddle', 'live');

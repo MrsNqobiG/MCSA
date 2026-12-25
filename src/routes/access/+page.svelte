@@ -13,7 +13,7 @@
   };
 </script>
 
-<svelte:head><title>Accessibility and read-aloud · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Accessibility and read-aloud · Men's Conference SA</title><meta name="description" content="Change the text size, contrast, movement and read-aloud settings for Men's Conference SA on this phone." /></svelte:head>
 
 <HelpLink />
 <LookPage>

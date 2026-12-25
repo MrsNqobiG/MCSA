@@ -8179,3 +8179,9 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 - DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
 - Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L791 — a moderator is told when more reports are open than his page shows (25 Dec 2026)
+**Limits first:** found while checking a test tool, not seen in use. The page still shows 50 at a time, with no "next" button: he sees the rest by deciding the first ones. The other staff lists (rally asks, words in review, crews, moves, room requests, second looks) also stop at 50 or 100 without a word; they are not changed here. The new line is unreviewed copy.
+- **DEFECT:** `/moderate` shows the oldest 50 open reports and said nothing of any others. The staff summary's count stopped at 200, whatever the real number.
+- **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
+GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts`

@@ -32,6 +32,20 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
     expect((await reports.openReports(1)).map((r) => r.id)).toEqual([two[0].id]);
   });
 
+  it('says how many are open in all, however many the list shows, and the staff summary counts every one (L791)', async () => {
+    const he = (await op.query('SELECT id FROM operational.accounts LIMIT 1')).rows[0].id;
+    const many = Array.from({ length: 205 }, () => `nobody_${id().slice(0, 13)}`);
+    mine.push(...many);
+    await op.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref) SELECT $1, 'member', x FROM unnest($2::text[]) x`, [he, many]);
+    const open = (await op.query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open'`)).rows[0].n;
+    const page = await reports.openReportsWithSubjects();
+    expect(page.items).toHaveLength(50);
+    expect([page.total, await reports.openReportCount()]).toEqual([open, open]);
+    const { staffSummary } = await import('../../src/lib/server/staff-summary');
+    const s = await staffSummary({ accountId: he, role: 'moderator', mfaEnrolled: true } as never);
+    expect(s?.moderate?.reports).toBe(open);
+  });
+
   it('the decision log refuses a page address with something before or after it', async () => {
     const mod = { accountId: id(), role: 'moderator' }, good = `d1767225600000000.${id()}`;
     expect((await reports.decidedReports(mod, { before: good })).items).toBeInstanceOf(Array);

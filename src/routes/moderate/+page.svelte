@@ -218,6 +218,7 @@
     {/each}
     <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
+    {#if data.reportsOpen > data.items.length}<p>Showing the oldest {data.items.length} of {data.reportsOpen} open reports. Decide some of these to see the rest.</p>{/if}
     {#each data.items as item, i (item.id)}
       <article class="item">
         <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>

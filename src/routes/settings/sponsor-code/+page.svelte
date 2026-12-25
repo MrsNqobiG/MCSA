@@ -1,6 +1,5 @@
-<!-- ST-20 Sponsor code (F65; operator 19 Oct, Δ186). He types the code from his employer or sponsor; that sponsor's free
-     sessions open for him. The sponsor never learns who joined. No code means the general pool. Crisis help is never limited.
-     Booking does not draw on a sponsor's pool yet (professionals' stage): the pool here is as the admins last counted it.
+<!-- ST-20 Sponsor code (F65; operator 19 Oct, Δ186). He types the code from his employer or sponsor; it is saved.
+     F136: it says only whose code is on and what that sponsor offers. No booking records who paid for it, so nothing here counts or promises one. The sponsor never learns who joined. Crisis help is never limited.
      ⟦COPY-UNREVIEWED⟧ ⟦OPEN-OPERATOR: sessions per man per year, per contract⟧ -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
@@ -45,7 +44,7 @@
     busy = true; said = '';
     const r = await send(fetch, 'DELETE', '/api/sponsor-code');
     busy = false;
-    if (r.ok) { mine = null; asking = false; done = 'Code removed. You are back on the general pool.'; return say('sc-done'); }
+    if (r.ok) { mine = null; asking = false; done = 'Code removed.'; return say('sc-done'); }
     if (r.reason === 'signed_out') { got = 'signed_out'; return; }
     said = r.reason === 'rate_limited' ? 'Too many tries. Wait an hour and try again. Your code is still on.' : (r.reason === 'offline' ? 'Needs signal. ' : '') + "MCSA didn't answer, so we can't say if your code was removed. Open this page again to see.";
     await say('sc-said');
@@ -64,30 +63,28 @@
     {#if got !== 'ok'}<PageState state={got} what="your sponsor code" retry={load}/>
     {:else if mine}
       <dl>
-        <div><dt>Paid by</dt><dd>{mine.sponsor}</dd></div>
-        <div><dt>Sessions this year</dt><dd>{mine.usedThisYear} of {mine.perYear}</dd></div>
+        <div><dt>Your sponsor</dt><dd>{mine.sponsor}</dd></div>
+        <div><dt>Sessions they offer</dt><dd>{mine.perYear} a year for each man</dd></div>
       </dl>
-      {#if mine.poolEmpty}
-        <p>This sponsor's sessions are used up for now. Your code stays saved, so they open for you when the sponsor adds more.</p>
-        <a class="quiet" href="/directory">See free services near you</a>
-      {/if}
+      <p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>
+      <a class="quiet" href="/directory">See free services near you</a>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
       {#if asking}
-        <p id="sc-ask" tabindex="-1">Remove your sponsor code? You go back to the general pool. You can type the code in again later.</p>
+        <p id="sc-ask" tabindex="-1">Remove your sponsor code? You can type it in again later, while the code still works.</p>
         <button type="button" class="lk-btn wide" aria-disabled={busy} onclick={remove}>{busy ? 'Removing…' : 'Remove code'}</button>
         <button type="button" class="lk-btn ghost wide" onclick={() => { asking = false; said = ''; }}>Keep my code</button>
       {:else}
         <button type="button" class="lk-btn ghost wide" onclick={() => { asking = true; done = ''; void say('sc-ask'); }}>Remove code</button>
       {/if}
     {:else}
-      <p class="lede">Got a code from your employer or a sponsor? It opens their free sessions for you.</p>
+      <p class="lede">Got a code from your employer or a sponsor? Save it here. Using it for a booking is not working yet.</p>
       <form onsubmit={enter} novalidate>
         <label for="sc-code">Sponsor code</label>
         <input id="sc-code" bind:value={code} autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-describedby="sc-said" />
         <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Checking…' : 'Use this code'}</button>
       </form>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
-      <p class="small">No code? You use the general pool. Help in a crisis is never limited.</p>
+      <p class="small">No code? You lose nothing. Help in a crisis is never limited.</p>
     {/if}
     <a class="quiet" href="/profile/pros">Back to my pros and bookings</a>
   </main>

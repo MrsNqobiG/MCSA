@@ -129,6 +129,25 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     expect(await answers(a)).toEqual([true, false]);
   });
 
+  it('F70: his yes and his province land together: nobody can see the yes without the province', async () => {
+    const a = await man();
+    const slow = await owner.connect();
+    try {
+      await slow.query('BEGIN');
+      await slow.query('SELECT 1 FROM operational.profiles WHERE account_id = $1 FOR UPDATE', [a]); // the province has to wait
+      const saving = map.setMap(a, { on: true, province: 'Gauteng' });
+      for (let i = 0; i < 100; i++) { // until his save is held up on that row
+        if ((await owner.query(`SELECT 1 FROM pg_locks l JOIN pg_stat_activity s USING (pid) WHERE NOT l.granted AND s.datname = current_database() AND s.query LIKE '%operational.profiles%'`)).rowCount) break;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(await map.mapSetting(a), 'half-saved is not saved').toEqual({ on: false, province: null });
+      await slow.query('COMMIT');
+      expect(await saving).toEqual({ on: true, province: 'Gauteng' });
+    } finally { await slow.query('ROLLBACK').catch(() => {}); slow.release(); }
+    expect(await map.mapSetting(a)).toEqual({ on: true, province: 'Gauteng' });
+    expect(await answers(a)).toEqual([true]);
+  });
+
   it('changing only his province is not a second yes', async () => {
     const a = await man();
     await map.setMap(a, { on: true, province: 'Free State' });

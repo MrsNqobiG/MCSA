@@ -6353,6 +6353,29 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L767 — a delete test gave the signal back too soon (25 Dec 2026)
+**Limits first:** the cause below was reproduced in Chromium, not in Firefox. The page CI saved for the failure was another test's (a crew huddle): Playwright saves the first window still open in that worker, and a test that opens its own windows and leaves them open can be the one saved. So a saved page can mislead; check that it belongs to the failed test.
+- **DEFECT:** `delete-reply-lost.spec.ts:26` waited 2 minutes for "Check again" (PR 99, firefox 1/3, job 160128344824). A test fault: the checking panel shows while the app is still asking the server. The test gave the signal back in that gap, so the app got its answer, said "Done." and had no button left to press.
+- **Shown:** with that question held back 1.5 seconds the old test failed the same way, with "Done." on screen; the new one passes.
+- **Fix:** the test waits for the button first, as F81 on the build/men branches already does. Two more tests in the file give the signal back the same way and now wait too; they did not fail under the delay, so that is a precaution.
+- **GUARD:** `tests/e2e/delete-reply-lost.spec.ts`
+
+## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
+**Limits first:** the load run used the notice fix (L763) and this one together, on one machine with synthetic data. An act can still wait for another one on the same messages; it no longer waits both ways.
+- **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.
+- **Fix:** all three (`src/lib/server/dm.ts`) now take the messages in the order of their ids before changing them.
+- **Under load** (notices, reads, removals and deletions on one conversation, 12 seconds): 12 lock-outs, 11 of them shown to the caller as errors, and waits of about a second before; none after, longest lock wait 25.7 ms. Every act got through about four times as often.
+- **GUARD:** `tests/tier1/dm.test.ts` holds the first message and checks that the act waits for it while holding none of the others; it failed for all three acts before the fix.
+
+## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
+**Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
+- **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
+- **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
+- **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
+- **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
+- **Still open here, fixed in L766:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **GUARD:** `tests/tier1/dm.test.ts`
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
@@ -6368,11 +6391,26 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L768 — the help card says in one line what it is (25 Dec 2026)
+**Limits first:** the line is new wording and no one has signed it off (⟦COPY-UNREVIEWED⟧). English only. It is one of the few changes ever made to the card, so it is its own reviewed step (L90); the operator asked for it as its own PR.
+- DEFECT: the card had no description, the line a search engine or a shared link shows under the title, and Lighthouse gave it 90 of 100 for search. Added in `tools/gen-crisis-card.mjs`: "Crisis lines, police and ambulance in South Africa. Tap a number to call. You don't need an account."
+- Reviewed diff: that one line in the page's head, the same in the served card, the kept copy and the error page. No number, link, colour or visible word changed; no JavaScript; 6,091 bytes of 51,200. Pin updated.
+GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 characters with no phone number; the pinned bytes; the two copies identical).
+
 ## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
 **Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
+- **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
+- **DEFECT (tests):** bugs like these passed every test: a session living longer than its 12 hours; a wrong recovery code, a recovery or a change of consent leaving nothing on the audit trail; one recovery code working twice at the same moment; a man's old codes lost when new ones could not be saved; the wrong time on the one-time yes in a crisis; a removed post sent to the AI; "keep" shown to the moderator as nothing.
+- **Fix:** `session-life`, `consent-trail`, `recovery-trail` and `ai-suggestion-record` are new; `signin-step` checks the exact waits. The bugs that got through were planted again: the new tests catch 13 of 18 for `auth`, 78 of 90 for `identity` and 45 of 46 for `moderation-assist`.
+- **Still not caught:** the 10 of `crypto` and the other 18 look harmless on reading: a default written out, one millisecond at a limit, an empty list that finds nothing anyway, a message's wording, or something refused one step later.
+- **OPEN:** `audit`, `chain-check` and `audit-queue` have no score yet.
+GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/recovery-trail.test.ts`, `tests/tier1/ai-suggestion-record.test.ts`.
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
@@ -7969,12 +8007,7 @@ Limits first: a test change only; the half-faded button itself was not reproduce
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
-## L767 — fifteen public pages now say in one line what they are (25 Dec 2026)
+## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
-
-## L775 — the lost-reply delete tests wait until the app has finished asking (25 Dec 2026)
-**Limits first:** a test change only; the app did the right thing. Reproduced here on Chromium with the app's question held back 1.5 seconds; seen once on CI, on Firefox (PR 104, part 1 of 3).
-- DEFECT (test): the "checking" panel shows before the app's question to the server has ended. The test gave the signal back at once, so on a slow machine that first question was answered, the app went on to "Done" by itself, and the test waited two minutes for a "Check again" button that had rightly gone. Three tests had the same gap. They now wait for that button, which only says "Check again" once there is no answer. Nothing they check was taken away, and no time limit changed.
-GUARD: `tests/e2e/delete-reply-lost.spec.ts`

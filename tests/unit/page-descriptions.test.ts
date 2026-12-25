@@ -4,7 +4,7 @@ import lighthouse from '../../lighthouserc.cjs';
 import unlighthouse from '../../unlighthouse.config.mjs';
 
 /**
- * L767 — each page anyone can open says in one line what it is, for search engines and shared links. No page had one, and
+ * L775 — each page anyone can open says in one line what it is, for search engines and shared links. No page had one, and
  * Lighthouse marked every one of them down for it. The pages are the ones the Lighthouse tools are told to open, plus the
  * other public help and about pages. A private page is not listed: it is not for search engines. The help card (/help) is not
  * listed either: its bytes are pinned, and any change to it is its own reviewed step (crisis-card-pin.test.ts).

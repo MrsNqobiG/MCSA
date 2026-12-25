@@ -6324,6 +6324,13 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
+## L759 — the image scan is required again, with one finding accepted until 31 January 2027 (25 Dec 2026)
+**Limits first:** a new HIGH or CRITICAL finding, published any day, now stops every PR until it is fixed or accepted. The scan lists the one accepted finding with no fixed version; the Debian and Aqua pages about it could not be opened from here, so what it needs comes from search results for the glibc advisory.
+- **Operator, 25 Dec 2026:** accept CVE-2026-146838 until 31 January 2027 and make the scan required again (it was advisory from 20 Dec, L719).
+- **Why it is accepted:** the fault (a write past a buffer in glibc) needs the CP1255 character set, which only the Yiddish locale `yi_US` uses. All 22 layers of the pinned base image were read: no locale files, and no locale set. The app sets none.
+- **Change:** `trivy-image` is read by the gate of build-audit-test, `ADVISORY_STEPS` in ci-pins is empty, and the finding is in `.trivyignore.yaml` with its reason and end date. After that date the scan fails until it is looked at again. The old test that wanted that list empty now looks only for the finding it was about.
+- **Guards:** `scripts/audit/ci-pins.mjs` (fails if the gate stops reading the scan) and `tests/unit/image-exceptions.test.ts` (fails if the base image or a locale setting changes while this is accepted).
+
 ## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
 DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
 - `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
@@ -6331,12 +6338,28 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
+**Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
+- **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
+- **DEFECT:** L748 stopped the hung try by its process group. apt runs as root through sudo, in a group of its own, so it lived on and kept its lock. L748 named this as its limit.
+- **Shown here:** a user with sudo, as on CI's machine, and a root process holding a lock: the old script failed the second try and left the process running; the new one stopped it, and the second try worked.
+- **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
+GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
+
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
 - **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
+**Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
+- **What was seen:** main's run after PR 2 (job 159859632070, WebKit) and `build/men-dead-zone` (job 159788100477, Mobile Safari) each failed one contrast check on `/for-family`; the same check passed on other runs.
+- **DEFECT:** "Share MCSA with him" is off until the page's code runs, and was shown at 60% until then. When it came on, the look's 0.15 s opacity change was still running, so for that moment a working button had too little contrast. The check failed only when it landed in that moment.
+- **Shown here:** with the change held, the button is on, at 60%, and axe reads 2.55:1 (4.5:1 is needed). Without the fade the same check passes.
+- **Fix:** the fade is gone from `/for-family` and from the Block page, which had the same line. "Blocking…" still says when that one is busy.
+GUARD: `tests/unit/no-loading-fade.test.ts` (failed first).
 
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
@@ -7875,6 +7898,17 @@ Limits first: not reproduced here, so the cause is read from the styles and from
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
 
+### F138 — Main's report test and the one-open-report rule agree (25 Dec 2026)
+Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
+F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
+GUARD: `tests/tier1/reports.test.ts`
+
+### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
+Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
+- The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
+- The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
+GUARD: `tests/e2e/profile-scene.spec.ts`
+
 ## G67 — Send waits until it works, and words typed early are kept (23 Dec 2026; first numbered L747, which main also uses)
 Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
 **DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
@@ -7898,5 +7932,5 @@ GUARD: `tests/e2e/early-tap.spec.ts`, `tests/e2e/send-early-tap.spec.ts`
 - **Taken from `main`, whole:** the direct message (A20), rally (A12) and session (E5) screens. PR 5 draws them only once their code is here, so nothing on them can be tapped or typed in too early. G67's changes there, G68's hold on Report and Block, and `src/lib/early-words.js` are dropped as no longer needed.
 - **Kept from this branch:** in a room, Send waits and early words stay (with `main`'s closed rooms, which show no box); on consent (A2) the three ticks and Agree wait; in the composer the rooms and "Post & route" wait. A2 is otherwise `main`'s, and its help button is untouched.
 - The size limits are `main`'s (first visit 140 kB). `tests/e2e/early-tap.spec.ts` has no list of known gaps: `main`'s last two, the room and the sticker sheet, are the ones fixed here.
-- `main` at `b43cbcae` fails `tests/tier1/reports.test.ts` (F71): the test files two reports by one man about one name, and PR 5 joins those into one (F30). Two men report now; what is checked is the same. The app was right.
+- `main` at `39c432fe` (PRs 86 to 89) is in too. Only this ledger and `tests/tier1/reports.test.ts` clashed; the test is `main`'s (F138).
 GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no box or button is there before it works), `tests/e2e/early-tap.spec.ts`

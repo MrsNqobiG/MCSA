@@ -139,6 +139,16 @@ describe('G78 (supervisor review of PR 74): a file or page that keeps failing', 
     await home();
     expect(said['/'], 'the copy of Home he just opened').toBeDefined();
   });
+  it('the reviewer\'s case: /access answers 502, and every visit to /?screen=home is still kept', async () => {
+    broken = '/access';
+    await start();
+    for (let i = 0; i < 5; i++) {
+      delete said['/?screen=home'];
+      on.fetch({ request: { url: ORIGIN + '/?screen=home', method: 'GET', mode: 'navigate' }, respondWith: () => {}, waitUntil: () => {} });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(said['/?screen=home'], `visit ${i + 1}`).toBeDefined();
+    }
+  });
   it('each try that keeps nothing new makes the next wait twice as long, also when the phone stops the worker in between', async () => {
     broken = '/tools';
     await start();

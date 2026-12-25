@@ -62,6 +62,86 @@
     "feelingsGrantLead": { "value": "This is special personal information. Giving it again is explicit — tick it, then confirm.", "status": "⟦NEEDS-SOURCE⟧ L709 — the grant is an explicit act (the A2 sentence itself is bound from popiaChecks, never retyped). COPY-UNREVIEWED." },
     "feelingsGrantConfirm": { "value": "Give consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
     "feelingsNotNow": { "value": "Not now", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "ticketAlerted": {
+      "value": "An alert has gone to the on-call team. Nobody has taken your request yet. The numbers above work right now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21. Shown only when the push service accepted a real alert to an on-call professional. It does not say anyone read it."
+    },
+    "ticketTaken": {
+      "value": "An on-call professional has taken your request.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21. Shown only while a professional's claim is live. The list's own words, \"A counsellor is here\", say more than the server knows, and the roster is several professions."
+    },
+    "ticketNobodyYet": {
+      "value": "Nobody on call has taken your request yet. Please use a number above now. Your request stays open.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21/HP-03. Shown when the time ran out or a claim lapsed. \"Nobody is free\" is not known, so it is not said."
+    },
+    "ticketClosed": {
+      "value": "This request is closed. If you need someone now, use a number above.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21."
+    },
+    "ticketLinkTaken": {
+      "value": "Open the messages",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21. The link to his thread once a professional has the request."
+    },
+    "ticketStillNamed": {
+      "value": "There are already messages in this request, so the name stays on it. The numbers above work right now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. He said it isn't him, but the thread already has messages."
+    },
+    "ticketDemo": {
+      "value": "Demo request: it does not reach a professional. Use the numbers above.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). X-29. Shown with any request while the site runs on demo rules and sends no real alerts."
+    },
+    "askNowWho": {
+      "value": "This phone is signed in as {handle}.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20."
+    },
+    "askNowNotHim": {
+      "value": "Yes, but I'm not {handle}",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. Sent without the account's name."
+    },
+    "askNowNotHimUnknown": {
+      "value": "Yes, but this isn't my account",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. No signal at start-up, so the handle is not known."
+    },
+    "sentAs": {
+      "value": "This request carries the name {handle}.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. His standing consent is on, so the request went at once; asking first would hold it up."
+    },
+    "sentAsNot": {
+      "value": "I'm not {handle}",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. Takes the name off the same request."
+    },
+    "lookAgain": {
+      "value": "Check again",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21. One look, when he asks."
+    },
+    "lookedAt": {
+      "value": "Checked at {time}.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N21. When the server last answered."
+    },
+    "writeInstead": {
+      "value": "Can't talk? Write instead of calling",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N23, HP-04. The page where he sends a message himself."
+    },
+    "heavyTold": {
+      "value": "Your check-in is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. If you need someone now, use a number above.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13 alert line. Shown only once the server has the check-in. What he is told here is the clinician's decision."
+    },
+    "heavyBreathe": {
+      "value": "Breathe with me",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13. Opens the calm breathing tool; nothing after it is kept."
+    },
+    "heavyTalk": {
+      "value": "Talk to someone now",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13. Opens A7."
+    },
+    "heavyNotNow": {
+      "value": "Not now",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13."
+    },
+    "cardRoom": {
+      "value": "The Better Man Journey Fireside",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). HP-14. Opens the room."
+    },
     "ticketSending": {
       "value": "Sending to the on-call team. The numbers above work right now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."

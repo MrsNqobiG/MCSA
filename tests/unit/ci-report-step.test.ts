@@ -1,0 +1,45 @@
+import { describe, it, expect, afterAll } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+/** L782: CI's `report` job looked for Chromium's results under a fixed part name, so it broke when Chromium was cut in two.
+ * It runs only at the very end of a run. Here its own script runs on made-up results of every part in the matrix. */
+const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8').split('\n');
+const script = (name: string) => {
+  const at = ci.findIndex((l) => l.trim() === `- name: ${name}`), run = ci.findIndex((l, i) => i > at && l.trim() === 'run: |');
+  const pad = ci[run].search(/\S/) + 2, end = ci.findIndex((l, i) => i > run && l.trim() !== '' && l.search(/\S/) < pad);
+  return ci.slice(run + 1, end < 0 ? undefined : end).map((l) => l.slice(pad)).join('\n').replace(/\$\{\{.*?\}\}/g, 'x');
+};
+const parts = [...ci.join('\n').matchAll(/\{ project: ([\w-]+), part: (\d), parts: (\d) \}/g)].map((m) => ({ project: m[1], name: `${m[1]}-${m[2]}-of-${m[3]}` }));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-report-'));
+afterAll(() => fs.rmSync(root, { recursive: true }));
+
+function summary(latencyIn: string) {
+  const out = path.join(root, latencyIn, 'ci-out');
+  for (const p of parts) {
+    const d = path.join(out, `ci-${p.name}`);
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'OUTCOMES.txt'), 'install:   success\n');
+    fs.writeFileSync(path.join(d, 'e2e-report.json'), '{}');
+    if (p.name === latencyIn) fs.writeFileSync(path.join(d, 'interaction-latency.json'), JSON.stringify({ cpuSlowdown: 4, budgetMs: 200, rows: [{ interaction: 'home to help', worstEventMs: 88 }] }));
+  }
+  // as GitHub runs it: stop at the first command that fails
+  return execFileSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script('summarise')], { env: { ...process.env, RUNNER_TEMP: path.join(root, latencyIn) }, encoding: 'utf8' });
+}
+
+describe("CI's report step", () => {
+  const chromium = parts.filter((p) => p.project === 'chromium');
+  it('finds the matrix', () => { expect(parts.length).toBeGreaterThan(5); expect(chromium.length).toBeGreaterThan(0); });
+  it.each(chromium.map((p) => p.name))('reads the latency numbers when %s has them, and every part of the matrix', (name) => {
+    const text = summary(name);
+    expect(text).toContain('home to help 88 ms');
+    for (const p of parts) expect(text).toMatch(new RegExp(`^${p.name} \\| install: +success$`, 'm'));
+  });
+  it('still prints every part when no latency numbers were written, as when that test never ran', () => {
+    const text = summary('none');
+    expect(text).not.toContain('interaction latency');
+    expect(text).toContain('mobile-safari offline card');
+  });
+});

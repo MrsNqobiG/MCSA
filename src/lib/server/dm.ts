@@ -256,7 +256,7 @@ export async function deleteMessage(meId: string, threadId: string, messageId: s
   const t = await participant(meId, threadId);
   if (!t || !UUID.test(messageId)) return { ok: false, reason: 'not_found' };
   return inTx(async (tx) => {
-    const r = await tx.query(`UPDATE operational.dm_messages SET body = '', deleted_at = COALESCE(deleted_at, now()) WHERE id = $1 AND thread_id = $2 AND sender_id = $3`, [messageId, threadId, meId]);
+    const r = await tx.query(`UPDATE operational.dm_messages SET body = '', card = NULL, deleted_at = COALESCE(deleted_at, now()) WHERE id = $1 AND thread_id = $2 AND sender_id = $3`, [messageId, threadId, meId]);
     if (!r.rowCount) return { ok: false as const, reason: 'not_found' };
     // a statement of its own, after the lock: an edit that was still landing has left its old words here by now
     await tx.query(`DELETE FROM operational.dm_edits WHERE message_id = $1`, [messageId]);

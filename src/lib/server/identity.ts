@@ -1,3 +1,4 @@
+import type pg from 'pg';
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
@@ -103,8 +104,9 @@ const MAX_QUEUED_SECONDS = 366 * 24 * 3600;
  *                    with a note that his phone's were not known (never a claim that he saw these).
  * A late YES never undoes a NO he gave after it. A NO always takes effect. A time too old to be true counts as old for a
  * yes and as now for a no, so a wrong phone clock can only leave a purpose off.
+ * `also` (F70): something that must be saved with the answer or not at all; it runs in the same transaction.
  */
-export async function recordConsent(accountId: string, purpose: string, granted: boolean, phone: { clientRef?: string; queuedSeconds?: number; wordingVersion?: string } = {}): Promise<void> {
+export async function recordConsent(accountId: string, purpose: string, granted: boolean, phone: { clientRef?: string; queuedSeconds?: number; wordingVersion?: string } = {}, also?: (client: pg.PoolClient) => Promise<unknown>): Promise<void> {
   if (!(ALL_PURPOSES as readonly string[]).includes(purpose)) throw new Error(`unknown consent purpose: ${purpose}`);
   const word = wordings().get(purpose as Purpose)!;
   const queued = phone.queuedSeconds;
@@ -131,6 +133,7 @@ export async function recordConsent(accountId: string, purpose: string, granted:
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING`,
       [accountId, purpose, granted, known && shown ? shown : word.version, waited, queued === undefined ? 'app' : 'offline_queue', notes || null, phone.clientRef ?? null]
     );
+    if (also) await also(client);
     await client.query('COMMIT');
     stored = Boolean(r.rowCount);
   } catch (e) {

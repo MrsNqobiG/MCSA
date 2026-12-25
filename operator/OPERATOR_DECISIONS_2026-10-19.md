@@ -1056,10 +1056,12 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - The supervisor session had recommended keeping nothing; the operator decided this directly.
 - **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.
 
+
 ## 24 Dec — A man messages his grootman only once his inbox is earned (operator, in chat with the full-build session)
 - **Asked:** "May a man message his grootman before his inbox is earned?" **Answer: "Keep inbox rule".**
 - The earned inbox stays as it is for a grootman pair too (LOCKED: DMs are earned). Nothing changes in `src/lib/server/dm.ts`.
 - My grootman (A25) says "You can message him once your inbox opens" and shows the Message button only when the inbox is open (ledger F96).
+
 
 ## 24 Dec — Moods on the Majita map: individual mood dots (operator, in chat with the full-build session)
 - **Asked:** "May other men see moods on the map, as rounded totals per province?" (the build recommended keeping moods off until a clinician has looked at it). **Answer: "No, i want it populated with individual mood dots".**
@@ -1072,7 +1074,21 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - Both questions are now answered. What is left is the server change and the consent words above.
 - Until those are answered the map stays as built in F105: rounded counts, no moods.
 
+
 ## 25 Dec — "How to talk to him" stays off the Here-for-someone-else page (operator, in chat with the full-build session)
 - **Asked:** "Should the unsigned 'How to talk to him' advice stay off the 'Here for someone else' page?" **Answer: "Keep advice off".**
 - The draft advice has not been signed by a clinician. It is off the page and out of `config/onboarding.v0.json` (ledger F122); the words are in git history.
 - It comes back only once a clinician has signed it.
+
+## 25 Dec — The privacy address comes off the consent screens (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **Asked:** "Take the Mountain Club's address off our consent screens until you have your own?" **Answer: "Yes, take it off".**
+- **Why:** the design gave men a privacy email and a notice page on a domain that belongs to the Mountain Club of South Africa (checked by the supervisor on 25 Dec). A man's privacy question would have gone to strangers.
+- **Now:** the notice says "Our privacy contact isn't set up yet." No other address, number or name stands in its place. The line about complaining to the Information Regulator stays. Help still needs no consent.
+- **Existing consent records stay as they are,** each with the words that man saw. Nobody is asked again.
+- **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
+- **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
+- The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+
+

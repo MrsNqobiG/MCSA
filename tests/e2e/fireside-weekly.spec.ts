@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import fs from 'node:fs';
 import { signInAsDemoModerator } from './targets';
 
 /** F10 through the real screens: a Fireside's rules and pins (MJ-04) and its weekly hour (N11), from the moderator's page to the men's. */
@@ -109,17 +110,22 @@ test.describe('with the database', () => {
     await expect(b.locator('[data-screen-label="A10 Room"]')).not.toContainText('Lebo_Dad'); // no sample men among real ones
     await expect(b.getByRole('link', { name: 'The weekly Fireside is on now' })).toBeVisible();
 
-    await a.getByLabel('Your answer').fill('I was still writing.');
+    // F131: his last words sound heavy, and the hour ends as he sends: the help offer shows, and stays after the box is gone
+    const STILL = `I was still writing. ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+    await a.getByLabel('Your answer').fill(STILL);
+    await expect(a.locator('main .heavy-offer a[href="/help"]')).toBeVisible();
     await item().getByRole('button', { name: `Close it in ${name}` }).click();
     await expect(mod.getByText('The weekly Fireside is closed.')).toBeVisible();
     await a.getByRole('button', { name: 'Show new words' }).click();
     await expect(a.locator('main')).toHaveAttribute('data-weekly', 'ended');
     await expect(a.getByRole('heading', { name: 'What was said' })).toBeFocused();
     await expect(a.locator('main')).toContainText('The hour ended while you were writing.');
-    await expect(a.getByLabel('Your answer')).toHaveValue('I was still writing.');
+    await expect(a.getByLabel('Your answer')).toHaveValue(STILL);
+    await expect(a.locator('main .heavy-offer a[href="/help"]')).toBeVisible();
     await a.locator('[data-action="n11.send"]').click();
     await expect(a.getByText('The hour had ended. Your words are in the Fireside.')).toBeVisible(); // it is not in "What was said", and he is told so
     await expect(a.getByLabel('Your answer')).toHaveCount(0);
+    await expect(a.locator('main .heavy-offer a[href="/help"]')).toBeVisible(); // it used to go with the box
     await a.getByRole('button', { name: 'Not really' }).click();
     await expect(a.locator('main').getByRole('link', { name: 'Help', exact: true })).toHaveAttribute('href', '/help');
     await clean(a);

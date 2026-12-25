@@ -158,3 +158,10 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 ## On Safari in CI the member never saw "Sent to the on-call team" (PR 83, 25 Dec 03:18 UTC)
 - `tests/e2e/demo-rehearsal.spec.ts:75` on WebKit, part 1 of 2: after he tapped "not safe" the help numbers showed, but `[data-host="ticket-status"]` never appeared within 15 seconds. The server log at that minute shows `tier1_timeouts_swept` (3) and `tier1_unclaimed`/`fallback_fired` alerts, so tickets were being made around then.
 - Not shown locally: 4 of 4 on WebKit on the same head. The pull request it showed on touches only Edit profile picks. Cause not found. Seen once; listed here so it is not lost.
+
+## The private crew theme needs its own consent before it can come back (review of PR 5, F131, 25 Dec)
+- "Steadier habits & anger" (`config/crews-community.v0.json`, `sensitive: true`) says something about a man's health or conduct by his being in it. `matchCrew`, `joinCrew`/`addMan` and `requestCrew` wrote it with no specific consent. Consent records are yours, so I did not add a purpose: the theme is switched off (`"open": false`; refused on the server by every way in; men already in such a crew stay).
+- To bring it back: a specific, withdrawable consent purpose with its own wording version, checked on the server before each of those three writes; withdrawing it takes him out of the crew and drops his wait. The wording is for the lawyer.
+
+## Crew chat: nobody is alerted when a man without the crisis consent writes heavy words (review of PR 5, F131, 25 Dec)
+- `presortForReview` returns early without `crisis_features` consent. That is the rule (consent gates data use), and I did not widen it. The crew chat's own line now says so for that man ("Nobody at MCSA is alerted by what you write here: if you need a person now, open Help") and the help offer still shows on the phone. Named so you know the line exists and reads the consent through `hasConsent` (read only).

@@ -283,8 +283,9 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     const stickers = await import('../../src/lib/server/stickers');
     const a = await man(), b = await man(), x = await man();
     for (const [theme, want] of [['habits', { ok: false, reason: 'not_allowed_here' }], ['money', { ok: true }]] as const) {
-      const crewId = await open(a, { theme });
+      const crewId = await open(a, { theme: 'money' });
       await crews.joinCrew(b.accountId, crewId);
+      await owner.query(`UPDATE operational.crews SET theme = $2 WHERE id = $1`, [crewId, theme]); // F131: a crew from before the private theme was switched off
       const id = (await crews.sayInCrew(a.accountId, crewId, 'hi') as { postId: string }).postId;
       expect(await stickers.sendSticker({ accountId: b.accountId, role: 'member' }, id, 'Light', 1), theme).toEqual(want);
       expect(await stickers.sendSticker({ accountId: b.accountId, role: 'member' }, id, 'Respect', 1), theme).toEqual({ ok: true });
@@ -317,9 +318,38 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     expect((await crews.crewPage(a.accountId, crewId))!.guide).toBe(T.noGuideLine); // no longer a moderator, no longer holding
   });
 
+  // F131 (the supervisor's review of PR 5): a crew on the private theme says something about a man's health or conduct, and there is
+  // no specific, withdrawable consent for that yet (consent is the Crisis builder's: docs/plan/needs-crisis.md). Until there is,
+  // the theme is off on the server: nothing is written for it by any of the three ways in.
+  it('the private theme is switched off: no match or wait, no join and no request is written for it', async () => {
+    expect(T.themes.filter((t) => t.sensitive).every((t) => (t as { open?: boolean }).open === false)).toBe(true);
+    const a = await man(), b = await man();
+    expect(await crews.matchCrew(a.accountId, picks({ theme: 'habits' }))).toEqual({ ok: false, reason: 'bad_request' });
+    expect((await owner.query(`SELECT 1 FROM operational.crew_waits WHERE account_id = $1`, [a.accountId])).rowCount).toBe(0);
+    expect(await crews.requestCrew(a.accountId, { ...picks({ theme: 'habits' }), name: 'Crew ' + randomBytes(3).toString('hex') })).toEqual({ ok: false, reason: 'bad_request' });
+    expect((await owner.query(`SELECT 1 FROM operational.crews WHERE requested_by = $1`, [a.accountId])).rowCount).toBe(0);
+    // a crew from before: it carries on for the men in it, and takes nobody new, by its list, its code or its id
+    const crewId = await open(b);
+    await owner.query(`UPDATE operational.crews SET theme = 'habits' WHERE id = $1`, [crewId]);
+    const code = (await owner.query(`SELECT code FROM operational.crews WHERE id = $1`, [crewId])).rows[0].code;
+    expect((await crews.openCrews(a.accountId)).map((w) => w.id)).not.toContain(crewId);
+    expect(await crews.crewByCode(a.accountId, code)).toBeNull();
+    expect(await crews.crewForJoining(a.accountId, crewId)).toBeNull();
+    expect(await crews.joinCrew(a.accountId, crewId)).toEqual({ ok: false, reason: 'not_open' });
+    expect((await owner.query(`SELECT 1 FROM operational.crew_members WHERE account_id = $1`, [a.accountId])).rowCount).toBe(0);
+    expect((await owner.query(`SELECT 1 FROM operational.room_members WHERE account_id = $1 AND room_id = $2`, [a.accountId, crewId])).rowCount).toBe(0);
+    expect((await crews.crewPage(b.accountId, crewId))!.members.map((m) => m.handle)).toEqual([b.handle]);
+    // a request made before the switch cannot be approved into it
+    const asked = (await crews.requestCrew(a.accountId, { ...picks(), name: 'Crew ' + randomBytes(3).toString('hex') }) as { id: string }).id;
+    await owner.query(`UPDATE operational.crews SET theme = 'habits' WHERE id = $1`, [asked]);
+    expect(await crews.decideCrew(mod, asked, { yes: true, reason: '' })).toEqual({ ok: false, reason: 'not_found' });
+    expect((await owner.query(`SELECT status FROM operational.crews WHERE id = $1`, [asked])).rows[0].status).toBe('requested');
+    expect((await owner.query(`SELECT 1 FROM operational.crew_members WHERE account_id = $1`, [a.accountId])).rowCount).toBe(0);
+  });
+
   it('staff see what men wait for, never who; members see nothing of it', async () => {
     const a = await man();
-    await crews.matchCrew(a.accountId, picks({ theme: 'habits', language: 'isiZulu' }));
+    await crews.matchCrew(a.accountId, picks({ theme: 'skills', language: 'isiZulu' }));
     const w = await crews.waitingFor(mod);
     expect(w.find((x) => x.language === 'isiZulu')!.n).toBeGreaterThan(0);
     expect(JSON.stringify(w)).not.toContain(a.handle);

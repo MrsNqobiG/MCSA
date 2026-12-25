@@ -108,12 +108,13 @@
             <button type="button" class="lk-btn ghost wide" disabled={busy === 'new'} onclick={refresh}>{busy === 'new' ? 'Getting them…' : 'See new messages'}</button>
             <form class="lk-form" onsubmit={send} novalidate>
               <Field name="huddleMessage" label="Say something" hint="It also shows in your crew chat." multiline maxlength={1000} error={error || undefined} bind:value/>
-              <HeavyOffer text={value}/>
               <button type="submit" class="lk-btn wide" disabled={busy === 'send'}>{busy === 'send' ? 'Sending…' : 'Send to the huddle'}</button>
             </form>
             <p class="small" role="status">{counted ? 'You showed up today. It counts.' : left() > H.presentMinutes * 60_000 ? `Being here for ${H.presentMinutes} minutes counts as a day you showed up.` : ''}</p>
             {#if h.mayClose}<button type="button" class="lk-btn ghost wide" data-action="n90.close" disabled={busy === 'close'} onclick={() => act('close')}>Close the huddle</button>{/if}
           {/if}
+          <!-- F131: outside the "live" block, so the offer does not vanish if the huddle ends as he sends -->
+          <HeavyOffer text={value}/>
         </section>
       {/if}
       {#if h.state === 'ended'}

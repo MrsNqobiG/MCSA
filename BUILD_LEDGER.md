@@ -6332,7 +6332,8 @@ GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 - **PR-17:** requests from before this morning that nobody took, most urgent first, no name. Following one up is an ordinary claim: the first wins, and someone whose reads are held cannot take back the one he lost.
 - **HP-10:** the operator's line stands in the box as a suggestion. A person changes it or sends it. Nothing goes out by itself.
 - **PR-16, HP-11:** one gentle message for each silence, whoever holds him, never after he closed, never while he waits for an answer; then "We're here when you're ready."
-GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
+**Test moved, not loosened:** the rule that a held professional can't claim his own request back is now one function (`claimBarred`), so `held-handback` checks that function and every page that claims.
+GUARD: `tests/tier1/follow-up.test.ts`, `tests/tier1/held-handback.test.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
 
 ### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
 **Limits first.**

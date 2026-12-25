@@ -26,22 +26,8 @@ A container stays where it does a job: a button, a field, a picture he taps, or 
 - The ring shows only posts his feed already shows him, under the same mute, block and support-room rules. It never suggests who is online. No streaks, scores or rankings.
 - Light by default, dark ready. 3px corners. No new library. Within 140 kB of scripts and 18 kB of styles for the first visit, 300 kB a route, and 520 / 96 kB in total.
 
-## Balance (operator, 25 Dec: "a little bit more like perfectionism", "can they all be like the same size", "overall like visual balance")
-These hold on every screen. Where one can't, say why in the PR.
-
-- **One margin.** 24px left and right on every screen, 16px on phones 345px wide or less. Nothing else sets its own.
-- **One button size.** 52px high, 3px corners, one typeface. The main button fills the width. Two side by side are equal halves with 12px between. Two stacked are the same width and height.
-- **Icon buttons** are 48 by 48. Help is 80 by 48, in the same place on every screen the look covers. The help pages themselves are not touched.
-- **One axis per block.** What belongs to the fire or his avatar is centred on it: name, words, arrows and buttons. Lists, rooms and settings align left. Never both in one block.
-- **Mirrored things match.** Arrows sit the same distance from each edge. Avatars in the ring sit level left and right when a man is in front.
-- **Spacing steps:** 8, 12, 16, 24, 32, 48. No in-between values.
-- **Page titles** start at the same height, with the same gap to the line under them and to what follows.
-- **Things hold still.** Going from man to man, the words keep one fixed space so the buttons never jump. The chosen tab changes colour and fill, never position.
-- **Rows match:** 48px avatars, 16px gap, 16px above and below, one thin line. Grids fill their last row where the content allows.
-- **No stray last words.** Balance short centred lines; avoid one word alone on a line.
-- **Larger text wins over the fixed sizes:** heights become minimums, and nothing is cut off.
-
-**GUARD:** a browser test that measures button heights, margins and paired widths on each rebuilt screen at 320 and 390px, so balance can't drift.
+## Balance: withdrawn
+The operator withdrew this request the same day: "ignore what I said about the previous balance thing". There are no fixed balance rules and no measuring test. The prototype keeps its current layout as a picture, not a rule.
 
 ## The three phone modes
 - **Best experience:** photos, live fire, sparks.

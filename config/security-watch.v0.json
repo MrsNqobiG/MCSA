@@ -13,7 +13,7 @@
   "kinds": {
     "login": ["auth.signin", "signin", "auth.passkey_ok", "auth.recovered"],
     "login_failed": ["auth.mfa_failed", "bad_code", "auth.recovery_failed", "unknown_credential"],
-    "decrypt": ["clinical.decrypt", "question.decrypt"],
+    "decrypt": ["clinical.decrypt", "question.decrypt", "worry.decrypt"],
     "export": ["credential.viewed", "evidence.exported"],
     "tripwire": ["tripwire.hit"]
   },

@@ -11,7 +11,7 @@ const KEY_B = 'cd'.repeat(32);
 const LEGACY = 'ef'.repeat(32);
 const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x' };
 const ROW = 'row-ref-for-the-format-test';
-const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
+const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'worry.note.content', 'worry.close.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
@@ -153,7 +153,7 @@ describe('MCS2 format (Tier 1)', () => {
   it('#44: a v1 value never opens under care.message.content, even while legacy reading is allowed (no v1 row can exist)', async () => {
     for (const setting of [undefined, 'true']) {
       const m = await load({ CLINICAL_FIELD_KEY: LEGACY, ALLOW_LEGACY_FIELD_FORMAT: setting });
-      for (const p of ['care.message.content', 'expert.question.content', 'expert.answer.content'] as const) {
+      for (const p of ['care.message.content', 'expert.question.content', 'expert.answer.content', 'worry.note.content', 'worry.close.content'] as const) {
         expect(() => m.open(p, ROW, m.encryptField('copied in'))).toThrow('field could not be opened');
         expect(() => m.open(p, ROW, v1Blob('copied in'))).toThrow('field could not be opened');
         expect(m.open(p, ROW, m.seal(p, ROW, 'real'))).toBe('real');

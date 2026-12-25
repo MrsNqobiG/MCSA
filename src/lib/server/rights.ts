@@ -8,6 +8,7 @@ import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
+import { worriesSentBy } from './worried';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -75,6 +76,7 @@ export async function exportData(accountId: string) {
       WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
   const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
+  const worriesYouSent = await worriesSentBy(accountId);
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -87,11 +89,13 @@ export async function exportData(accountId: string) {
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length, worriesYouSent: worriesYouSent.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    notice: 'This is what Men’s Conference SA holds about this handle, except what notListed describes. Analytics are de-identified when captured, so there is nothing of yours to list there.',
+    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent,
+    // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
+    notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     accessLog
   };
@@ -147,6 +151,8 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
+    await cl.query(`DELETE FROM clinical.worry_reports WHERE raised_by = $1`, [id]); // his words go; a worry he sent about another man stays open
+    await cl.query(`DELETE FROM clinical.worries WHERE about_ref = $1`, [id]); // its reports cascade
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);

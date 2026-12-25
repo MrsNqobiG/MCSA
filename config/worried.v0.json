@@ -1,0 +1,12 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧",
+  "note": "\"I'm worried about him\" (operator, 19 Oct, 25 Oct and 23 Dec). Any man can send one. It goes to the on-call professionals, and staff moderators see only that one is open.",
+  "perDay": 5,
+  "perDayStatus": "OPEN (operator, 23 Dec: the limit ships as a setting marked unsigned). A proposal of the build: how many one man may send in 24 hours. A page that shows the limit must keep the help numbers on screen.",
+  "claimHours": 24,
+  "claimHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: how long one professional holds a worry before others can take it.",
+  "maxLetters": 1000,
+  "alertText": "MCSA: something new is waiting for the on-call team. Open the expert view.",
+  "alertTextStatus": "COPY-UNREVIEWED. Fixed and content-free: safe on a lock screen."
+}

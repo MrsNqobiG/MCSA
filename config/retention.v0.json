@@ -18,6 +18,8 @@
     "careNote": "#44 the care thread (clinical.care_messages). Deleted with its ticket (ON DELETE CASCADE / rights.ts cascade); its own duration is OPEN (clinician + lawyer), not invented.",
     "expertQuestions": null,
     "expertQuestionsNote": "Ask an expert (clinical.expert_questions). A question he takes back loses its words at once; the rest goes with his account. Its own duration, and whether the professional must keep a record, are OPEN (clinician + lawyer), not invented.",
+    "worries": null,
+    "worriesNote": "\"I'm worried about him\" (clinical.worries and clinical.worry_reports). The case goes with the account of the man it is about, and each report with the account of the man who sent it. Its own duration, and whether an open one should hold a deletion back, are OPEN (clinician + lawyer), not invented.",
     "majitaMapNote": "The Majita map (analytics.map_today) keeps today's numbers only: the first count of a new day replaces the last. Which of his check-ins was counted is kept with the check-in."
   }
 }

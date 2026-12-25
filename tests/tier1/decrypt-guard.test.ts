@@ -240,8 +240,13 @@ export const actions = {
     const q = strip(fs.readFileSync(ask, 'utf8')).match(/export async function openQuestion\([\s\S]*?\n\}/)?.[0] ?? '';
     const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id }", 'if (!d.ok) return', 'open(Q'].map((x) => q.indexOf(x));
     expect(order.every((x, i) => x > (i ? order[i - 1] : -1)), `the order in ${ask}: ${order}`).toBe(true);
+    // I'm worried about him (F74): the same order for the one way to read a worry
+    const worried = 'src/lib/server/worried.ts';
+    const wq = strip(fs.readFileSync(worried, 'utf8')).match(/export async function openWorry\([\s\S]*?\n\}/)?.[0] ?? '';
+    const steps = ['if (!(await his())) return', "{ kind: 'worry', subject: input.id", 'if (!d.ok) return', 'open(NOTE'].map((x) => wq.indexOf(x));
+    expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${worried}: ${steps}`).toBe(true);
     for (const p of importers) {
-      if (p === care || p === ask) continue;
+      if (p === care || p === ask || p === worried) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

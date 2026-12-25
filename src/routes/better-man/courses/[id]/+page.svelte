@@ -3,16 +3,15 @@
      finished is kept on this phone only (courses-store.js). Not built: a download for offline (BM-06) and the grootman's
      weekly check-in (a §12.6 stop). -->
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BETTER_MAN_CORE } from '$lib/better-man-core.js';
   import { loadDone, doneIn, nextUp, markNotDone, type Done } from '$lib/courses-store.js';
 
   let { data } = $props();
   const course = $derived(data.course);
-  let speaking = $state(false);
   let done = $state<Done[] | null>([]); // null: this browser keeps nothing
   let said = $state('');
   const next = $derived(done?.length ? nextUp(done, course) : null);
@@ -24,15 +23,6 @@
     document.getElementById(`open-${lesson.id}`)?.focus(); // the button he used is gone
   }
 
-  function readOverview() {
-    const res = speakLines([course.title, ...course.lessons.map((l, i) => `Lesson ${i + 1}: ${l.title}`), course.adviceNote], loadAccess(), { lang: 'en', userContent: false });
-    speaking = res.ok;
-  }
-  function stopRead() {
-    stopSpeaking();
-    speaking = false;
-  }
-  onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>{course.title} · Courses</title></svelte:head>
@@ -46,13 +36,7 @@
   {#if course.partnerLabel}<p class="badge" role="note">{course.partnerLabel}</p>{/if}
   <p class="notice" role="note">{course.adviceNote}</p>
 
-  <div class="acts">
-    {#if speaking}
-      <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop reading</button>
-    {:else}
-      <button type="button" class="lk-btn ghost wide" onclick={readOverview}>Read the course outline aloud</button>
-    {/if}
-  </div>
+  <ReadAloud lines={[course.title, ...course.lessons.map((l, i) => `Lesson ${i + 1}: ${l.title}`), course.adviceNote]} label="Read the course outline aloud" />
 
   {#if done === null}<p class="meta">This browser won't let the app keep anything on the phone, so finished lessons can't be marked.</p>
   {:else if done.length && doneIn(done, course)}<p>You finished <strong>{doneIn(done, course)} of {course.lessons.length}</strong> lessons. Only this phone knows.</p>{/if}
@@ -89,7 +73,6 @@
   .lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

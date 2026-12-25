@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 172 |
-| partly works | 58 |
+| partly works | 59 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 284 |
+| not found in code | 283 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -663,7 +663,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |
-| X-17 | Read-aloud control | [D] keep | not found in code | text search |  |
+| X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause |
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
 | X-33 | Offline placeholder art | [D] keep | not found in code | text search |  |

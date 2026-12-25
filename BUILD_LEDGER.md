@@ -8273,3 +8273,13 @@ Limits first: tried by posting the same form a phone's share sheet posts, never 
 - The Safari project in the tests blocks the helper, so the share itself is tested in Chromium and Firefox only.
 GUARD: `tests/unit/share-in.test.ts`
 GUARD: `tests/e2e/journal-share-in.spec.ts`
+
+### F146 — One read-aloud control: pause, carry on, speed, and only the phone's own voice (25 Dec 2026)
+Limits first: the tests stand in for the voice; nobody has heard it on a real phone, so X-17 is "partly". English only. The journal and the spare keys keep their own simpler read-and-stop button, with no pause. Reading aloud needs a voice installed on the phone; where there is none, the page says so. The words read are still demo or clinician-unsigned.
+- **A promise that was not kept:** the lesson button says "uses your phone's voice, no data", but these pages also accepted a voice that runs on a company's servers. The text was ours, not his, but it told that company which page he had open. Only voices on the phone are used now.
+- **Buttons that went dead:** on three pages a phone with no voice did nothing and said nothing when he tapped. On five pages the button still said "Stop" after the reading had ended.
+- **Now (X-17, C21):** `src/lib/look/ReadAloud.svelte` on eight pages: the Better Man welcome, a course, a lesson, a tool, its evidence, "Is this normal?", the Man Power terms and how it works. Pause, carry on from the same sentence, stop, and slower or faster; his speed is kept on the phone with his other reading settings. Starting a second reading ends the first. Leaving the page ends it.
+- Pause does not use the browser's own pause, which is known to end the reading on Android; the place is kept by the app instead.
+- Seen in a picture and fixed: at 320 px the speed buttons stacked as wide bars. They stand on one row, and a test checks it.
+GUARD: `tests/unit/read-aloud.test.ts`
+GUARD: `tests/e2e/read-aloud.spec.ts`

@@ -2,23 +2,13 @@
      Power is → how it is earned → its only use → never expires, can't be bought, spent or transferred → who runs it (blank
      until set) → wording version and date. Wording UNSIGNED; CPA s35 is a lawyer question (MCSA_CANONICAL_DECISIONS.md). -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
 
   const copy = BETTER_MAN_MORE.manPowerTerms;
-  let speaking = $state(false);
 
-  function readAloud() {
-    speaking = speakLines([copy.title, copy.lead, ...copy.clauses, copy.runBy], loadAccess(), { lang: 'en', userContent: false }).ok;
-  }
-  function stopRead() {
-    stopSpeaking();
-    speaking = false;
-  }
-  onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -28,11 +18,7 @@
 <main class="terms" data-screen-code="BM-24">
   <h1>{copy.title}</h1>
   <p class="lede">{copy.lead}</p>
-  {#if speaking}
-    <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop reading</button>
-  {:else}
-    <button type="button" class="lk-btn ghost wide" onclick={readAloud}>Read the terms aloud</button>
-  {/if}
+  <ReadAloud lines={[copy.title, copy.lead, ...copy.clauses, copy.runBy]} label="Read the terms aloud" />
   <section class="panel">
     <ol>
       {#each copy.clauses as c (c)}<li>{c}</li>{/each}

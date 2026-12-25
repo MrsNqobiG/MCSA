@@ -1038,6 +1038,11 @@
       "status": "partly",
       "evidence": "/journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts",
       "note": "F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps"
+    },
+    "X-17": {
+      "status": "partly",
+      "evidence": "src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts",
+      "note": "F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause"
     }
   }
 }

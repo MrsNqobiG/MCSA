@@ -1,16 +1,11 @@
 <!-- PF-05 How Man Power works. F9 (22 Dec 2026). Every number comes from config/man-power.v0.json, the one the server counts with. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { MAN_POWER as M } from '$lib/challenges-client';
 
-  let speaking = $state(false), cannot = $state(false);
   const lines = [M.what, ...M.kinds.map((k) => `${k.how}. ${k.points}.`), `Each counts once a day, so ${M.dayMax} a day at most.`, M.notYet, M.never, M.keeps];
-  function read() { speaking = speakLines(lines, loadAccess(), { lang: 'en', userContent: false }).ok; cannot = !speaking; }
-  function stop() { stopSpeaking(); speaking = false; }
-  onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>How Man Power works · Men's Conference SA</title></svelte:head>
@@ -20,8 +15,7 @@
   <main class="f9" data-screen-code="PF-05">
     <h1>How Man Power works</h1>
     <p class="lede">{M.what}</p>
-    <button type="button" class="lk-btn ghost wide" onclick={speaking ? stop : read}>{speaking ? 'Stop reading' : 'Read it to me'}</button>
-    <p class="small" role="status">{cannot ? "This phone can't read it out." : ''}</p>
+    <ReadAloud {lines} label="Read it to me" />
     <section class="panel" aria-labelledby="pf5-e"><h2 id="pf5-e">How you earn it</h2>
       <ul class="rules">{#each M.kinds as k (k.id)}<li>{k.how}: <strong>{k.points}</strong></li>{/each}</ul>
       <p>Each counts once a day, so {M.dayMax} a day at most.</p><p>{M.notYet}</p>

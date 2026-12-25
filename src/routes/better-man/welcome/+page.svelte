@@ -2,21 +2,17 @@
      One plain "seen" flag on this phone (nothing about him; log-out wipes it); read-aloud; no Man Power pitch.
      Course → L1, Plan → N92, Later → N114. -->
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BM01_SEEN_KEY } from '$lib/better-man-core.js';
 
-  const volProps = { name: 'volume-2', size: 18 };
   const lines = [
     'Learn something. Put it to work. Look back.',
     'Your Plans and your journal stay on this phone, encrypted. Nobody else reads them.',
     'Help is always one tap away.'
   ];
-
-  let speaking = $state(false);
 
   onMount(() => {
     try {
@@ -26,17 +22,6 @@
     }
   });
 
-  function readAloud() {
-    const res = speakLines(lines, loadAccess(), { lang: 'en', userContent: false });
-    speaking = res.ok;
-  }
-
-  function stopRead() {
-    stopSpeaking();
-    speaking = false;
-  }
-
-  onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>What Better Man is · Men's Conference SA</title></svelte:head>
@@ -50,12 +35,7 @@
       <p class="body">{lines[1]}</p>
       <p class="body"><strong>{lines[2]}</strong></p>
 
-      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
-        <Icon {...volProps}/> <span>Read aloud</span>
-      </button>
-      {#if speaking}
-        <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop reading</button>
-      {/if}
+      <ReadAloud {lines} />
     </section>
 
     <div class="acts">

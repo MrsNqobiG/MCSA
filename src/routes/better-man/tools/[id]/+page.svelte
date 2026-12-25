@@ -10,7 +10,7 @@
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BETTER_MAN_TOOLS, TOOL_MINUTES } from '$lib/better-man-tools.js';
 
   let { data } = $props();
@@ -40,14 +40,10 @@
   }
   function finish() {
     stopTimer();
-    stopSpeaking();
     goto(`/better-man/tools/${encodeURIComponent(tool.id)}/after${from}`);
   }
-  function readSteps() {
-    speakLines([tool.name, tool.how, ...tool.steps], loadAccess(), { lang: 'en', userContent: false });
-  }
   const clock = $derived(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
-  onDestroy(() => { clearInterval(timer); stopSpeaking(); });
+  onDestroy(() => clearInterval(timer));
 </script>
 
 <svelte:head><title>{tool.name} · Tools</title></svelte:head>
@@ -80,7 +76,7 @@
       <button type="button" class="lk-btn wide" onclick={start}>Start ({minutes} min)</button>
       <button type="button" class="lk-btn ghost wide" onclick={finish}>I've done it</button>
     {/if}
-    <button type="button" class="lk-btn ghost wide" onclick={readSteps}>Read the steps aloud</button>
+    <ReadAloud lines={[tool.name, tool.how, ...tool.steps]} label="Read the steps aloud" />
     </fieldset>
   </section>
 

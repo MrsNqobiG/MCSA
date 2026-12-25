@@ -8007,6 +8007,13 @@ Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always mis
 **Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
 GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
+### F233 — A test read the word "tag" in encrypted bytes (25 Dec 2026)
+Limits first: a test only; nothing in the app changed, and nothing was readable on the phone.
+
+**DEFECT:** `tests/e2e/early-not-safe.spec.ts` checks that the note kept by an early "I'm not safe right now" press cannot be read, by looking for "tag" and other words in its raw bytes. The bytes are random, and three letters in any case come up by chance: 202 times in 3,000,000 random notes, about 1 in 15,000. It happened on PR 101 (mobile-safari 2/3, CI run 51847923076).
+**FIX:** it looks for `"tag"` with the quotes the unencrypted note has (`static/early-help.js`): 0 times in the same 3,000,000. A note kept without encryption still fails the test, on this word and on `"at"` and the time.
+GUARD: `tests/e2e/early-not-safe.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

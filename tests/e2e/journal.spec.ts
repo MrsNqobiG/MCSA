@@ -208,9 +208,7 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   const ready = (p: Page) => expect(p.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await page.goto('/journal'); await ready(page);
   await box(page).fill('first try');
-  // F84: "Leave now" never waits more than 200 ms for a slow phone, by design (it is the quick way out). What it promises is that
-  // words already on the phone stay there, so the test lets them get there first. (Safari on CI took longer than 200 ms once.)
-  await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
+  // typed and pressed in the same instant: F150 waits for the phone, so nothing is let through first here
   await page.getByRole('button', { name: 'Leave now' }).click();
   await expect(page).not.toHaveURL(/journal/);
   await page.waitForLoadState(); // F86: Firefox refuses a goto sent while the page it was just sent to is still arriving
@@ -236,4 +234,52 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await expect(box(other)).toHaveValue('');
   await other.goto('/tools'); await other.goto('/journal'); await ready(other);
   await expect(box(other)).toHaveValue('');
+});
+
+// F150: "Leave now" hides the page the moment he presses, and only then waits for his words to reach the phone.
+const slowSave = (page: Page) => page.addInitScript(() => {
+  const real = crypto.subtle.encrypt.bind(crypto.subtle);
+  crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { await new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)); return real(...a); };
+});
+for (const [when, ms, wait] of [['typed and pressed in one go', 700, 0], ['with the save already running', 1000, 450]] as const) {
+  test(`F150: "Leave now" on a slow phone, ${when}: the page is hidden at once, and his words are there when he is back`, async ({ page }) => {
+    await slowSave(page);
+    const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' });
+    await page.goto('/journal'); await expect(save).toBeEnabled();
+    await page.evaluate((n) => { (window as unknown as { slow: number }).slow = n; }, ms);
+    await box.fill('the last line before I had to go');
+    if (wait) await page.waitForTimeout(wait);
+    // in one go with the press: what the page shows in the next frame, while the save still runs
+    const seen = await page.evaluate(async () => {
+      ([...document.querySelectorAll('button')].find((b) => b.textContent === 'Leave now') as HTMLElement).click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return { at: location.pathname, shown: [...document.querySelectorAll('main, main *')].filter((e) => getComputedStyle(e).visibility !== 'hidden').length, title: document.title, help: !!document.querySelector('a[href="/help"]')?.checkVisibility({ visibilityProperty: true }) };
+    });
+    expect(seen).toEqual({ at: '/journal', shown: 0, title: "Men's Conference SA", help: true });
+    await expect(page).not.toHaveURL(/journal/);
+    await page.waitForLoadState();
+    await page.goto('/journal'); await expect(save).toBeEnabled();
+    await expect(box).toHaveValue('the last line before I had to go');
+  });
+}
+
+test('F150: "Leave now" right after Save waits for the entry; a save that never ends holds him 2 seconds at most', async ({ page }) => {
+  await slowSave(page);
+  const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' }), leave = page.getByRole('button', { name: 'Leave now' });
+  const slow = (n: number) => page.evaluate((x) => { (window as unknown as { slow: number }).slow = x; }, n);
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await box.fill('an entry on its way');
+  await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
+  await slow(700);
+  await save.click(); await leave.click();
+  await expect(page).not.toHaveURL(/journal/);
+  await page.waitForLoadState();
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await expect(page.locator('li', { hasText: 'an entry on its way' })).toHaveCount(1);
+  await slow(600_000);
+  await box.fill('this one never lands');
+  const t = Date.now();
+  await leave.click();
+  await expect(page).not.toHaveURL(/journal/, { timeout: 10_000 });
+  expect(Date.now() - t).toBeGreaterThan(1500);
 });

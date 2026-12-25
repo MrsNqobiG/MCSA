@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import CrewPicks from '$lib/look/CrewPicks.svelte';
   import { Field, Toggle } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
@@ -41,11 +42,13 @@
     <p class="lede">A moderator reads this first. If he agrees to hold the crew, it opens and you are in it.</p>
     {#if sent}
       <section class="panel" role="status"><h2>Sent</h2><p>Your crew is waiting for a moderator. You get a notification when he has decided.</p><a class="lk-btn wide" href="/crews">Back to My crew</a></section>
+      <HeavyOffer text={`${name}\n${extra}`} verb={null}/>
     {:else}
       <form class="lk-form panel" onsubmit={submit} novalidate>
         <Field name="crewName" label="Crew name" hint="No real names. Other men will see it." maxlength={40} required error={nameError || undefined} bind:value={name}/>
         <CrewPicks bind:picks/>
         <Field name="extraLine" label="One more line for the charter (optional)" hint="Every crew has the same charter. You can add one line." maxlength={200} multiline bind:value={extra}/>
+        <HeavyOffer text={`${name}\n${extra}`} verb="send"/>
         <h2>The charter</h2>
         <ul class="rules">{#each c.charterRules as r (r)}<li>{r}</li>{/each}</ul>
         <Toggle label="I agree to the charter" bind:checked={agreed}/>

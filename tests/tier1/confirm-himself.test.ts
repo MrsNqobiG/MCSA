@@ -121,6 +121,24 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
     expect((await renew(null, PASS)).status).toBe(401);
   });
 
+  // F238: /recover took any length, and every check above refuses more than 200, so he was in but could never delete or take a copy
+  it('a new passphrase too long for these checks is refused, and his recovery code still works', async () => {
+    const handle = 'CH_' + randomBytes(5).toString('hex'), join = { handle, role: 'member' as const, acks: [true, true, true], consents: [true, true, false, false] };
+    expect(await id.signUp({ ...join, passphrase: 'x'.repeat(201) })).toEqual({ ok: false, reason: 'long_passphrase' });
+    const r = await id.signUp({ ...join, passphrase: PASS });
+    if (!r.ok) throw new Error('signup failed');
+    const set = async (passphrase: string) => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries({ handle, code: r.recoveryCodes[0], passphrase })) form.set(k, v);
+      return await recover.actions.recover({ cookies: { set: () => {} }, request: new Request('https://localhost/recover?/recover', { method: 'POST', body: form }) }) as { status?: number; recovered?: boolean; data?: { message: string } };
+    };
+    const no = await set('y'.repeat(201));
+    expect([no.status, no.data?.message]).toEqual([400, 'Make the new passphrase 200 characters or shorter. Your code is not used.']);
+    expect(await id.recoverWithCode({ handle, code: r.recoveryCodes[0], newPassphrase: 'y'.repeat(201) })).toEqual({ ok: false });
+    expect((await set('y'.repeat(200))).recovered).toBe(true); // the same code, and the longest one allowed
+    expect((await post(exp.POST, { accountId: r.accountId, handle }, { passphrase: 'y'.repeat(200) })).status).toBe(200);
+  });
+
   it('new recovery codes: the same five tries as the other two, staff too', async () => {
     const staff = await join();
     await op.query(`INSERT INTO operational.webauthn_credentials (id, account_id, public_key, counter, transports) VALUES ($1, $2, $3, 0, '{}')`, ['ch-' + randomBytes(6).toString('hex'), staff.accountId, Buffer.from('x')]);

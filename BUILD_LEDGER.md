@@ -7732,3 +7732,10 @@ Limits first: the fix is on the top branch only (`build/men-kept-words`), so pul
 **FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
 **CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
 GUARD: `tests/e2e/dm.spec.ts`
+### F127 — Safari contrast reading on For family: the cause, and the test now waits for the real page (25 Dec 2026)
+Limits first: on the top branch only, like F125, so lower pull requests can still show it until the next merge from the base. Two other Safari contrast readings stay open (`look-modes.spec.ts:30`, `passphrase-step.spec.ts:32`): not looked at here. The CI failure could not be made to happen here, so the proof is the cause in the code plus 40 of 40 passing runs on mobile Safari here.
+
+**THE FAILURE:** CI, pull request 57, mobile Safari: `messages-batch-08-part2.spec.ts:15` on `/for-family` (ON-32) read `color-contrast: button`.
+**CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
+**FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
+GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`

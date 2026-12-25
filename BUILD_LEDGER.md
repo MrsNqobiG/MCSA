@@ -6065,6 +6065,15 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed
 Operator, 23 Dec 2026, in this session: "Fold in and close 16".
 - `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.
 
+## L743 — the converter excuses one named dead link, not every one on the consent screen (23 Dec 2026)
+F61 (PR 53) got `npm run convert:mockup` running again and made CI run it. Its record excused any `href="#"` on A2b.
+DEFECT: with that, the converter still passed when the design gained a second dead link there, and when either button that replaces the link was gone. Tried on 53's code before this change.
+- `tools/convert-mockup.mjs`: the dropped link is now named by its whole tag and words, with the reason. It must be the block's only use of that address, and the two buttons that replace it (the explainer, then the full notice) must be in the screen. The check on every other screen, and on everything else in A2b, is unchanged.
+- The button does reach the full notice: `tests/e2e/consent-explainer.spec.ts`, in a browser.
+- The generated files are byte for byte what was committed. No consent wording and no mock-up file changed.
+- Limits: it checks that the two buttons are in the screen's code, not that they work; the browser test does that.
+GUARD: `tests/unit/convert-mockup.test.ts`, on a temp copy: either button removed, a second `#` link added to A2b, an action lost on A2b, a link lost on S1. Each makes the converter fail.
+
 ## L742 — Calm screen now holds from the first paint (23 Dec 2026)
 DEFECT: PR 32's CI (run 51226150561) failed `feel-craft.spec.ts` on WebKit and mobile Safari. The test put the Calm screen attribute on by hand, and the app, still starting, took it off again. That was the test's race, not the browser update: the older WebKit did it too (throwaway run 51335756975). The same run showed a real fault behind it. Light/dark and the phone mode are applied before first paint, but Calm screen waited for the app's code, so the first screen could still ease in for a man who had asked for no motion.
 - `static/theme-boot.js` applies Calm screen before first paint, from the setting kept on his phone. Nothing is sent.
@@ -6249,6 +6258,13 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
 GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
 
+### F69 — New recovery codes ask for his passphrase first (24 Dec)
+- **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
+- **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.
+- **Fix:** the same check as SG3, sharing its five tries, so this is not another place to guess. The form still works with no JavaScript.
+- **DEFECT (a test, found on the way):** "never which one" in `tests/tier1/firesides.test.ts` looks for "deaf" in the whole audit log, and a random id can spell it. Three did here, so the test failed with nothing wrong. It now blanks whole ids first, with L746's helper; L746 had missed this one.
+GUARD: `tests/tier1/confirm-himself.test.ts` (two tests failed first), `tests/e2e/recovery-feed.spec.ts`, `tests/tier1/firesides.test.ts` (failed on those three ids, passes on them now).
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
@@ -6270,6 +6286,28 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - Two checks added: with no answer from the shared count, two wrong passphrases lock the handle and the right one is refused too; with one slow answer, at most five are checked.
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
+
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
+
+## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
+**Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
+- **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
+- **DEFECT:** the page read `form.renew` from answers that do not all have it.
+- **Fix:** it asks whether the answer has `renew` first.
+GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
+**Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
+- **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.
+- **DEFECT:** the worker's start-up step waited for `clients.claim()` with no limit, and a browser holds every page, `/help` included, until that step ends. The limits of F65 are in the page handler, which has not been reached by then.
+- **Why this step:** in the same Firefox build, `claim()` made never to finish gives the same signs: `/help` blank for 58 to 60 seconds, then the same error page. A page handler that never answers does not: Firefox then loads the page itself after 60 seconds.
+- **Fix:** the step waits for it 1 second at most. With the same hang forced, `/help` opened within 1 second. If it is only slow, it still takes effect when it finishes.
+GUARD: `tests/tier1/sw-stall.test.ts` (never answers, and fails; failed first).
 
 ---
 
@@ -7696,7 +7734,7 @@ GUARD: `tests/e2e/crew-huddles.spec.ts`
 GUARD: `tests/e2e/early-tap-held.spec.ts` (last test).
 
 ### G70 — the full review's faults: a page never claims what did not happen, and never loses his words (24 Dec 2026)
-- **Limits first:** only Chromium runs here. The clinician marks say "not signed off"; no clinician has read those words. `main` is not in this change: it waits for the type-count fix (MrsNqobiG/MCSA#76). (G65, G66 are on `gemini/screens-batch-4`; G67, G68 on `gemini/send-early-tap`; G69 was folded in here.)
+- **Limits first:** only Chromium runs here. The clinician marks say "not signed off"; no clinician has read those words. (G65, G66 are on `gemini/screens-batch-4`; G67, G68 on `gemini/send-early-tap`; G69 was folded in here.)
 - **Deleting a Plan or a goal takes the copy his grootman has.** It used to stay on the server. This is PR 5's own mechanism (F12, F13: `shares-client.ts`, `/api/cosign`), less the crew backers this branch does not have. If the copy can't be deleted, My plans says so and lets him finish it there. A man who deletes while signed out is told his grootman keeps the copy until he signs in.
 - **Known limit:** a copy is matched by its title, as on PR 5. If two Plans on the phone have the same title, deleting one leaves the copy, because the other may own it. "Stop sharing" on Goals still removes it.
 - **His words are kept:** a step that did not save stays in its form; the guided journal shows all ten answers, has no form for a Plan that is gone, and no longer calls a saved entry lost; a half-saved weekly look-back says which half, and a second try does not write the first answer twice.
@@ -7739,3 +7777,10 @@ Limits first: on the top branch only, like F125, so lower pull requests can stil
 **CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
 **FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
 GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
+### G71 — `main` at `d3a9ddc6` brought in (25 Dec 2026)
+- **Limits first:** MrsNqobiG/MCSA#77, 78 and 79 are approved but were not in `main` yet, so they are not here. Only Chromium runs here.
+- **No conflicts.** Nothing on the crisis path, consent, sign-in or the stores was changed on this side. It clears the type-count clash that turned CI red on `3c559631`.
+- **Size:** the first visit is 131,609 of 132,000 bytes. The 140 kB limit is still not used.
+- **Seen failing on the old build:** the parts of G70's tests that sat behind an earlier failure were run alone on `9839cfcb`, and each failed there.
+- **Corrected:** G70 named the milestone share test as a guard, but on `3c559631` only the page fix was there. The test is added here.
+GUARD: `scripts/audit/type-ratchet.mjs`, `tests/e2e/honest-pages.spec.ts`, `tests/e2e/onboarding-batch-04-part2.spec.ts` ("N101: the milestone share says only what really happened")

@@ -8040,3 +8040,10 @@ Limits first: on the top branch only, like F125, so lower pull requests can stil
 **CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
 **FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
 GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
+### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
+Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
+
+**THE FAILURE:** CI, pull request 80, mobile Safari 2 of 2: 633 passed, and the gate failed on "1 of 634 tests did not pass": `spare-keys.spec.ts`, "N3 (Chromium): Copy all really puts the codes on the clipboard", skipped. The gate is right: a skip is not a pass.
+**FIX:** that test moved, unchanged, to `tests/e2e/spare-keys-clipboard.spec.ts`, listed for Chromium alone in `playwright.config.ts` with the reason (only Chromium lets a test read the clipboard). The other engines still run the rest of the spare-keys tests with a stand-in clipboard. No `test.skip` on a browser name is left in the e2e tests.
+GUARD: `tests/e2e/spare-keys-clipboard.spec.ts`
+GUARD: `tests/unit/no-browser-skips.test.ts`

@@ -38,7 +38,7 @@ if (process.env.CI && !process.env.E2E_REQUEST_LINES) {
  *    slow-response.spec.ts instead (route delays and a hung server).
  */
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
-const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts', '**/staff-alert-worker.spec.ts', '**/stalled-worker.spec.ts']; // CDP throttling (network, CPU); a push event delivered to the worker (SG4); the worker's store and network stopped from inside it (F65)
+const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts', '**/staff-alert-worker.spec.ts', '**/stalled-worker.spec.ts', '**/spare-keys-clipboard.spec.ts']; // CDP throttling (network, CPU); a push event delivered to the worker (SG4); the worker's store and network stopped from inside it (F65); reading the real clipboard back (F129)
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
 // L309: a test that watches the requests of a page the service worker controls cannot run on WebKit, where Playwright
 // sees none of them (the L77 note below). Never a skip: listed here, with the reason, and run on the other engines.

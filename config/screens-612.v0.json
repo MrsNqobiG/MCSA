@@ -332,7 +332,7 @@
     "MJ-14": {
       "status": "stub",
       "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "plain page; sending a worry is NOT connected"
+      "note": "plain page; sending a worry is NOT connected. The server part is built and tested on branch gemini/crisis-worried, not merged"
     },
     "ON-32": {
       "status": "partly",
@@ -958,6 +958,235 @@
       "status": "works",
       "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
       "note": "the same offer as ST-03"
+    },
+    "MJ-03": {
+      "status": "partly",
+      "evidence": "tests/e2e/heavy-tap-help.spec.ts (chromium, 25 Dec 2026)",
+      "note": "the numbers show at once after the heaviest face; no Net, breathing, alert line or safety plan on the card"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "tests/e2e/heavy-tap-help.spec.ts (chromium, 25 Dec 2026)",
+      "note": "same card as MJ-03 today; same parts missing"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "tests/e2e/crisis-ask-now.spec.ts (chromium, 25 Dec 2026)",
+      "note": "numbers first, then \"Send this to the on-call team?\" Yes / No; \"Is this you?\" is not asked"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "tests/e2e/crisis-retry.spec.ts (chromium, 25 Dec 2026)",
+      "note": "one true line for sending, sent, kept and failed; nothing says a professional has it, and no call-back"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "tests/e2e/crisis-retry.spec.ts (chromium, 25 Dec 2026)",
+      "note": "kept encrypted, never shown as sent, sent first when signal returns; no \"send a text instead\""
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "tests/e2e/gbv.spec.ts (chromium, 25 Dec 2026)",
+      "note": "one plain card in the composer; not the three variants, and the post goes up at once (see HP-15)"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "/care: numbers first, messages both ways, stop and start again; no voice input, call-back, or message kept with no signal"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "\"Stop messages\" works; no question first, no note of what stays, and no outcome on the professional's side"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "tests/e2e/help-numbers.spec.ts (chromium, 25 Dec 2026)",
+      "note": "the WhatsApp line on the list opens with one tap; no text (SMS) line and no words filled in"
+    },
+    "PR-13": {
+      "status": "partly",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "/expert/care/[id]: read with a logged reason, write, stopped by him; no handle, call-back or location tools"
+    },
+    "N43": {
+      "status": "partly",
+      "evidence": "tests/e2e/expert-view-claimed.spec.ts (chromium, 25 Dec 2026)",
+      "note": "claim, reason, his words; \"First contact made\" in demo-rehearsal.spec.ts; no outcome, closing or handover"
+    },
+    "PR-07": {
+      "status": "partly",
+      "evidence": "tests/tier1/alert-outbox.test.ts, tests/tier1/staff-push.test.ts; tests/e2e/staff-alerts.spec.ts (chromium, 25 Dec 2026)",
+      "note": "neutral push, reminders and escalation; SMS is off (needs a provider), no clinical lead is named, and no alert page of its own; never tried on a real phone"
+    },
+    "PR-09": {
+      "status": "partly",
+      "evidence": "tests/tier1/claim-lease.test.ts (25 Dec 2026)",
+      "note": "renewing, lapsing and returning are tested in the database; the page shows \"Renew by\" but no browser test covers it, and there is no countdown"
+    },
+    "MS-16": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "MS-17": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "GM-23": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "GM-24": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "MD-14": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "PR-11": {
+      "status": "not-started",
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
+    },
+    "HP-06": {
+      "status": "not-started",
+      "note": "server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page"
+    },
+    "PR-12": {
+      "status": "not-started",
+      "note": "server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page"
+    },
+    "HP-15": {
+      "status": "not-started",
+      "note": "not built: a post goes up at once today. Holding posts needs the operator: CLAUDE.md §2 says the word list never blocks a post"
+    },
+    "HP-10": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "HP-11": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "PR-16": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "PR-17": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "PR-18": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "N15": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "N16": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "N17": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "N18": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "HP-16": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "HP-17": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "HP-18": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "GM-26": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "PR-19": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "X-29": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "N24": {
+      "status": "not-started",
+      "note": "not built; keeping a safety plan on the phone needs the operator (device storage policy)"
+    },
+    "HP-19": {
+      "status": "not-started",
+      "note": "not built; see N24"
+    },
+    "GM-25": {
+      "status": "not-started",
+      "note": "not built; the grootman page only points to the help options"
+    },
+    "PR-10": {
+      "status": "not-started",
+      "note": "not built: /review has one button, \"Mark reviewed\", and records no outcome"
+    },
+    "AD-08": {
+      "status": "not-started",
+      "note": "no staff page; men see every number, labelled where it is not checked"
+    },
+    "AD-09": {
+      "status": "not-started",
+      "note": "not built"
+    },
+    "CH-W3": {
+      "status": "not-started",
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
+    },
+    "CH-U01": {
+      "status": "not-started",
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
+    },
+    "CH-U02": {
+      "status": "not-started",
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
+    },
+    "CH-U04": {
+      "status": "not-started",
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
+    },
+    "CH-U05": {
+      "status": "not-started",
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
+    },
+    "HP-07": {
+      "status": "blocked",
+      "note": "not built: keeps a man's phone number, so the operator decides first"
+    },
+    "CH-U03": {
+      "status": "blocked",
+      "note": "not built: keeps a man's phone number, so the operator decides first"
+    },
+    "HP-08": {
+      "status": "blocked",
+      "note": "not built: shares a man's location, so the operator decides first"
+    },
+    "HP-09": {
+      "status": "blocked",
+      "note": "not built: shares a man's location, so the operator decides first"
+    },
+    "PR-14": {
+      "status": "blocked",
+      "note": "not built: shares a man's location, so the operator decides first"
+    },
+    "PR-15": {
+      "status": "blocked",
+      "note": "not built: shares a man's location, so the operator decides first"
     }
   }
 }

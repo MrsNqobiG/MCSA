@@ -8186,3 +8186,10 @@ GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
 - **DEFECT (tests):** with every notice held back 400 ms, 9 tests in 4 files (`crews`, `notices`, `rally`, `room-prefs`) failed this way, and one more (leaving a crew is silent) once the first ones waited properly. They now wait until the work itself is done (`workDone` in `src/lib/server/shutdown.ts`), so a "he is told nothing" check is also certain. The same 400 ms fails none of them now.
 - **DEFECT (app), found here:** a clean stop waits for work already begun (F42), but not for the notice of a new message or of a challenge. A restart at that moment left him untold. Both are now waited for, like the other notices.
 GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`
+
+## L792 — The log-out checks ask the stores themselves, and wait until log-out has ended (25 Dec 2026)
+**Limits first:** tests only, the app is unchanged. Run in Chromium here; Firefox and Safari have not run it. Why the delete was slow in Firefox in CI is not known. In that failure the page was still Settings, so the check looked before log-out had ended; that fits a slow delete, it does not prove it.
+- **DEFECT:** `tests/e2e/week-checkins.spec.ts` (run 51860494798, firefox 2/3) read the browser's list of stores while log-out was still running. A browser lists a store until its delete has finished (F206), so the failure could not tell "being deleted" from "left behind".
+- **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed.
+- **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
+GUARD: `tests/e2e/store-gone.spec.ts` (a store left behind is found; a delete not yet finished is waited for), `tests/e2e/week-checkins.spec.ts`

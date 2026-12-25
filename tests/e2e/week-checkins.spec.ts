@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
+import { left } from './store-gone';
 
 /** F46 (MJ-24): his own taps, only if he turned it on, on this phone only. */
 test.use({ viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' });
@@ -19,11 +20,11 @@ async function signIn(page: Page, h: string) {
 const main = (page: Page) => page.locator('main[data-screen-code="MJ-24"]');
 const row = (page: Page, day: string) => main(page).locator('ol li', { hasText: day });
 async function on(page: Page) { await page.goto(URL_); await page.locator('[data-action="mj24.on"]').click(); await expect(main(page)).toHaveAttribute('data-state', 'on'); }
-/** what the phone's store holds, still sealed; '' when he has none */
-const sealed = (page: Page) => page.evaluate(async () => {
-  const has = (await indexedDB.databases()).find((d) => d.name?.startsWith('mcsa-week'));
-  return !has ? '' : new Promise<string>((ok) => { const r = indexedDB.open(has.name!); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(JSON.stringify(g.result.map((e: { iv: Uint8Array }) => [...e.iv]))); }; }; });
-});
+/** what the phone's week stores hold (one per man), still sealed; '' when there is none */
+const sealed = (page: Page) => page.evaluate(async () => (await Promise.all((await indexedDB.databases()).map((d) => d.name ?? '').filter((n) => n.startsWith('mcsa-week')).sort().map((name) => new Promise<string>((ok) => {
+  const r = indexedDB.open(name);
+  r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(JSON.stringify(g.result.map((x: { iv: Uint8Array }) => [...x.iv]))); }; };
+})))).join('|'));
 /** the real sheet on Majita; the face by its word */
 async function tap(page: Page, word: string) {
   const was = await sealed(page);
@@ -94,7 +95,7 @@ test('taking the consent back in the privacy centre clears the picture straight 
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
   await page.goto('/?screen=privacy'); await page.waitForLoadState('networkidle');
   await page.locator('[data-action="feelings.withdraw"]').click(); await page.locator('[data-action="confirmWithdrawFeelings"]').click();
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  await expect.poll(() => left(page, 'mcsa-week')).toEqual([]);
 });
 
 test('another man on the same phone sees none of it, and the first finds his again; logging out clears it', async ({ page }) => {
@@ -107,8 +108,30 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await expect(main(page)).toHaveAttribute('data-state', 'off');
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
-  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForLoadState('networkidle');
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-week')).length).catch(() => -1)).toBe(0);
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page leaves only once the deletes are asked for
+  expect(await left(page, 'mcsa-week')).toEqual([]); // L792: asked of the store, not of the browser's list
+  await page.goto('/?screen=home'); // and the next open owes nothing more
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.out.v1'))).toBeNull();
+});
+
+test('two men each keep a week on one phone: a log-out clears only the leaving man\'s (L792)', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = await join(page); await on(page); await tap(page, 'Okay');
+  await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
+  await page.context().clearCookies();
+  const b = await join(page); await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
+  await on(page); await tap(page, 'Sharp');
+  await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Sharp');
+  expect(await left(page, 'mcsa-week')).toHaveLength(2);
+  await page.context().clearCookies(); await signIn(page, a);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await left(page, 'mcsa-week')).toEqual([expect.stringMatching(/^mcsa-week~1: entries [1-9]/)]);
+  await signIn(page, b);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_);
+  await expect(row(page, 'Today')).toContainText('Sharp'); await expect(main(page)).not.toContainText('Okay');
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

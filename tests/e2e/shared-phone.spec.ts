@@ -1,3 +1,4 @@
+import { left } from './store-gone';
 import { test, expect, type Page } from '@playwright/test';
 import { submitForm } from './targets';
 
@@ -60,7 +61,7 @@ test('the next man starts with an empty journal; the first finds his own again; 
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   // F135 (operator, 25 Dec): his log-out clears his own records, and the other man's stay his
-  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
+  expect(await left(page, 'mcsa-journal')).toEqual([expect.stringMatching(/^mcsa-journal~1: entries [1-9]/)]); // L792: asked of the stores, not of the browser's list
   expect(JSON.stringify(await whose(page))).not.toContain(a);
   await page.goto('/journal'); // nobody is signed in: neither man's words are shown
   await expect(page.locator('main')).not.toContainText('Words of the');

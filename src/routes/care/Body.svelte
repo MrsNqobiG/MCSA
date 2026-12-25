@@ -3,6 +3,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import AppLink from '$lib/AppLink.svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import follow from '../../../config/follow-up.v0.json';
   let { data, form }: Omit<PageProps, 'params'> = $props();
   const when = (d: string | Date) => new Date(d).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
 </script>
@@ -44,6 +45,7 @@
         {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class="msg">{m.text}</p></li>{/each}
       </ul>
     {:else if !data.down}<p>No messages yet. You can write first.</p>{/if}
+    {#if data.doorOpen}<p class="box" data-screen-code="HP-11">{follow.doorOpen}</p>{/if}
     {#if data.thread.closed}<p class="box"><b>You closed this conversation.</b> Nobody from MCSA can write to you here. The on-call team can still see that you {data.thread.saidYes ? 'said yes to a check-in' : 'asked for help'}. To start again, write a message.</p>{/if}
     <form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
       <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={data.ref} />

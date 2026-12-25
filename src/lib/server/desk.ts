@@ -20,7 +20,7 @@ import { auditEvent } from './audit';
 import { beforeDecrypt, isHeld } from './decrypt-guard';
 import { hasConsent } from './identity';
 import { roster, tellOnCall, tellStaff, tellThem, type Tell } from './on-call';
-import { CHECK_IN, auditRaised, checkInLeaseSeconds, claimLeaseSeconds, insertTicket, type Raised } from './triage';
+import { CHECK_IN, auditRaised, checkInLeaseSeconds, claimLeaseSeconds, heldOutOf, insertTicket, type Raised } from './triage';
 import { THREAD_SQL } from './care';
 import { raiseWorry } from './worried';
 
@@ -53,6 +53,9 @@ export async function deskTicket(id: string, expertId: string): Promise<Desk | n
   return { id: r.id, tier: r.severity_tier, since: r.created_at, claimedAt: r.claimed_at, renewBy: r.lease_until, contact: r.contact,
     route: r.thread ? 'messages' : r.named ? 'did_not_ask' : 'no_name', heEnded: r.last === 'thread_closed', offered: dated(r.offered), handedNote: dated(r.handed) };
 }
+
+/** L368: a request handed back from him because his reads are held is not his to claim again while they are. A failed check never blocks. */
+export const claimBarred = async (id: string, expertId: string): Promise<boolean> => (await isHeld(expertId).catch(() => false)) && (await heldOutOf(id, expertId).catch(() => false));
 
 /** Who can take it: on call now, not him, not the man himself, and not someone whose reads are held. Handles only, as staff see each other. */
 export async function canTake(id: string, expertId: string): Promise<{ id: string; handle: string }[]> {

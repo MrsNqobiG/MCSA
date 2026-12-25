@@ -6,6 +6,8 @@ import { requireStaff } from '$lib/server/authz';
 import { getPool } from '$lib/server/db';
 import { careHeldBy, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
+import { morningLine, quiet, sendGentle } from '$lib/server/follow-up';
+import follow from '../../../../../config/follow-up.v0.json';
 import { handBackHeld } from '$lib/server/triage';
 
 // plain forms: the app's own code is not loaded here
@@ -25,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
   const held = await careHeldBy(params.id, me.accountId);
   if (!held) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
-  return { id: params.id, ref: randomUUID() as string, saidYes: held.saidYes };
+  return { id: params.id, suggest: await morningLine(params.id, me.accountId), quiet: await quiet(params.id, me.accountId), gentle: follow.gentle, ref: randomUUID() as string, saidYes: held.saidYes };
 };
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
@@ -49,7 +51,18 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   return r.ok ? { mine: true, handle, messages: r.messages } : { mine: false, message: GONE };
 }
 
+const NOT_SENT = {
+  off: 'Not sent. This is switched off until the clinical lead sets the time.', closed: 'Not sent. He closed this conversation.', he_waits: 'Not sent. He is waiting for your answer.',
+  already_sent: 'Not sent again. One gentle message is enough: the conversation stays open.', too_soon: 'Not sent. It is too soon.', not_yours: GONE
+};
+
 export const actions: Actions = {
+  // PR-16
+  gentle: async ({ locals, params }) => {
+    const me = expert(locals);
+    const r = await sendGentle(params.id, me.accountId);
+    return r.ok ? { mine: true, done: 'Sent. The conversation stays open.' } : fail(409, { mine: r.reason !== 'not_yours', message: NOT_SENT[r.reason] });
+  },
   read: async ({ locals, params, request }) => {
     const me = expert(locals);
     const { why } = await fields(request);

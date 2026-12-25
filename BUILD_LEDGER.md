@@ -6321,6 +6321,19 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F159 — FEAT: the follow-ups: from last night, quiet after a reply, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 4)
+**Limits first.**
+- The gentle message is built and switched OFF (`config/follow-up.v0.json` gentleAfterHours null): the clinical lead sets the time. The line in his app about a new message is off too, because it can be read on a shared phone.
+- So today a man learns of a morning message only when he opens his messages.
+- No call-back: the app holds no phone number for him.
+- "Overnight" means from before 07:00 South African time; that hour is the build's proposal. Wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧, except the morning line, which is the operator's.
+
+**What it does**
+- **PR-17:** requests from before this morning that nobody took, most urgent first, no name. Following one up is an ordinary claim: the first wins, and someone whose reads are held cannot take back the one he lost.
+- **HP-10:** the operator's line stands in the box as a suggestion. A person changes it or sends it. Nothing goes out by itself.
+- **PR-16, HP-11:** one gentle message for each silence, whoever holds him, never after he closed, never while he waits for an answer; then "We're here when you're ready."
+GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
+
 ### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
 **Limits first.**
 - Closing a request is built and switched OFF (`config/crisis-desk.v0.json` closeOn): what "finished" means is a clinician's decision. The outcomes are the build's proposal. "Invite him to talk" is off with the ask-first question. "Refer to a service" shows only once a service is listed; none is.

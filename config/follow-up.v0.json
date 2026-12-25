@@ -1,0 +1,15 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧",
+  "note": "PR-16, PR-17, HP-10, HP-11. A person sends every one of these: nothing goes to a man by itself.",
+  "dayStartsAt": "07:00",
+  "dayStartsStatus": "South African time. A request from before this that nobody has taken is 'from last night'. The build's proposal (the end of the app's own quiet hours).",
+  "morning": "Checking in from last night, how are you now?",
+  "morningStatus": "The operator's words (decisions file, help path). A suggestion in the box: the professional can change it, and presses Send himself.",
+  "gentleAfterHours": null,
+  "gentleAfterStatus": "OPEN: the clinical lead sets the time. null = switched off, no gentle message can be sent.",
+  "gentle": "Just checking in. You don't have to answer. The numbers at the top of this page are there at any time.",
+  "doorOpen": "We're here when you're ready.",
+  "tellHimOn": false,
+  "tellHimStatus": "OFF until a clinician agrees: one neutral line in his notifications in the app when a professional sends a morning or gentle message. It could be read on a shared phone."
+}

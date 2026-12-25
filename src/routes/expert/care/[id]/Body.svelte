@@ -24,7 +24,7 @@
   {#if form?.mine}
     <form method="POST" action="?/reply" class="fields">
       <input type="hidden" name="why" value={form.why} /><input type="hidden" name="ref" value={data.ref} />
-      <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{'text' in form ? form.text : ''}</textarea></label>
+      <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{'text' in form && form.text ? form.text : form.messages?.some((m) => m.role === 'expert') ? '' : (data.suggest ?? '')}</textarea></label>
       <button>Send</button>
     </form>
   {/if}
@@ -32,6 +32,17 @@
     <label>Why do you need to read these messages? (logged)<input name="why" required maxlength="200" value={form?.why ?? ''} /></label>
     <button class="ghost">{form?.messages ? 'Check for new messages' : 'Read the messages'}</button>
   </form>
+  {#if data.quiet?.ours}
+    <section class="fields" data-screen-code="PR-16" aria-labelledby="quiet-h">
+      <h2 id="quiet-h">If he has gone quiet</h2>
+      <p>{data.quiet.his ? `He last wrote ${when(data.quiet.his)}.` : 'He has not written yet.'} You last wrote {when(data.quiet.ours)}.</p>
+      {#if data.quiet.can}
+        <p>One gentle message, always the same words: <q>{data.gentle}</q></p>
+        <form method="POST" action="?/gentle"><button class="ghost">Send one gentle message</button></form>
+      {:else if data.quiet.sent}<p class="box">The gentle message went {when(data.quiet.sent)}. Don't send another: the conversation stays open, and he can write when he is ready.</p>
+      {:else if data.quiet.why === 'off'}<p class="box">The gentle message is switched off until the clinical lead sets the time.</p>{/if}
+    </section>
+  {/if}
   <details><summary class="back">Numbers you can give him</summary><PlainNumbersBlock heading="Numbers" showCopy={false} /></details>
   <a class="back" href="/expert/ticket/{data.id}">His request: renew, hand over, close</a>
   <a class="back" href="/expert">Back to the queue</a>

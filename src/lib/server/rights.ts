@@ -147,10 +147,10 @@ export async function exportData(accountId: string) {
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
   const careRows = (await cl.query(
-    `SELECT m.id, m.ticket_id, m.sender_role, m.created_at, m.body_enc
+    `SELECT m.id, m.ticket_id, m.sender_role, m.created_at, m.body_enc, m.kind
        FROM clinical.care_messages m JOIN clinical.crisis_tickets t ON t.id = m.ticket_id
       WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
-  const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
+  const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, kind: r.kind, text: openField('care.message.content', r.id, r.body_enc) }));
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const worriesYouSent = await worriesSentBy(accountId);
   const checkInsOfferedToYou = await checkInsOffered(accountId);

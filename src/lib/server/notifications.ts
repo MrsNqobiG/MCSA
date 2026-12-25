@@ -81,6 +81,7 @@ export const lines = {
   questionAnswered: () => 'There is an answer waiting for you.',
   worryWaiting: () => 'Something new is waiting for the on-call team.',
   checkIn: () => 'MCSA has a question for you.', // never what it is: the line may be read over his shoulder
+  care: () => 'There is a message for you in MCSA.', // HP-10: never from whom or about what
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
@@ -142,6 +143,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'check_in': return '/care/question'; // HP-06
+    case 'care': return '/care'; // HP-10
     case 'booking': return '/profile/pros';
     case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;

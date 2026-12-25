@@ -17,14 +17,15 @@ const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z
 const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const none = { signedIn: Boolean(locals.session), down: false, thread: null, asking: false, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
+  const none = { signedIn: Boolean(locals.session), down: false, thread: null, asking: false, doorOpen: false, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
   if (!locals.session) return none;
   try {
     const all = await ownThreads(locals.session.accountId);
     const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
     if (!t) return none;
     const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
-    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed, saidYes: t.saidYes, held: t.held }, asking: url.searchParams.has('ask') && !t.closed, messages: own.ok ? own.messages : [],
+    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed, saidYes: t.saidYes, held: t.held }, asking: url.searchParams.has('ask') && !t.closed,
+      doorOpen: own.ok && !t.closed && own.messages.at(-1)?.gentle === true, messages: own.ok ? own.messages : [],
       others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
   } catch {
     return { ...none, down: true };

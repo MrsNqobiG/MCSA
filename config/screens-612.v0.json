@@ -1068,20 +1068,24 @@
       "note": "not built: a post goes up at once today. Holding posts needs the operator: CLAUDE.md §2 says the word list never blocks a post"
     },
     "HP-10": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts",
+      "note": "the message is on /care under the numbers, sent by a person; the line in his app is built and off (clinician)"
     },
     "HP-11": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts",
+      "note": "one gentle message, then the door-open line; sending is off until the clinical lead sets the time; no call-back (no number is held)"
     },
     "PR-16": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts",
+      "note": "on /expert/care/[id]: how long it has been quiet; the one gentle message is off until the clinical lead sets the time; no call-back"
     },
     "PR-17": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts",
+      "note": "/expert/follow-ups: requests from before 07:00 nobody took; follow up is a claim; the first line is a suggestion he sends himself"
     },
     "PR-18": {
       "status": "partly",

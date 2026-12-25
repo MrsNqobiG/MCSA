@@ -32,6 +32,9 @@ import { auditEvent } from './audit';
 import { CHECK_IN, recordProgress, reopenTicket } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
+import { lastMorning } from './morning';
+import { lines, notify } from './notifications';
+import followCfg from '../../../config/follow-up.v0.json';
 import alerting from '../../../config/alerting.v0.json';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -135,7 +138,7 @@ export type PostResult = { ok: true; messageId: string } | { ok: false; reason: 
  * "I'm not safe" thread, and any body over MAX (refused, never cut). Never throws for an anonymous, other-raised or
  * malformed ticket: it simply has no thread. With a clientRef, a repeat returns the first message (no second row).
  */
-export async function postCareMessage(input: { ticketId: string; senderId: string; text: string; clientRef?: string }, tell: (who: string, line: string) => Promise<unknown> = (who, line) => pushTo(who, line, 'reply')): Promise<PostResult> {
+export async function postCareMessage(input: { ticketId: string; senderId: string; text: string; clientRef?: string; gentleAfter?: string }, tell: (who: string, line: string) => Promise<unknown> = (who, line) => pushTo(who, line, 'reply')): Promise<PostResult> {
   const text = String(input.text ?? '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > MAX) return { ok: false, reason: 'too_long' };
@@ -144,7 +147,9 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const role = participantRole(t, input.senderId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
-  const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
+  // PR-16: one gentle message after each message of his, whoever sends it and however often
+  const gentle = input.gentleAfter !== undefined;
+  const ref = gentle ? repeatRef(input.gentleAfter as string, input.ticketId, input.ticketId, 'gentle') : input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
   if (ref) {
     const prior = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     if (prior) return { ok: true, messageId: prior.id };
@@ -159,10 +164,12 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   }
   const id = randomUUID();
   const body = seal(PURPOSE, id, text);
+  // PR-17: the first message of a professional to a man who asked before this morning
   const ins = await cl.query(
-    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref)
-     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-    [id, input.ticketId, role, input.senderId, body, ref]);
+    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref, kind)
+     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN 'gentle' WHEN $3::text = 'expert' AND $8::timestamptz > (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)
+       AND NOT EXISTS (SELECT 1 FROM clinical.care_messages WHERE ticket_id = $2 AND sender_role = 'expert') THEN 'morning' END) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id, kind`,
+    [id, input.ticketId, role, input.senderId, body, ref, gentle, lastMorning()]);
   if (!ins.rows.length) {
     // a concurrent repeat with the same ref won the insert: its message is this request's message
     const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
@@ -172,6 +179,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   if (role === 'member') await reopenTicket(input.ticketId);
   if (closed) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_reopened')`, [input.ticketId]);
   await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId: id });
+  if (ins.rows[0].kind && followCfg.tellHimOn && t.raised_by) await notify(t.raised_by, 'System', lines.care(), null, 'care'); // HP-10
   // the professional holding his request is told there is a message; with no live claim the alert ladder is already running
   if (role === 'member' && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
     await Promise.resolve().then(() => tell(t.claimed_by as string, alerting.replyText)).catch(() => { log.warn('care_reply_alert_failed'); });
@@ -179,7 +187,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   return { ok: true, messageId: id };
 }
 
-export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string };
+export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; gentle: boolean };
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
@@ -194,8 +202,8 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   const role = participantRole(t, input.readerId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const { rows } = await getPool('clinical').query(
-    `SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
-  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: open(PURPOSE, r.id, r.body_enc) }));
+    `SELECT id, sender_role, created_at, body_enc, kind FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
+  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: open(PURPOSE, r.id, r.body_enc), gentle: r.kind === 'gentle' }));
   await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
   return { ok: true, messages };
 }

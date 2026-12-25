@@ -34,6 +34,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   message: () => [lines.message('Thabo_Rise')],
   shoutout: () => [lines.shoutout('Thabo_Rise')],
   contact: () => [lines.contact()],
+  care: () => [lines.care()],
   fund: () => [lines.fund()],
   backAsked: () => [lines.backAsked('Thabo_Rise')],
   backed: () => [lines.backed('Thabo_Rise')],

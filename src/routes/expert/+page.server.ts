@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { myClaimedWorries, waitingWorries } from '$lib/server/worried';
 import { THREAD_SQL } from '$lib/server/care';
 import { decryptField } from '$lib/server/crypto';
@@ -10,8 +10,9 @@ import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
-import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
-import { answerHandover, handoversFor } from '$lib/server/desk';
+import { beforeDecrypt } from '$lib/server/decrypt-guard';
+import { answerHandover, claimBarred, handoversFor } from '$lib/server/desk';
+import { fromLastNight } from '$lib/server/follow-up';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -81,8 +82,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const worries = await Promise.all([waitingWorries(me.accountId), myClaimedWorries(me.accountId)])
     .then(([w, m]) => ({ waiting: w.length, mine: m.length })).catch(() => null);
   const handovers = await handoversFor(me.accountId); // PR-18
+  const lastNight = await fromLastNight().then((l) => l.length).catch(() => null); // PR-17: never in the way of the queue
   return {
-    mark, worries, handovers, closed: url.searchParams.get('done') === 'closed',
+    mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed',
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
@@ -140,7 +142,7 @@ export const actions: Actions = {
     if (!ticketId) return fail(400, { message: 'missing ticketId' });
     // L368 review: a ticket handed back from him because he is held is not his to claim again while the hold stands
     // (each loop would restart the alerts). Any other ticket he may still claim (L352). A failed check never blocks.
-    if (await isHeld(me.accountId).catch(() => false) && await heldOutOf(ticketId, me.accountId).catch(() => false)) {
+    if (await claimBarred(ticketId, me.accountId)) {
       return fail(403, { held: true, message: 'This ticket went back to the queue because your reads are held for review. Another on-call professional will take it. You can still claim other tickets.' }); // ⟦COPY-UNREVIEWED⟧
     }
     const result = await claimResult(ticketId, me.accountId);

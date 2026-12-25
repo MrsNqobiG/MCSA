@@ -64,7 +64,7 @@ test('F162: an admin ends the role from the Grootmen page; he and his man read w
     await a.goto('/admin/grootmen'); const row = a.locator(`[data-paused="${hg}"]`); await expect(row).toContainText(hm);
     await row.getByText('End his grootman role').click(); await clean(a);
     await row.getByLabel('Why').fill('synthetic: ended'); await row.getByLabel('I am sure').check(); await row.getByRole('button', { name: `End his role: ${hg}` }).click();
-    await expect(a.getByRole('status')).toContainText('are told'); await expect(a.locator(`[data-paused="${hg}"]`)).toHaveCount(0); await expect(a.locator(`[data-ended="${hg}"]`)).toContainText('synthetic: ended'); await clean(a);
+    await expect(a.getByRole('status').filter({ hasText: 'are told' })).toBeVisible(); await expect(a.locator(`[data-paused="${hg}"]`)).toHaveCount(0); await expect(a.locator(`[data-ended="${hg}"]`)).toContainText('synthetic: ended'); await clean(a);
 
     await g.goto('/grootman'); await expect(g.getByRole('heading', { name: 'Your grootman role has ended' })).toBeVisible();
     await expect(g.locator('main')).not.toContainText(hm); await expect(g.locator('main')).not.toContainText('synthetic'); await expect(g.getByRole('link', { name: 'Walk with men again' })).toHaveCount(0); await clean(g);

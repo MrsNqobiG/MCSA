@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 83 |
+| partly works | 85 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 251 |
+| not found in code | 249 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 4 | 0 | 53 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 3 | 0 | 0 | 0 | 1 | 0 | 30 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 2 | 5 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -533,7 +533,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-26 | Join by invite link | [D] NEW | not found in code | text search |  |
 | MD-01 | Staff notice (read and acknowledge) | [P] changed | not found in code | text search |  |
 | MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
-| MD-03 | Shift hub (Today) | [P] changed | not found in code | text search |  |
+| MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MD-04 | Room rules, pins and auto-rules | [D] changed | not found in code | text search |  |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
@@ -559,7 +559,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N55 | Statutory report | [D] changed | not found in code | text search |  |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
-| MD-18 | Shift handover | [P] changed | not found in code | text search |  |
+| MD-18 | Shift handover | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued |
 | N59 | Moderators' room (private peer space) | [D] changed | not found in code | text search |  |
 | MD-19 | Policy library and runbook | [P] keep | not found in code | text search |  |
 | MD-20 | Practice shift | [P] keep | not found in code | text search |  |

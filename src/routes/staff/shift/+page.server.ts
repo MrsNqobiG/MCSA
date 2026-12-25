@@ -1,0 +1,32 @@
+import { fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { requireStaff } from '$lib/server/authz';
+import { endShift, NOTE_MOST, shiftNow, startShift } from '$lib/server/shifts';
+import { staffSummary } from '$lib/server/staff-summary';
+
+// plain page: the app's own code is not loaded here
+export const csr = false;
+
+/** MD-03, MD-18 (F168). Counts only: no man's name or words are read here, so nothing needs a reason typed first. */
+const mod = (locals: App.Locals) => requireStaff(locals, ['moderator', 'admin'], 'moderator role');
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'no-store' });
+  const me = mod(locals), base = { most: NOTE_MOST, ended: url.searchParams.has('ended') };
+  // one failing never hides the other: a man can end his shift when the counts are away
+  const [shift, waiting] = await Promise.all([shiftNow(me.accountId).catch(() => null), staffSummary(me).then((s) => s?.moderate && { reports: s.moderate.reports, rallies: s.moderate.rallies, words: s.moderate.words, distress: s.review?.open ?? 0, files: s.verify?.pending ?? 0 }).catch(() => null)]);
+  return { ...base, shift, waiting: waiting ?? null };
+};
+export const actions: Actions = {
+  start: async ({ locals }) => {
+    const me = mod(locals).accountId;
+    try { await startShift(me); } catch { return fail(503, { message: 'MCSA could not save that. Your shift has not started. Try again.' }); }
+    throw redirect(303, '/staff/shift');
+  },
+  end: async ({ locals, request }) => {
+    const me = mod(locals).accountId, note = String((await request.formData()).get('note') ?? '');
+    let r; try { r = await endShift(me, note); } catch { return fail(503, { message: 'MCSA could not save that. Your shift is still on. Try again.', note }); }
+    if (!r.ok && r.reason !== 'not_on') return fail(400, { note, message: r.reason === 'too_long' ? `A note can be at most ${NOTE_MOST} letters. Your shift is still on.` : `"${r.word}" is a man's name on MCSA. Take it out: a note is about the work, never about a man. Your shift is still on.` });
+    if (!r.ok) return fail(409, { note, message: 'Your shift had already ended, so the note was not sent. Start a shift to leave a note.' });
+    throw redirect(303, '/staff/shift?ended');
+  }
+};

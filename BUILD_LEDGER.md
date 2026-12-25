@@ -8499,3 +8499,10 @@ Limits first. Not built: his real name and council on the member's page, focus a
 - Found and fixed: he could also change them between a moderator reading his file and approving it. The approval now goes through only for the file as the moderator read it; otherwise nothing is decided and the moderator is asked to look again.
 GUARD: `tests/tier1/experts.test.ts`
 GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F168 — Your shift, and a note for the next moderator (MD-03, MD-18) (25 Dec 2026)
+Limits first. No count yet of how much distress one moderator has read, and no pause offered: the clinical lead sets that number. The outside support line is an open question for the operator. A shift nobody ends counts as over after 12 hours; that number is a stand-in. How long shifts are kept is not decided. The name check finds only a handle written out, not a man described. The words are not reviewed.
+- `/staff/shift`: start and end a shift, what is waiting in each queue (counts only, no man's name or words), which moderators are on, whether a professional is on call, and the last three notes.
+- A note that holds a man's handle is refused, and what was typed stays on the page. The note is encrypted and never in a log. His shifts and notes are in his own data copy. Migration 0097.
+GUARD: `tests/tier1/shifts.test.ts`
+GUARD: `tests/e2e/staff-shift.spec.ts`

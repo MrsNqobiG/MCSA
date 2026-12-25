@@ -1,0 +1,62 @@
+<script lang="ts">
+  import '$lib/plain-page.css';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { WHEN } from '$lib/sa-time';
+  let { data, form } = $props();
+  const when = (at: string) => WHEN.format(new Date(at));
+  const w = $derived(data.waiting), s = $derived(data.shift);
+  // the distress queue first; each opens its own page, where the reason is asked
+  const rows = $derived(w ? [[w.distress, 'to read in the review queue', '/review'], [w.reports, w.reports === 1 ? 'report' : 'reports', '/moderate'], [w.rallies, w.rallies === 1 ? 'rally request' : 'rally requests', '/moderate'], [w.words, 'held for a look, on rallies', '/moderate'], [w.files, w.files === 1 ? "professional's file to check" : "professionals' files to check", '/verify']] as [number, string, string][] : []);
+  const some = $derived(rows.filter((r) => r[0]));
+</script>
+
+<!-- MD-03 Shift hub and MD-18 Shift handover, in part (F168). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
+<svelte:head><title>Your shift</title></svelte:head>
+<HelpLink />
+<main class="plain-page" data-screen-code="MD-03" data-on={s?.since ? 'yes' : 'no'}>
+  <h1>Your shift</h1>
+  {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
+  {#if data.ended && !s?.since}<p class="box" role="status">Your shift has ended. Thank you. Now go and rest.</p>{/if}
+  {#if !s}
+    <p class="box" role="alert">Your shift could not be loaded. Open this page again in a moment.</p>
+  {:else}
+    {#if s.since}<p>You are on since {when(s.since)}.</p>
+    {:else}<p>You are not on shift.</p><form method="POST" action="?/start"><button>Start shift</button></form>{/if}
+  {/if}
+
+  <h2>What is waiting</h2>
+  {#if !w}<p class="box" role="alert">The counts could not be loaded. The queues themselves may still open: <a href="/review">review queue</a>, <a href="/moderate">reports</a>.</p>
+  {:else if some.length}<ul class="rows">{#each some as [n, what, href] (what)}<li><a {href}><b>{n}</b> {what}</a></li>{/each}</ul>
+  {:else}<p>Nothing waiting. Quiet rooms get a visit, not a warning.</p>{/if}
+
+  {#if s}
+    <h2>Who is on</h2>
+    <p>{s.others.length ? `With you: ${s.others.join(', ')}.` : 'No other moderator is on shift.'}</p>
+    <p>{s.proOnCall ? 'A professional is on call.' : 'No professional is on call right now. The help page and its numbers work as always.'}</p>
+
+    <h2>From earlier shifts</h2>
+    {#each s.notes as n (n.at)}<div class="note"><p class="words">{n.text}</p><p class="by">{n.by}, <time datetime={n.at}>{when(n.at)}</time></p></div>
+    {:else}<p>No notes yet.</p>{/each}
+
+    {#if s.since || (form && 'note' in form)}
+      <h2>End your shift</h2>
+      <form method="POST" action="?/end" class="fields">
+        <label>A note for the next moderator (if there is something to say)<textarea name="note" rows="4" maxlength={data.most}>{form && 'note' in form ? form.note : ''}</textarea></label>
+        <p>What needs an eye, and where. Never a man's name or what he wrote.</p>
+        <button>End shift</button>
+      </form>
+    {/if}
+  {/if}
+  <a class="back" href="/staff/record">My record</a>
+  <a class="back" href="/moderate">Reports</a>
+</main>
+
+<style>
+  .rows { list-style: none; padding: 0; margin: 0; }
+  .rows li, .note { border-bottom: 1px solid var(--line); }
+  .rows a { display: flex; gap: 8px; align-items: center; min-height: 48px; color: var(--ink); }
+  .note { padding-bottom: 10px; }
+  .words { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .by { font-size: 14px; color: var(--muted); }
+  textarea { padding: 10px 12px; }
+</style>

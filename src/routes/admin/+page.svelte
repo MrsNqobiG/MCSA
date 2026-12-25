@@ -26,6 +26,7 @@
     { href: '/admin/grootmen', title: 'Grootmen', what: `${data.menWaiting === 1 ? '1 man is' : `${data.menWaiting} men are`} waiting for a suggestion. ${data.menWithoutGrootman === 1 ? '1 has' : `${data.menWithoutGrootman} have`} a grootman on a break.`, live: data.menWaiting + data.menWithoutGrootman > 0 },
     { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true },
+    { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.', live: false },
     { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.', live: false },
     { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }
   ]);

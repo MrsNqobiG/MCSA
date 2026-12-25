@@ -198,6 +198,7 @@ export const STAFF_TARGETS: Target[] = [
 
 /** The enforcement queue (M6) and the verification queue (M3) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
 export const MODERATOR_TARGETS: Target[] = [
+  { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2

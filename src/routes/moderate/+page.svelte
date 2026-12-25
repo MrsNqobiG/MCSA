@@ -101,6 +101,7 @@
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
     {/if}
     <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
+    <p><a href="/staff/shift">Your shift: start, end, and what is waiting</a></p>
     <p><a href="/staff/record">My record: what is written down about your work</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->

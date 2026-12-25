@@ -1203,6 +1203,16 @@
       "status": "partly",
       "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts",
       "note": "F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer)"
+    },
+    "MD-03": {
+      "status": "partly",
+      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
+      "note": "F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you"
+    },
+    "MD-18": {
+      "status": "partly",
+      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
+      "note": "F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued"
     }
   }
 }

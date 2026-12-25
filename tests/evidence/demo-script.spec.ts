@@ -202,7 +202,7 @@ test('section 3: a check-in, his real switches, and his data downloaded', async 
   await pause(j);
   await j.locator('[data-action="openCheckin"]').click();
   await pause(j);
-  await j.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await j.locator('[data-action="m.pickAndClose"]').nth(2).click(); await j.locator('[data-action="checkIn"]').click();
   await expect(j.locator('[data-action="openCheckin"]')).toContainText('Checked in');
   await pause(j, 2);
   await openOnScreen(j, '?screen=privacy');

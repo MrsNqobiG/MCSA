@@ -4,7 +4,8 @@
 <script>
   import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
-  import { moving, photos } from './mode.svelte.js';
+  import Flame from './Flame.svelte';
+  import { moving } from './mode.svelte.js';
   import { ringPosts, place, frontOf, settle, turn, toward, short } from './ring.js';
   /** @type {{ posts: import('./ring.js').Post[], waiting: boolean, rest: (id: string) => void }} */
   let { posts, waiting, rest } = $props();
@@ -59,22 +60,11 @@
     /** @type {HTMLElement | null} */ (stage.querySelector(`[data-seat="${frontOf(goal, n)}"]`))?.focus({ preventScroll: true });
   }
 
-  let canvas = $state.raw(/** @type {HTMLCanvasElement | undefined} */ (undefined));
-  let sky = $state.raw(/** @type {HTMLCanvasElement | undefined} */ (undefined));
-  let live = $state(false);
-  /** @type {{ spark: () => void, out: () => void } | undefined} */ let fire;
-  let ready = $state(false); // the page first, the fire after
+  /** @type {Flame} */ let flame;
   onMount(() => {
-    const later = setTimeout(() => { ready = true; }, 400), thrown = () => fire?.spark();
+    const thrown = () => flame?.spark();
     addEventListener('mcsa:reacted', thrown); // a Respect or Solidarity the server has saved
-    return () => { clearTimeout(later); stopTurning(); removeEventListener('mcsa:reacted', thrown); };
-  });
-  $effect(() => {
-    if (!ready || !moving() || !canvas) return;
-    const at = canvas, sparks = (photos() && sky) || null; // sparks in Best experience only
-    let gone = false;
-    import('./fire.js').then((m) => { if (!gone) fire = m.light(at, sparks, (on) => { live = on; }); }).catch(() => {}); // the still flame stays
-    return () => { gone = true; fire?.out(); fire = undefined; live = false; };
+    return () => { stopTurning(); removeEventListener('mcsa:reacted', thrown); };
   });
 </script>
 
@@ -82,12 +72,7 @@
 <div class="stage" bind:this={stage} role="group" aria-label="Round the fire" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onkeydown={key}
   onclickcapture={(e) => { if (dragged) { e.stopPropagation(); dragged = false; } }}>
   <span class="glow" aria-hidden="true"></span>
-  <span class="fire" aria-hidden="true" data-fire={live ? 'live' : 'still'}>
-    <img src="/fire/flame.webp" alt="" width="126" height="160" class:gone={live} draggable="false" />
-    <!-- a canvas that has lost its picture can't get it back: each lighting has its own -->
-    {#key moving()}<canvas bind:this={canvas} width="126" height="160" class:gone={!live}></canvas>{/key}
-  </span>
-  <svg class="logs" viewBox="0 0 116 34" aria-hidden="true"><ellipse cx="58" cy="27" rx="56" ry="7" class="ash" /><path d="M18 26 84 13" class="l1" /><path d="M98 26 32 13" class="l2" /><path d="M34 27h50" class="l3" /></svg>
+  <Flame bind:this={flame} />
   {#each men as m, k (m.id)}
     {@const s = place(k, at, n)}
     <button class="man" class:front={k === i} data-seat={k} data-action="ring.man" aria-label="Hear {m.name}" aria-current={k === i} tabindex={k === i ? 0 : -1}
@@ -95,7 +80,6 @@
       <img src={m.av} alt="" width="84" height="84" draggable="false" />
     </button>
   {/each}
-  <canvas class="sky" bind:this={sky} aria-hidden="true"></canvas>
 </div>
 
 {#if p}
@@ -121,18 +105,10 @@
 <style>
   .stage { --h: clamp(188px, 29vh, 262px); position: relative; height: var(--h); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .glow { position: absolute; left: 50%; top: 62%; width: 480px; height: 180px; translate: -50% -50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--z-glow) 78%, transparent), color-mix(in srgb, var(--z-glow) 30%, transparent) 46%, transparent); }
-  .fire { position: absolute; z-index: 2; left: 50%; bottom: 33%; height: calc(var(--h) * 0.74); aspect-ratio: 126 / 160; translate: -50% 0; pointer-events: none; }
-  .fire > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .gone { visibility: hidden; }
-  .logs { position: absolute; z-index: 3; left: 50%; bottom: 28%; width: 104px; translate: -50% 0; pointer-events: none; }
-  .logs path { stroke-width: 10; stroke-linecap: round; stroke: var(--w-copper-deep); }
-  .logs .l1 { stroke: color-mix(in srgb, var(--z-ember-text) 40%, var(--z-ink)); } .logs .l2 { stroke: color-mix(in srgb, var(--z-ember-text) 54%, var(--z-ink)); } .logs .l3 { stroke: color-mix(in srgb, var(--z-ember-text) 28%, var(--z-ink)); }
-  .ash { fill: color-mix(in srgb, var(--z-ink) 60%, transparent); }
   .man { position: absolute; left: 50%; top: 59%; width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 0; border: 0; border-radius: 50%; background: var(--z-ink);
     transform: translate(calc(var(--x) * min(38vw, 164px)), calc(var(--y) * var(--h) * 0.215)) scale(var(--s)); }
   .man img { display: block; width: 100%; height: 100%; border-radius: 50%; opacity: calc(1 - var(--dim)); }
   .man.front { box-shadow: 0 0 0 3px var(--t-page), 0 0 0 5px var(--w-ember); }
-  .sky { position: absolute; z-index: 20; inset: -60px 0 0; width: 100%; height: calc(100% + 60px); pointer-events: none; }
   .say { padding: 6px var(--lk-m) 14px; }
   .hold { min-height: calc(222px * var(--lk-a)); }
   .who { display: flex; align-items: center; min-height: 48px; }

@@ -7,12 +7,11 @@ import { decryptField, encryptField } from './crypto';
 export const LONGEST_HOURS = 12;
 export const NOTE_MOST = 600;
 const ON = `s.ended_at IS NULL AND s.started_at > now() - interval '${LONGEST_HOURS} hours'`;
-type Q = { query: (t: string, v?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> };
 /** close his forgotten one at its longest */
-const tidy = (q: Q, me: string) => q.query(`UPDATE operational.staff_shifts s SET ended_at = s.started_at + interval '${LONGEST_HOURS} hours' WHERE s.account_id = $1 AND s.ended_at IS NULL AND NOT (${ON})`, [me]);
+const tidy = (me: string) => getPool('operational').query(`UPDATE operational.staff_shifts s SET ended_at = s.started_at + interval '${LONGEST_HOURS} hours' WHERE s.account_id = $1 AND s.ended_at IS NULL AND NOT (${ON})`, [me]);
 
 export async function startShift(me: string): Promise<void> {
-  const op = getPool('operational'); await tidy(op, me);
+  const op = getPool('operational'); await tidy(me);
   const r = await op.query('INSERT INTO operational.staff_shifts (account_id) VALUES ($1) ON CONFLICT (account_id) WHERE ended_at IS NULL DO NOTHING', [me]);
   if (r.rowCount) await auditEvent(me, 'shift.started', {});
 }
@@ -28,7 +27,7 @@ export async function endShift(me: string, note: string): Promise<{ ok: true } |
   if (text.length > NOTE_MOST) return { ok: false, reason: 'too_long' };
   const word = await namesAMan(text); if (word) return { ok: false, reason: 'names_a_man', word };
   const r = await op.query(`UPDATE operational.staff_shifts s SET ended_at = now(), note_enc = $2 WHERE s.account_id = $1 AND ${ON}`, [me, text ? encryptField(text) : null]);
-  if (!r.rowCount) { await tidy(op, me); return { ok: false, reason: 'not_on' }; }
+  if (!r.rowCount) { await tidy(me); return { ok: false, reason: 'not_on' }; }
   await auditEvent(me, 'shift.ended', { note: !!text }); // never the words
   return { ok: true };
 }

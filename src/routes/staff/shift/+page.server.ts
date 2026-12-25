@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { z } from 'zod';
 import { requireStaff } from '$lib/server/authz';
 import { endShift, NOTE_MOST, shiftNow, startShift } from '$lib/server/shifts';
 import { staffSummary } from '$lib/server/staff-summary';
@@ -9,6 +10,7 @@ export const csr = false;
 
 /** MD-03, MD-18 (F168). Counts only: no man's name or words are read here, so nothing needs a reason typed first. */
 const mod = (locals: App.Locals) => requireStaff(locals, ['moderator', 'admin'], 'moderator role');
+const Note = z.string().max(5000).catch(''); // the length he may use is checked in endShift, so his words come back to him
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = mod(locals), base = { most: NOTE_MOST, ended: url.searchParams.has('ended') };
@@ -23,7 +25,7 @@ export const actions: Actions = {
     throw redirect(303, '/staff/shift');
   },
   end: async ({ locals, request }) => {
-    const me = mod(locals).accountId, note = String((await request.formData()).get('note') ?? '');
+    const me = mod(locals).accountId, note = Note.parse((await request.formData()).get('note'));
     let r; try { r = await endShift(me, note); } catch { return fail(503, { message: 'MCSA could not save that. Your shift is still on. Try again.', note }); }
     if (!r.ok && r.reason !== 'not_on') return fail(400, { note, message: r.reason === 'too_long' ? `A note can be at most ${NOTE_MOST} letters. Your shift is still on.` : `"${r.word}" is a man's name on MCSA. Take it out: a note is about the work, never about a man. Your shift is still on.` });
     if (!r.ok) return fail(409, { note, message: 'Your shift had already ended, so the note was not sent. Start a shift to leave a note.' });

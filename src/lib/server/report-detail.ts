@@ -55,7 +55,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   const near = thread.rows.slice(0, THREAD_MOST).sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1));
   if (up && !hiddenUp) subjects.push(up.account_id);
   subjects.push(...near.map((t) => t.account_id as string));
-  const line = (t: any, reported = false): ThreadLine => ({ handle: t.handle, body: t.body, at: t.created_at.toISOString(), reported });
+  const line = (t: { handle: string; body: string; created_at: Date }, reported = false): ThreadLine => ({ handle: t.handle, body: t.body, at: t.created_at.toISOString(), reported });
   return {
     report: { ...base, gone: false,
       post: { handle: p.handle, body: p.body, at: p.created_at.toISOString(), editedAt: p.edited_at?.toISOString() ?? null, hidden: p.hidden, before: edits.rows.map((e) => ({ body: e.old_body, at: e.edited_at.toISOString() })) },

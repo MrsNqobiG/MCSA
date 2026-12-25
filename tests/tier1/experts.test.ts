@@ -126,7 +126,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(await ex.saveOwnProfile(e.accountId, words)).toEqual({ ok: true });
     const mine = async () => (await ex.listVerifiedExperts()).find((x) => x.handle === e.handle);
     expect(await mine()).toEqual({ handle: e.handle, profession: 'Psychologist', bio: words.bio, how: words.how, languages: ['English', 'isiZulu'], modes: ['Text'], verified: true });
-    for (const bio of ['call 000 000 0000', 'see https://example.invalid', 'mail me a@example.invalid', 'find me @someone', 'on WhatsApp', 'mypractice.co.za'])
+    for (const bio of [`call ${'1'.repeat(10)}`, 'see https://example.invalid', 'mail me a@example.invalid', 'find me @someone', 'on WhatsApp', 'mypractice.co.za'])
       expect(await ex.saveOwnProfile(e.accountId, { ...words, bio }), bio).toEqual({ ok: false, reason: 'leads_out' });
     expect(await ex.saveOwnProfile(e.accountId, { ...words, how: 'x'.repeat(301) })).toEqual({ ok: false, reason: 'too_long' });
     expect(await ex.saveOwnProfile(e.accountId, { ...words, modes: [] })).toEqual({ ok: false, reason: 'pick_one' });

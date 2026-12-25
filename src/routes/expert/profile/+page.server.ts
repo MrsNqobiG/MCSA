@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { EXPERT_LANGUAGES, OWN_WORDS, ownProfile, saveOwnProfile } from '$lib/server/experts';
 import { limited } from '$lib/server/ratelimit';
@@ -16,6 +17,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = expert(locals);
   try { return { ...base, down: false, handle: me.handle, now: await ownProfile(me.accountId) }; } catch { return { ...base, down: true, handle: me.handle, now: null }; }
 };
+const text = z.string().max(5000).catch(''), picks = z.array(z.string().max(20)).max(10).catch([]); // the real limits are in saveOwnProfile, so his words come back to him
+const Form = z.object({ bio: text, how: text, languages: picks, modes: picks });
 const WHY = {
   leads_out: 'Leave out phone numbers, links, email addresses and other apps. Men reach you here. Nothing was saved.',
   too_long: `Each part can be at most ${OWN_WORDS} letters. Nothing was saved.`,
@@ -25,7 +28,7 @@ const WHY = {
 export const actions: Actions = {
   default: async ({ locals, request }) => {
     const me = expert(locals), f = await request.formData();
-    const p = { bio: String(f.get('bio') ?? ''), how: String(f.get('how') ?? ''), languages: f.getAll('lang').map(String), modes: f.getAll('mode').map(String) };
+    const p = Form.parse({ bio: f.get('bio'), how: f.get('how'), languages: f.getAll('lang'), modes: f.getAll('mode') });
     if (await limited(`expert-words:${me.accountId}`, 30, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved. Try again in an hour.', kept: p });
     try {
       const r = await saveOwnProfile(me.accountId, p);

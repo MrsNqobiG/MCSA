@@ -8007,6 +8007,13 @@ Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always mis
 **Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
 GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
+### F238 — A passphrase he could set but never confirm (26 Dec 2026)
+Limits first: the two new lines are ⟦COPY-UNREVIEWED⟧. A man who already set a longer one at `/recover` keeps it until he recovers again with another code (synthetic accounts only so far). The hint under the box still names only the shortest length.
+
+**DEFECT (left open in F69):** `/recover` took a new passphrase of any length, but every check that asks for it again stops at 200 characters. Such a man could sign in, and could never take a copy of his data, delete his account or get new codes (s23/s24). At sign-up a longer one was refused with "That did not work", and no reason.
+**FIX:** one limit (`MAX_PASSPHRASE`, `src/lib/server/auth.ts`) for setting and for checking. `/recover` says what is wrong before his code is used, so the code still works; sign-up gives the reason.
+GUARD: `tests/tier1/confirm-himself.test.ts` (201 refused at sign-up and recovery, the same code then works with 200, and that one opens his copy; failed first).
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

@@ -970,6 +970,7 @@
   const REASONS = {
     bad_handle: 'Use 3–24 letters, numbers or underscores — no spaces.',
     weak_passphrase: 'Make the passphrase at least 8 characters.',
+    long_passphrase: 'Make the passphrase 200 characters or shorter.',
     handle_taken: 'That handle is taken. Try another.',
     rate_limited: 'Too many tries from here. Give it a while.',
     unavailable: 'Accounts are down right now. The help button still works.'

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
-import { createSession } from './auth';
+import { createSession, MAX_PASSPHRASE } from './auth';
 import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
 /**
@@ -26,7 +26,7 @@ const normaliseCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export type SignUpResult =
   | { ok: true; accountId: string; handle: string; sessionId: string; recoveryCodes: string[] }
-  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' };
+  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'long_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' };
 
 export async function signUp(input: {
   handle: string;
@@ -37,6 +37,7 @@ export async function signUp(input: {
 }): Promise<SignUpResult> {
   if (!HANDLE_RE.test(input.handle)) return { ok: false, reason: 'bad_handle' };
   if (input.passphrase.length < 8) return { ok: false, reason: 'weak_passphrase' };
+  if (input.passphrase.length > MAX_PASSPHRASE) return { ok: false, reason: 'long_passphrase' };
   // AGE_POLICY gate: under 18_PLUS the 18+ attestation is mandatory. (INCLUDE_16_17 would
   // need the competent-person path — not enabled; it needs counsel sign-off first.)
   if (env().AGE_POLICY !== '18_PLUS') throw new Error('AGE_POLICY INCLUDE_16_17 path is not enabled');
@@ -200,7 +201,7 @@ export async function hasConsent(accountId: string, purpose: Purpose): Promise<b
 }
 
 export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number; accountId: string; sessionId: string } | { ok: false }> {
-  if (input.newPassphrase.length < 8) return { ok: false };
+  if (input.newPassphrase.length < 8 || input.newPassphrase.length > MAX_PASSPHRASE) return { ok: false }; // before his code is used
   const op = getPool('operational');
   const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [input.handle]);
   if (!acc.rows.length) {

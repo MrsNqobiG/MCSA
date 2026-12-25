@@ -79,9 +79,9 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
     // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
     await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 });
     await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 });
-    const out = await main.evaluate((m) => ({ demo: !!document.querySelector('.demo-chip'), links: [...m.querySelectorAll('a[href]')].filter((a) => (a as HTMLElement).offsetHeight > 0).map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') && !h.startsWith('/help')), acts: m.querySelectorAll('[data-empty] button, button.lk-btn').length }));
+    await expect(page.locator('.demo-chip'), `${u} says demo data over his own list`).toHaveCount(0); // once the page knows him: this sign-up skips the app's own form
+    const out = await main.evaluate((m) => ({ links: [...m.querySelectorAll('a[href]')].filter((a) => (a as HTMLElement).offsetHeight > 0).map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') && !h.startsWith('/help')), acts: m.querySelectorAll('[data-empty] button, button.lk-btn').length }));
     if (!out.links.length && !out.acts) wrong.push(`${u}: nowhere to go`);
-    if (out.demo) wrong.push(`${u}: says demo data over his own list`);
     out.links.forEach((h) => hrefs.add(h));
   }
   for (const h of hrefs) { const s = (await page.request.get(h)).status(); if (s >= 400) wrong.push(`${h} answers ${s}`); }

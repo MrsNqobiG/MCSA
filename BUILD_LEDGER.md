@@ -7989,10 +7989,11 @@ The panel's code is fetched when he presses Delete. The test's first look ("no a
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
 ### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
-- **Limits first:** not seen on a real phone. Not here yet: the avatars' warm backdrops and the one bright yellow sky among the photos; they are their own job (ten pictures, thirty skin-tone versions, the walls' small faces, and the tests that hold them).
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.
 - **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
 - **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
 - **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
 - **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
 - Changed only in the theme file and the generator; no colour is typed in a component.
-GUARD: `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`

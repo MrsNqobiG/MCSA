@@ -41,6 +41,10 @@ describe('AD-01: the table is true', () => {
   it('says "nobody" only where there is no page', () => {
     for (const k of table.kinds) expect([k.expert, k.moderator, k.admin].some((c) => c !== 'no'), k.name).toBe(k.doors.length > 0);
   });
+  it('F191: no staff page may be kept by the browser: every one is under the rule in hooks.server.ts', () => {
+    const rule = fs.readFileSync('src/hooks.server.ts', 'utf8').match(/const NO_STORE = \/(.+)\/;/)![1], re = new RegExp(rule);
+    expect(listed.filter((d) => !/^(mfa|signin|api\/passkeys)/.test(d) && !re.test('/' + d))).toEqual([]);
+  });
   it.skipIf(!process.env.PG_URL_OPERATIONAL)('opens each page as each role and gets what the table says', async () => {
     const wrong: string[] = [];
     for (const k of table.kinds) for (const door of k.doors) for (const r of ROLES) {

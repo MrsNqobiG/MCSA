@@ -8662,3 +8662,8 @@ Limits first. PR-45, N105 and N106 count as partly. The undo window is 24 hours,
 - The first version of the last-admin test took the admin role from every other account in the test database for a moment, which could have broken tests running beside it. It now runs inside a transaction that is rolled back.
 GUARD: `tests/tier1/staff-step-back.test.ts`
 GUARD: `tests/e2e/staff-goodbye.spec.ts`
+
+### F191 — The browser keeps no copy of a staff page (25 Dec 2026)
+Limits first. No private page was found that a browser kept; what was missing was the rule for two answers of the app (a professional's bookings, and if he is on call), which hold details about men. The sign-in steps are not under this rule.
+- Found by the dark-mode test in Safari's engine: `/staff/guide` came back from the browser's own copy. The pages under `/staff` and the answers under `/api/expert` and `/api/verify` are now never kept, by the one rule in `hooks.server.ts`. A new staff page outside the rule fails the build.
+GUARD: `tests/tier1/staff-doors.test.ts`

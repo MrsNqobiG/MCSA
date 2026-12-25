@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 165,
-    "partly": 60,
+    "works": 166,
+    "partly": 59,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
@@ -319,10 +319,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
-      "note": "the codes are shown once and can be confirmed; Copy all and read-aloud not checked"
+      "evidence": "the codes panel — tests/e2e/spare-keys.spec.ts, tests/unit/spare-keys.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts (Chromium, mobile Safari, Firefox, 24 Dec 2026)",
+      "note": "F115: five codes shown once; Copy all (one a line); Read them aloud with a voice on the phone only, a character at a time, Stop; he confirms he saved them. Not checked on a real phone or with TalkBack"
     },
     {
       "code": "ON-14",

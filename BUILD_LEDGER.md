@@ -7932,6 +7932,13 @@ Limits first: a test change only. It also shows a small gap in the product that 
 - 16 of 16 three times in a row, and 16 of 16 with every count held back 600 ms.
 GUARD: `tests/tier1/map-count.test.ts`
 
+### F115 — N3 Your spare keys: Copy all and Read them aloud (24 Dec 2026)
+Limits first: the clipboard and the voice are stood in for in the tests, so what is proved is exactly what the page hands the phone; one Chromium test reads the real clipboard back. Not tried on a real phone, with TalkBack, or with a real phone voice. The new words are unreviewed copy. Copying puts the codes on the phone's clipboard, where another app could read them: the page says to paste them somewhere only he can open, and that is all it can do. No server change; the codes are still shown once and never kept by the page.
+- `src/lib/spare-keys.js`: what is copied (one code a line, nothing that says what they open) and what is said ("Code 1 of 5.", then one character at a time in fours; a dash is a pause, never a word).
+- `src/lib/SpareKeysTools.svelte`, under the codes in the phone shell: Copy all (told "Copied…" or, when the phone refuses, to write them down); Read them aloud / Stop reading (a pressed button), only with a voice that lives on the phone, so the codes are never sent away to be spoken; a phone with no such voice is told so. The voice stops when he moves on. A line warns that anyone near will hear.
+- Fetched only when his codes show, so no other visit pays for it (first load 133.68 kB of 140).
+- Tests: `tests/unit/spare-keys.test.ts` (3), `tests/e2e/spare-keys.spec.ts` (6: copy, copy refused, read/stop/move on, no voice and nothing sent, 320 px at double text light and dark with axe and 48 px, real clipboard on Chromium). 5 of 5 on mobile Safari and Firefox, 6 of 6 on Chromium; Chromium onboarding/a11y/crisis-path/scan-steps/passphrase-step/early-tap 482 of 482; full unit and tier-1 green; 27 of 27 audits. N3: partly → works.
+GUARD: `tests/e2e/spare-keys.spec.ts`
 ### F116 — A page that only looks for a private store no longer opens one the browser says is not there (24 Dec 2026)
 Limits first: the fault this is aimed at has only ever happened on GitHub's Firefox runners and could not be made to happen here (about 150 tries of look, delete and leave in Firefox, and 24 runs of the failing test). So this is a change that removes the only path able to cause it, not a fix proved against a failing run. The CI diagnostic in `tests/e2e/dm.spec.ts` stays, and the item stays open until CI has run clean on Firefox several times.
 **DEFECT (CI Firefox, PR 46 `tests/e2e/dm.spec.ts:410` and PR 65 `tests/e2e/week-checkins.spec.ts:100`):** five seconds after log-out the browser still listed `mcsa-messages` / `mcsa-week`. The diagnostic added earlier answered what was in it: "version 1, no stores". So nothing of his was left behind: it was an empty shell with the store's name. The only code that can make a store with nothing in it is a look (`make` false), which opens it and gives the new store up again.
@@ -8022,6 +8029,14 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 **CHECKS:** unit and tier-1, all of it: 2,994 passed. Audits 27 of 27 after the fix above. Chromium: `honest-pages`, `early-tap-held`, bookings, plans, cosign, goals, onboarding 73/73; a11y, early-tap, scan-steps, crisis-path, progress, crew-huddles, waiting 447/447. First load 132.39 kB.
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
+
+### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
+Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
+
+**THE FAILURE:** CI, pull request 80, mobile Safari 2 of 2: 633 passed, and the gate failed on "1 of 634 tests did not pass": `spare-keys.spec.ts`, "N3 (Chromium): Copy all really puts the codes on the clipboard", skipped. The gate is right: a skip is not a pass.
+**FIX:** that test moved, unchanged, to `tests/e2e/spare-keys-clipboard.spec.ts`, listed for Chromium alone in `playwright.config.ts` with the reason (only Chromium lets a test read the clipboard). The other engines still run the rest of the spare-keys tests with a stand-in clipboard. No `test.skip` on a browser name is left in the e2e tests.
+GUARD: `tests/e2e/spare-keys-clipboard.spec.ts`
+GUARD: `tests/unit/no-browser-skips.test.ts`
 ### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
 Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
 

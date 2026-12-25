@@ -248,6 +248,10 @@
   const describePanel = () => import('./DescribePanel.svelte').then((m) => m.default);
   let describeLoad = $state.raw(/** @type {ReturnType<typeof describePanel> | null} */ (null));
   $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
+  // F115 (N3): Copy all and Read them aloud are fetched only when his codes show, once in an account's life, so no other visit pays for them
+  /** @type {null | typeof import('./SpareKeysTools.svelte').default} */
+  let KeysTools = $state(null);
+  $effect(() => { if (codes && !KeysTools) import('./SpareKeysTools.svelte').then((m) => { KeysTools = m.default; }).catch(() => {}); });
   $effect(() => { if (v.screenId === 'avatar') untrack(() => { describeLoad ??= describePanel(); }); });
   function chooseAvatar() {
     const pick = describe.result?.picks.find((p) => p.n === describe.choice);
@@ -1139,6 +1143,7 @@
       <ol class="codes">
         {#each codes as c (c)}<li>{c}</li>{/each}
       </ol>
+      {#if KeysTools}<KeysTools {codes} />{/if}
       <label class="check">
         <input type="checkbox" bind:checked={saved} />
         <span>I've saved my codes</span>

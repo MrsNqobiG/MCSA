@@ -1071,3 +1071,8 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Answered 24 Dec (operator, in chat): "Province only".** Asked: "Should a mood dot be placed by province only, never closer than that?" So a dot says which province and nothing nearer: no town, no area, no place inside the province's shape that means anything.
 - Both questions are now answered. What is left is the server change and the consent words above.
 - Until those are answered the map stays as built in F105: rounded counts, no moods.
+
+## 25 Dec — "How to talk to him" stays off the Here-for-someone-else page (operator, in chat with the full-build session)
+- **Asked:** "Should the unsigned 'How to talk to him' advice stay off the 'Here for someone else' page?" **Answer: "Keep advice off".**
+- The draft advice has not been signed by a clinician. It is off the page and out of `config/onboarding.v0.json` (ledger F122); the words are in git history.
+- It comes back only once a clinician has signed it.

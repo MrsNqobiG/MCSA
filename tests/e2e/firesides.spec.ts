@@ -126,7 +126,7 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
     await b.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
     await expect(b.page.getByText(words)).toBeVisible();
     await b.page.locator('ol.posts > li').filter({ hasText: words }).getByRole('button', { name: 'Report this post' }).click();
-    await expect(b.page.getByText('Reported. A moderator will look at it.').first()).toBeVisible();
+    await expect(b.page.getByText('Thanks. A moderator will look. Nobody is told who reported.').first()).toBeVisible();
     const db = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL });
     await db.connect();
     const landed = await db.query(`SELECT 1 FROM operational.reports r JOIN operational.posts p ON p.id::text = r.target_ref WHERE r.target_kind = 'post' AND r.status = 'open' AND p.body = $1`, [words]);

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R7: A20 DM conversation in the approved look. Today's header, Report and Block, messages, the message box and every
      handler come from the same view model (v). The "If tonight is heavy" card is crisis wording: its words are unchanged,
      it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. -->
@@ -22,7 +23,7 @@
     </div>
   </header>
   <div class="lk-scroll msgs" tabindex="0">
-    {#if v.dmMsgs.length === 0 && v.dmMsgsLoaded !== false}<p class="none" data-empty>{C.dmThreadEmpty.value}</p>{/if}
+    {#if v.dmMsgs.length === 0}<p class="none" data-empty>{C.dmThreadEmpty.value}</p>{/if}
     {#each v.dmMsgs as m}
       <div class="row" style:flex-direction={m.dir}><div class="bub" style:background={m.bg} style:color={m.fg}>{m.text}</div></div>
     {/each}

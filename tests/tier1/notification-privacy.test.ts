@@ -70,7 +70,17 @@ describe.skipIf(!HAVE_DB)('no notification reveals a pending crisis or a sensiti
       const postId = (post as { postId: string }).postId;
       expect(await reactions.setReaction(other.accountId, postId, 'respect', true)).toEqual({ ok: true });
       await wait(300);
-      expect((await posts.createPost({ accountId: other.accountId, roomId, body: 'a synthetic reply', parentId: postId })).ok).toBe(true);
+      const answer = () => posts.createPost({ accountId: other.accountId, roomId, body: 'a synthetic reply', parentId: postId });
+      if (roomId === gbv.room.id) {
+        // F1: the operator's rule, "replies open except in the sensitive room"; only a rally a moderator opened takes words
+        // there, and the line about those words must still not name the room
+        expect(await answer()).toEqual({ ok: false, reason: 'replies_closed' });
+        const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+        await owner.connect();
+        await owner.query('UPDATE operational.posts SET rally_opened_at = now() WHERE id = $1', [postId]);
+        await owner.end();
+      }
+      expect((await answer()).ok).toBe(true);
       await wait(300);
       const list = await expectClean(author.accountId);
       const texts = list.map((x) => x.text).sort();

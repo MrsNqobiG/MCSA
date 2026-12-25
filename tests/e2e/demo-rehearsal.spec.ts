@@ -39,6 +39,8 @@ async function joinThroughTheScreens(page: Page, handle: string) {
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
+  await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible(); // all() does not wait for the notice
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
   await page.locator('[data-action="popiaContinue"]').click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'consent');
@@ -48,7 +50,8 @@ async function joinThroughTheScreens(page: Page, handle: string) {
   await page.locator('[data-host-screen="join"] button.primary').click();
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
+  await page.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
 }
 
@@ -142,6 +145,7 @@ test('member, expert, moderator: one story across the roles', async ({ browser }
     const item = mod.locator('article.item', { hasText: postBody });
     await expect(item).toBeVisible();
     await item.locator('input[name="note"]').fill('rehearsal removal (synthetic)');
+    await item.locator('select[name="rule"]').selectOption('shaming');
     await item.locator('button[value="removed"]').click();
     await expect(mod.locator('body')).toContainText('Recorded: removed');
     await mod.goto('/review?why=demo%20rehearsal'); // the distress queue is a different queue

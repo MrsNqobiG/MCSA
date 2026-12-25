@@ -74,7 +74,7 @@ test('signed out: the page still gives the numbers, and no thread; an expert wit
 test('works with JavaScript off', async ({ browser }) => {
   const ctx = await browser.newContext(); const p = await ctx.newPage(); await man(p);
   await post(p, '/api/crisis/tickets', { source: 'help', hint: 'not_safe', consented: true, askedNow: true, clientRef: crypto.randomUUID() });
-  const off = await browser.newContext({ javaScriptEnabled: false, storageState: await ctx.storageState() }); const q = await off.newPage();
+  const off = await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: await ctx.cookies(), origins: [] } }); const q = await off.newPage();
   await q.goto('/care');
   await q.getByLabel('Write a message').fill('synthetic: no script');
   await q.getByRole('button', { name: 'Send' }).click();

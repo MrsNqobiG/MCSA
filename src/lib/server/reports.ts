@@ -1,5 +1,8 @@
+import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { lines, notify } from './notifications';
+import { readRuling, writeNotices, type Ruling } from './notices';
 
 /**
  * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
@@ -8,7 +11,7 @@ import { auditEvent } from './audit';
  * through a visible button (accessibility addendum v3.4, E4); it is never produced by the lexicon.
  * The reporter is told nothing about what happens next, beyond the design's own sentence.
  */
-export type TargetKind = 'post' | 'member' | 'dm';
+export type TargetKind = 'post' | 'member' | 'dm' | 'shoutout';
 export type Decision = 'kept' | 'removed';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
@@ -16,7 +19,7 @@ export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
 export async function fileReport(
   accountId: string,
   input: { kind: TargetKind; ref: string; roomId?: string | null; reason?: string | null }
-): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'bad_request' }> {
+): Promise<{ ok: true; already?: true } | { ok: false; reason: 'not_found' | 'bad_request' }> {
   const op = getPool('operational');
   let isDemo = false;
   if (input.kind === 'post') {
@@ -24,24 +27,45 @@ export async function fileReport(
     const { rows } = await op.query('SELECT is_demo FROM operational.posts WHERE id = $1 AND deleted_at IS NULL', [input.ref]);
     if (!rows.length) return { ok: false, reason: 'not_found' };
     isDemo = rows[0].is_demo === true;
+  } else if (input.kind === 'shoutout') { // F2: the man who got it, or anyone once it is shown
+    if (!UUID.test(input.ref) || !(await op.query(`SELECT 1 FROM operational.shoutouts WHERE id = $1 AND NOT removed AND deleted_at IS NULL AND (to_id = $2 OR shown_on <> 'private')`, [input.ref, accountId])).rowCount) return { ok: false, reason: 'not_found' };
   } else {
     if (!input.ref || input.ref.length > 64) return { ok: false, reason: 'bad_request' };
     // a name nobody has is one of the design's sample people: the row says so. F17: a real man's conversation is a real report
     const { rows } = await op.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1)', [input.ref]);
     isDemo = !rows.length;
   }
-  const { rows } = await op.query(
-    `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [accountId, input.kind, input.ref, input.roomId ?? null, input.reason?.trim() || null, isDemo]
-  );
-  await auditEvent(accountId, 'report.filed', { reportId: rows[0].id, kind: input.kind }); // ids only, never the reason
+  // F30: one open report from one man about one thing. The same one again (he forgot, or the first answer got lost) adds no
+  // second row; his new words are added to it, and when there is no room
+  // for them they are a report of their own, so nothing he said is dropped
+  const reason = input.reason?.trim() || null;
+  const db = await op.connect();
+  let id: string;
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`report:${accountId}:${input.kind}:${input.ref.toLowerCase()}`]);
+    const first = (await db.query(
+      `SELECT id, reason FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = $2 AND lower(target_ref) = lower($3) AND status = 'open' ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+      [accountId, input.kind, input.ref])).rows[0] as { id: string; reason: string | null } | undefined;
+    const both = [first?.reason, reason].filter(Boolean).join(' / '), told = !reason || first?.reason?.includes(reason) === true;
+    if (first && (told || both.length <= 300)) {
+      if (!told) await db.query('UPDATE operational.reports SET reason = $2 WHERE id = $1', [first.id, both]);
+      await db.query('COMMIT');
+      return { ok: true, already: true };
+    }
+    id = (await db.query(
+      `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, [accountId, input.kind, input.ref, input.roomId ?? null, reason, isDemo])).rows[0].id;
+    await db.query('COMMIT');
+  } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+  await auditEvent(accountId, 'report.filed', { reportId: id, kind: input.kind }); // ids only, never the reason
   return { ok: true };
 }
 
 export type OpenReport = {
   id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
-  target: { body: string; handle: string } | null; // the reported post, read from the operational store
+  /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
+  target: { body: string; handle: string; before: string[] } | null;
 };
 
 /** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
@@ -54,17 +78,19 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
-            p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
+            ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
+            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
-       LEFT JOIN operational.accounts a ON a.id = p.account_id
+       LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
+       LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
+    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
@@ -72,12 +98,14 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
-  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string
+  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
 ): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
-  if (!UUID.test(reportId) || !note.trim() || note.length > 300) return { ok: false, reason: 'bad_request' };
+  const told = readRuling(ruling); // F5: the rule and the words he will read
+  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
   const client = await op.connect();
+  let man: string | null = null; // F5: whose post or shoutout it was, when he has something to be told
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
@@ -86,8 +114,16 @@ export async function decideReport(
       [reportId, decision, moderator.accountId, note.trim()]
     );
     if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
-    if (decision === 'removed' && rows[0].target_kind === 'post') {
-      await client.query('UPDATE operational.posts SET hidden = true WHERE id::text = $1', [rows[0].target_ref]);
+    const { target_kind: kind, target_ref: ref } = rows[0];
+    // nothing here takes away a private message or a man, so a decision never says it did (F17)
+    if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+    if (decision === 'removed' && told) {
+      const was = (await client.query(kind === 'post'
+        ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
+        : `SELECT from_id AS account_id, NULL AS room_id, removed AS gone, false AS is_demo FROM operational.shoutouts WHERE id::text = $1 FOR UPDATE`, [ref])).rows[0];
+      await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = true WHERE id::text = $1' : 'UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [ref]);
+      // already down from another report: he has that notice, and only a new timeout is news
+      if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !was.gone, ruling: told }))) man = was.account_id;
     }
     await client.query('COMMIT');
   } catch (e) {
@@ -97,7 +133,13 @@ export async function decideReport(
     client.release();
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
+  if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };
+}
+
+/** F5: a second moderator changed the decision, so the post or shoutout is back. Here, beside the only writer that hides one. */
+export async function restoreAfterSecondLook(client: PoolClient, kind: string, ref: string): Promise<void> {
+  await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = false WHERE id = $1' : 'UPDATE operational.shoutouts SET removed = false WHERE id = $1', [ref]);
 }
 
 export type DecidedReport = {

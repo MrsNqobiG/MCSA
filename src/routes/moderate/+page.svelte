@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
-  const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : 'a private message thread');
+  // bound, not written between the tags: words typed before the page's script is ready are kept (CI, mobile Safari: the starting rules came back over his); the inputs below use defaultValue for the same reason
+  let rules = $state<Record<string, string>>(untrack(() => Object.fromEntries(data.held.map((r) => [r.id, r.rules.join('\n')]))));
+  const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : k === 'shoutout' ? 'a shoutout' : 'a private message thread');
   // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
   const SKIP: Record<string, string> = {
     not_a_post: 'AI is only used on reported posts.',
@@ -14,6 +17,9 @@
     possible_distress: 'AI not used: the post may be about distress. A person reviews this one.'
   };
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
+  import mod from '../../../config/moderation.v0.json';
+  import { whenSA } from '$lib/notices-client';
+  const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
   // the queue and its confirmation come back instead of asking "why" again
   const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
@@ -30,12 +36,15 @@
 
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
+  {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
+  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
+  {#if form?.weekly}<p class="ok" role="status">The weekly Fireside is {form.weekly === 'open' ? 'open for an hour. Stay with them' : 'closed'}.</p>{/if}
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
   {#if data.needsWhy}
@@ -45,6 +54,52 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
+    <h2 class="section">New crews</h2>
+    {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
+    {#each data.crews as q (q.id)}
+      <article class="item crew">
+        <h3>{q.name} · asked by {q.handle}</h3>
+        <p class="body">{q.theme} · {q.language} · {q.time}{q.province ? ` · ${q.province}` : ''}</p>
+        {#if q.extraLine}<p class="body">His line for the charter: {q.extraLine}</p>{/if}
+        <p class="meta">If you hold it, you guide it for now. You see what is reported, not the chat.</p>
+        <form method="POST" action={act('crew')} class="decide">
+          <input type="hidden" name="id" value={q.id} />
+          <label>Reason he will read, for a no <input name="reason" maxlength="300" /></label>
+          <div class="row"><button name="decision" value="yes">Hold {q.name}</button><button name="decision" value="no" class="ghost">Decline {q.name}</button></div>
+        </form>
+      </article>
+    {/each}
+    {#each data.crewsAlone as w (w.id)}
+      <article class="item">
+        <p>{w.name} has no moderator, so nobody new can join.</p>
+        <form method="POST" action={act('crewHold')}><input type="hidden" name="id" value={w.id} /><button>Take over {w.name}</button></form>
+      </article>
+    {/each}
+    {#each data.moves as m (m.id + m.handle)}
+      <article class="item move">
+        <p>{m.handle} would like to move out of {m.name}. Nobody in the crew knows.</p>
+        <form method="POST" action={act('crewMove')} class="decide">
+          <input type="hidden" name="id" value={m.id} /><input type="hidden" name="handle" value={m.handle} />
+          <label>Offer him <select name="to" required><option value="">Pick a crew</option>{#each data.crewPlaces.filter((p) => p.id !== m.id) as p (p.id)}<option value={p.id}>{p.label}</option>{/each}</select></label>
+          <div class="row"><button>Offer it to {m.handle}</button></div>
+        </form>
+      </article>
+    {/each}
+    {#if data.names.length}
+      <h3>Names for the crew awards</h3>
+      <p class="meta">Read each one. No jokes about bodies, money, race, faith or mental health. Awards start when three names are in use.</p>
+      {#each data.names as n (n.name)}
+        <form method="POST" action={act('awardName')} class="item award-name">
+          <input type="hidden" name="name" value={n.name} /><p>{n.name} <strong>{n.ok === null ? 'Not read yet' : n.ok ? 'In use' : 'Left out'}</strong></p>
+          <div class="row"><button name="decision" value="yes" aria-label="Use it: {n.name}">Use it</button><button name="decision" value="no" class="ghost" aria-label="Leave it out: {n.name}">Leave it out</button></div>
+        </form>
+      {/each}
+    {/if}
+    {#if data.waits.length}
+      <h3>Men waiting for a crew</h3>
+      <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
+    {/if}
     <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
@@ -75,7 +130,7 @@
           <h3>{room.name}</h3>
           <form method="POST" action={act('rules')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
-            <label>Rules, one per line <textarea name="rules" rows="4">{room.rules.join('\n')}</textarea></label>
+            <label>Rules, one per line <textarea name="rules" rows="4" bind:value={rules[room.id]}></textarea></label>
             <button>Save rules for {room.name}</button>
           </form>
           <h4>Pins</h4>
@@ -95,13 +150,17 @@
           </form>
           <h4>Weekly Fireside</h4>
           {#if room.weekly}<p class="body">{room.weekly.day} {room.weekly.time} · {room.weekly.state === 'live' ? 'live now' : room.weekly.state === 'no_moderator' ? 'waits for its moderator' : room.weekly.state}</p>{/if}
+          {#if room.weekly?.state === 'live' || (room.mine && room.weekly?.state === 'no_moderator')}
+            <form method="POST" action={act('weekly')} class="row"><input type="hidden" name="roomId" value={room.id} />
+              {#if room.weekly.state === 'live'}<button name="on" value="no" class="ghost">Close it in {room.name}</button>{:else}<button name="on" value="yes">I'm here. Open it in {room.name}</button>{/if}</form>
+          {/if}
           <form method="POST" action={act('ritual')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
             <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>
-            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" value={room.weekly?.time ?? '19:00'} required /></label>
-            <label>Opening question 1 <input name="q1" maxlength="160" value={room.weekly?.questions[0] ?? ''} required /></label>
-            <label>Opening question 2 <input name="q2" maxlength="160" value={room.weekly?.questions[1] ?? ''} required /></label>
-            <label>Opening question 3 <input name="q3" maxlength="160" value={room.weekly?.questions[2] ?? ''} required /></label>
+            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" defaultValue={room.weekly?.time ?? '19:00'} required /></label>
+            <label>Opening question 1 <input name="q1" maxlength="160" defaultValue={room.weekly?.questions[0] ?? ''} required /></label>
+            <label>Opening question 2 <input name="q2" maxlength="160" defaultValue={room.weekly?.questions[1] ?? ''} required /></label>
+            <label>Opening question 3 <input name="q3" maxlength="160" defaultValue={room.weekly?.questions[2] ?? ''} required /></label>
             <button>Save the weekly Fireside for {room.name}</button>
           </form>
         </article>
@@ -114,9 +173,10 @@
       <article class="item rally">
         <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
         <p class="body">{rq.body}</p>
+        <p class="meta" data-said-yes={rq.saidYes}>{rq.saidYes ? 'He said yes.' : 'He was asked and has not answered. Words can open only after his yes.'}</p>
         <form method="POST" action={act('rally')} class="row">
-          <input type="hidden" name="postId" value={rq.id} />
-          <button name="decision" value="opened">Open words for {rq.handle}</button>
+          <input type="hidden" name="postId" value={rq.id} /><input type="hidden" name="edits" value={rq.edits} />
+          <button name="decision" value="opened" disabled={!rq.saidYes}>Open words for {rq.handle}</button>
           <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
         </form>
       </article>
@@ -129,8 +189,30 @@
         <h3>{w.handle} on "{w.postExcerpt}"</h3>
         <p class="body">{w.body}</p>
         <form method="POST" action={act('word')} class="row">
-          <input type="hidden" name="id" value={w.id} />
+          <input type="hidden" name="id" value={w.id} /><input type="hidden" name="edits" value={w.edits} />
           <button>Show {w.handle}'s word</button>
+        </form>
+      </article>
+    {/each}
+    <!-- F5 (N56): "Ask for a second look". Never your own decision. -->
+    <h2 class="section">Second looks</h2>
+    {#if data.looks.items.length === 0}<p class="empty">Nothing waiting for you.</p>{/if}
+    {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
+    {#each data.looks.items as l (l.id)}
+      <article class="item" data-look={l.id}>
+        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
+        <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
+        {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
+        <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
+        {#each l.staffNotes as sn}<p class="meta">Note from {l.staffNotes.length > 1 ? 'a moderator who removed it' : 'the first moderator'}: {sn}</p>{/each}
+        <p class="reason">He says: {[...l.answers, ...(l.hisNote ? [l.hisNote] : [])].join('. ') || 'nothing more'}</p>
+        <form method="POST" action={act('look')} class="decide">
+          <input type="hidden" name="id" value={l.id} /><input type="hidden" name="rulings" value={l.staffNotes.length} />
+          <label>Your reason (he reads this) <input name="reason" required maxlength="300" /></label>
+          <div class="row">
+            <button name="outcome" value="kept" class="ghost">Keep the decision about {l.handle}</button>
+            <button name="outcome" value="changed">Change the decision about {l.handle}</button>
+          </div>
         </form>
       </article>
     {/each}
@@ -143,10 +225,12 @@
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
+          {#each item.target.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         {:else if item.kind === 'post'}
           <p class="body muted">(post no longer available)</p>
         {:else}
           <p class="body muted">Target: {item.ref}</p>
+          {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
         {#if data.ai && item.kind === 'post'}
@@ -176,9 +260,19 @@
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
+          {#if item.kind === 'post' || item.kind === 'shoutout'}
+            <!-- F5: only used when it is removed: the rule's words go to him, then your line -->
+            <label>If you remove it: the rule it broke (he reads this)
+              <select name="rule"><option value="">Pick a rule</option>{#each mod.rules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}</select></label>
+            <label>A line to him (optional) <input name="toHim" maxlength="300" /></label>
+            {#if item.kind === 'post'}<label>Also pause his posting in this one room
+              <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
+          {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
-            <button name="decision" value="kept" class="ghost">Keep</button>
-            <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
+            {#if item.kind === 'post' || item.kind === 'shoutout'}
+              <button name="decision" value="kept" class="ghost">Keep</button>
+              <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
+            {:else}<button name="decision" value="kept">Close this report</button>{/if}
           </div>
         </form>
       </article>

@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 06, part 2: Playwright behaviour tests for N9, MJ-14, MJ-15, MJ-16, and N96. (N8 and MJ-10..13 are real now: tests/e2e/own-post.spec.ts.)
+ */
+const ROUTES = [
+  ['/posts/report', 'N9'],
+  ['/rally/request', 'MJ-15'],
+  ['/rally/confirm', 'MJ-16'],
+  ['/wins', 'N96']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N9 Report: without a post it says so instead of faking a report; the worry link splits off to /worried', async ({ page }) => {
+  // Reviewed 19 Dec: /worried is now a plain not-connected page owned by another group; only the split link is checked.
+  await page.goto('/posts/report?handle=Member001_demo');
+  await expect(page.locator('[data-report-state="no-post"]')).toBeVisible();
+  await page.locator('[data-action="n9.worried"]').click();
+  await expect(page).toHaveURL(/\/worried\?handle=Member001_demo/);
+});

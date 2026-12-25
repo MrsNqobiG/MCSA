@@ -1,18 +1,18 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 32,
-    "partly": 5,
-    "demo": 2,
-    "listed-built": 20,
-    "code+test": 6,
-    "code-only": 13,
-    "test-only": 3,
-    "not-found": 493,
-    "stub": 0,
-    "not-started": 0,
+    "works": 150,
+    "partly": 63,
+    "demo": 7,
+    "listed-built": 8,
+    "code+test": 15,
+    "code-only": 23,
+    "test-only": 11,
+    "not-found": 292,
+    "stub": 5,
+    "not-started": 7,
     "blocked": 0,
-    "roadmap": 11,
+    "roadmap": 4,
     "closed": 27
   },
   "rows": [
@@ -22,10 +22,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026)",
+      "note": "F29: offered on Home from the second visit, once a visit; \"Not now\" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone"
     },
     {
       "code": "ON-02",
@@ -33,9 +33,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -44,10 +44,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026)",
+      "note": "F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part"
     },
     {
       "code": "N1",
@@ -77,10 +77,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/ (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap on the landing; the server still refuses an account without the 18+ tick"
     },
     {
       "code": "ON-28",
@@ -88,10 +88,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "between the role choice and the notice; opens with no signal"
     },
     {
       "code": "ON-31",
@@ -99,9 +99,9 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-03-part1.spec.ts",
       "note": ""
     },
     {
@@ -121,10 +121,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/screen-stubs.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "linked from the landing; no audio, video or sign language clip"
     },
     {
       "code": "N5",
@@ -132,9 +132,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts",
       "note": ""
     },
     {
@@ -154,10 +154,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "linked from the landing; the guidance waits for a clinician"
     },
     {
       "code": "ON-32",
@@ -165,10 +165,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "family guidance removed until a clinician signs it"
     },
     {
       "code": "A2",
@@ -187,9 +187,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-03-part2.test.ts",
       "note": ""
     },
     {
@@ -198,10 +198,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them"
     },
     {
       "code": "ON-07",
@@ -209,10 +209,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap from the landing; nothing kept; no youth line until one is sourced and dialled"
     },
     {
       "code": "A2b",
@@ -231,10 +231,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/access-prefs.js, src/lib/AccessSettings.svelte, tests/unit/access-prefs.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reuses AccessSettings"
     },
     {
       "code": "ON-09",
@@ -242,9 +242,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
       "note": ""
     },
     {
@@ -264,9 +264,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-03-part3.spec.ts",
       "note": ""
     },
     {
@@ -275,9 +275,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-03-part3.test.ts",
       "note": ""
     },
     {
@@ -286,10 +286,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
     },
     {
       "code": "ON-13",
@@ -297,10 +297,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays"
     },
     {
       "code": "N2",
@@ -308,10 +308,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "asked when he joins, not at his first post, booking or crew"
     },
     {
       "code": "N3",
@@ -319,10 +319,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the codes are shown once and can be confirmed; Copy all and read-aloud not checked"
     },
     {
       "code": "ON-14",
@@ -341,9 +341,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -352,9 +352,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/first — tests/e2e/crews.spec.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -363,10 +363,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save"
     },
     {
       "code": "N100",
@@ -374,10 +374,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
     },
     {
       "code": "ON-16",
@@ -407,9 +407,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/batch-04-part1.test.ts",
       "note": ""
     },
     {
@@ -418,9 +418,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
       "note": ""
     },
     {
@@ -429,9 +429,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
       "note": ""
     },
     {
@@ -440,10 +440,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "PIN lock NOT switched on (operator item)"
     },
     {
       "code": "N101",
@@ -451,10 +451,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box"
     },
     {
       "code": "ON-21",
@@ -462,9 +462,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
       "note": ""
     },
     {
@@ -495,9 +495,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts",
       "note": ""
     },
     {
@@ -528,9 +528,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -539,10 +539,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "nothing links to it yet"
     },
     {
       "code": "ON-26",
@@ -550,9 +550,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": ""
     },
     {
@@ -561,10 +561,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "works",
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Home — tests/e2e/today-card.spec.ts, tests/tier1/today.test.ts, tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25, F28, F31: only real posts, older ones to the last, the Today card first, and with no signal the posts this phone last saw, with nothing to press that could not be saved"
     },
     {
       "code": "N100",
@@ -572,10 +572,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
     },
     {
       "code": "A16",
@@ -584,9 +584,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
+      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. Left: talks and the help directory (nothing verified in them yet) and voice"
     },
     {
       "code": "A26",
@@ -616,9 +616,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/majita.js, tests/e2e/majita-batch-05-part1.spec.ts",
       "note": ""
     },
     {
@@ -627,10 +627,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts, tests/tier1/checkin-today.test.ts (22 Dec 2026)",
+      "note": "F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13)"
     },
     {
       "code": "MJ-22",
@@ -638,10 +638,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
+      "note": "F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty"
     },
     {
       "code": "MJ-23",
@@ -649,10 +649,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; Plan steps are added on the phone. \"Can we talk?\" joins the backed count with M18"
     },
     {
       "code": "MJ-24",
@@ -660,10 +660,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F46: opt-in, on this phone only, encrypted, with his health consent"
     },
     {
       "code": "MJ-03",
@@ -683,9 +683,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "synthetic aggregates; mood layer is the open mood-ring question"
     },
     {
       "code": "A11",
@@ -704,10 +704,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/tier1/firesides-community.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",
+      "note": "F10. The language list is the app's five"
     },
     {
       "code": "A10",
@@ -726,10 +726,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/mockup-runtime/wire.js, src/lib/MockupApp.svelte, tests/tier1/firesides-community.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join)",
+      "note": "F10. No offline copy of the rules yet"
     },
     {
       "code": "MJ-05",
@@ -737,9 +737,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts",
       "note": ""
     },
     {
@@ -759,10 +759,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in a Fireside may send; same rival again after 7 days"
     },
     {
       "code": "MJ-26",
@@ -770,10 +770,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender"
     },
     {
       "code": "MJ-27",
@@ -781,9 +781,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -792,9 +792,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -803,10 +803,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/scoring and the sheet — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "wording not reviewed"
     },
     {
       "code": "MJ-30",
@@ -814,10 +814,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "worked out on the server; no number is stored; stand-in: three men a side"
     },
     {
       "code": "MJ-31",
@@ -825,10 +825,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: a season is a quarter"
     },
     {
       "code": "MJ-32",
@@ -836,9 +836,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -847,10 +847,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/server/fireside-community.ts, tests/tier1/firesides-community.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/firesides/ritual?room= — tests/e2e/fireside-weekly.spec.ts (waits for its moderator, opens, two men answer, closes), tests/tier1/firesides-community.test.ts",
+      "note": "F10. Each moderator sets the day and time. Text only. No card on Home yet"
     },
     {
       "code": "MJ-06",
@@ -858,10 +858,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins"
     },
     {
       "code": "A5",
@@ -870,9 +870,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
+      "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
     },
     {
       "code": "MJ-07",
@@ -882,7 +882,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts",
       "note": ""
     },
     {
@@ -913,10 +913,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "copy CLINICIAN-UNSIGNED"
     },
     {
       "code": "N8",
@@ -924,10 +924,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back"
     },
     {
       "code": "MJ-10",
@@ -935,10 +935,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "report and block are real, and save, copy link"
     },
     {
       "code": "MJ-11",
@@ -946,10 +946,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "edit, replies on/off, delete, show or hide the reaction counts"
     },
     {
       "code": "MJ-12",
@@ -957,10 +957,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only"
     },
     {
       "code": "MJ-13",
@@ -968,10 +968,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "gone for everyone at once; words are wiped after any open report or safety item on it ends"
     },
     {
       "code": "N9",
@@ -979,10 +979,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
     },
     {
       "code": "MJ-14",
@@ -990,10 +990,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "plain page; sending a worry is NOT connected"
     },
     {
       "code": "MJ-15",
@@ -1001,10 +1001,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/rally/request — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "three asks a day is a stand-in"
     },
     {
       "code": "MJ-16",
@@ -1012,10 +1012,10 @@
       "tag": "-",
       "disposition": "open a rally?\" [D] — keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "after his yes a moderator opens the words; a moderator's own offer waits for MD-12"
     },
     {
       "code": "A12",
@@ -1034,10 +1034,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real wins and shown shoutouts; counts go to the author alone"
     },
     {
       "code": "MJ-17",
@@ -1045,9 +1045,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/mockup-runtime/wire.js, tests/unit/wire-screens.test.ts",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/wins/new — tests/e2e/crews.spec.ts, tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1056,10 +1056,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real questions and answers; helpful marks are private to the two men"
     },
     {
       "code": "N102",
@@ -1067,10 +1067,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026), tests/tier1/crews.test.ts, tests/e2e/profile-details.spec.ts",
+      "note": "F2: real between a member and his grootman, from a grootman to any member, and between crew mates (F7), from his name in the crew (F23); no link on another man's profile yet. Does not wait for signal: his line stays in the box"
     },
     {
       "code": "N103",
@@ -1078,10 +1078,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real; private until he shows one"
     },
     {
       "code": "N86",
@@ -1089,9 +1089,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1100,10 +1100,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/join — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "two crews at most is a stand-in"
     },
     {
       "code": "MJ-18",
@@ -1111,9 +1111,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/browse — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1122,10 +1122,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/charter — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "charter wording not reviewed by a professional"
     },
     {
       "code": "N88",
@@ -1133,10 +1133,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/start — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "who guides a crew waits for the operator's yes on the grootman design; a moderator holds it until then"
     },
     {
       "code": "N89",
@@ -1144,10 +1144,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the moderator who holds a crew reads only what is reported, not the chat"
     },
     {
       "code": "MJ-33",
@@ -1155,10 +1155,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the list of goals is a stand-in"
     },
     {
       "code": "N90",
@@ -1166,10 +1166,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins"
     },
     {
       "code": "MJ-34",
@@ -1177,10 +1177,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "starts only when a moderator has approved three award names"
     },
     {
       "code": "MJ-35",
@@ -1188,10 +1188,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "grootman awards (GM-28) not built"
     },
     {
       "code": "MJ-20",
@@ -1199,9 +1199,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1210,9 +1210,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1221,10 +1221,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-01",
@@ -1232,10 +1232,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "L1",
@@ -1243,10 +1243,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "demo",
+      "how": "mock-up inventory, set by hand",
+      "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
     },
     {
       "code": "BM-02",
@@ -1254,10 +1254,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in"
     },
     {
       "code": "L2",
@@ -1276,10 +1276,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: the tick, his answer and \"show me again\" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power"
     },
     {
       "code": "BM-04",
@@ -1287,10 +1287,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/[id]/finished — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: says done only when every lesson is ticked; demo course; no Man Power, no milestone offer"
     },
     {
       "code": "BM-05",
@@ -1298,10 +1298,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
     },
     {
       "code": "BM-06",
@@ -1309,10 +1309,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
     },
     {
       "code": "N115",
@@ -1320,10 +1320,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N116",
@@ -1331,10 +1331,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12: a crew brother or his grootman. A moderator, his Net and \"myself\" are not offered; nothing is queued offline (it says so)"
     },
     {
       "code": "BM-07",
@@ -1342,10 +1342,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/sent — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12. \"Seen\" is known for a brother, not for a grootman"
     },
     {
       "code": "N117",
@@ -1353,10 +1353,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
     },
     {
       "code": "BM-08",
@@ -1364,10 +1364,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/cosign/answer — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12"
     },
     {
       "code": "N91",
@@ -1375,10 +1375,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/goals.js, src/routes/goals/+page.svelte, tests/e2e/goals.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "N92",
@@ -1386,10 +1386,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/goals/+page.svelte",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "BM-09",
@@ -1397,10 +1397,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "BM-30",
@@ -1408,10 +1408,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "saved encrypted on the phone; prompts PRO-UNREVIEWED"
     },
     {
       "code": "BM-31",
@@ -1419,10 +1419,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no source of offers: empty state; demo build shows a synthetic offer"
     },
     {
       "code": "BM-32",
@@ -1430,10 +1430,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
     },
     {
       "code": "BM-35",
@@ -1441,10 +1441,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-36",
@@ -1452,10 +1452,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-37",
@@ -1463,10 +1463,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-38",
@@ -1474,10 +1474,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: the tool and \"Did that help?\" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals"
     },
     {
       "code": "BM-39",
@@ -1485,10 +1485,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-41",
@@ -1496,10 +1496,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
     },
     {
       "code": "N118",
@@ -1518,10 +1518,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N93",
@@ -1529,10 +1529,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026)",
+      "note": "F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder"
     },
     {
       "code": "N94",
@@ -1540,10 +1540,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician)"
     },
     {
       "code": "N95",
@@ -1551,10 +1551,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone"
     },
     {
       "code": "N119",
@@ -1562,10 +1562,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built"
     },
     {
       "code": "BM-11",
@@ -1573,10 +1573,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page"
     },
     {
       "code": "BM-12",
@@ -1584,10 +1584,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-13",
@@ -1595,10 +1595,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "BM-14",
@@ -1606,10 +1606,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "export to a file, delete one, delete all"
     },
     {
       "code": "BM-15",
@@ -1661,9 +1661,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte",
       "note": ""
     },
     {
@@ -1683,9 +1683,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte",
       "note": ""
     },
     {
@@ -1694,9 +1694,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -1705,9 +1705,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte",
       "note": ""
     },
     {
@@ -1716,10 +1716,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
       "code": "N12",
@@ -1727,9 +1727,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte, src/routes/events/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -1738,10 +1738,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app"
     },
     {
       "code": "BM-46",
@@ -1749,10 +1749,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline"
     },
     {
       "code": "BM-19",
@@ -1760,9 +1760,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/events/+page.svelte",
       "note": ""
     },
     {
@@ -1815,10 +1815,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "LEGAL-UNSIGNED; the company name is still needed"
     },
     {
       "code": "BM-25",
@@ -1826,10 +1826,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "shown when he earns it himself; what a brother gives him shows on My Man Power"
     },
     {
       "code": "N101",
@@ -1837,10 +1837,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box"
     },
     {
       "code": "BM-29",
@@ -1881,9 +1881,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2046,9 +2046,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2200,9 +2200,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2211,9 +2211,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2222,9 +2222,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2233,9 +2233,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2310,10 +2310,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change"
     },
     {
       "code": "HP-31",
@@ -2321,10 +2321,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: once, after the first confirmed booking; answers kept with no name, booking or time"
     },
     {
       "code": "HP-27",
@@ -2332,10 +2332,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA"
     },
     {
       "code": "N29",
@@ -2343,10 +2343,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal"
     },
     {
       "code": "HP-28",
@@ -2354,10 +2354,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again"
     },
     {
       "code": "N30",
@@ -2376,10 +2376,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
     },
     {
       "code": "HP-30",
@@ -2387,10 +2387,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
     },
     {
       "code": "N111",
@@ -2431,9 +2431,9 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts",
       "note": ""
     },
     {
@@ -2442,9 +2442,9 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts",
       "note": ""
     },
     {
@@ -2453,9 +2453,9 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/partners.js, src/routes/partners/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts",
       "note": ""
     },
     {
@@ -2465,9 +2465,9 @@
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
       "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "/messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). \"Can we talk?\" requests are not kept for that"
     },
     {
       "code": "A21",
@@ -2475,10 +2475,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "src/routes/api/dm/+server.ts, tests/evidence/screens.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: the server's own unlock; Find a Fireside"
     },
     {
       "code": "MS-01",
@@ -2486,10 +2486,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17"
     },
     {
       "code": "MS-02",
@@ -2497,10 +2497,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: waiting, and Withdraw"
     },
     {
       "code": "MS-03",
@@ -2508,10 +2508,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: Yes, Not now, Block or report; no Fireside named"
     },
     {
       "code": "MS-04",
@@ -2519,10 +2519,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: yes opens the conversation; every other end reads closed, with no reason"
     },
     {
       "code": "A20",
@@ -2530,10 +2530,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "partly",
+      "how": "mock-up inventory, set by hand",
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
     },
     {
       "code": "MS-05",
@@ -2541,10 +2541,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2552,10 +2552,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions"
     },
     {
       "code": "MS-07",
@@ -2563,10 +2563,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit"
     },
     {
       "code": "MS-08",
@@ -2574,10 +2574,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: gone for both men; with no signal it waits, and he can still keep the message"
     },
     {
       "code": "MS-09",
@@ -2585,10 +2585,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/receipts — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: works both ways; with no signal the choice waits, and no conversation opens before \"off\" is saved"
     },
     {
       "code": "A6",
@@ -2620,7 +2620,7 @@
       "section": "§5 Messages and safety tools",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "src/routes/messages/[id]/+page.svelte",
       "note": ""
     },
     {
@@ -2629,10 +2629,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts, tests/e2e/protect-offline.spec.ts (22 Dec 2026)",
+      "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
     },
     {
       "code": "N10",
@@ -2640,10 +2640,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety/block — tests/e2e/protect-offline.spec.ts, tests/e2e/messages-batch-08-part2.spec.ts (22 Dec 2026)",
+      "note": "F30: with no signal it is kept, his phone hides the man at once, and no waiting message to him ever goes"
     },
     {
       "code": "MS-13",
@@ -2651,10 +2651,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": "F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself"
     },
     {
       "code": "N37",
@@ -2662,10 +2662,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     {
       "code": "MS-14",
@@ -2673,10 +2673,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen')"
     },
     {
       "code": "N9",
@@ -2684,10 +2684,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
     },
     {
       "code": "MS-15",
@@ -2695,10 +2695,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the report sheet and /posts/report — tests/e2e/own-post.spec.ts, tests/e2e/protect-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "sent, or kept with no signal; Also block"
     },
     {
       "code": "MS-16",
@@ -2728,9 +2728,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2739,9 +2739,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2750,10 +2750,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "once per decision"
     },
     {
       "code": "MS-21",
@@ -2761,10 +2761,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "no time is promised"
     },
     {
       "code": "MS-22",
@@ -2783,9 +2783,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/e2e/messages-batch-08-part3.spec.ts",
       "note": ""
     },
     {
@@ -2794,10 +2794,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "a line from before 22 Dec says it cannot show where it came from"
     },
     {
       "code": "MS-25",
@@ -2805,10 +2805,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: out of his own inbox; the other man keeps his copy"
     },
     {
       "code": "A26",
@@ -2838,10 +2838,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
     },
     {
       "code": "A14",
@@ -2860,10 +2860,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/days — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; what counts as showing up is for the operator to confirm"
     },
     {
       "code": "PF-01",
@@ -2871,10 +2871,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3, F23: his real profile as any man or a crew mate sees it, with where to change each part. Not kept for no signal"
     },
     {
       "code": "A15",
@@ -2893,10 +2893,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal"
     },
     {
       "code": "PF-02",
@@ -2904,10 +2904,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3, F26: his real picture and scene. Do-over votes and a generated picture are not built"
     },
     {
       "code": "PF-03",
@@ -2915,9 +2915,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2937,10 +2937,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "confirmed real-life actions earn nothing until they can be confirmed (M12)"
     },
     {
       "code": "PF-06",
@@ -2948,10 +2948,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; first crew and finished challenge join with those features"
     },
     {
       "code": "N103",
@@ -2959,10 +2959,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real; private until he shows one"
     },
     {
       "code": "PF-07",
@@ -2970,10 +2970,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "F21: bookings and How was it? are real; Ask an expert is demo; sponsor code and refer are not built"
     },
     {
       "code": "A17",
@@ -3014,10 +3014,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open"
     },
     {
       "code": "ST-01",
@@ -3025,10 +3025,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44"
     },
     {
       "code": "ST-02",
@@ -3036,10 +3036,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/phone-mode/mix — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: five parts, Reset, and \"Your mix\"; no switch for celebrations, because there are none"
     },
     {
       "code": "ST-03",
@@ -3047,10 +3047,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not"
     },
     {
       "code": "ST-04",
@@ -3058,10 +3058,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "translations unreviewed; Setswana/Afrikaans show English"
     },
     {
       "code": "ST-25",
@@ -3069,10 +3069,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "province only, kept on the phone; only /events reads it"
     },
     {
       "code": "N31",
@@ -3080,10 +3080,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/access-prefs.js",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026)",
+      "note": "size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there"
     },
     {
       "code": "ST-05",
@@ -3102,10 +3102,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built"
     },
     {
       "code": "ST-07",
@@ -3113,10 +3113,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: asked on the read receipts page; the privacy page ST-06 is F19"
     },
     {
       "code": "ST-08",
@@ -3124,9 +3124,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/settings/messages/+page.svelte",
       "note": ""
     },
     {
@@ -3135,10 +3135,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
     },
     {
       "code": "ST-09",
@@ -3179,10 +3179,10 @@
       "tag": "R",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
     },
     {
       "code": "ST-12",
@@ -3190,10 +3190,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
     },
     {
       "code": "ST-13",
@@ -3245,10 +3245,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
     },
     {
       "code": "ST-17",
@@ -3278,10 +3278,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed"
     },
     {
       "code": "N34",
@@ -3289,10 +3289,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md"
     },
     {
       "code": "ST-19",
@@ -3300,10 +3300,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
     },
     {
       "code": "N37",
@@ -3311,10 +3311,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     {
       "code": "N35",
@@ -3322,10 +3322,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real /api/me/export; no re-confirm step"
     },
     {
       "code": "ST-20",
@@ -3355,10 +3355,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     {
       "code": "ST-24",
@@ -3377,10 +3377,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026)",
+      "note": "F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md)"
     },
     {
       "code": "N40",
@@ -3399,10 +3399,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "company and IO details NEEDS-SOURCE"
     },
     {
       "code": "ST-27",
@@ -3410,10 +3410,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026)",
+      "note": "F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise \"within two working days\" is left out until a staff owner is named"
     },
     {
       "code": "N38",
@@ -3421,10 +3421,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F42: says what goes and what has not been sent; a log-out the server did not answer is finished later"
     },
     {
       "code": "N36",
@@ -3432,10 +3432,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026)",
+      "note": "F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length"
     },
     {
       "code": "ST-23",
@@ -3443,10 +3443,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again"
     },
     {
       "code": "N104",
@@ -3454,10 +3454,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed"
     },
     {
       "code": "BM-26",
@@ -3465,10 +3465,10 @@
       "tag": "D",
       "disposition": "moved from §3; renamed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F47: his crews' awards, for him alone. Course awards are not built"
     },
     {
       "code": "BM-27",
@@ -3476,9 +3476,9 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/settings-account.js",
       "note": ""
     },
     {
@@ -3762,10 +3762,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
     },
     {
       "code": "GM-20",
@@ -3861,9 +3861,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/crews/[id]/awards/suggest/+page.svelte",
       "note": ""
     },
     {
@@ -4477,9 +4477,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {
@@ -4488,9 +4488,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {
@@ -5192,10 +5192,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "never the moderator who decided; support line for a changed call waits for MD-03"
     },
     {
       "code": "N57",
@@ -5478,9 +5478,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
       "note": ""
     },
     {
@@ -5731,10 +5731,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "CP-03",
@@ -5742,10 +5742,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "CP-04",
@@ -5764,10 +5764,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "SP-01",
@@ -5852,10 +5852,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision"
     },
     {
       "code": "RS-01",
@@ -5995,10 +5995,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
     },
     {
       "code": "X-01",
@@ -6006,10 +6006,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "every screen — tests/e2e/crisis-path.spec.ts, tests/e2e/help-first.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the help route is first in focus order and within three taps"
     },
     {
       "code": "X-02",
@@ -6017,10 +6017,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "an unfinished post and journal words are kept; other boxes are not"
     },
     {
       "code": "X-03",
@@ -6028,10 +6028,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "says what waits and links to it; no \"up to date\" claim"
     },
     {
       "code": "N79",
@@ -6039,10 +6039,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F43: what waits on this phone, Send now, Take it back"
     },
     {
       "code": "X-04",
@@ -6094,10 +6094,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026)",
+      "note": "his mode, or \"Your mix\""
     },
     {
       "code": "X-08",
@@ -6105,10 +6105,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the same offer as ST-03"
     },
     {
       "code": "X-09",
@@ -6149,10 +6149,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens"
     },
     {
       "code": "N83",
@@ -6160,10 +6160,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told"
     },
     {
       "code": "X-11",
@@ -6171,10 +6171,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
     },
     {
       "code": "X-32",
@@ -6193,10 +6193,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "nothing links to it yet"
     },
     {
       "code": "X-12",
@@ -6248,10 +6248,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026)",
+      "note": "F39: says so in plain words and leads home or to help, with scripts off too"
     },
     {
       "code": "N84",
@@ -6259,10 +6259,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "pages work; nothing detects the condition yet"
     },
     {
       "code": "N85",
@@ -6545,10 +6545,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026)",
+      "note": "both JavaScript-off tests"
     },
     {
       "code": "X-35",

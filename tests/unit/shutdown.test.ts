@@ -59,7 +59,7 @@ describe('a clean stop', () => {
       mod.stopCleanly();
       void notify('a', 'System', 'x');
       signals.SIGTERM();
-      void notifyReaction('p'); // the last request, still being answered
+      void notifyReaction('p', 'a'); // the last request, still being answered
       webServerClosed();
       await vi.advanceTimersByTimeAsync(5000);
       expect(done).toHaveLength(2);

@@ -1,0 +1,49 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Staff notices (MS-18), the decision notice (MS-19) and 'Why am I seeing this?' (MS-24). From Gemini batch 08, reviewed 19 Dec 2026: Gemini's own decision numbers removed; copy for the dropped DM-request, edit/delete, mute, read-receipt, notification, lock-screen and booking-thread screens removed, and the appeal copy (now owned by the appeals pages themselves). Every notice and source line here is demo copy until a real moderation-notice store exists. No helpline numbers.",
+  "ms18": {
+    "title": "Staff notices",
+    "lead": "When a moderator makes a decision about something you posted, it is here with the reason. Staff never start a private chat with you.",
+    "emptyText": "No staff notices."
+  },
+  "ms19": {
+    "title": "Decision notice",
+    "helpSafeLine": "Help is never affected. The help numbers are always open to you.",
+    "secondLookLabel": "Ask for a second look"
+  },
+  "ms24": {
+    "title": "Why am I seeing this?",
+    "lead": "Every notification comes from something you did or chose.",
+    "changeLabel": "Change what you get",
+    "sources": {
+      "your_post": "You see this because you wrote that post and left \"Notify me\" on for that room.",
+      "your_rally": "You see this because you wrote the post this rally is for.",
+      "crew_yours": "You see this because you asked to start this crew.",
+      "crew_asked": "You see this because you asked to start this crew.",
+      "crew_wait": "You see this because you are on the wait list for a crew like this.",
+      "crew_move": "You see this because you asked to move to another crew.",
+      "crew_nudge": "You see this because you are in this crew. You can mute these on the crew page.",
+      "challenge": "You see this because you are in a Fireside that is in a challenge, or was asked to one.",
+      "challenge_part": "You see this because you played or cheered in this challenge.",
+      "rally_ask": "You see this because you wrote that post and a brother asked if you want a rally.",
+      "your_answer": "You see this because you answered a question in Pass it down.",
+      "talk_ask": "You see this because you and this man had an exchange in MCSA, and he asked to talk privately.",
+      "talk_yes": "You see this because you asked him if you can talk.",
+      "message": "You see this because you two have an open conversation.",
+      "contact": "You see this because you wrote to MCSA under Contact us.",
+      "fund": "You see this because your name is on an answer from the brother's fund.",
+      "backAsked": "You see this because you are in a crew with him and he picked you.",
+      "backAnswer": "You see this because you asked him to co-sign your Plan.",
+      "welcome": "You see this because you shared your welcome card and he answered it.",
+      "shoutout": "You see this because you walk with this man, or because you answered him, and he thanked you.",
+      "booking": "You see this because you asked for a session.",
+      "booking_reminder": "You see this because you asked to be reminded.",
+      "booking_for_you": "You see this because you opened times for sessions.",
+      "expert_file": "You see this because you sent us your documents to be checked.",
+      "fireside_request": "You see this because you asked to start a Fireside.",
+      "staff_notice": "You see this because you posted it. You can ask for a second look from the notice.",
+      "second_look": "You see this because you asked for a second look."
+    },
+    "unknownSource": "We can't show where this one came from. You can still change what you get."
+  }
+}

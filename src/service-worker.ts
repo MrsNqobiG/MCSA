@@ -10,6 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
+import savedFiles from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -31,8 +32,13 @@ const APP_URL = '/';
 // Staff, sign-in and recovery pages are never kept (L164 and the operator's 10 Nov answer).
 // L430-L431: /journal and /goals too. Their pages are the same for everyone; his entries and goals live only in the
 // phone's encrypted store (src/lib/private-store.js).
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+// F16: Better Man's home, look-back, challenge list and tool list, kept on every phone at install, so having them says
+// nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
+// F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
+// F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
+// Never one Better Man tool's or challenge's page: that would say it.
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -68,7 +74,11 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
 // R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
-const build = immutable.map(({ path }) => asset(path));
+// Operator, 23 Dec 2026 ("Save only those pages"): of the built scripts and styles, only those of Home and the pages that
+// work with no signal (config/saved-pages.v0.json). The rest are fetched when he opens the page, and the worker never keeps
+// them: what is saved is the same on every phone, so it says nothing about what one man opened.
+const saved = new Set(savedFiles.map((path) => asset(path)));
+const build = immutable.map(({ path }) => asset(path)).filter((f) => saved.has(f) || !/\.(js|css)$/.test(f));
 const files = assets.map(({ path }) => asset(path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && f !== '/staff-alerts.js')];
 const ART = 'mcsa-art-v1';
@@ -218,8 +228,8 @@ self.addEventListener('fetch', (event) => {
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
-          if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
-            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
+          if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
+            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
             event.waitUntil(keep(SHELL, key, res));
           }
           return res;

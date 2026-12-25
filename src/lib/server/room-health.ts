@@ -35,7 +35,7 @@ export async function roomHealth(): Promise<RoomHealth[]> {
             (SELECT (SELECT t FROM today) - (max(x.decided_at) AT TIME ZONE 'Africa/Johannesburg')::date
                FROM operational.reports x WHERE x.room_id = r.id AND x.decided_at IS NOT NULL AND NOT x.is_demo_target) AS last_decision_days
        FROM operational.rooms r
-      WHERE r.tier <> 'private'
+      WHERE r.tier NOT IN ('private', 'crew') AND NOT r.wall
       ORDER BY r.name`,
     [days]
   );

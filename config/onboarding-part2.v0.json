@@ -1,0 +1,145 @@
+{
+  "_refs": {
+    "n4.duressNote": "⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
+    "n4.wrongPinError": "⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
+    "n4.forgotNote": "⟦OPEN-OPERATOR⟧"
+  },
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (not switched on yet), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
+  "n4": {
+    "setTitle": "Set an app PIN",
+    "setLead": "Choose 4 to 6 digits. Kept on this phone only. Help never needs your PIN.",
+    "pinLabel": "New PIN (4 to 6 digits)",
+    "confirmLabel": "Enter PIN again",
+    "savePinLabel": "Save PIN on this phone",
+    "savingLabel": "Saving PIN…",
+    "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
+    "duressNote": "A PIN for when somebody forces you to unlock is not built.",
+    "unlockTitle": "Enter your PIN",
+    "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
+    "unlockButtonLabel": "Unlock MCSA",
+    "wrongPinError": "That PIN did not match. Take your time and try again.",
+    "noPinSetNote": "No PIN is set on this phone yet.",
+    "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
+    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet."
+  },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away."
+  },
+  "n100": {
+    "title": "Your welcome card",
+    "lead": "You see it first. Nobody else does until you share it.",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "shareOutsideLabel": "Share outside the app",
+    "outsideText": "I joined Men's Conference SA: a pseudonymous brotherhood for South African men.",
+    "outsideDoneNotice": "Shared. The card carried no handle and no tracking.",
+    "outsideCopiedNotice": "Share text copied. It carries no handle and no tracking.",
+    "outsideFailedNotice": "This phone could not open sharing. Nothing was shared.",
+    "sharedNote": "The other majita can see your card for two weeks. When one of them welcomes you, it shows in Notifications.",
+    "notSharedNote": "Nobody can see this card. It is your call.",
+    "limits": {
+      "offerDays": 30,
+      "stripDays": 14,
+      "stripMax": 30,
+      "status": "OPERATOR to confirm: how long a man counts as new, and how long his card shows"
+    },
+    "cannotShare": {
+      "ran": "Your card has had its two weeks. Nobody can see it now.",
+      "late": "Welcome cards are for a man's first month. Nobody can see this one.",
+      "leaving": "You asked us to delete your account, so nobody can see your card."
+    },
+    "unsureNote": "We can't tell yet if that went through.",
+    "notSavedNote": "Not saved yet. The other majita still see your card as it was.",
+    "outsideClosedNotice": "Nothing was shared."
+  },
+  "n101": {
+    "title": "Milestone reached",
+    "noManPowerNote": "This is yours. It is private unless you share it.",
+    "shareHeading": "Share this milestone (optional)",
+    "shareLead": "Nobody sees it unless you share it. Outside MCSA it goes without your handle.",
+    "closeLabel": "Close",
+    "milestones": [
+      {
+        "id": "first-crew",
+        "title": "Joined your first crew",
+        "line": "You stepped into a crew of brothers who show up every week."
+      },
+      {
+        "id": "first-plan-step",
+        "title": "First Plan step done",
+        "line": "One real step, at your own pace."
+      },
+      {
+        "id": "first-fireside",
+        "title": "Joined your first Fireside",
+        "line": "You pulled up a chair where South African men talk straight."
+      },
+      {
+        "id": "ten-days",
+        "title": "10 days showing up",
+        "line": "Ten days. Nothing takes them away."
+      },
+      {
+        "id": "thirty-days",
+        "title": "30 days showing up",
+        "line": "Thirty days. Nothing takes them away."
+      },
+      {
+        "id": "hundred-days",
+        "title": "100 days showing up",
+        "line": "A hundred days. Nothing takes them away."
+      },
+      {
+        "id": "one-year",
+        "title": "One year in MCSA",
+        "line": "A year since you joined."
+      },
+      {
+        "id": "first-pass-it-down",
+        "title": "First answer passed down",
+        "line": "You told another man what worked for you."
+      },
+      {
+        "id": "first-shoutout",
+        "title": "First shoutout",
+        "line": "A man took the time to thank you."
+      },
+      {
+        "id": "helped-brother",
+        "title": "Helped a brother",
+        "line": "A man said your answer helped him."
+      }
+    ]
+  },
+  "on25": {
+    "title": "Can't get back in?",
+    "honestLine": "We don't know who you are, so we can't look you up. That's how we keep you safe.",
+    "detail": "Because MCSA never collects your real name, email address, or phone number for sign-in, nobody here can reset or recover an account without a passphrase or one of your five spare keys.",
+    "startFreshLabel": "Start fresh",
+    "helpStillHereLabel": "Help is still here",
+    "tryRecoveryLabel": "I found one of my spare keys"
+  },
+  "n6": {
+    "title": "You're signed out",
+    "expiredReason": "Your session timed out to keep your account safe on this phone.",
+    "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
+    "safeDataNote": "Sign in again to pick up right where you were. Help stays open without signing in.",
+    "signInLabel": "Sign in again",
+    "recoverLabel": "Use a recovery code",
+    "helpLabel": "Open the help numbers"
+  },
+  "on26": {
+    "title": "No signal on your first visit",
+    "headline": "MCSA isn't fully saved on this phone yet.",
+    "detail": "Your first visit was cut off before the app finished saving itself for offline use. Once you open MCSA once with signal, your core screens open even with no signal.",
+    "cardSavedNote": "The help numbers open from the link above, even with no signal once the help card is saved. A phone call needs no mobile data.",
+    "cardMissingNote": "If the help card did not finish saving yet, the plain help page still opens from the link above whenever you have any signal.",
+    "retryLabel": "Try again when you have signal"
+  }
+}

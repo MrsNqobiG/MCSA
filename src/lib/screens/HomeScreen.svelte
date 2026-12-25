@@ -4,6 +4,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
   import Face from '$lib/look/Face.svelte';
@@ -11,6 +12,8 @@
   import Brand from '$lib/look/Brand.svelte';
   import { photos } from '$lib/look/mode.svelte.js';
   let { v } = $props();
+  const Today = () => import('$lib/look/TodayCard.svelte');
+  const After = () => import('$lib/look/AfterCheckin.svelte');
 </script>
 
 <div class="lk" data-screen-label="A4 Home feed" data-motion>
@@ -24,6 +27,7 @@
     </div>
     <div class="head"><div class="lk-title" role="heading" aria-level="1">Majita</div><p class="lk-hand">{v.homeSub}</p></div>
 
+    {#if v.his}{#await Today() then T}<T.default />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
     <button class="lk-card today" class:lk-dark-zone={photos()} data-action="openCheckin" onclick={v.openCheckin}>
       <Photo slot="today" w={720} h={420} eager />
       <span class="lk-on-photo row">
@@ -35,19 +39,22 @@
             <span class="lk-meta">{v.streakLabel}</span>
           </span>
         </span>
-        <span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>
+        {#if v.mood.label}<span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>{/if}
       </span>
     </button>
+    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} newDay={v.newDay} />{:catch}{/await}{/if}
 
     <button class="lk-card learn" data-action="goLearn" onclick={v.goLearn}>
       <span class="bk"><Icon name="book" /></span>
       <span class="words"><span class="lk-meta">Learn · 3 minutes</span><span class="lt">{v.learnNext.title}</span></span>
       <span class="marks" aria-hidden="true">{#each v.learnNext.marks as lm}<i style:background={lm}></i>{/each}</span>
     </button>
+    <nav class="lk-chips doors" aria-label="More in Majita"><a class="lk-chip" href="/majita/week">Your week</a><a class="lk-chip" href="/wins">Wins wall</a><a class="lk-chip" href="/pass-it-down">Pass it down</a><a class="lk-chip" href="/majita/new-brothers">New majita</a><a class="lk-chip" href="/crews">Crews</a><a class="lk-chip" href="/challenges">Challenges</a></nav>
 
+    {#if v.feed === 'kept'}<p class="lk-note" role="status">We could not get new posts. These are the ones this phone last saw, {v.keptWhen}.</p>{/if}
     <div class="thread" role="list">
     {#each v.posts as p}
-      <div class="post" role="listitem">
+      <div class="post" role="listitem" tabindex="-1">
         <span class="ring" style:--ring={p.mood}><img class="lk-av" src={p.av} alt="" width="40" height="40" /></span>
         <div class="col">
           <div class="meta">
@@ -58,20 +65,20 @@
             <span class="dot" aria-hidden="true">·</span>
             <span class="time">{p.time}</span>
           </div>
-          <button class="body" data-action="p.open" onclick={p.open}>{p.text}</button>
-          {#if p.rally}
+          {#if p.kept}<p class="body">{p.text}</p>{:else}<button class="body" data-action="p.open" onclick={p.open}>{p.text}</button>{/if}
+          {#if p.rally && !p.kept}
             <button class="rally" data-action="p.open" onclick={p.open}>
               <span class="faces">{#each p.rallyAvs as a}<img src={a} alt="" width="22" height="22" />{/each}</span>
               <span class="rl">{p.rallyLabel}</span><span class="open">Words open here ›</span>
             </button>
           {/if}
-          <div class="acts">
+          {#if p.kept}<!-- nothing to press: it could not be saved -->{:else if p.pending}<p class="lk-meta">{p.says ? p.says : p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.takeBack}<button class="report" data-action="takeBack" onclick={p.takeBack}>Take it back</button>{/if}{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
-              <span class="rw">Respect</span><span class="n">{p.respectN}</span>
+              <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
             <button class="react" class:on={p.solBorder === 'var(--t-text)'} aria-pressed={p.solBorder === 'var(--t-text)'} data-action="p.solidarity" onclick={p.solidarity}>
-              <span class="rw">Solidarity</span><span class="n">{p.solN}</span>
+              <span class="rw">Solidarity</span>{#if p.solN !== null}<span class="n">{p.solN}</span>{/if}
               {#if p.solAvs.length}<span class="faces">{#each p.solAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
             {#if p.save}<button class="react save" class:on={p.saved} aria-pressed={!!p.saved} data-action="p.save" onclick={p.save}><Icon name="bookmark" size={17} /><span class="rw">{C.saveLabel.value}</span></button>{/if}
@@ -79,20 +86,31 @@
           </div>
           {#if p.stickers?.length}
             <!-- session C (L625): sticker counts per category on real posts; a word and a number, never an icon alone -->
-            <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label} <b>{st.n}</b></li>{/each}</ul>
+            <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label}{#if st.n !== null}{' '}<b>{st.n}</b>{/if}</li>{/each}</ul>
           {/if}
           <div class="tray">
-            <div class="emo">{#each v.emojis as e}<button>{e}</button>{/each}</div>
             <button class="more" data-action="p.sticker" onclick={p.sticker}>Sticker</button>
           </div>
-          {#if p.canRequest}
+          {/if}
+          {#if p.canRequest && !p.kept}
             <button class="ask" class:mine={p.reqBorder === 'var(--t-text)'} data-action="p.requestRally" onclick={p.requestRally}><Icon name="users" size={17} />{p.reqLabel}</button>
           {/if}
-          {#if p.showReq}<div class="req lk-meta"><i></i>{p.reqStatus}</div>{/if}
+          {#if p.showReq && !p.kept}<div class="req lk-meta"><i></i>{p.reqStatus}</div>{/if}
         </div>
       </div>
     {/each}
     </div>
+    <div class="feed" role="status">
+      {#if v.feed === 'again' || (v.feed === 'waiting' && !v.posts.length)}<p class="lk-note">Getting the posts…</p>
+      {:else if v.feed === 'signed_out'}<p class="lk-note">You are signed out. <a href="/signin">Sign in</a> to see the posts.</p>
+      {:else if v.feed === 'failed'}<p class="lk-note">We could not get the posts. Check your signal and try again.</p>
+      {:else if v.older === 'failed' || v.older === 'busy'}<p class="lk-note">We could not get older posts. {v.older === 'busy' ? 'Try again in a few minutes.' : 'Check your signal and try again.'}</p>
+      {:else if v.older === 'again'}<p class="lk-note">Getting older posts…</p>
+      {:else if v.feed === 'ready' && v.posts.length && !v.older}<p class="lk-note">You're up to date. There are no older posts.</p>{/if}
+    </div>
+    {#if v.feed === 'ready' && v.older}<button class="lk-btn again" aria-disabled={v.older === 'again'} data-action="loadOlder" onclick={v.loadOlder}>Show older posts</button>{/if}
+    {#if v.feed === 'failed' || v.feed === 'kept' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
+    {:else if v.feed === 'ready' && !v.posts.length}<EmptyState icon="users" text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms} />{/if}
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>
   </div>
 </div>
@@ -129,6 +147,7 @@
   .room { min-height: 48px; display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; font-weight: 600; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .time { white-space: nowrap; }
   .verified { font: 700 calc(9.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); background: var(--t-wash); padding: 5px 7px; border-radius: 3px; }
+  p.body { margin: 0; }
   .body { display: block; width: 100%; border: 0; background: transparent; padding: 0 0 4px; text-align: left; font-size: calc(16.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); text-wrap: pretty; }
   .rally { margin-top: 10px; display: flex; align-items: center; gap: var(--rel-sm); flex-wrap: wrap; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-wash); text-align: left; }
   .rally .rl { flex: 1 1 calc(160px * var(--lk-a)); min-width: 0; font: 500 calc(18px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
@@ -149,9 +168,9 @@
   .stk { display: flex; flex-wrap: wrap; gap: var(--rel-2xs); margin: 8px 0 0; padding: 0; list-style: none; }
   .stk li { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(12.5px * var(--lk-a)); }
   .stk b { font-variant-numeric: tabular-nums; }
+  .again { margin: 0 auto 16px; }
   .tray { display: flex; align-items: center; gap: var(--rel-3xs); margin-top: 2px; }
-  .emo { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; margin-left: -8px; }
-  .emo button { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; padding: 0; font-size: calc(18px * var(--lk-a)); }
+  .doors { margin-top: 12px; }
   .more { min-height: 48px; padding: 0 6px; border: 0; background: transparent; color: var(--t-accent); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
   .ask { display: inline-flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }
   .ask.mine { color: var(--t-text); }

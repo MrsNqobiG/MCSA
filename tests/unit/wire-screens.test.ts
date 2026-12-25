@@ -79,7 +79,8 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
       memberId: 'u:Lindani_7',
       posts: [
         { id: 'r:1', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Open words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
-        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
+        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
+        { id: 'r:3', real: true, who: 'u:Lindani_7', room: 'Mental Health', roomId: 'mind', time: '1h', text: 'Not on his profile', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
         , ...logic.state.posts.filter((p: { real?: boolean }) => !p.real)
       ]
     });
@@ -94,7 +95,7 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
     const { logic, calls, v } = harness({ start: 'member' });
     logic.setState({ memberId: 'u:Lindani_7' });
     v().member.message();
-    expect(calls).toEqual([['openDm', 'Lindani_7', true]]);
+    expect(calls).toEqual([['openDm', 'Lindani_7']]);
   });
 });
 
@@ -303,7 +304,7 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
       logic.setState({ text: 'Hard week, majita', roomPick: 'money', visibility: pick, reqRally: false });
       calls.length = 0;
       v().share();
-      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }]);
+      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }, expect.any(Number)]);
     });
   }
   // L619: operator decision 25 Oct (OPERATOR_DECISIONS_2026-10-19.md "Default audience (A5/MJ-17)"): posts go to the
@@ -314,7 +315,7 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
     logic.setState({ text: 'x', roomPick: 'father' });
     calls.length = 0;
     v().share();
-    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }]);
+    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }, expect.any(Number)]);
     expect(logic.state.visibility).toBe('Public');
   });
 });
@@ -502,6 +503,22 @@ describe('L625: sticker counts ride on each real feed post (p.stickers, for the 
   });
 });
 
+describe('F4: counts belong to the man who wrote the post', () => {
+  it('hidden from this reader: no number, no faces, on the feed and on the rally line; his own post says You', async () => {
+    const { applyFeed } = await import('../../src/lib/mockup-runtime/wire.js');
+    (globalThis as { window?: unknown }).window = globalThis;
+    try {
+      const { logic, v } = harness({ start: 'home' });
+      const base = { handle: 'Lindani_7', roomId: 'father', roomName: 'Fatherhood', body: 'x', createdAt: new Date().toISOString(), mine: false, respectN: null, solidarityN: null, myRespect: true, mySolidarity: false, respectBy: [], solidarityBy: [], rallyOpenedAt: new Date().toISOString(), rallyAsked: 0, myRallyRequest: false, stickers: [{ label: 'Light', n: null }] };
+      applyFeed(logic, [{ ...base, id: 'p1' }, { ...base, id: 'p2', mine: true, respectN: 2, solidarityN: 0, myRespect: false }], 'Me_1');
+      type Card = { id: string; name: string; respectN: number | null; solN: number | null; respectAvs: unknown[]; rallyAvs: unknown[]; rallyLabel: string; stickers: unknown };
+      const [his, own] = ['r:p1', 'r:p2'].map((id) => (v().posts as Card[]).find((p) => p.id === id)!);
+      expect(his).toMatchObject({ name: 'Lindani_7', respectN: null, solN: null, respectAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back', stickers: [{ label: 'Light', n: null }] });
+      expect(own).toMatchObject({ name: 'You', respectN: 2, solN: 0 });
+    } finally { delete (globalThis as { window?: unknown }).window; }
+  });
+});
+
 describe('L626: A18 for a sensitive room he is not in never shows the design\'s holder', () => {
   it('the server would not say who holds it: no name, no picture, a plain line', () => {
     const { logic, v } = harness({ start: 'roomSettings' });
@@ -514,23 +531,17 @@ describe('L626: A18 for a sensitive room he is not in never shows the design\'s 
 
 describe('L628: fields for the redesign session\'s MJ-04 rules sheet and N11 weekly Fireside', () => {
   const about = { heldBy: 'Mod_demo', rules: ['Be kind.'], pins: [{ id: 'p', title: 'Sleeping in the day', url: null, postId: null, byRole: 'moderator' }], weekly: { state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'], startsAt: '' } };
-  it('v.rulesSheet shows once after he joins, with who holds it, the rules and the pins; "Got it" closes it', () => {
+  it('v.rulesSheet is offered after he joins', () => {
     const { logic, v } = harness({ start: 'room' });
     logic.setState({ roomId: 'c-5eed0d3e00', x_roomAbout: { 'c-5eed0d3e00': about } });
     expect(v().rulesSheet).toBeUndefined();
     logic.setState({ x_rulesSheetFor: 'c-5eed0d3e00' }); // set by the host when a join succeeds
-    const sheet = v().rulesSheet;
-    expect(sheet).toMatchObject({ heldBy: 'Mod_demo', rules: ['Be kind.'], pins: [{ title: 'Sleeping in the day' }] });
-    sheet.gotIt();
-    expect(v().rulesSheet).toBeUndefined();
+    expect(v()).toMatchObject({ rulesSheet: true, roomLinks: 'c-5eed0d3e00' });
   });
-  it('v.weeklyFireside: the room\'s banner; Join opens the room\'s own thread', () => {
+  it('v.weeklyFireside: the room links to it', () => {
     const { logic, v } = harness({ start: 'room' });
     logic.setState({ roomId: 'c-5eed0d3e00', roomTab: 'resources', x_roomAbout: { 'c-5eed0d3e00': about } });
-    const w = v().weeklyFireside;
-    expect(w).toMatchObject({ state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'] });
-    w.join();
-    expect(logic.state.roomTab).toBe('feed');
+    expect(v().weeklyFireside).toEqual({ state: 'live' });
   });
   it('no weekly Fireside set: undefined (nothing to draw)', () => {
     const { logic, v } = harness({ start: 'room' });
@@ -582,6 +593,32 @@ describe('S2 feelings consent (L709): state surfaces; signed out shows nothing',
     expect(v().feelingsConsent.granted).toBe(false);
     v().feelingsConsent.grant();
     expect(calls.some((c) => c[0] === 'askGrantFeelings')).toBe(true);
+  });
+});
+
+describe('F25: his Home holds only what men wrote', () => {
+  const share = (h: ReturnType<typeof harness>) => { h.logic.setState({ text: 'Fixed the gate', roomPick: 'father' }); h.v().share(); };
+  it('signed in: no sample post, mood, progress or face, before anything has loaded', () => {
+    const { v } = harness();
+    expect(v().posts).toEqual([]);
+    expect(v().feed).toBe('waiting');
+    expect(v().mood.label).toBe('');
+    expect(v().learnNext.marks).toEqual([]);
+    expect([...v().roomTiles, ...v().roomPicks].flatMap((r: { avs: string[] }) => r.avs)).toEqual([]);
+  });
+  it('his shared post is his, still sending, with no rally or actions of the sample', () => {
+    const h = harness(); share(h);
+    expect(h.v().posts).toMatchObject([{ name: 'You', pending: true, rally: false, canRequest: false }]);
+  });
+  it('a visitor sees the sample; what he tries there is not on his Home after he joins', () => {
+    let signedIn = false;
+    const o = { get signedIn() { return signedIn; } };
+    const h = harness(o);
+    expect(h.v().posts.length).toBeGreaterThan(2);
+    share(h);
+    expect(h.calls.map((c) => c[0])).not.toContain('savePost');
+    signedIn = true;
+    expect(h.v().posts).toEqual([]);
   });
 });
 

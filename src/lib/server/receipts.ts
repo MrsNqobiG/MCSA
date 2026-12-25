@@ -1,71 +1,42 @@
 import { getPool } from './db';
+import { FMT_DATE_TIME } from '$lib/sa-time';
 
 /**
- * GH1 — "My consent receipts" (harvest of Gemini N34 / ST-19, rebuilt on our store; Gemini's six-store wiring not used).
- * s11: the burden of proof is ours, so a man can read every consent record we hold for him: what it was for, on or off,
- * when, the wording version and the exact words he saw. Read from operational.consent_records + consent_wordings
- * (append-only, migration 0006): a withdrawal is a new row on top; nothing earlier disappears.
- * Never another man's row; no account id leaves this function. Paged by an opaque cursor (the record id), newest first.
- * Labels are plain words written by the build: ⟦COPY-UNREVIEWED⟧.
+ * F35 (N34, ST-19): his consent receipts. Read only: every row is what the consent records already hold, with the exact words he
+ * saw. A receipt's number is his own count (1 is his first), so it says nothing about anyone else. Titles are ⟦COPY-UNREVIEWED⟧.
  */
-export const RECEIPT_LABELS: Readonly<Record<string, string>> = {
-  attest_18_plus: 'I am 18 or older',
-  notice_read: 'I read the privacy notice',
-  special_info_feelings: 'Keeping what I share about my feelings',
-  app_experience: 'App experience',
-  crisis_features: 'Crisis features',
-  research: 'Research',
-  messages: 'Messages',
-  crisis_request_once: 'Yes, for one help request only',
-  fireside_private: 'Joining a private Fireside',
-  grootman_share: 'Sharing a goal with my grootman',
-  ask_expert: 'Asking a professional a question',
-  majita_map: 'Counting me on the Majita map'
+const TITLE: Record<string, string> = {
+  attest_18_plus: 'You are 18 or older', notice_read: 'You read the privacy notice', special_info_feelings: 'Information about how you feel',
+  crisis_request_once: 'Sending one help request', fireside_private: 'Joining a private Fireside', grootman_share: 'Sharing a goal with your grootman',
+  ask_expert: 'Asking a professional a question', majita_map: 'Being counted on the Majita map'
 };
-const ONE_OFF = new Set(['crisis_request_once']);
-const CURSOR = /^r([1-9]\d{0,17})$/;
+/** The list says less than the receipt: whoever picks up his phone must not read there that he asked for help or joined a private Fireside. */
+const PRIVATE = new Set(['crisis_request_once', 'fireside_private', 'ask_expert']);
+/** said once, about one moment; the rest stand until he changes them */
+const ONCE = new Set(['attest_18_plus', 'notice_read', 'crisis_request_once']);
+/** these stand for one thing at a time, and several can stand at once; so a yes says what ends it, never that it counts now */
+const UNTIL: Record<string, string> = { fireside_private: 'Yes, until you leave that Fireside', grootman_share: 'Yes, until you stop sharing that goal' };
+/** what he can change in the privacy centre */
+const SWITCHES = new Set(['special_info_feelings', 'app_experience', 'crisis_features', 'research', 'messages']);
 
-export interface Receipt {
-  purpose: string;
-  label: string;
-  granted: boolean;
-  oneOff: boolean;
-  at: string;
-  wordingVersion: string;
-  words: string;
-}
+export interface Receipt { n: number; title: string; listTitle: string; at: string; when: string; granted: boolean; status: string; version: string; wording: string; canChange: boolean }
 
-export async function consentReceiptsFor(
-  accountId: string,
-  opts: { limit?: number; before?: string } = {}
-): Promise<{ items: Receipt[]; next: string | null }> {
-  const limit = Math.min(Math.max(Math.trunc(opts.limit ?? 50), 1), 200);
-  let before: string | null = null;
-  if (opts.before !== undefined) {
-    const m = CURSOR.exec(opts.before);
-    if (!m) throw new Error('receipts: bad cursor');
-    before = m[1];
-  }
+export async function receipts(accountId: string): Promise<Receipt[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT r.id::text AS id, r.purpose, r.granted, r.at, r.wording_version, w.wording
-       FROM operational.consent_records r
-       JOIN operational.consent_wordings w ON w.version = r.wording_version
-      WHERE r.account_id = $1 AND ($2::bigint IS NULL OR r.id < $2::bigint)
-      ORDER BY r.id DESC
-      LIMIT $3`,
-    [accountId, before, limit + 1]
-  );
-  const page = rows.slice(0, limit);
-  return {
-    items: page.map((r) => ({
-      purpose: r.purpose,
-      label: RECEIPT_LABELS[r.purpose] ?? r.purpose,
-      granted: r.granted === true,
-      oneOff: ONE_OFF.has(r.purpose),
-      at: new Date(r.at).toISOString(),
-      wordingVersion: r.wording_version,
-      words: r.wording
-    })),
-    next: rows.length > limit ? `r${page[page.length - 1].id}` : null
+    `SELECT r.purpose, r.granted, r.captured_at AS at, r.wording_version AS version, w.wording,
+            row_number() OVER (ORDER BY r.id)::int AS n, lead(r.captured_at) OVER (PARTITION BY r.purpose ORDER BY r.id) AS next
+       FROM operational.consent_records r JOIN operational.consent_wordings w ON w.version = r.wording_version
+      WHERE r.account_id = $1 ORDER BY r.id DESC`, [accountId]);
+  const status = (r: (typeof rows)[number]): string => {
+    if (ONCE.has(r.purpose)) return r.granted ? 'Yes, that once' : 'No';
+    if (UNTIL[r.purpose]) return r.granted ? UNTIL[r.purpose] : 'You stopped it';
+    if (r.next) return `${r.granted ? 'Yes' : 'No'}, until we got your next answer on ${FMT_DATE_TIME.format(r.next as Date)}`;
+    return r.granted ? 'Yes, and it counts now' : 'No, and it counts now';
   };
+  const title = (r: (typeof rows)[number]): string => TITLE[r.purpose] ?? String(r.wording).split(' — ')[0];
+  return rows.map((r) => ({
+    n: r.n, title: title(r), listTitle: PRIVATE.has(r.purpose) ? 'A private choice' : title(r), at: (r.at as Date).toISOString(), when: FMT_DATE_TIME.format(r.at as Date), granted: r.granted,
+    status: status(r),
+    version: r.version, wording: r.wording, canChange: SWITCHES.has(r.purpose) && !r.next
+  }));
 }

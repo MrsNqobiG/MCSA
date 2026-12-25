@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fileReport } from '$lib/report-client';
   import LookPage from '$lib/look/LookPage.svelte';
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
   // No member counts. L415: members read and write the conversation here.
@@ -66,8 +67,7 @@
     else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {
-    const r = await post('/api/reports', { kind: 'post', ref: postId, roomId });
-    said = r.ok ? 'Reported. A moderator will look at it.' : 'The report did not go through. Try again.';
+    said = (await fileReport(fetch, 'post', postId, roomId, null)).line; // F30: with no signal it waits on this phone
   }
   async function leave(f: F) {
     const r = await post('/api/firesides/leave', { roomId: f.id });

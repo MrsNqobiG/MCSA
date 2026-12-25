@@ -14,11 +14,11 @@
   <div class="lk-scroll" tabindex="0">
     <div class="band"><Photo slot="profile-band" w={720} h={400} eager /><span class="bmark"><Brand size={30} /></span></div>
     <div class="me">
-      <span class="ring" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="104" height="104" /></span>
+      <span class:lk-scene={v.scene} data-backdrop={v.scene}><span class="ring" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="104" height="104" /></span></span>
       <div class="lk-title" role="heading" aria-level="1">{v.profileName ?? 'RiseTogether'}</div>
       <p class="lk-meta handle">{v.profileMeta ?? '@rise_bro · here since May 2026 · Gauteng'}</p>
       {#if v.streakMarks.length}<div class="streak" aria-hidden="true">{#each v.streakMarks as s}<i style:background={s.color}></i>{/each}</div>{/if}
-      <p class="lk-meta">{v.streakLabel} · Miss one, nothing breaks.</p>
+      <p class="lk-meta">{v.streakLabel}</p>
     </div>
     <div class="lk-card stats">
       {#each v.stats as st}<div><b>{st.n}</b><span>{st.label}</span></div>{/each}
@@ -30,9 +30,13 @@
       {/each}
     </div>
     <div class="lk-card lk-rows list">
-      <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>James · next call Thursday</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>{v.profileName ? 'Not set up yet' : 'James · next call Thursday'}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goMap" onclick={v.goMap}><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goExperts" onclick={v.goExperts}><span class="lead"><Icon name="badge" /></span><span class="tx"><b>Find an expert</b><small>Verified, free, funded by MCSA</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <a class="lk-row" href="/profile/edit" data-edit-link><span class="lead"><Icon name="user" /></span><span class="tx"><b>Edit profile</b><small>Your avatar, and which rooms others see</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
+      {#each [['calendar', '/profile/days', 'Days you showed up'], ['flag', '/profile/milestones', 'My milestones'], ['heart', '/profile/awards', 'My awards'], ['star', '/profile/man-power', 'My Man Power'], ['user', '/profile/preview', 'How others see me']] as [icon, href, name]}<a class="lk-row" {href}><span class="lead"><Icon name={icon} /></span><span class="tx"><b>{name}</b></span><span class="chev"><Icon name="chevron" size={18} /></span></a>{/each}
+      <a class="lk-row" href="/shoutouts"><span class="lead"><Icon name="star" /></span><span class="tx"><b>Your shoutouts</b><small>Only you see them, until you show one</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/profile/pros" data-pros-link><span class="lead"><Icon name="calendar" /></span><span class="tx"><b>My pros and bookings</b><small>Your sessions, in one place</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <button class="lk-row" data-action="goSaved" onclick={v.goSaved}><span class="lead"><Icon name="bookmark" /></span><span class="tx"><b>Saved</b><small>Only you can see this</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goLearn" onclick={v.goLearn}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Learn</b><small>{v.learnSummary}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Your data. Your call.</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
@@ -46,7 +50,7 @@
   .bmark { position: absolute; z-index: 3; top: 48px; left: 16px; padding: 2px 10px 2px 6px; border-radius: var(--lk-radius-btn); background: color-mix(in srgb, var(--t-page) 88%, transparent); }
   /* the avatar sits on its own layer above the band, never cut by it (the overlap the operator rejected, 11 Nov) */
   .me { position: relative; z-index: 2; padding: 0 20px; margin-top: -56px; display: flex; flex-direction: column; gap: 4px; }
-  .ring { width: 112px; height: 112px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 0 4px var(--t-page); margin-bottom: 10px; }
+  .ring { display: block; width: 112px; height: 112px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 0 4px var(--t-page); margin-bottom: 10px; }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .handle { margin-top: 6px; }
   .streak { display: flex; gap: var(--rel-xs); margin-top: 4px; }

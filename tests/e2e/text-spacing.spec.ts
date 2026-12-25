@@ -36,6 +36,8 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
         if (!/(hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
         if (!el.textContent?.trim()) continue;
         if (el.matches('.help-first, .sr-only, [role="heading"][style*="clip-path"]')) continue; // intentionally clipped, off-screen text
+        // any visually-hidden pattern (screen-reader text in a 1px absolute box clipped to nothing), whatever its class name
+        if (cs.position === 'absolute' && el.clientWidth <= 1 && el.clientHeight <= 1 && (cs.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(cs.clipPath))) continue;
         // the phone frame itself scrolls its screens; skip elements that are the scroll root
         if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) clipped.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${(el.textContent ?? '').trim().slice(0, 30)}" (${el.scrollWidth}>${el.clientWidth}px wide)`);
       }

@@ -4,14 +4,14 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
-  import { look } from '$lib/look/mode.svelte.js';
+  import { look, mixed } from '$lib/look/mode.svelte.js';
   let { v } = $props();
   // Only what is true today (operator, 11 Nov: "True today + 'Coming'"); never a freshness or saving claim.
   const LINE = { best: 'Best experience · photos on', offline: 'Offline-ready · no photos', saver: 'Battery saver · no photos, no motion' };
 </script>
 
 <div class="tabbar">
-  <p class="mode-line"><i class:quiet={look.mode === 'saver'} aria-hidden="true"></i>{LINE[look.mode]}</p>
+  <p class="mode-line"><i class:quiet={look.mode === 'saver'} aria-hidden="true"></i>{mixed() ? 'Your mix · set by you' : LINE[look.mode]}</p>
   <nav class="tabs">
     {#each v.tabs as tb}
       <button class="tab" class:help={tb.isHelp} class:on={tb.fg === 'var(--t-text)' && !tb.isHelp} aria-current={tb.fg === 'var(--t-text)' && !tb.isHelp ? 'page' : undefined} data-action="tb.go" form={tb.isHelp ? 'help-now' : undefined} onclick={tb.go}>
@@ -35,8 +35,7 @@
   .mode-line i.quiet { background: var(--t-line); }
   .tabs { display: flex; padding: 4px 4px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .tab { position: relative; flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--t-line); cursor: pointer; font: 600 calc(11px * var(--access-text, 1)) / 1 "DM Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
-  .tab.on { color: var(--t-text); }
-  .tab.on::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--w-ember); }
+  .tab.on { color: var(--t-text); background: var(--t-wash); border-radius: var(--lk-radius-btn); }
   .tab.help { color: var(--t-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .ic { width: 28px; height: 28px; display: grid; place-items: center; }
   .me { width: 26px; height: 26px; border-radius: 50%; padding: 2px; background: var(--ring); }

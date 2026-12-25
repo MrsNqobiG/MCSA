@@ -39,7 +39,134 @@ export const TARGETS: Target[] = [
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
   { name: '/privacy/receipts (signed out)', url: '/privacy/receipts', group: 'native' }, // GH1 N34
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
-  { name: '/review (signed out → 403 page)', url: '/review', group: 'native' }
+  { name: '/review (signed out → 403 page)', url: '/review', group: 'native' },
+  { name: '/appeals/new', url: '/appeals/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/appeals/outcome', url: '/appeals/outcome', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/ask-expert', url: '/ask-expert', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/ask-expert/mine', url: '/ask-expert/mine', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/ask-expert/sent', url: '/ask-expert/sent', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/avatar/gallery', url: '/avatar/gallery', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/avatar/scene', url: '/avatar/scene', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man', url: '/better-man', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/brothers-fund', url: '/better-man/brothers-fund', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/challenges', url: '/better-man/challenges', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/courses', url: '/better-man/courses', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/courses/extra', url: '/better-man/courses/extra', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/journal/privacy', url: '/better-man/journal/privacy', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/tools/patterns', url: '/better-man/tools/patterns', group: 'native' }, // F16: BM-41
+  { name: '/messages', url: '/messages', group: 'native' }, // F17: A19, A21
+  { name: '/messages/receipts', url: '/messages/receipts', group: 'native' }, // F18: MS-09
+  { name: '/safety/mute', url: '/safety/mute', group: 'native' }, // F19: MS-12
+  { name: '/settings/messages', url: '/settings/messages', group: 'native' }, // F19: ST-06
+  { name: '/messages/ask', url: '/messages/ask?handle=nobody_here_zz', group: 'native' }, // F17: MS-01
+  { name: '/better-man/lookback', url: '/better-man/lookback', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/man-power/terms', url: '/better-man/man-power/terms', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/plans', url: '/better-man/plans', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/plans/new', url: '/better-man/plans/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/pros', url: '/better-man/pros', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/tasks/confirm', url: '/better-man/tasks/confirm', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/tasks/offer', url: '/better-man/tasks/offer', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/tools', url: '/better-man/tools', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/tools/is-this-normal', url: '/better-man/tools/is-this-normal', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/welcome', url: '/better-man/welcome', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings', url: '/bookings', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/reminders', url: '/bookings/reminders', group: 'native' }, // F21
+  { name: '/bookings/after', url: '/bookings/after', group: 'native' },
+  { name: '/bookings/questions', url: '/bookings/questions', group: 'native' },
+  { name: '/bookings/share', url: '/bookings/share', group: 'native' },
+  { name: '/bookings/change', url: '/bookings/change', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/confirmation', url: '/bookings/confirmation', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/challenges', url: '/challenges', group: 'native' }, // F9
+  { name: '/profile/man-power', url: '/profile/man-power', group: 'native' }, // F9 PF-03
+  { name: '/profile/man-power/how', url: '/profile/man-power/how', group: 'native' }, // F9 PF-05
+  { name: '/challenges/leaderboard', url: '/challenges/leaderboard', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/challenges/new', url: '/challenges/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/challenges/scoring', url: '/challenges/scoring', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/challenges/walkthrough', url: '/challenges/walkthrough', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews', url: '/crews', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews/browse', url: '/crews/browse', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews/charter', url: '/crews/charter', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews/first', url: '/crews/first', group: 'native' }, // F8 ON-15
+  { name: '/crews/join', url: '/crews/join', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews/start', url: '/crews/start', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/events', url: '/events', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/events/linkups', url: '/events/linkups', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/events/linkups/new', url: '/events/linkups/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/firesides/request', url: '/firesides/request', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/firesides/ritual', url: '/firesides/ritual', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/firesides/rules', url: '/firesides/rules', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/firesides/timeout', url: '/firesides/timeout', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/for-family', url: '/for-family', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/goodbye', url: '/goodbye', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/lock/pin', url: '/lock/pin', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/lock/unlock', url: '/lock/unlock', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/majita/map', url: '/majita/map', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/majita/new-brothers', url: '/majita/new-brothers', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/majita/week/check-ins', url: '/majita/week/check-ins', group: 'native' }, // F46
+  { name: '/majita/week', url: '/majita/week', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/messages/notices', url: '/messages/notices', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/messages/notices/decision', url: '/messages/notices/decision', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/messages/why', url: '/messages/why', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/partners', url: '/partners', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/pass-it-down', url: '/pass-it-down', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/posts/held', url: '/posts/held', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
+  { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/milestones', url: '/profile/milestones', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/preview', url: '/profile/preview', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/rally/confirm', url: '/rally/confirm', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/rally/request', url: '/rally/request', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/recover/cant-get-in', url: '/recover/cant-get-in', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/safety/block', url: '/safety/block', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/session-expired', url: '/session-expired', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/pros', url: '/profile/pros', group: 'native' }, // G28 (route with no id)
+  { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
+  { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
+  { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
+  { name: '/privacy/receipts/1', url: '/privacy/receipts/1', group: 'native' }, // F35
+  { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
+  { name: '/settings/phone-mode/mix', url: '/settings/phone-mode/mix', group: 'native' }, // F44
+  { name: '/settings/waiting', url: '/settings/waiting', group: 'native' }, // F43
+  { name: '/settings/devices', url: '/settings/devices', group: 'native' }, // F41
+  { name: '/settings/keep-account', url: '/settings/keep-account', group: 'native' }, // F34
+  { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
+  { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
+  { name: '/better-man/downloads', url: '/better-man/downloads', group: 'native' }, // G36
+  { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
+  { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
+  { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34
+  { name: '/welcome/ready', url: '/welcome/ready', group: 'native' }, // G34
+  { name: '/messages/[id]/info', url: '/messages/00000000-0000-4000-8000-000000000000/info', group: 'native' }, // G34
+  { name: '/settings/blocked', url: '/settings/blocked', group: 'native' }, // G28 (route with no id)
+  { name: '/settings/blocked/unblock', url: '/settings/blocked/unblock', group: 'native' }, // G28 (route with no id)
+  { name: '/settings/about', url: '/settings/about', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/settings/download-data', url: '/settings/download-data', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/settings/language', url: '/settings/language', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/settings/phone-mode', url: '/settings/phone-mode', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)
+  { name: '/shoutouts', url: '/shoutouts', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/shoutouts/new', url: '/shoutouts/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/system/maintenance', url: '/system/maintenance', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/system/storage-cleared', url: '/system/storage-cleared', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/system/update-available', url: '/system/update-available', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/webinars', url: '/webinars', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/about', url: '/welcome/about', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/access', url: '/welcome/access', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/age', url: '/welcome/age', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/card', url: '/welcome/card', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/install', url: '/welcome/install', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/install/iphone', url: '/welcome/install/iphone', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/no-signal', url: '/welcome/no-signal', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/someone-else', url: '/welcome/someone-else', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/story', url: '/welcome/story', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/tour', url: '/welcome/tour', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/under-18', url: '/welcome/under-18', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/welcome/walkout', url: '/welcome/walkout', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
@@ -65,6 +192,10 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
   { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
+  { name: '/admin/fund (signed in)', url: '/admin/fund', group: 'staff' }, // F15: AD-17
+  { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
+  { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
+  { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
@@ -106,9 +237,11 @@ export function watchPage(page: Page): (check: () => Promise<void>) => Promise<v
   page.on('pageerror', (e) => seen.push(`page error: ${e.message} ${(e.stack ?? '').split('\n')[0]}`));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') seen.push(`console ${m.type()}: ${m.text()}`); });
   page.on('requestfailed', (r) => seen.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('response', (r) => { if (r.status() >= 400) seen.push(`answer ${r.status()}: ${r.url()}`); });
+  page.on('dialog', (d) => { seen.push(`the browser asked: ${d.message().slice(0, 80)}`); void d.dismiss().catch(() => {}); }); // as Playwright does by itself; now it is on record
   return async (check) => {
     try { await check(); } catch (e) {
-      const state = await page.evaluate(() => ({ kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
+      const state = await page.evaluate(() => ({ last: (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).slice(-6).map((e) => `${e.name.split('/').pop()} ${e.responseStatus} ${e.transferSize}`), kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
       throw new Error(`${(e as Error).message}\nTHE PAGE: ${JSON.stringify(state)}\nSEEN: ${seen.slice(-15).join('\n') || 'nothing logged'}`);
     }
   };
@@ -315,3 +448,35 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
   return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }
 
+
+/**
+ * F85: press a button that may be off-screen. Measured in Firefox (24 Dec, ledger F79): when Playwright scrolls a button into view
+ * and presses in the same step, the page can get the finger-up with no finger-down, 25 to 80 ms after the scroll, and nothing is
+ * pressed. So the scroll is done first, two frames pass, and then the press. No retry: one press, as a man would.
+ */
+export async function pressInView(button: Locator): Promise<void> {
+  await button.scrollIntoViewIfNeeded();
+  await button.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+  await button.click();
+}
+
+/**
+ * The screen as it stands: a screen eases in (opacity) and its rows arrive after it, and a lazy screen starts doing so only once
+ * its code is there, so one look for running animations can come too early (mobile Safari in CI: half-faded text failed contrast
+ * on a different screen each run). This waits until the page has no finite animation running on three looks in a row, 60 ms apart;
+ * a late screen still on its way does not count as quiet. It gives up after 4 s and lets the check speak.
+ */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity);
+    const end = Date.now() + 4000;
+    for (let quiet = 0; quiet < 3 && Date.now() < end;) {
+      const now = running();
+      // a screen still being fetched ("Getting this page…") is not the screen as it stands: in CI on Safari the real one arrived and
+      // began to fade just after three quiet looks (the same 12 titles failed contrast on two late screens, 23 Dec)
+      if (document.querySelector('.wait > .lk-note[role="status"]')) { quiet = 0; await new Promise((r) => setTimeout(r, 60)); }
+      else if (now.length) { quiet = 0; await Promise.race([Promise.all(now.map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 1000))]); }
+      else { quiet++; await new Promise((r) => setTimeout(r, 60)); }
+    }
+  });
+}

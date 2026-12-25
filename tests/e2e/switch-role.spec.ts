@@ -32,7 +32,7 @@ test('A2 signed out: three tick boxes are checkboxes, unticked until he ticks on
 
 test('A18: the room switches start as the design sets them', async ({ page }) => {
   await page.goto('/?screen=roomSettings');
-  expect(await states(page, '[data-action="rs.toggle"][role="switch"]')).toEqual(['true', 'false', 'true', 'true']); // logic.js roomToggles
+  await expect.poll(() => states(page, '[data-action="rs.toggle"][role="switch"]')).toEqual(['true', 'false', 'true', 'true']); // logic.js roomToggles
 });
 
 test('S2 signed in: what a screen reader hears matches what the server holds, before and after a tap', async ({ page }) => {

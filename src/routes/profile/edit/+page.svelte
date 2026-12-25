@@ -1,0 +1,70 @@
+<!-- N14 Edit profile (first drafted by Gemini, batch 09; recovered 22 Dec 2026, G36). Real today: his avatar and which rooms
+     other men see. F23: province and languages too. A bio waits for the
+     operator: the data rules say a profile holds fixed choices only, never free text. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import ProfileDetails from '$lib/components/ProfileDetails.svelte';
+  import RoomSwitches from '$lib/components/RoomSwitches.svelte';
+  import { presetSrc } from '$lib/avatar-describe.js';
+
+  let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
+  let handle = $state('');
+  let avatar = $state<string | null>(null);
+
+  onMount(async () => {
+    try {
+      const me = await (await fetch('/api/me', { signal: AbortSignal.timeout(12_000) })).json();
+      if (me?.signedIn === true) { handle = String(me.handle ?? ''); avatar = presetSrc(me.avatarRecipe) || null; }
+    } catch { /* the rooms below say what happened */ }
+  });
+</script>
+
+<svelte:head><title>Edit profile · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+  <main class="edit" data-screen-code="N14" data-state={view}>
+    <h1>Edit profile</h1>
+    {#if handle}
+      <section class="panel" aria-label="Your handle and avatar">
+        <div class="me">
+          {#if avatar}<img src={avatar} alt="Your avatar" width="64" height="64" />{/if}
+          <p class="who">{handle}</p>
+        </div>
+        <p>Your handle can't be changed yet.</p>
+        <a class="lk-btn wide" href="/?screen=avatar">{avatar ? 'Change my avatar' : 'Choose an avatar'}</a>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">See all the avatars</a>
+      </section>
+    {/if}
+
+    {#if view !== 'signed_out'}<section aria-labelledby="n14-about">
+      <h2 id="n14-about">About you</h2>
+      <ProfileDetails/>
+    </section>{/if}
+
+    <section aria-labelledby="n14-rooms">
+      <h2 id="n14-rooms">Rooms on your profile</h2>
+      <p class="small">When a room is on, other men can see on your profile that you are in it.</p>
+      <RoomSwitches key="showOnProfile" bind:view signedOut="Sign in to edit your profile." empty="No rooms to show yet." />
+      <p class="small">Private Firesides, and rooms that could say something about your health or faith, are never shown on a profile.</p>
+    </section>
+
+    <p><a class="back" href="/profile/preview">See how others see you</a></p>
+    <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .edit { display: flex; flex-direction: column; gap: var(--rel-md); }
+  section { display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel p { margin: 0; }
+  .me { display: flex; align-items: center; gap: 14px; }
+  .me img { flex: none; border-radius: 50%; }
+  .who { min-width: 0; overflow-wrap: anywhere; font-weight: 700; font-size: calc(18px * var(--lk-a)); }
+  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
+  .small { color: var(--t-muted); margin: 0; }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+</style>

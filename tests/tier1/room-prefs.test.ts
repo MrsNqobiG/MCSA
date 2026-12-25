@@ -40,6 +40,22 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     return async () => { await op.end(); };
   });
 
+  it('N32 (G34): his rooms with their switches; never a room he is not in, never a private Fireside', async () => {
+    const a = await join();
+    await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'in the room' });
+    await op.query(`INSERT INTO operational.room_members (account_id, room_id) VALUES ($1, 'father') ON CONFLICT DO NOTHING`, [a.accountId]);
+    const fs = await import('../../src/lib/server/firesides');
+    const priv = fs.FIRESIDES.find((f) => !f.adultsOnly) ?? fs.FIRESIDES[0];
+    expect(await fs.joinFireside(a.accountId, priv.id, { consented: true, adult: true })).toEqual({ ok: true });
+    expect(await prefs.myRoomSwitches(a.accountId)).toEqual([{ id: 'father', name: 'Fatherhood', notify: true, showOnProfile: true, neverOnProfile: false }]);
+    await prefs.setPref(a.accountId, 'father', 'notify', false);
+    expect((await prefs.myRoomSwitches(a.accountId))[0]).toMatchObject({ notify: false, showOnProfile: true });
+    // N14 (G36): a room whose name says something about him is reported as never shown, whatever its switch says
+    await posts.joinRoom(a.accountId, 'faith');
+    await prefs.setPref(a.accountId, 'faith', 'showOnProfile', true);
+    expect((await prefs.myRoomSwitches(a.accountId)).find((r) => r.id === 'faith')).toMatchObject({ showOnProfile: false, neverOnProfile: true });
+  });
+
   it('defaults: notify on, colour OFF (hidden by default), on my profile', async () => {
     const a = await join();
     expect(await prefs.getPrefs(a.accountId, 'father')).toEqual({ notify: true, moodRing: false, showOnProfile: true });
@@ -90,7 +106,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     expect(prefs.neverOnProfile('father')).toBe(false);
     const a = await join(), viewer = await join();
     for (const r of ['father', 'mind', 'faith']) await posts.joinRoom(a.accountId, r);
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false, province: null, languages: [], scene: null });
   });
 
   it('settings for a sensitive room or a Fireside only for a member; leaving a room removes its settings', async () => {
@@ -108,7 +124,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     for (const r of ['father', 'money', 'bmj']) await posts.joinRoom(a.accountId, r);
     await prefs.setPref(a.accountId, 'money', 'showOnProfile', false);
     await prefs.setPref(a.accountId, 'bmj', 'showOnProfile', true); // the switch cannot put it on a profile
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false, province: null, languages: [], scene: null });
     expect(await prefs.profileRooms(viewer.accountId, 'no_such_' + randomBytes(3).toString('hex'))).toEqual({ ok: false, reason: 'not_found' });
   });
 
@@ -123,7 +139,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     const a = await join(), viewer = await join();
     await posts.joinRoom(a.accountId, 'father');
     await op.query(`INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [viewer.accountId, a.accountId]);
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: true });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: true, province: null, languages: [], scene: null });
     // the blocked man never learns it from this answer: for him the blocker is simply not found
     expect(await prefs.profileRooms(a.accountId, viewer.handle)).toEqual({ ok: false, reason: 'not_found' });
   });

@@ -5,27 +5,39 @@
   // the generated files are never edited. The host also owns the ONE step the mock-up
   // has no screen for: choosing a handle + passphrase and being shown the recovery codes
   // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
-  import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
-  import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
-  import Icon from '$lib/look/Icon.svelte';
+  import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
+  import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/search.js';
+  import { roomsNeverNamed } from '../../config/notifications.v0.json';
+  import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { wipeAllPrivate } from './private-store.js';
+  import { toWeek, wipeAllPrivate } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
   import { wordingVersion } from './consent-version.js';
 
-  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
+  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '' } = $props();
 
   let signedIn = $state(false);
   /** @type {null | { payload: any, resume: () => void }} */
   let join = $state(null);
+  let fresh = false, held = false; // F22: he joined on this page; the address is held (below)
+  let taps = 0, toHelp = false; // the walk-out never overrides a tap; leaving for Help is never asked about
+  // He opened Help on the way: no fanfare later. For this tab only, under a word that says nothing; gone once he has joined.
+  const QUIET = 'mcsa.quiet';
+  const quiet = (/** @type {boolean} */ on) => { try { if (on) sessionStorage.setItem(QUIET, '1'); else sessionStorage.removeItem(QUIET); } catch { /* storage may be blocked */ } };
+  const isQuiet = () => { try { return sessionStorage.getItem(QUIET) !== null; } catch { return false; } };
+  // F22: from the moment he sends his handle, Back stays on this page: it would lose his recovery codes, shown once. The address
+  // becomes plain "/", so a refresh later opens the app, not the notice.
+  // (The browser's own call with the router's state kept: importing the router's would add 17 kB to the first page.)
+  const hold = () => history.pushState(history.state, '', '/');
   /** @type {null | string[]} */
   let codes = $state(null);
   let handle = $state('');
@@ -33,7 +45,7 @@
   let saved = $state(false);
   let busy = $state(false);
   let error = $state('');
-  /** @type {null | 'confirm' | 'export' | 'done' | 'signin'} */
+  /** @type {import('./leave-check').Panel} */
   let del = $state(null);
   // L709 (s11(2)(b)): the feelings special-information consent confirmation — 'withdraw' (one honest confirm) or
   // 'grant' (explicit: the A2 sentence, a tick, a button). feelingsTicked gates the re-grant button.
@@ -55,37 +67,53 @@
     lastScreen = id;
   });
   // L600 (W1): the design draws A16's box with no handler. The host listens on the phone (event delegation, so the generated
-  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. Coming back to A16 (Back from
-  // a result) puts his words back in the box, so the box and the list never disagree. Nothing is sent anywhere.
+  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. SearchScreen.svelte shows them in
+  // the box again when he comes back. Only its own button sends them anywhere (F33).
   const SEARCH_BOX = '[data-screen-label="A16 Search"] input';
   function onPhoneInput(/** @type {Event} */ e) {
     const t = /** @type {HTMLElement | null} */ (e.target);
     if (t instanceof HTMLInputElement && t.matches(SEARCH_BOX)) logic.setState({ x_searchQ: t.value });
   }
-  $effect(() => {
-    if (v.screenId !== 'search') return;
-    const box = /** @type {HTMLInputElement | null} */ ((/** @type {HTMLElement | null} */ (shell))?.querySelector(SEARCH_BOX) ?? null);
-    const q = logic.state.x_searchQ ?? '';
-    if (box && box.value !== q) box.value = q;
-    if (box && !box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Search rooms, majita, posts');
-  });
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
-  let rep = $state(null);
-  let repReason = $state('');
-  let repDone = $state('');
-  let repDemo = $state(false);
-  async function sendReport() {
-    if (!rep) return;
-    busy = true; notice = '';
-    try {
-      const res = await api('/api/reports', { kind: rep.kind, ref: rep.ref, roomId: rep.roomId ?? null, reason: repReason.trim() || null });
-      if (res?.ok) { repDone = 'sent'; rep = null; repReason = ''; }
-      else notice = res?.reason === 'signed_out' ? 'Sign in first.' : 'That did not work. Try again.';
-    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
-    finally { busy = false; }
-  }
+  /** @type {any} */
+  let rep = $state(null); // what he is reporting, or 'demo'
+  /** @type {any} loaded when he taps Report */
+  let Report = $state.raw();
+  const report = async (/** @type {any} */ target) => {
+    Report ??= await import('./ReportPanel.svelte').then((m) => m.default, () => null);
+    if (Report) rep = target; else queuedNotice = "That didn't load, so nothing was reported. Try again.";
+  };
   let myHandle = '';
 
+  const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
+  const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
+  const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
+  /** @param {string} postId */
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
+  async function sendPost(post) {
+    const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
+    lostPosts.delete(key);
+    let r = null;
+    try { r = await api('/api/posts', myHandle ? { ...post, as: myHandle } : post); } catch { /* no answer */ }
+    if (!r?.ok) lostPosts.set(key, ref);
+    if (!r?.ok) queuedNotice = r?.message ?? (r?.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : 'Not posted. Your words are still here. Check your signal and try again.');
+    return r?.ok ? r.postId || true : false;
+  }
+  /** F32: a post from the composer is kept on this phone before it is sent. null: it waits there @param {any} post @param {any} id */
+  async function keepAndSend(post, id) {
+    const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
+    lostPosts.delete(key);
+    const m = await import('./post-store').catch(() => null);
+    const r = await m?.share(fetch, post, myHandle, logic.state.posts.find((/** @type {any} */ p) => p.id === id)?.room ?? '', () => !!logic.state.text.trim());
+    if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE; return false; }
+    const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
+    if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
+    await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
+    if (r.state === 'done') return r.id || true;
+    queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
+    return null;
+  }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
     const ctrl = new AbortController();
@@ -142,7 +170,7 @@
    * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
    * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
    */
-  async function saveOrQueue(path, body) {
+  async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE;
@@ -152,6 +180,7 @@
       const outcome = classifyAnswer(res.status, json);
       if (outcome === 'sent') { signedOutHere = false; return json; }
       if (outcome === 'refused') {
+        refused?.(json?.reason); // F46: the caller may need to know which no it was
         queuedNotice = res.status === 409 ? OTHER_LINE : REFUSED_LINE;
         if (path === '/api/checkin') logic.setState({ checkedIn: false, ...(res.status === 409 && v.is?.help ? { x_ticket: 'signedOut' } : {}) });
         return null;
@@ -213,22 +242,18 @@
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
 
-  // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere
-  let describeText = $state('');
-  /** @type {{ matched: boolean, picks: { n: number, src: string, alt: string }[] } | null} */
-  let describeResult = $state(null);
-  /** @type {number | null} */
-  let describeChoice = $state(null);
-  function findAvatar(/** @type {SubmitEvent} */ e) {
-    e.preventDefault();
-    describeResult = matchAvatars(describeText);
-    describeChoice = describeResult.picks[0].n;
-  }
+  // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere. F44: the panel
+  // itself (DescribePanel.svelte) is fetched when he gets there; this stays, so his words are still here after a look at Help
+  let describe = $state(/** @type {{ text: string, result: { matched: boolean, picks: { n: number, src: string, alt: string }[] } | null, choice: number | null }} */ ({ text: '', result: null, choice: null }));
+  const describePanel = () => import('./DescribePanel.svelte').then((m) => m.default);
+  let describeLoad = $state.raw(/** @type {ReturnType<typeof describePanel> | null} */ (null));
+  $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
+  $effect(() => { if (v.screenId === 'avatar') untrack(() => { describeLoad ??= describePanel(); }); });
   function chooseAvatar() {
-    const pick = describeResult?.picks.find((p) => p.n === describeChoice);
+    const pick = describe.result?.picks.find((p) => p.n === describe.choice);
     if (!pick) return;
     logic.setState({ avSel: { [PRESET_KEY]: pick.n }, x_avatar: pick.src }); // the existing save on leaving this screen stores the number
-    describeText = '';
+    describe.text = '';
     v.goHome();
   }
 
@@ -301,9 +326,15 @@
     signedIn: () => signedIn,
     // L67: run fn once the start-up session check (/api/me) has answered — at once if it already has.
     // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
-    whenSessionKnown: (fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); },
+    whenSessionKnown: whenKnown,
     // L309: the check failed (no signal) and the hint says someone was signed in on this phone
-    hintedOffline: () => !signedIn && hinted,
+    hintedOffline: () => !signedIn && hinted, loadOlder, loadFeed: async () => {
+      if (logic.state.x_feed === 'again') return;
+      logic.setState({ x_feed: 'again' });
+      if (!signedIn) { again(); return; }
+      await loadFeed();
+      if (logic.state.x_feed === 'ready') /** @type {HTMLElement | null} */ (shell)?.focus({ preventScroll: true }); // the button he pressed is gone
+    },
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
@@ -350,26 +381,21 @@
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
     // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
-    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }, // L626: members-only room
+    loadRoomAbout: (/** @type {string} */ roomId) => loadAbout(roomId),
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {
-      try {
-        const r = await api('/api/expert/bookings');
-        const list = /** @type {{ memberHandle: string, status: string, startsAt: string | null }[]} */ (r?.ok ? r.bookings : []);
-        const now = Date.now();
-        const next = list.filter((b) => b.status === 'confirmed' && b.startsAt && Date.parse(b.startsAt) > now - 3600_000).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))[0] ?? list[0];
-        if (!next) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNone.value; return; }
-        await loadDms();
-        const thread = (logic.state.x_dm?.threads ?? []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
-        if (!thread) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', next.memberHandle); return; }
-        logic.go('dm', { dmId: 'u:' + thread.handle });
-      } catch { infoTitle = 'Session'; infoNotice = copyOverrides.additions.bookingFailed.value; }
+      infoTitle = 'Session';
+      const r = await import('./phone-errands').then((m) => m.nextSession(api)).catch(() => 'failed');
+      if (typeof r === 'string') infoNotice = copyOverrides.additions.bookingFailed.value;
+      else if (!r) infoNotice = copyOverrides.additions.sessionNone.value;
+      else if ('notYet' in r) infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', r.notYet);
+      else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
     loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
@@ -389,37 +415,22 @@
       } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
-    // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
-    openDm: async (handle, navigate = false) => {
-      if (!signedIn) { del = 'signin'; return; }
-      logic.setState({ x_dmFor: handle, x_dmThread: null });
-      try {
-        // L50: a thread he already has (e.g. one another man opened) is just loaded — the open rules apply only to a new thread
-        const known = (logic.state.x_dm?.threads ?? []).find((t) => t.handle.toLowerCase() === String(handle).toLowerCase());
-        const r = known ? { ok: true, threadId: known.id } : await api('/api/dm', { handle });
-        if (!r?.ok) { notice = ''; bookNotice = copyOverrides.additions[r?.reason === 'locked' ? 'dmLockedNotice' : r?.reason === 'not_met' ? 'dmNotMetNotice' : r?.reason === 'staff_never_initiates' ? 'dmStaffNotice' : r?.reason === 'blocked' ? 'dmBlockedNotice' : 'bookingFailed'].value; if (navigate) logic.go('dms'); return; }
-        const t = await api('/api/dm/' + encodeURIComponent(r.threadId));
-        if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle });
-        if (navigate) logic.go('dm', { dmId: 'u:' + handle });
-        loadDms();
-      } catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
-    },
-    sendDm: async (threadId, body, handle) => {
-      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { play('send'); const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked') bookNotice = copyOverrides.additions.dmBlockedNotice.value; }
-      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
-    },
+    // F17: a signed-in man's messages are their own pages (/messages); the server decides who may write to whom
+    openInbox: () => { location.assign('/messages'); },
+    openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
     blockDm: async (handle, on) => {
+      if (on) { location.assign('/safety/block?handle=' + encodeURIComponent(handle)); return true; } // F19: the block page says what it does, and asks about a crew they share (N10, MS-13)
+      if (!myHandle) { location.assign('/settings/blocked/unblock?handle=' + encodeURIComponent(handle)); return true; } // F30: that page finds out who he is
       // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
       mem({ busy: true, said: '' });
       try {
-        const r = await api('/api/dm', { block: handle, on });
+        const r = await (await import('./message-store')).actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false });
         mem({ busy: false });
-        if (r?.ok) {
-          const cur = logic.state.x_dmThread; if (cur && (!cur.handle || cur.handle === handle)) logic.setState({ x_dmThread: { ...cur, blocked: on } }); // review U11: only his thread
+        if (r.state === 'waits') { mem({ said: (await import('./safety-tools.js')).notYet(r.reason) + ' Until then he stays blocked.' }); return false; }
+        if (r.state === 'done') {
           // U11: A15 shows the same truth
-          mem({ blocked: on, said: (on ? copyOverrides.additions.memberBlocked : copyOverrides.additions.memberUnblocked).value });
-          loadDms();
+          mem({ blocked: false, said: copyOverrides.additions.memberUnblocked.value });
           return true;
         }
       } catch { /* unchanged */ }
@@ -427,24 +438,58 @@
       return false;
     },
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
-    requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
+    requestRally: async (postId, on, undo) => {
+      if (!signedIn) { undo?.(); del = 'signin'; return; }
+      const r = await api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => null);
+      if (r?.ok) return;
+      undo?.(); // F131: the button never says "Rally asked" for an ask MCSA does not have
+      infoTitle = 'Rally';
+      infoNotice = on ? (r?.reason === 'daily_cap' ? 'Not sent. You have asked for as many rallies as one man can in a day.' : r?.reason === 'declined' || r?.reason === 'already_open' || r?.reason === 'not_found' ? 'Not sent. A rally can no longer be asked for on this post.' : 'Not sent. Your ask for a rally did not go through. Try again.') : 'Not saved. Your ask for a rally is still there. Try again.';
+    },
     openRally: (postId) => {
-      logic.setState(logic.state.x_rallyFor === postId ? {} : { x_rallyFor: postId, x_rally: null }); // L603: a re-read of the same rally keeps the card
-      api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {});
+      logic.setState((/** @type {any} */ st) => { // F26: each rally has its own unsent words
+        if (st.x_rallyFor === postId) return {};
+        const { [postId]: mine = '', ...boxes } = { ...st.x_rallyText, ...(st.x_rallyFor ? { [st.x_rallyFor]: st.comment } : {}) };
+        return { x_rallyFor: postId, x_rally: null, x_rallyText: boxes, comment: st.x_rallyFor ? mine : mine || st.comment };
+      }); // L603: a re-read of the same rally keeps the card
+      readRally(postId);
     },
+    // F5: a word that was not saved goes back in its box and he is told why, the same as a post
     sendRallyWord: async (postId, roomId, body) => {
-      if (!signedIn) { del = 'signin'; return; }
-      try { await api('/api/posts', { roomId, body, parentId: postId }); const r = await api('/api/rally/' + encodeURIComponent(postId)); if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); } catch { /* the word stays in the box */ }
+      await new Promise((ok) => whenKnown(() => ok(null)));
+      if (!signedIn) del = 'signin';
+      else if (await sendPost({ roomId, body, parentId: postId })) { readRally(postId); return; }
+      const back = (/** @type {string} */ box) => [body, box].filter((w) => w?.trim()).join('\n');
+      logic.setState((/** @type {any} */ st) => (st.x_rallyFor === postId ? { comment: back(st.comment) } : { x_rallyText: { ...st.x_rallyText, [postId]: back(st.x_rallyText?.[postId]) } }));
     },
-    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).catch(() => {}); },
+    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => logic.setState({ x_earned: r?.manPower })).catch(() => {}); },
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
     },
-    saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
-    // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
-    // and never blocks or delays what he sees
-    savePost: (post) => { api('/api/posts', post).catch(() => {}); },
+    saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
+    // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
+    // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
+    savePost: async (/** @type {any} */ post, /** @type {any} */ id, /** @type {any} */ said) => {
+      const mine = (/** @type {any} */ p) => p.id === id, sent = said ? await sendPost(post) : await keepAndSend(post, id);
+      if (sent === null) return; // it waits
+      // F26: when it did not go, his words go back in the box they came from; if he is writing there again, it stays where it is, "Not posted", with Try again
+      const room = post.roomId, kept = (/** @type {any} */ p, /** @type {any} */ busy) => (busy?.trim() ? [{ ...p, failed: post }] : []);
+      if (said) { // said in a room
+        const put = (/** @type {any} */ st, /** @type {any} */ f) => ({ ...st.x_roomPosts, [room]: (st.x_roomPosts?.[room] ?? []).flatMap((/** @type {any} */ p) => (p.key === said ? f(p) : p)) });
+        if (sent) { logic.setState((/** @type {any} */ st) => ({ x_roomPosts: put(st, (/** @type {any} */ p) => ({ ...p, id: sent })), x_myRooms: [...new Set([...(st.x_myRooms ?? []), room])] })); void loadRoom(room); void loadFeed(); }
+        else logic.setState((/** @type {any} */ st) => { const busy = st.x_roomText?.[room]; return { x_roomPosts: put(st, (/** @type {any} */ p) => kept(p, busy)), ...(busy?.trim() ? {} : { x_roomText: { ...st.x_roomText, [room]: post.body } }) }; });
+        return;
+      }
+      if (sent) { logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (mine(p) ? { ...p, savedAs: 'r:' + sent } : p)) })); void loadFeed(); return; }
+      putBack(logic, post, id);
+    },
+    // F32: his words go back in the box; if it had gone meanwhile, Home shows it
+    takeBack: async (/** @type {number} */ row, /** @type {string} */ id) => {
+      if (logic.state.text.trim()) { queuedNotice = 'Not taken back. You are writing another post: share it or clear it first. This one keeps waiting.'; return; }
+      const post = await import('./post-store').then((m) => m.takePost(row)).catch(() => null);
+      if (post) { putBack(logic, post, id); logic.go('composer'); } else { void showWaiting(); void loadFeed(); }
+    },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
     // signal, is removed first, and the queue's flush waits for that removal (local only, never for the network), so the
@@ -458,7 +503,13 @@
     askWithdrawFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelings = 'withdraw'; },
     askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
-    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
+    saveCheckin: (moodId) => {
+      const at = Date.now();
+      // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
+      let noConsent = false;
+      const sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
+      toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
+    },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
     checkinNotSent: () => {
       if (sessionFailed) queuedNotice = NOT_SENT_LINE;
@@ -467,18 +518,28 @@
     },
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
-    choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
-    downloadData: () => { del = signedIn ? 'export' : 'signin'; },
-    requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
+    choiceNotSent: (always = false) => { if (sessionFailed && (always || !choiceNoticeShown)) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
+    downloadData: async () => {
+      await new Promise((ok) => whenKnown(() => ok(null)));
+      if (!signedIn) { del = 'signin'; return; }
+      location.assign('/settings/download-data'); // F45: one place to download, where he can type his passphrase and see what went wrong
+    },
+    requestDelete: () => whenKnown(async () => {
+      notice = '';
+      if (!signedIn) { del = 'signin'; return; }
+      try { Leave = (await import('./leave-check')).LeavePanel; if (!onHelp()) del = 'confirm'; }
+      catch { infoTitle = 'Delete your data'; infoNotice = 'Could not reach us. Try again — the help page still works.'; }
+    }),
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
-    report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
-    reportDemo: () => { repDemo = true; repDone = ''; },
+    report: (target) => { if (signedIn) report(target); else del = 'signin'; },
+    reportDemo: () => { report('demo'); },
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
-    openRoom: (roomId) => { loadRoom(roomId); },
+    openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
+    openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
     loadSaved: () => { void loadSaved(); },
     setSaved: async (postId, on) => {
@@ -494,23 +555,27 @@
         else if (x && on) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
-    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
+      let res = null;
       try {
-        const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
-        if (!res?.ok) return;
+        res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
+        if (!res?.ok) throw 0;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
-        await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
-        api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      } catch { /* unchanged on failure */ }
+        loadAbout(roomId); // F10: and its rules
+        void loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
+        loadFeed();
+      } catch { queuedNotice = (member ? 'Not joined. ' : 'We could not confirm that you left. ') + (res ? 'Try again in a few minutes.' : 'Check your signal and try again.'); }
     },
+    // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
-      await api('/api/auth/signout', {}).catch(() => {});
-      await wipeDevice({ keepCrisisCard: true });
-      window.location.href = '/';
+      const m = await import('./log-out').catch(() => null);
+      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
+  // svelte-ignore state_referenced_locally
+  if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
@@ -529,44 +594,62 @@
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
-  // SG3: his passphrase before a copy of his data leaves, or his account goes
-  const closeDel = () => { del = null; notice = ''; passphrase = ''; };
-  /** @param {string} [reason] */
-  const notHim = (reason) => reason === 'passphrase_wrong' ? 'That passphrase is not right. Try again.' : reason === 'rate_limited' ? 'Too many tries. Wait a while, then try again.' : 'That did not work. Try again.';
-  async function saveData() {
-    // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
-    // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
-    // and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4).
-    busy = true; notice = '';
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 12000);
-    try {
-      const res = await fetch('/api/me/export', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }), signal: ctrl.signal });
-      if (!res.ok) { notice = notHim((await res.json().catch(() => null))?.reason); return; }
-      const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000); // his data leaves memory once saved
-      closeDel();
-    } catch {
-      notice = 'Could not reach us. Try again — the help page still works.';
-    } finally {
-      clearTimeout(t);
-      busy = false;
-    }
+  /** @type {any} F42: loaded when he asks to log out */
+  let Out = $state.raw();
+  let half = $state(false); // the phone is cleared, but the server never said he is out: log-out-owed.js ends it when it can
+  /** @type {(() => void) | undefined} */
+  let offHelp;
+  const onHelp = () => !!(v.is?.help || v.is?.crisis);
+  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; } });
+  const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
+  const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
+  /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
+  function dropTicket() {
+    if (!asking()) return false;
+    helpRequester.cancel();
+    removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
+    logic.setState({ x_ticket: 'signedOut' });
+    return true;
   }
-  async function confirmDelete() {
+  async function logOut() {
+    const before = asking();
+    owe('ow'); // before anything: closing the app now does not undo it
+    const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
+    owe(out ? 'w' : 'ow');
+    if (out) { signedIn = hinted = false; dropTicket(); }
+    await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
+    if (!out && !before && asking()) { // he asked for a person there, and it has not gone: that comes before any log-out
+      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.';
+      return;
+    }
+    const wiped = wipeDevice({ keepCrisisCard: true }); // it clears the note above at once, so it is written again
+    owe(out ? 'w' : 'ow'); await wiped; owe(out ? '' : 'o');
+    if (out) { await offHelpNow(); window.location.href = '/'; return; }
+    signedIn = hinted = false; half = true; myHandle = '';
+    if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
+    void settleOut();
+  }
+  /** who is here? a log-out still owed goes first, and until it has gone nobody is */
+  async function askMe() {
+    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); await wiped; owe(o); }
+    await settleOut();
+    if (owes('o')) throw new Error('log-out owed');
+    return api('/api/me');
+  }
+  function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
+
+  /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
+  let Leave = $state.raw();
+  /** F36 (ST-23): delete, or find out if an earlier press went through. leave-check.ts decides what is true and what to show. */
+  async function leaving(/** @type {boolean} */ press, /** @type {any} */ me = undefined, /** @type {string | undefined} */ pass = undefined) {
+    if (busy) return;
     busy = true; notice = '';
     try {
-      const res = await api('/api/me/delete', { confirm: 'DELETE', passphrase });
-      if (res?.ok) { passphrase = ''; signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
-      else notice = notHim(res?.reason);
-    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
+      const m = await import('./leave-check');
+      Leave = m.LeavePanel;
+      [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
+        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
+    } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
 
@@ -580,6 +663,8 @@
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
+  // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
+  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
@@ -590,39 +675,84 @@
     tick; // re-derive whenever the logic calls setState
     return logic.renderVals();
   });
+  $effect(() => { if ((!signedIn || codes) && (v.screenId === 'help' || v.screenId === 'crisis')) quiet(true); }); // F22
 
+  /** a room's rules, pins and weekly Fireside; read again each time he opens it (F10). L626: { denied } for a members-only room */
+  function loadAbout(/** @type {string} */ roomId) { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }
+  /** L613/L624 (N7): the rooms opened from requests; x_rooms says whether the list came */
+  /** F25: Home's posts; when they cannot be fetched he is told, and what he already has stays */
+  let feeds = 0, reacts = 0, reacting = 0, late = false; // only the newest answer counts; one read before a Respect was saved is asked for again
+  /** @returns {Promise<void>} */
+  async function loadFeed() {
+    const n = ++feeds, r = reacts;
+    let f = null;
+    try { f = await api('/api/feed'); } catch { /* no answer */ }
+    if (n !== feeds) return;
+    if (f?.ok && reacting) { late = true; return; } // a Respect is on its way: read again once it has landed
+    if (f?.ok && r !== reacts) return loadFeed();
+    if (f?.ok) {
+      applyFeed(logic, f.posts, myHandle, f.next);
+      void his.then((m) => m?.keepPosts(myHandle, f.posts, quietRoom)).catch(() => {});
+    } else { logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' }); if (f?.reason !== 'signed_out') void showKept(); }
+  }
+  const showWaiting = () => import('./post-store').then((m) => m.showWaiting(logic)).catch(() => {});
+  const quietRoom = (/** @type {string} */ id) => SEARCH_HIDDEN_ROOMS(id) || roomsNeverNamed.includes(id);
+  let typing = false; // he has words in a box, or had until a moment ago
+  let his = /** @type {Promise<typeof import('./post-store') | null>} */ (Promise.resolve(null)); // this phone may keep things for him once this is done
+  /** F31: no answer: the posts this phone last saw, if he has none on the screen */
+  const showKept = () => import('./post-store').then((m) => m.showPosts(logic, applyFeed)).catch(() => {});
+  $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
+  $effect(() => {
+    const went = () => { void showWaiting(); void loadFeed(); };
+    addEventListener('mcsa:posted', went);
+    return () => removeEventListener('mcsa:posted', went);
+  });
+  /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
+  async function loadOlder() {
+    const at = logic.state.x_next, n = logic.state.posts.filter((/** @type {any} */ p) => p.real).length;
+    if (!at || logic.state.x_older === 'again') return;
+    logic.setState({ x_older: 'again' });
+    let f = null;
+    try { f = await api('/api/feed?after=' + encodeURIComponent(at)); } catch { /* no answer */ }
+    if (f?.reason === 'signed_out') { logic.setState({ x_feed: 'signed_out', x_older: '' }); return; }
+    const on = document.activeElement; // he may be writing a report by now: then his place is left alone
+    if (f?.ok && logic.state.x_next === at) {
+      applyFeed(logic, f.posts, myHandle, f.next, true);
+      if (on === document.body || on?.matches('[data-action="loadOlder"]')) setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelectorAll('.thread > .post')[n] ?? shell)?.focus({ preventScroll: true })); // the first new one
+    }
+    logic.setState({ x_older: f?.ok ? '' : f ? 'busy' : 'failed' });
+  }
+  /** what only the server knows about him; read at the start and again when he has just joined */
+  function loadHis() {
+    his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
+    let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
+    try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }
+    if (first) void his.then(() => loadFeed()); else void loadFeed();
+    // another man's kept inbox and unsent messages go from this phone once the server names him; F30: also when he has just joined
+    // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
+    void loadCommunity();
+    // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
+    api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
+    api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+  }
+  let again = () => {}; // asks who he is once more (set at start-up)
+  async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
+  const roomReads = /** @type {Record<string, number>} */ ({}); // only the newest answer for a room counts
+  /** @param {string} roomId */
   async function loadRoom(roomId) {
+    const n = roomReads[roomId] = (roomReads[roomId] ?? 0) + 1;
     try {
       const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
-      if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
-    } catch { /* the design's own thread still shows; nothing else to do */ }
+      if (n !== roomReads[roomId]) return;
+      const had = logic.state.x_roomPosts?.[roomId]; // a line of his still on its way stays
+      if (res?.ok) logic.setState({ x_roomPosts: { ...logic.state.x_roomPosts, [roomId]: [...res.posts, ...(Array.isArray(had) ? had.filter((/** @type {{ id?: string }} */ p) => !p.id) : [])] } });
+      else throw 0;
+    } catch { if (n === roomReads[roomId] && !Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
   let bookNotice = $state('');
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
-  // L613 (N7): "Start a Fireside" is a request. His words go to staff; he sees each request's status (and why, if declined).
-  /** @type {null | { name: string, purpose: string, language: string, error: string, sent: boolean, mine: { name: string, status: string, reason: string | null }[] }} */
-  let fsReq = $state(null);
-  async function openFiresideRequest() {
-    // L619: wait for the start-up session check (as every other control does), or a tap before it answers reads "sign in"
-    if (!sessionKnown) await new Promise((r) => sessionWaiters.push(() => r(undefined)));
-    if (!signedIn) { del = 'signin'; return; }
-    fsReq = { name: '', purpose: '', language: 'English', error: '', sent: false, mine: [] };
-    const r = await api('/api/firesides/requests').catch(() => null);
-    if (r?.ok && fsReq) fsReq.mine = r.requests;
-  }
-  async function sendFiresideRequest(/** @type {SubmitEvent} */ e) {
-    e.preventDefault();
-    if (!fsReq || busy) return;
-    busy = true; fsReq.error = '';
-    try {
-      const r = await api('/api/firesides/requests', { name: fsReq.name, purpose: fsReq.purpose, language: fsReq.language });
-      if (r?.ok) { const again = await api('/api/firesides/requests').catch(() => null); fsReq = { ...fsReq, sent: true, mine: again?.ok ? again.requests : fsReq.mine }; }
-      else fsReq.error = copyOverrides.additions[r?.reason === 'bad_name' ? 'fsReqBadName' : r?.reason === 'too_many_open' ? 'fsReqTooMany' : r?.reason === 'members_only' ? 'fsReqMembersOnly' : 'bookingFailed'].value;
-    } catch { if (fsReq) fsReq.error = copyOverrides.additions.bookingFailed.value; }
-    finally { busy = false; }
-  }
   // U9: A17's list, with its state shown on screen (never a silent blank)
   const savingNow = new Set();
   let savedSeq = 0; // review U9: only the newest load may write the list (a slow old one never brings back a removed row)
@@ -632,10 +762,6 @@
     const r = await api('/api/saved').catch(() => null);
     if (seq !== savedSeq) return;
     logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: r.posts ?? [] } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
-  }
-  async function loadDms() {
-    const r = await api('/api/dm').catch(() => null);
-    if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
   }
   // the design shows "Today" / a weekday / a date beside each notification
   function sinceLabel(iso) {
@@ -662,6 +788,7 @@
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
+    if (!granted && purpose === 'special_info_feelings' ) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
     return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
@@ -683,16 +810,8 @@
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    if (file.size > 5 * 1024 * 1024) { notice = 'That file is over 5 MB. A smaller scan or photo works.'; return; }
-    const fd = new FormData(); fd.append('kind', credKind); fd.append('file', file, file.name);
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
-    try {
-      const res = await fetch('/api/expert/credentials', { method: 'POST', body: fd, signal: ctrl.signal });
-      const r = await res.json().catch(() => null);
-      if (r?.ok) { notice = ''; await loadExpertStatus(); }
-      else notice = r?.reason === 'bad_type' ? 'Use a PDF, JPG or PNG.' : r?.reason === 'bad_size' ? 'That file is over 5 MB.' : 'Could not attach that file. Try again.';
-    } catch { notice = 'Could not reach us. Try again — the help button still works.'; }
-    finally { clearTimeout(t); }
+    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    if (!notice) await loadExpertStatus();
   }
 
   // restore what the server holds: his four switches and whether he checked in today
@@ -744,25 +863,21 @@
     // browser without requestIdleCallback (Safari) waits 2 s instead. Never on the critical path. A tap that lands while
     // it runs waits for it once (a tap to the numbers then reuses its work, so it is never slower than before L311).
     const ric = /** @type {any} */ (window).requestIdleCallback;
-    if (typeof ric === 'function') ric(() => warmHelpText());
+    // F73: opened on the crisis screen, his next tap is the numbers, so it runs at once, not when the phone is next idle.
+    if (new URL(location.href).searchParams.get('screen') === 'crisis') setTimeout(warmHelpText);
+    else if (typeof ric === 'function') ric(() => warmHelpText());
     else setTimeout(warmHelpText, 2000);
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
     // the same validation as the server (a screen of the design's own index, never an overlay).
     const wanted = new URL(location.href).searchParams.get('screen');
     if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
+    const linked = new URL(location.href).searchParams.get('room'); // F10: a page can lead back to its room
+    const man = /[?&]man=(\w{3,24})(&|$)/.exec(location.search)?.[1]; // F23: and to a man's profile; anything but a handle is ignored
+    if (man && wanted === 'member') logic.setState({ memberId: 'u:' + man });
+    if (linked && wanted === 'room') logic.setState({ roomId: linked });
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
-    const applyMe = (me) => logic.setState({
-      x_myRooms: me.rooms ?? [],
-      x_stats: me.stats ?? null, // L601: his own counts for A14
-      x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
-      x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
-      x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
-      consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-      checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
-      x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
-    });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
@@ -776,7 +891,7 @@
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -784,24 +899,28 @@
       markSessionKnown();
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
+    again = recheck;
     let rechecking = false;
     function recheck() {
       if (signedIn || rechecking) return;
       rechecking = true;
-      api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
+      askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
+      try { if (localStorage.getItem('mcsa.leaving.v1')) void leaving(false, me); } catch { /* storage is blocked */ }
       if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
       // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
       const wasHinted = hinted;
       hinted = false;
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
+        import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
+        import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
         askAboutEarlyTap(); // signed out: only clears one whose time is up
         if (wasHinted) logic.setState({});
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
@@ -810,6 +929,7 @@
         else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }
+      if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
@@ -825,21 +945,17 @@
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
-      window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
-      api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      loadDms(); // M5.4
-      // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
-      api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
-      // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
-      api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
-      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+      window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
+      loadHis();
+      if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
+      if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
-    api('/api/me').then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
+    askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
 
   const REASONS = {
@@ -854,7 +970,9 @@
     e.preventDefault();
     if (!join || busy) return;
     busy = true; error = '';
+    if (!held) { held = true; history.replaceState(history.state, '', '/'); hold(); }
     try {
+      await settleOut(); // F42: never ends the sign-in made here
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
         signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
@@ -862,9 +980,12 @@
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
-        // J1 (review): a man who has just joined gets his own places now, not after a reload; never the last account's
+        owe(''); // F42: this sign-in is new; no log-out is owed
+        void flushQueue(); // F43: what another man left on this phone goes, unsent (offline-queue.js)
+        loadHis();
+        // J1 (review): a man who has just joined gets his own places, rooms and counts now, not after a reload; never the last account's
         logic.setState({ x_doors: [] });
-        api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) logic.setState({ x_doors: Array.isArray(me.doors) ? me.doors : [] }); }).catch(() => {});
+        api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) applyMe(me); }).catch(() => {});
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
         // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them
@@ -880,8 +1001,21 @@
     }
   }
 
+  /** what /api/me says about him, onto his screens */
+  const applyMe = (/** @type {any} */ me) => logic.setState({
+    x_myRooms: me.rooms ?? [],
+    x_stats: me.stats ?? null, // L601: his own counts for A14
+    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null, scene: me.scene ?? null, leaving: !!me.deletionRequestedAt }, // L620: A14's header
+    x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
+    x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
+    consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
+    checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
+    x_avatar: presetSrc(me.avatarRecipe) ?? stockAvatar(me.handle) // L150: his chosen picture, on any device he signs in on; F3: until he picks one, the one other men see
+  });
+
   function finishCodes() {
     const resume = join?.resume;
+    fresh = join?.payload?.role === 'member';
     codes = null; join = null;
     resume?.();
   }
@@ -889,12 +1023,19 @@
 
 <svelte:head><script src="/early-help.js" async></script></svelte:head>
 
+<!-- while his recovery codes show: Back keeps them, and any other way out asks first (never on the way to Help) -->
+<svelte:window
+  onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
+  onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); }}
+/>
+
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
@@ -908,7 +1049,7 @@
        the browser takes the tap to /help by itself. Once the screen it opens is up in the app, the page load is stopped. It has no
        fields: the address never says which button he pressed. -->
   <form id="help-now" action="/help" data-sveltekit-reload hidden onsubmit={(e) => { if (logic.state.screen === (e.submitter?.dataset.action === 'goCrisis' ? 'crisis' : 'help')) e.preventDefault(); }}></form>
-  {#if v.showJoinPill && !del}
+  {#if v.showJoinPill && !del && !rep}
     <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
          button; this is the join half, on the room itself, in the HELP badge idiom. -->
     <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
@@ -916,60 +1057,40 @@
     </button>
   {/if}
 
-  {#if v.screenId === 'rooms' && !del && !fsReq}
-    <!-- L613 (N7): the request button, in the JOIN pill's idiom, top right of the rooms list -->
-    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start one: a Fireside"><span>START ONE</span></button>
-  {/if}
 
-  {#if v.showHelpBadge || del}
+  {#if v.showHelpBadge || del || (rep && !onHelp())}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { closeDel(); v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}
 
   {#if v.screenId === 'avatar'}
     <!-- L150: replaces the builder. Before <Phone> in the document, so it comes first in reading and tab order. -->
-    <!-- U5: this one host panel takes the website look (lk: its tokens and type); the other host panels are unchanged -->
-    <div class="panel describe lk" data-host-screen="describe">
-      <div class="head row">
-        <h1>Describe your avatar</h1>
+    {#await describeLoad}<div class="panel" role="status">Loading…</div>
+    {:then Describe}{#if Describe}<Describe {describe} skip={v.goHome} choose={chooseAvatar} />{/if}
+    {:catch}
+      <div class="panel" data-host-screen="describe" role="alert">
+        <p>This page didn't load. You can pick your picture later, or try again.</p>
+        <button type="button" class="primary" onclick={() => (describeLoad = describePanel())}>Try again</button>
         <button type="button" class="skip" data-action="goHome" onclick={v.goHome}>Skip</button>
       </div>
-      <form onsubmit={findAvatar}>
-        <label for="describe-text">What does he look like?</label>
-        <textarea id="describe-text" rows="3" maxlength="300" bind:value={describeText} placeholder="Dreads and a beard, or grey hair and glasses"></textarea>
-        <button type="submit" class="primary" disabled={!mounted}>Find my avatar</button>
-      </form>
-      <p class="note"><span class="note-i" aria-hidden="true"><Icon name="info" size={18} /></span><span>Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</span></p>
-      {#if describeResult}
-        <fieldset>
-          <legend>{describeResult.matched ? 'Closest to what you said' : 'Nothing matched those words. Pick one anyway, or try other words.'}</legend>
-          <div class="choices">
-            {#each describeResult.picks as p (p.n)}
-              <label class="choice" class:on={describeChoice === p.n}>
-                <input type="radio" name="avatar" value={p.n} bind:group={describeChoice} aria-label={p.alt} />
-                <img src={p.src} alt="" width="84" height="84" />
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-        <div class="foot"><button type="button" class="primary" onclick={chooseAvatar}>That's me</button></div>
-      {/if}
-    </div>
+    {/await}
   {/if}
 
   <Phone {v} />
 
   <!-- O4 loop 2: the honest line for kept check-ins and consent moves; in the page before any text, never over HELP or A7 -->
-  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}</p>
+  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if syncLine === SYNC_LINE.waiting && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent'}</h1><p>{queuedNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="foot">
+        {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
+        <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
     </div>
   {/if}
 
@@ -979,33 +1100,6 @@
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
     </div>
-  {/if}
-
-  {#if fsReq}
-    <!-- L613 (N7): name → purpose → language → Send request → status. Staff decide and assign the moderator who holds it. -->
-    <form class="panel" data-host-screen="fireside-request" onsubmit={sendFiresideRequest}>
-      <div class="head">
-        <h1>Start a Fireside</h1>
-        <p>{copyOverrides.additions.fsReqLead.value}</p>
-      </div>
-      {#if !fsReq.sent}
-        <label class="field">Name <input name="name" bind:value={fsReq.name} maxlength="40" required placeholder="New Dads, After the Loss" /></label>
-        <label class="field">What it is for <input name="purpose" bind:value={fsReq.purpose} maxlength="300" required /></label>
-        <label class="field">Language <input name="language" bind:value={fsReq.language} maxlength="20" required /></label>
-        {#if fsReq.error}<p class="error" role="alert">{fsReq.error}</p>{/if}
-      {:else}
-        <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
-      {/if}
-      {#if fsReq.mine.length}
-        <ul class="requests" aria-label="Your requests">
-          {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
-        </ul>
-      {/if}
-      <div class="foot">
-        {#if !fsReq.sent}<button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Send request'}</button>{/if}
-        <button type="button" class="ghost" onclick={() => { fsReq = null; }}>{fsReq.sent ? 'Sharp' : 'Not now'}</button>
-      </div>
-    </form>
   {/if}
 
   {#if infoNotice}
@@ -1057,68 +1151,12 @@
     </div>
   {/if}
 
-  {#if rep || repDone || repDemo}
-    <div class="panel" data-host-screen="report">
-      {#if rep}
-        <div class="head">
-          <h1>Report this?</h1>
-          <p>Room moderators see reports, not rooms.</p>
-          <p class="more">Say what's wrong if you want to. Nothing you write here is shown to anyone but a moderator.</p>
-        </div>
-        <label class="field">Your words (optional)
-          <input maxlength="300" bind:value={repReason} />
-        </label>
-        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
-        <div class="foot">
-          <button class="primary" disabled={busy} onclick={sendReport}>{busy ? 'One moment…' : 'Send report'}</button>
-          <button class="ghost" onclick={() => { rep = null; repReason = ''; notice = ''; }}>Cancel</button>
-        </div>
-      {:else if repDemo}
-        <div class="head">
-          <h1>This is demo content.</h1>
-          <p>Nothing here was written by a real person, so there is nothing to report. On real posts this button reaches a moderator.</p>
-        </div>
-        <div class="foot"><button class="primary" onclick={() => { repDemo = false; }}>Sharp</button></div>
-      {:else}
-        <div class="head" role="status">
-          <h1>Received.</h1>
-          <p>Room moderators see reports, not rooms.</p>
-        </div>
-        <div class="foot"><button class="primary" onclick={() => { repDone = ''; }}>Sharp</button></div>
-      {/if}
-    </div>
-  {/if}
+  {#if rep && !onHelp()}<div class="panel" data-host-screen="report"><Report {rep} who={myHandle} close={() => (rep = null)} /></div>{/if}
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'confirm' || del === 'export'}
-        <form style="display:contents" onsubmit={(e) => { e.preventDefault(); if (del === 'export') saveData(); else confirmDelete(); }}>
-        <div class="head">
-          {#if del === 'export'}
-            <h1>Download your data</h1>
-            <p>The file holds everything we keep about you. Save it somewhere only you can open.</p>
-          {:else}
-          <h1>Delete your data</h1>
-          <p>Gone in 30 days. Help page still works after.</p>
-          <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
-          {/if}
-        </div>
-        <label>Your passphrase, so we know it's you
-          <input name="passphrase" type="password" bind:value={passphrase} autocomplete="current-password" maxlength="200" required />
-        </label>
-        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
-        <div class="foot">
-          <button class="primary" disabled={busy}>{busy ? 'One moment…' : del === 'export' ? 'Download' : 'Delete everything'}</button>
-          <button type="button" class="ghost" onclick={closeDel}>{del === 'export' ? 'Not now' : 'Keep my account'}</button>
-          <a class="quiet" href="/recover">Forgot it? Use a recovery code</a>
-        </div>
-        </form>
-      {:else if del === 'done'}
-        <div class="head">
-          <h1>Done.</h1>
-          <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
-        </div>
-        <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
+      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>
@@ -1159,7 +1197,7 @@
     <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
          screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
     <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
-  {:else if !NO_DEMO_CONTENT.has(v.screenId)}
+  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !allReal()}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
@@ -1212,6 +1250,7 @@
   .feelings-tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
   /* O4 loop 2: one honest line for kept writes; empty and borderless until it has something to say */
   .sync-status { position: absolute; left: 16px; right: 16px; bottom: 88px; z-index: 1; margin: 0; pointer-events: none; }
+  .sync-status a { pointer-events: auto; display: inline-block; padding: 13px 0; color: inherit; font-weight: 700; }
   .sync-status.shown { padding: 8px 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-size: 14px; }
   .panel {
     position: absolute;
@@ -1227,34 +1266,8 @@
   }
   /* L150 */
   :global(.phone[data-screen="avatar"] [data-screen-label^="A3"]) { visibility: hidden; }
-  .describe form { display: flex; flex-direction: column; gap: 10px; }
-  .describe textarea { width: 100%; padding: 12px; font: inherit; font-size: 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); resize: vertical; box-sizing: border-box; }
-  /* U5: the demo line is information, not a warning: a quiet line with an info mark, no dashed box (words unchanged) */
-  .describe .note { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: calc(14px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }
-  .describe .note-i { flex: none; margin-top: 2px; color: var(--w-ember-text); }
-  .describe .head h1 { font: 500 calc(38px * var(--lk-a)) / 1 var(--lk-display); letter-spacing: -0.01em; font-synthesis: none; }
-  .describe label[for] { font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
-  .describe textarea { padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-text); font-size: calc(16px * var(--lk-a)); }
-  .describe textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 1px; }
-  .describe legend { padding: 0 0 10px; font: 600 calc(15px * var(--lk-a)) / 1.4 "DM Sans", system-ui, sans-serif; color: var(--t-text); } /* a sentence when nothing matched: never all-caps */
-  .describe .choice.on { border-color: var(--w-ember); }
-  .describe .skip { color: var(--t-muted); }
-  .describe { gap: calc(24px * var(--lk-a)); padding-top: 66px; background: var(--t-page); } /* the page tone every look screen uses */
-  .describe .head { margin-bottom: 4px; }
-  .describe form { gap: 12px; }
-  .describe textarea { min-height: 96px; }
-  /* the look's primary button (as .lk-page .primary in look.css), for this panel's two buttons */
-  .describe .primary { min-height: 54px; width: 100%; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
-  .describe .primary:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
-  .describe fieldset { border: 0; padding: 0; margin: 0; }
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
-  .choices { display: flex; gap: 12px; justify-content: space-between; }
-  .choice { position: relative; display: block; border-radius: 50%; padding: 4px; border: 3px solid transparent; cursor: pointer; }
-  .choice.on { border-color: var(--accent); }
-  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .choice:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .choice img { display: block; width: 84px; height: 84px; border-radius: 50%; }
   .head h1 {
     font-size: 30px;
     font-weight: 700;
@@ -1355,9 +1368,6 @@
     flex-direction: column;
     gap: 8px;
   }
-  /* L621: the Fireside request status list reads in the page's font (it borrowed the recovery codes' monospace) */
-  .requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .requests li { font-size: 15px; padding: 12px; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere; }
   .codes li {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 18px;

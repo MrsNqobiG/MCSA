@@ -31,6 +31,8 @@ for (const url of PAGES) {
 test('a native page in the look follows his text size (the look seam), and nothing scrolls sideways at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/signin');
+  // F102: once the page's code starts it sets his saved text size again. Set ours after that, or it is put back to 1 between two lines of this test.
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' });
   const before = await page.locator('.lk-page h1').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   await page.evaluate(() => { document.documentElement.setAttribute('data-access-text', '1.5'); document.documentElement.style.setProperty('--access-text', '1.5'); });
   const after = await page.locator('.lk-page h1').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));

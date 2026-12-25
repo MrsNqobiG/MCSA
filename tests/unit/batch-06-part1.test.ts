@@ -1,0 +1,44 @@
+// Batch 06, part 1: behaviour tests for majita-part2.js + static guards across MJ-30, MJ-31, MJ-32, N11, MJ-06, MJ-09.
+// Reviewed 19 Dec: MJ-07 (heavy-words card) is Crisis-topic and not in this branch; its plain-file checks were removed.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  resolveHeldPostReason
+} from '../../src/lib/majita-part2.js';
+
+const THEMED_ROUTES = [
+  'src/routes/challenges/leaderboard/+page.svelte',
+  'src/routes/challenges/walkthrough/+page.svelte',
+  'src/routes/firesides/ritual/+page.svelte',
+  'src/routes/firesides/timeout/+page.svelte',
+  'src/routes/posts/held/+page.svelte'
+] as const;
+
+describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-post rules', () => {
+  it('resolves the MJ-09 Δ181 notice with no promised time', () => {
+    const held = resolveHeldPostReason('anger_home');
+    expect(held.isAngerHome).toBe(true);
+    expect(held.promisesTime).toBe(false);
+    expect(held.message).toContain('Your post is waiting for a quick check by a person before others see it.');
+  });
+
+  it('enforces kit/token/scaled-font rules on themed routes', () => {
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});

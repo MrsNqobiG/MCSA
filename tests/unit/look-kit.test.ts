@@ -68,9 +68,9 @@ describe('look only: today\'s handlers, links and words are kept', () => {
   // the data-action names and links each rebuilt screen had in the generated design (counted from Phone.svelte before R6)
   const KEPT: Record<string, { file: string; actions: string[]; hrefs?: string[]; words: string[] }> = {
     home: { file: 'HomeScreen.svelte', actions: ['goSearch', 'goNotifs', 'goComposer', 'openCheckin', 'goLearn', 'p.openMember', 'p.openRoom', 'p.open', 'p.respect', 'p.solidarity', 'p.report', 'p.sticker', 'p.requestRally'], words: ['Majita', 'Learn · 3 minutes', 'Respect', 'Solidarity', 'Report', 'Sticker', 'Words open here ›', 'Your rooms first, newest first. Nothing here is ranked.'] },
-    rooms: { file: 'RoomsScreen.svelte', actions: ['r.open'], words: ['Find your room', 'Busier rooms carry more faces. No counts.', 'Search rooms, topics, tags', 'Start a room', 'New rooms open once a moderator has agreed to hold them.'] },
-    profile: { file: 'ProfileScreen.svelte', actions: ['r.open', 'goBigBro', 'goMap', 'goExperts', 'goSaved', 'goLearn', 'goPrivacy', 'goSettings'], words: ['RiseTogether', '@rise_bro · here since May 2026 · Gauteng', 'Miss one, nothing breaks.', 'My rooms', 'My grootman', 'James · next call Thursday', 'Majita across SA', 'Find an expert', 'Verified, free, funded by MCSA', 'Saved', 'Only you can see this', 'Your data. Your call.', 'Settings'] },
-    settings: { file: 'SettingsScreen.svelte', actions: ['back', 'goPrivacy', 'goHelp', 'l.pick', 'logOut'], hrefs: ['/access', '/access#appearance'], words: ['Settings', 'Account', 'Handle, avatar, grootman', 'Privacy &amp; data', 'Notifications', 'Once a day, batched', 'Help &amp; safety', 'Crisis numbers, guidelines', 'Accessibility and read-aloud', 'Language', 'Appearance', 'Dark or light: your choice', 'About', "Version 1.0.0 · Men's Conference SA", 'Log out'] },
+    rooms: { file: 'RoomsScreen.svelte', actions: ['r.open', 'startFireside'], hrefs: ['/firesides/request'], words: ['Find your room', 'Busier rooms carry more faces. No counts.', 'Search rooms', 'Start a Fireside', 'New rooms open once a moderator has agreed to hold them.'] },
+    profile: { file: 'ProfileScreen.svelte', actions: ['r.open', 'goBigBro', 'goMap', 'goExperts', 'goSaved', 'goLearn', 'goPrivacy', 'goSettings'], words: ['RiseTogether', '@rise_bro · here since May 2026 · Gauteng', 'My rooms', 'My grootman', 'James · next call Thursday', 'Majita across SA', 'Find an expert', 'Verified, free, funded by MCSA', 'Saved', 'Only you can see this', 'Your data. Your call.', 'Settings'] },
+    settings: { file: 'SettingsScreen.svelte', actions: ['back', 'goPrivacy', 'goHelp', 'l.pick', 'logOut'], hrefs: ['/access', '/access#appearance'], words: ['Settings', 'Account', 'Handle, avatar, grootman', 'Privacy &amp; data', 'Notifications', 'Which rooms can reach you', 'Help &amp; safety', 'Crisis numbers, guidelines', 'Accessibility and read-aloud', 'Language', 'Appearance', 'Dark or light: your choice', 'About', "Version 1.0.0 · Men's Conference SA", 'Log out'] }, // G34: the Notifications row opens the real page, so its words changed
     learn: { file: 'LearnScreen.svelte', actions: ['back', 'tr.open'], words: ['Learn', "Each track is reviewed by a second expert before it goes live. Finishing one unlocks nothing — it's just yours."] },
     tabs: { file: 'TabBar.svelte', actions: ['tb.go'], words: ['HELP'] },
     checkin: { file: 'CheckinSheet.svelte', actions: ['m.pickAndClose', 'closeOverlay'], words: ['Howzit today, mfethu?', 'Miss one, nothing breaks.', 'Not today'] }
@@ -117,8 +117,10 @@ describe('the generator seam', () => {
   it('every rebuilt screen is drawn by Phone.svelte, once', () => {
     for (const f of screens) {
       const c = f.replace('.svelte', '');
-      expect(phone, c).toContain(`import ${c} from '../screens/${f}';`);
-      expect(phone.split(`<${c} {v} />`).length - 1, c).toBe(1);
+      // F26: a staff screen is fetched only when opened, so a man's first visit does not pay for it
+      const later = `<LaterScreen load={() => import('../screens/${f}')} {v} />`;
+      if (!phone.includes(later)) expect(phone, c).toContain(`import ${c} from '../screens/${f}';`);
+      expect(phone.split(`<${c} {v} />`).length - 1 + phone.split(later).length - 1, c).toBe(1);
     }
   });
 });
@@ -127,7 +129,7 @@ describe('Best experience photographs', () => {
   const photo = read('src/lib/look/Photo.svelte');
   it('non-hero photos render only when photos are allowed, never in the server HTML, decorative, lazy, AVIF first', () => {
     expect(photo).toContain('{:else if photos()}');
-    expect(read('src/lib/look/mode.svelte.js')).toMatch(/export const photos = \(\) => env\.ready && photosAllowed\(look\.mode\);/);
+    expect(read('src/lib/look/mode.svelte.js')).toMatch(/export const photos = \(\) => env\.ready && parts\(\)\.pictures;/);
     expect(photo).toContain('alt=""');
     expect(photo).toContain('loading="lazy"');
     const pic = photo.slice(photo.indexOf('<picture'));

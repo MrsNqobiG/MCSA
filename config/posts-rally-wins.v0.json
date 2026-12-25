@@ -1,0 +1,103 @@
+{
+  "_refs": {
+    "n96.lead": "Δ133"
+  },
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 part 2 (N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, N96). Reviewed 19 Dec: report wording now says only that a report was received (as /api/reports does). Zero helpline numbers and zero raw hex colours live here.",
+  "maxPostLength": 5000,
+  "maxNoteLength": 200,
+  "n8": {
+    "title": "Post",
+    "repliesClosedNote": "Replies are closed on this post. You can still show him Respect or Solidarity, or ask for a rally.",
+    "replyLabel": "Write a reply",
+    "replyHint": "Speak for yourself. No preaching, no diagnosing.",
+    "replySendLabel": "Post reply",
+    "saveLabel": "Save",
+    "savedLabel": "Saved",
+    "respectLabel": "Respect",
+    "solidarityLabel": "Solidarity",
+    "rallyLabel": "Ask for a rally",
+    "savedLine": "Only you can see what you saved.",
+    "ownCounts": "Only you see these numbers.",
+    "noReplies": "No replies yet.",
+    "replySent": "Your reply is posted."
+  },
+  "mj12": {
+    "title": "Edit your post",
+    "lead": "It will show a small “Edited” mark, so conversations stay honest.",
+    "fieldLabel": "Post text",
+    "saveLabel": "Save changes",
+    "cancelLabel": "Cancel",
+    "savedToast": "Changes saved (marked Edited)."
+  },
+  "mj13": {
+    "title": "Delete this post?",
+    "lead": "Deleting takes it off the feed and out of the room for everyone, at once.",
+    "safetyNote": "If a report or a safety check on it is already open, staff keep a locked copy for that review only. After that the words are wiped.",
+    "confirmTitle": "Delete your post?",
+    "confirmDesc": "This cannot be undone.",
+    "deleteLabel": "Delete post",
+    "keepLabel": "Keep my post",
+    "deletedHeadline": "Deleted. Nobody can see it any more.",
+    "offlineNote": "Deleting needs signal. Try again once you are back online."
+  },
+  "n9": {
+    "title": "Report a post or reply",
+    "lead": "Reports go to MCSA moderators. The person you report is never told who reported.",
+    "worrySplitHeading": "Worried a brother is not safe?",
+    "worrySplitBody": "Do not use an abuse report for a brother in pain. Use 'I'm worried about him' instead: a worry never goes to enforcement.",
+    "worrySplitCta": "I'm worried about him",
+    "categories": [
+      {
+        "id": "harassment",
+        "label": "Harassment, bullying, or shaming"
+      },
+      {
+        "id": "hate_or_threats",
+        "label": "Hate speech or threats of harm"
+      },
+      {
+        "id": "identifying_info",
+        "label": "Shares a real name, phone number, or identifying detail"
+      },
+      {
+        "id": "spam_or_scam",
+        "label": "Spam, selling, or scam"
+      },
+      {
+        "id": "other_rule",
+        "label": "Breaks another house rule"
+      }
+    ],
+    "noteLabel": "Optional brief note for moderators",
+    "submitLabel": "Send report",
+    "submittedNotice": "Report received. Nobody is told who reported."
+  },
+  "mj15": {
+    "title": "Ask for a rally",
+    "lead": "In a rally, majita back one man with a few words under his post. A moderator decides whether to open it. Words from other men show as In review until a moderator has read them.",
+    "consentRule": "He'll be asked first. Nothing goes public without his yes.",
+    "ownRule": "Asking for it is your yes. You can take it back until a moderator opens it.",
+    "privacy": "He won't see who asked.",
+    "sendLabel": "Send request",
+    "sent": "Your request is with a moderator.",
+    "sentHim": "He is asked privately. We don't tell you what he answers."
+  },
+  "mj16": {
+    "title": "Brothers want to back you. Open a rally?",
+    "lead": "A brother asked us for a rally on this post, so more majita can back you with a few words. Only you decide.",
+    "yesLabel": "Yes",
+    "noLabel": "Not now",
+    "saidYes": "You said yes. A moderator decides now. If he opens it, you get a notification.",
+    "saidNo": "You said not now. Nothing happens and nobody is told.",
+    "change": "You can change your answer until a moderator has decided."
+  },
+  "n96": {
+    "title": "Wins wall",
+    "lead": "Real steps, shared by choice. Newest first. Nobody is ranked.",
+    "shareWinCta": "Share a win",
+    "clearFiltersLabel": "Show all wins",
+    "emptyText": "No wins about that yet.",
+    "respectLabel": "Respect"
+  }
+}

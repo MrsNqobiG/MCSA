@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R7: A19 Inbox (and A21, its locked state) in the approved look. Today's words, filters, threads, the earned-unlock
      wall and every handler come from the same view model (v); only the look is new. -->
 <script>
@@ -14,7 +15,7 @@
 
 <div class="lk" data-screen-label="A19 DM list" data-motion>
   <div class="brandbar"><Brand size={28} /></div>
-  <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div></div>
+  <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div><a class="lk-chip notices" href="/messages/notices">Staff notices</a></div>
   {#if v.dmOpen}
     <div class="tools">
       <label class="search"><Icon name="search" size={20} /><input placeholder="Search messages" /></label>

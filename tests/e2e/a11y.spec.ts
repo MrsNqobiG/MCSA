@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
-import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, ADMIN_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin, type Target } from './targets';
+import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, ADMIN_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin, type Target, settled } from './targets';
 
 /**
  * a11y audit (CLAUDE.md §6; accessibility addendum v3.4 A1 + H1): axe on EVERY screen — the 37
@@ -17,7 +17,8 @@ async function sweep(page: Page, targets: Target[], rows: string[], unexpected: 
   for (const { name, url } of targets) {
     await page.goto(url);
     await page.waitForTimeout(150);
-    // F22 (from PR 5): a note written for the builders never reaches a man's screen (staff pages may carry sign-off marks)
+    await settled(page); // the screen as it stands, not half-way through its ease-in
+    // F22: a note written for the builders never reaches a man's screen (staff pages may carry sign-off marks)
     if (TARGETS.some((t) => t.name === name)) for (const m of new Set((await page.locator('body').innerText()).match(/⟦[^⟧]*|Δ\d+|§\s?\d+|UNSIGNED|NEEDS-SOURCE|OPEN-OPERATOR|threshold OPEN|in this build/gi) ?? [])) unexpected.push(`${name}: builder note on screen: ${m}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     // G2 (gap report, 30 Sep): axe-core ships its WCAG 2.2 SC 2.5.8 rule (`target-size`, 24×24 CSS px

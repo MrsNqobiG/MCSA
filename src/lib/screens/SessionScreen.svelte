@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- U6b: E5 Session thread in the approved look. Today's words and handlers (v): back, the private note, the session
      messages, the supervision line, the message box (placeholder "Write to Zakes") and the Start and send buttons, which
      have no handler in the design (On the fire: a demo thread). Only the look is new. -->
@@ -36,7 +37,7 @@
   .who { flex: 1; min-width: 0; }
   .nm { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); }
   .msgs { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 16px 16px calc(96px * var(--lk-a)); }
-  .note { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember); }
+  .note { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
   .note p { margin-top: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .row { display: flex; }
   .bub { max-width: 78%; padding: 11px 15px; border-radius: 18px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; box-shadow: var(--lk-lift); overflow-wrap: anywhere; }

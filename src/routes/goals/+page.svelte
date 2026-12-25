@@ -8,10 +8,14 @@
   import { onMount, tick as settle } from 'svelte';
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
-  import { THEMES, LOOK_BACK, NOT_BUILT_ON_PAGE, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
-  import { loadGoals, addGoal, changeGoal, deleteGoal, addLookBack } from '$lib/goals-store.js';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { THEMES, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, type LookBack } from '$lib/goals.js';
+  import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
+  import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
+  import { signedInHint } from '$lib/offline-queue.js';
+  import type { SubmitFunction } from './$types';
   import grootman from '../../../config/grootman.v0.json';
 
   type Goal = ReturnType<typeof newGoal>;
@@ -19,7 +23,8 @@
   let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
   let rows = $state<Row[]>([]);
   let unreadable = $state(0);
-  let lastLookBack = $state<ReturnType<typeof recordLookBack> | null>(null);
+  let lastLookBack = $state<LookBack | null>(null);
+  let oldWords = $state<LookBack[]>([]); // look-backs from before F16
   let today = $state(dayOf(Date.now())); // re-read on every load and when he comes back to the page (past midnight)
   let status = $state('');
   let busy = $state(false);
@@ -30,13 +35,18 @@
   let edit = $state({ when: '', will: '' });
   let editError = $state('');
   let confirming = $state<number | null>(null);
-  let lb = $state({ worked: '', next: '' });
-  let lbError = $state('');
-  // L433: the goals he has shared with his grootman come from the server (they survive a reload); sharing and stopping
-  // are form actions below. `actionResult` carries the server's message after a share or a stop.
-  let { data, form: actionResult } = $props();
-  type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
-  const sharedByTitle = $derived(new Map<string, Share>((data.shares as Share[]).map((s) => [s.title, s])));
+  // L433: the goals he has shared come from the server after the page opens; sharing and stopping are form actions below.
+  let copies = $state<Copies>({ state: 'signed_out', hasGrootman: false, shares: [], backers: [] });
+  let copyLeft = $state(false); // a copy another man has could not be taken back
+  const sharedByTitle = $derived(new Map<string, Share>(copies.shares.map((c) => [c.title, c])));
+  /** the server's answer goes in the one live line, so a later message is never hidden behind it */
+  const sendShare: SubmitFunction = () => async ({ result, update }) => {
+    if (result.type === 'error') { await say("MCSA didn't answer, so we can't say if that changed. Check your signal and load this page again."); return; }
+    await update({ reset: result.type === 'success' });
+    copies = await loadCopies();
+    if (result.type === 'success' || result.type === 'failure') await say(String(result.data?.message ?? ''));
+    await focusId('my-goals');
+  };
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
 
@@ -50,6 +60,7 @@
       rows = r.goals.sort((a, b) => a.goal.created - b.goal.created);
       unreadable = r.unreadable;
       lastLookBack = r.lastLookBack;
+      oldWords = r.oldWords;
       view = 'ready';
     } catch {
       view = 'unavailable';
@@ -57,6 +68,7 @@
   }
   onMount(() => {
     load();
+    void loadCopies().then((c) => (copies = c));
     const back = () => { if (document.visibilityState === 'visible' && dayOf(Date.now()) !== today) load(); };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
@@ -122,32 +134,36 @@
   async function ask(id: number) { confirming = id; await focusId('confirm-q'); }
   async function keep() { const id = confirming; confirming = null; await focusId(`delete-${id}`); }
   async function remove(id: number) {
-    if (await write(() => deleteGoal(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here.")) {
-      confirming = null;
-      await focusId('my-goals');
+    const g = rows.find((r) => r.id === id)?.goal;
+    if (!(await write(() => deletePlan(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here."))) return;
+    confirming = null;
+    await focusId('my-goals');
+    if (!g) return;
+    // F12: the copies other men have go too. Asked again now: the list may be old, or never have arrived (F131: it starts as
+    // "signed out" before the first answer, which used to skip this in silence).
+    copies = await loadCopies();
+    if (copies.state === 'signed_out') {
+      if (await signedInHint().catch(() => null)) { copyLeft = true; await say('Goal deleted from this phone. If you shared it, the other man keeps his copy until you sign in and take it back.'); }
+      return;
     }
+    const ids = copiesOf(g, rows.map((r) => r.goal), copies);
+    copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids));
+    if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');
+    else if (ids.length) { copies = await loadCopies(); await say('Goal deleted, and the copy you shared is taken back.'); }
   }
 
-  async function saveLookBack(e: SubmitEvent) {
-    e.preventDefault();
-    let rec: ReturnType<typeof recordLookBack>;
-    try { rec = recordLookBack(lb); } catch (err) { lbError = (err as Error).message; await focusId('lb-error'); return; }
-    lbError = '';
-    if (await write(() => addLookBack(rec), 'Look-back saved on this phone.', "Couldn't save the look-back on this phone. Your words are still here.")) {
-      lb = { worked: '', next: '' };
-      await focusId('my-goals');
-    }
-  }
 </script>
 
 <svelte:head><title>My goals · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
-<main class="goals">
+<LookPage>
+<main class="goals" data-screen-code="N91" data-state={view}>
   <h1>My goals</h1>
-  <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with your grootman. No points to keep up, nothing to lose.</p>
+  <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with a man you pick. No points to keep up, nothing to lose.</p>
 
-  <p class="status" role="status" aria-live="polite">{actionResult?.message ?? status}</p>
+  <p class="status" role="status" aria-live="polite">{status}</p>
+  {#if copyLeft}<p><a class="copies" href="/cosign">See the copies other men have</a></p>{/if}
 
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
@@ -157,18 +173,13 @@
     {#if rows.length}<p class="showed"><b>{showedUp}</b> {showedUp === 1 ? 'day' : 'days'} you showed up</p>{/if}
     {#if unreadable}<p>{unreadable} {unreadable === 1 ? 'goal' : 'goals'} could not be opened on this phone.</p>{/if}
 
-    {#if lookBackDue(lastLookBack) && rows.length}
-      <form class="lookback" onsubmit={saveLookBack} aria-labelledby="lb-title">
-        <h2 id="lb-title">Sunday look-back · 30 seconds</h2>
-        <label for="lb-worked">{LOOK_BACK.questions[0]}</label>
-        <input id="lb-worked" bind:value={lb.worked} aria-describedby="lb-error" />
-        <label for="lb-next">{LOOK_BACK.questions[1]}</label>
-        <input id="lb-next" bind:value={lb.next} aria-describedby="lb-error" />
-        <p id="lb-error" class="error" tabindex="-1">{lbError}</p>
-        <button type="submit" disabled={busy}>Save the look-back</button>
-      </form>
-    {:else if lastLookBack}
-      <p class="small">Last look-back ({lastLookBack.day}):{#if lastLookBack.worked} worked: {lastLookBack.worked}.{/if}{#if lastLookBack.next} Next: {lastLookBack.next}.{/if}</p>
+    {#if today && lookBackDue(lastLookBack)}<p class="more"><a href="/better-man/lookback">Sunday look-back: two short questions</a></p>{/if}
+    {#if oldWords.length}
+      <details>
+        <summary>Your earlier look-backs</summary>
+        <ul>{#each oldWords as l (l)}<li>{l.day}{#if l.worked}{' · '}What worked: {l.worked}{/if}{#if l.next}{' · '}Next step: {l.next}{/if}</li>{/each}</ul>
+        <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again."); await focusId('my-goals'); }}>Delete them</button>
+      </details>
     {/if}
 
     <section aria-labelledby="my-goals">
@@ -186,8 +197,8 @@
               {#if r.goal.status === 'active'}
                 <p class="today">{answered ? (answered.outcome === 'done' ? 'Today: done.' : 'Today: not today.') : 'Today: not answered yet.'}</p>
                 <div class="row">
-                  <button type="button" id="done-{r.id}" aria-describedby="goal-{r.id}" aria-pressed={answered?.outcome === 'done'} onclick={() => answer(r, 'done')}>Done today</button>
-                  <button type="button" id="not_today-{r.id}" aria-describedby="goal-{r.id}" aria-pressed={answered?.outcome === 'not_today'} onclick={() => answer(r, 'not_today')}>Not today</button>
+                  <button type="button" class="lk-btn ghost sm" id="done-{r.id}" aria-describedby="goal-{r.id}" aria-pressed={answered?.outcome === 'done'} onclick={() => answer(r, 'done')}>Done today</button>
+                  <button type="button" class="lk-btn ghost sm" id="not_today-{r.id}" aria-describedby="goal-{r.id}" aria-pressed={answered?.outcome === 'not_today'} onclick={() => answer(r, 'not_today')}>Not today</button>
                 </div>
               {/if}
               {#if editing === r.id}
@@ -197,42 +208,43 @@
                   <label for="edit-will-{r.id}">I will (one tiny step)</label>
                   <input id="edit-will-{r.id}" bind:value={edit.will} aria-describedby="edit-error-{r.id}" />
                   <p id="edit-error-{r.id}" class="error" tabindex="-1">{editError}</p>
-                  <button type="submit" disabled={busy}>Save the new step</button>
-                  <button type="button" onclick={() => cancelEdit(r)}>Keep the old step</button>
+                  <button type="submit" class="lk-btn ghost sm" disabled={busy}>Save the new step</button>
+                  <button type="button" class="lk-btn ghost sm" onclick={() => cancelEdit(r)}>Keep the old step</button>
                 </form>
               {:else}
                 <div class="row">
-                  <button type="button" id="change-{r.id}" aria-describedby="goal-{r.id}" onclick={() => startEdit(r)}>Change the step</button>
-                  <button type="button" id="pause-{r.id}" aria-describedby="goal-{r.id}" onclick={() => pauseToggle(r)}>{r.goal.status === 'active' ? 'Pause this goal' : 'Pick it up again'}</button>
+                  <button type="button" class="lk-btn ghost sm" id="change-{r.id}" aria-describedby="goal-{r.id}" onclick={() => startEdit(r)}>Change the step</button>
+                  <button type="button" class="lk-btn ghost sm" id="pause-{r.id}" aria-describedby="goal-{r.id}" onclick={() => pauseToggle(r)}>{r.goal.status === 'active' ? 'Pause this goal' : 'Pick it up again'}</button>
                   {#if confirming === r.id}
                     <p id="confirm-q" tabindex="-1">Delete this goal and its days? It can't be brought back.</p>
-                    <button type="button" onclick={() => remove(r.id)}>Yes, delete this goal</button>
-                    <button type="button" onclick={keep}>Keep it</button>
+                    <button type="button" class="lk-btn ghost sm" onclick={() => remove(r.id)}>Yes, delete this goal</button>
+                    <button type="button" class="lk-btn ghost sm" onclick={keep}>Keep it</button>
                   {:else}
-                    <button type="button" id="delete-{r.id}" aria-label="Delete the goal: {r.goal.title}" onclick={() => ask(r.id)}>Delete</button>
+                    <button type="button" class="lk-btn ghost sm" id="delete-{r.id}" aria-label="Delete the goal: {r.goal.title}" onclick={() => ask(r.id)}>Delete</button>
                   {/if}
                 </div>
               {/if}
+              <p class="more"><a href="/better-man/plans/{r.id}">Guided journal and co-signers<span class="sr">{' for '}{r.goal.title}</span></a></p>
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
                   <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
-                  <form method="POST" action="?/stopShare" use:enhance>
+                  <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
-                    <button class="share-stop">Stop sharing</button>
+                    <button class="lk-btn ghost sm">Stop sharing</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && data.signedIn}
+              {:else if r.goal.status === 'active' && copies.state === 'ok'}
                 <details class="share">
                   <summary>Share with my grootman</summary>
-                  <form method="POST" action="?/share" use:enhance class="share-form">
+                  <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">
                     <p class="share-word">{grootman.consent.wording}</p>
                     <input type="hidden" name="title" value={r.goal.title} />
                     <input type="hidden" name="step" value={ifThen(r.goal.step)} />
                     <input type="hidden" name="days" value={daysShowedUp([r.goal])} />
                     <label class="share-agree"><input type="checkbox" name="consented" required /> {grootman.consent.yes}</label>
-                    <button class="share-go">Share this goal</button>
+                    <button class="lk-btn">Share this goal</button>
                   </form>
                 </details>
               {/if}
@@ -257,7 +269,7 @@
           <fieldset class="starters">
             <legend>Start from one of these, or write your own</legend>
             {#each theme(form.theme)?.starters ?? [] as s (s)}
-              <button type="button" class="chip" aria-pressed={form.title === s} onclick={() => (form.title = s)}>{s}</button>
+              <button type="button" class="lk-chip" aria-pressed={form.title === s} onclick={() => (form.title = s)}>{s}</button>
             {/each}
           </fieldset>
         {/if}
@@ -269,50 +281,43 @@
         <label for="goal-will">I will (one tiny step)</label>
         <input id="goal-will" bind:value={form.will} placeholder="put my phone away for 15 minutes" aria-describedby="goal-error" />
         <p id="goal-error" class="error" tabindex="-1">{formError}</p>
-        <button type="submit" class="primary" disabled={busy}>{busy ? 'Saving…' : 'Save my goal'}</button>
+        <button type="submit" class="lk-btn wide" disabled={busy}>{busy ? 'Saving…' : 'Save my goal'}</button>
       </form>
     {:else}
-      <button type="button" class="primary" onclick={openForm}>Set a goal</button>
+      <button type="button" class="lk-btn wide" onclick={openForm}>Set a goal</button>
     {/if}
   {/if}
 
-  <p class="small">{NOT_BUILT_ON_PAGE}</p>
   <p class="links"><a href="/">Back to the app</a> <a href="/journal">Journal</a> <a href="/tools">Tools</a></p>
 </main>
+</LookPage>
 
 <style>
-  .goals { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
-  h1 { font-size: 26px; margin: 8px 0; }
-  h2 { font-size: 19px; margin: 24px 0 8px; }
-  h3 { font-size: 18px; margin: 2px 0; }
-  .lede, .small, .meta, .today { color: var(--muted); font-size: 15px; }
-  .status { min-height: 1.4em; font-weight: 600; }
-  .showed { font-size: 17px; }
-  .step { font-size: 17px; overflow-wrap: anywhere; }
-  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
-  li { border-top: 1.5px solid var(--line); padding-top: 10px; overflow-wrap: anywhere; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: center; }
-  form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  legend { font-weight: 700; margin-bottom: 6px; }
-  label { font-weight: 600; }
-  .radio { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 3px; font-weight: 500; }
-  input:not([type='radio']) { font: inherit; font-size: 17px; padding: 10px; min-height: 48px; box-sizing: border-box; width: 100%; border: 1.5px solid var(--line); border-radius: 3px; background: var(--white); color: var(--ink); }
-  button { min-height: 48px; padding: 0 16px; font: inherit; font-weight: 600; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--white); color: var(--ink); cursor: pointer; }
-  button:disabled { cursor: wait; }
-  button[aria-pressed='true'], .primary { background: var(--ink); color: var(--white); }
-  .error { min-height: 1.2em; font-weight: 600; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  .links a, .small a { display: inline-flex; align-items: center; min-height: 48px; color: var(--ink); }
-  .share { margin-top: 8px; }
-  .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--ink); }
-  .share-form { margin-top: 8px; border: 1.5px solid var(--line); border-radius: 3px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .share-word { font-size: 15px; line-height: 1.5; margin: 0; }
-  .share-agree { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; font-size: 15px; }
-  .share-agree input { min-width: 24px; min-height: 24px; margin-top: 2px; }
-  .share-go { background: var(--ink); color: var(--white); align-self: flex-start; }
-  .shared-note { margin-top: 8px; color: var(--muted); }
-  .shared-note p { margin: 2px 0; font-weight: 600; }
-  .share-tweak { color: var(--ink); font-weight: 400 !important; }
-  .share-stop { background: var(--white); color: var(--ink); min-height: 48px; margin-top: 6px; }
+  h3 { margin: 0; font: 500 calc(23px * var(--lk-a)) / 1.15 var(--lk-display); overflow-wrap: anywhere; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  .meta, .today { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+  .status { min-height: 1.5em; font-weight: 700; }
+  section { display: flex; flex-direction: column; gap: 12px; }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  li, .add, .lookback { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row p { flex-basis: 100%; }
+  .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 0 12px; }
+  form { display: flex; flex-direction: column; gap: 8px; }
+  form h2 { margin: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  legend { padding: 0; font-weight: 700; margin-bottom: 8px; }
+  label { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .radio { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 500; }
+  input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
+  .add input:not([type='radio']), .lookback input, .edit input { background: var(--t-page); }
+  .lk-chip { text-align: left; background: var(--t-wash); }
+  .goals :is(.lk-chip, .lk-btn)[aria-pressed='true'] { background: var(--w-ember); color: var(--w-on-ember); }
+  .error { min-height: 1.2em; font-weight: 700; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-height: 48px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+  .share-agree { display: flex; align-items: flex-start; gap: 10px; }
+  .shared-note { display: flex; flex-direction: column; gap: 6px; }
 </style>

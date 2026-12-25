@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { roomConfig } from './posts';
+import { crewStickers } from './crews';
 import { trustedSees } from './post-access';
 
 /**
@@ -28,7 +29,7 @@ export async function sendSticker(who: { accountId: string; role: string }, post
       WHERE p.id = $2 AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
         AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, [who.accountId, postId]); // L618
   if (!rows.length) return { ok: false, reason: 'not_found' };
-  const allowed = roomConfig(rows[0].room_id)?.stickers;
+  const allowed = roomConfig(rows[0].room_id)?.stickers ?? await crewStickers(rows[0].room_id);
   if (allowed && !allowed.includes(category)) return { ok: false, reason: 'not_allowed_here' };
   await op.query(
     `INSERT INTO operational.post_stickers (post_id, account_id, category, number) VALUES ($1, $2, $3, $4)

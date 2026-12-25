@@ -44,7 +44,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested'`, [memberId])).rows[0].n;
+  const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n; // F21: one nobody answered in time no longer blocks him
   if (open >= 3) return { ok: false, reason: 'too_many_open' };
   // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
   let rows: { id: string }[];
@@ -58,14 +58,16 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   }
   await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
   const who = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [memberId])).rows[0];
-  void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id);
+  void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id, 'booking_for_you');
   return { ok: true, id: rows[0].id, expertHandle: ex.handle };
 }
 
 export async function myBookings(memberId: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
-       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id
+    `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt",
+            b.remind_day AS "remindDay", b.remind_hour AS "remindHour", r.rating, COALESCE(r.chips, '{}') AS chips,
+            (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
+       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
       WHERE b.member_account_id = $1 ORDER BY b.created_at DESC LIMIT 20`, [memberId]);
   return rows;
 }
@@ -76,7 +78,8 @@ export async function expertBookings(expertId: string) {
 }
 
 /** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API. */
-export async function expertBookingsWithMembers(expertId: string) {
+export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date }
+export async function expertBookingsWithMembers(expertId: string): Promise<DeskBooking[]> {
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
@@ -84,22 +87,69 @@ export async function expertBookingsWithMembers(expertId: string) {
   return rows;
 }
 
-export async function decideBooking(expertId: string, bookingId: string, decision: 'confirmed' | 'declined'): Promise<{ ok: true } | { ok: false; reason: string }> {
+/** `seen`: the start time on the professional's screen. If the man has moved it since, nothing is decided. */
+export async function decideBooking(expertId: string, bookingId: string, decision: 'confirmed' | 'declined', seen?: string | null): Promise<{ ok: true } | { ok: false; reason: string }> {
   const r = await getPool('operational').query(
-    `UPDATE operational.bookings SET status = $3, decided_at = now() WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' RETURNING id`,
-    [bookingId, expertId, decision]);
-  if (!r.rowCount) return { ok: false, reason: 'not_yours_or_decided' };
+    `UPDATE operational.bookings SET status = $3, decided_at = now() WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND ($3 <> 'confirmed' OR starts_at IS NULL OR starts_at > now())
+        AND ($4::boolean OR date_trunc('milliseconds', starts_at) IS NOT DISTINCT FROM $5::timestamptz)
+      RETURNING member_account_id AS member, day, time, (SELECT handle FROM operational.accounts a WHERE a.id = $2) AS handle`, // F21: never "confirmed" for a time that has passed
+    [bookingId, expertId, decision, seen === undefined, seen ?? null]);
+  if (!r.rowCount) {
+    const moved = seen !== undefined && (await getPool('operational').query(`SELECT 1 FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND date_trunc('milliseconds', starts_at) IS DISTINCT FROM $3::timestamptz`, [bookingId, expertId, seen])).rowCount;
+    return { ok: false, reason: moved ? 'moved' : 'not_yours_or_decided' };
+  }
   await auditEvent(expertId, `booking.${decision}`, { bookingId });
-  const b = (await getPool('operational').query(`SELECT b.member_account_id, b.day, b.time, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE b.id = $1`, [bookingId])).rows[0];
-  if (b) void notify(b.member_account_id, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle), bookingId);
+  const b = r.rows[0];
+  void notify(b.member, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle), bookingId, 'booking');
   return { ok: true };
 }
 
+/** HP-28: until it starts. The professional is told; no reason is asked and nothing counts against him. */
 export async function cancelBooking(memberId: string, bookingId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const r = await getPool('operational').query(
-    `UPDATE operational.bookings SET status = 'cancelled', decided_at = now() WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed') RETURNING id`, [bookingId, memberId]);
-  if (!r.rowCount) return { ok: false, reason: 'not_yours_or_done' };
+  const op = getPool('operational');
+  const r = await op.query(
+    `UPDATE operational.bookings SET status = 'cancelled', decided_at = now() WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed') AND (starts_at IS NULL OR starts_at > now())
+     RETURNING expert_account_id AS expert, day, time`, [bookingId, memberId]);
+  if (!r.rowCount) return { ok: false, reason: (await started(memberId, bookingId)) ? 'started' : 'not_yours_or_done' };
   await auditEvent(memberId, 'booking.cancelled', { bookingId });
+  void notify(r.rows[0].expert, 'Mentions', lines.bookingCancelled(await handleOf(memberId), r.rows[0].day, r.rows[0].time), bookingId, 'booking_for_you');
+  return { ok: true };
+}
+const started = async (memberId: string, bookingId: string): Promise<boolean> => !!(await getPool('operational').query(
+  `SELECT 1 FROM operational.bookings WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed') AND starts_at <= now()`, [bookingId, memberId])).rowCount;
+/** for a notice only: what was saved is saved, whatever happens here */
+const handleOf = async (id: string): Promise<string> => { try { return (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [id])).rows[0]?.handle ?? 'A member'; } catch { return 'A member'; } };
+
+/**
+ * HP-28: a new time for the same booking. One statement, so he never loses the old time without getting the new one. It goes
+ * back to "requested": a confirmed time is a promise about THAT time. Too late inside the same lead time a new booking needs.
+ * `at` is the moment he picked: a page left open never moves him to the same weekday a week later.
+ */
+export async function moveBooking(memberId: string, bookingId: string, to: { day: string; time: string; at: string }): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const startsAt = nextSlot(to.day, to.time);
+  if (!startsAt || startsAt.getTime() !== Date.parse(to.at)) return { ok: false, reason: 'bad_slot' };
+  const op = getPool('operational');
+  let r;
+  try {
+    r = await op.query(
+      `UPDATE operational.bookings b SET day = $3, time = $4, starts_at = $5, status = 'requested', decided_at = NULL, moved_at = now(), reminded_day_at = NULL, reminded_hour_at = NULL
+         FROM operational.accounts a
+        WHERE b.id = $1 AND b.member_account_id = $2 AND b.status IN ('requested', 'confirmed') AND b.starts_at IS DISTINCT FROM $5::timestamptz
+          AND (b.starts_at IS NULL OR b.starts_at > now() + make_interval(mins => $6))
+          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL
+       RETURNING b.expert_account_id AS expert`, [bookingId, memberId, to.day.slice(0, 12), to.time.slice(0, 8), startsAt, timeCfg.leadMinutes]);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
+    throw e;
+  }
+  if (!r.rowCount) {
+    const b = (await op.query(`SELECT status, starts_at AS at FROM operational.bookings WHERE id = $1 AND member_account_id = $2`, [bookingId, memberId])).rows[0];
+    if (!b || !['requested', 'confirmed'].includes(b.status)) return { ok: false, reason: 'not_yours_or_done' };
+    if (b.at?.getTime() === startsAt.getTime()) return { ok: false, reason: 'same_time' };
+    return { ok: false, reason: b.at && b.at.getTime() <= Date.now() + timeCfg.leadMinutes * 60_000 ? 'too_late' : 'no_such_expert' };
+  }
+  await auditEvent(memberId, 'booking.moved', { bookingId });
+  void notify(r.rows[0].expert, 'Mentions', lines.bookingMoved(await handleOf(memberId), to.day, to.time), bookingId, 'booking_for_you');
   return { ok: true };
 }
 

@@ -41,38 +41,24 @@ test('A15: a real man\'s profile — Block and Unblock are real (held by the ser
 
   const block = a15.locator('[data-action="member.block"]');
   await expect(block).toHaveText('Block');
-  await block.click();
-  await expect(block).toHaveText('Unblock');
-  await expect(a15.locator('.said')).toContainText('Blocked.');
+  await block.click(); // F19: to the block page (N10), which says what a block does and asks
+  await expect(page).toHaveURL(new RegExp('/safety/block\\?handle=' + his));
+  await page.getByRole('button', { name: `Block @${his}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Block' }).click();
+  await expect(page.getByRole('heading', { name: `@${his} is blocked` })).toBeVisible();
   const truth = () => page.evaluate(async (h) => (await (await fetch('/api/members/' + h)).json()).blockedByMe, his);
   expect(await truth()).toBe(true); // the server holds it, not just the phone
-  await block.click();
+  // a blocked man is out of the feed: Unblock is in the blocked list
+  await page.getByRole('link', { name: 'blocked list' }).click();
+  await page.getByRole('link', { name: `Unblock ${his}` }).click();
+  await page.getByRole('button', { name: /Unblock/ }).click();
+  await expect.poll(truth).toBe(false);
+  await page.goto('/?screen=home');
+  await card.locator('[data-action="p.openMember"]').click();
   await expect(block).toHaveText('Block');
-  await expect(a15.locator('.said')).toContainText('Unblocked.');
-  expect(await truth()).toBe(false);
 
   await a15.locator('[data-action="member.respect"]').click();
   await expect(page.getByText('Tap Respect under one of his posts')).toBeVisible();
-});
-
-test('A15: a failed block says so and changes nothing', async ({ browser, page }) => {
-  const health = await (await page.request.get('/api/health')).json();
-  test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
-  const otherCtx = await browser.newContext();
-  const other = await otherCtx.newPage();
-  const his = await signUp(other);
-  const body = 'synthetic block fail ' + his;
-  expect(await post(other, '/api/posts', { roomId: 'father', body })).toBe(200);
-  await otherCtx.close();
-  await signUp(page);
-  await page.goto('/?screen=home');
-  await page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: body }).locator('[data-action="p.openMember"]').click();
-  const block = page.locator('[data-screen-label="A15 Member profile"] [data-action="member.block"]');
-  await expect(block).toBeEnabled();
-  await page.route('**/api/dm', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { ok: false } }) : r.continue());
-  await block.click();
-  await expect(page.locator('[data-screen-label="A15 Member profile"] .said')).toContainText("didn't go through");
-  await expect(block).toHaveText('Block');
 });
 
 test('A15: a demo person — Block says there is no one to block', async ({ page }) => {

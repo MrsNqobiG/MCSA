@@ -1,0 +1,35 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Synthetic demo figures only — no real counts, no real sponsor. Reviewed from a Gemini batch-19 handback (19 Dec 2026); the research console it described was dropped.",
+  "disclosureRule": {
+    "minCell": 10,
+    "roundTo": 5,
+    "note": "⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE: disclosure-control thresholds for published and sponsor totals — no document in docs/ sets a minimum cell size or rounding step; these are placeholders until the operator decides⟧"
+  },
+  "demoTierARows": [
+    { "id": "ta-wc", "dimension": "Western Cape · booked sessions (synthetic)", "rawCount": 64 },
+    { "id": "ta-gp", "dimension": "Gauteng · booked sessions (synthetic)", "rawCount": 112 },
+    { "id": "ta-kzn", "dimension": "KwaZulu-Natal · booked sessions (synthetic)", "rawCount": 37 },
+    { "id": "ta-nc", "dimension": "Northern Cape · booked sessions (synthetic)", "rawCount": 7 },
+    { "id": "ta-fs", "dimension": "Free State · booked sessions (synthetic)", "rawCount": 9 }
+  ],
+  "demoSponsorSummary": {
+    "sponsorName": "Demo sponsor pool (synthetic)",
+    "poolCode": "DEMO-POOL",
+    "sessionsFunded": 80,
+    "sessionsCompletedRaw": 34,
+    "sessionsReservedRaw": 16,
+    "uniqueMenRaw": 13,
+    "provinceBreakdown": [
+      { "province": "Gauteng", "rawCount": 22 },
+      { "province": "Western Cape", "rawCount": 12 },
+      { "province": "Northern Cape", "rawCount": 4 }
+    ],
+    "themeBreakdown": [
+      { "theme": "Fatherhood & family", "rawCount": 18 },
+      { "theme": "Work & money pressure", "rawCount": 16 },
+      { "theme": "Grief & loss", "rawCount": 6 }
+    ],
+    "brothersFundGrantsRaw": 14
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "version": "v0",
+  "source": "Screens 612 rows N121 Community partners directory, N122 Partner profile (docs/plan/screens-612-tracker.json). First drafted by Gemini (batch 02 part 3), reviewed 19 Dec 2026.",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦NEEDS-SOURCE: which kinds of community partner MCSA lists, and who vets them⟧ No partner is real: there is no partner list, vetting or report route yet, so the screens show synthetic demo partners behind a DEMO DATA label. Never on the crisis path, never ranked by payment, every partner labelled 'Not a health professional'. Zero helpline numbers live here.",
+  "notHealthProfessionalLabel": "Not a health professional",
+  "categories": [
+    { "value": "faith", "label": "Faith and spiritual leaders" },
+    { "value": "fitness", "label": "Fitness groups" },
+    { "value": "coach", "label": "Life and work coaching" }
+  ],
+  "copy": {
+    "title": "Community partners",
+    "lead": "Community groups near you. Listed in A to Z order, never by payment. Not for emergencies.",
+    "demoNote": "These partners are made up for the prototype. No real partner is listed yet, and none has been checked by a person.",
+    "needProHeading": "Need a health professional?",
+    "needProLead": "Community partners are not clinicians. For medical or psychological care, speak with a verified professional.",
+    "findProLabel": "Find a verified professional",
+    "askExpertLabel": "Ask an expert",
+    "clearFiltersLabel": "Clear filters",
+    "emptyFilterText": "No community partners match those filters.",
+    "notFound": "That partner isn't listed.",
+    "reportLabel": "Report a concern about this partner",
+    "reportNotConnected": "Reporting a partner isn't connected yet. Nothing was sent. If someone is in danger, open the help numbers."
+  },
+  "demoPartners": [
+    {
+      "id": "partner-fitness-1",
+      "name": "Demo walking group",
+      "category": "fitness",
+      "offer": "Demo listing: a Saturday morning walking group for men.",
+      "cost": "Free",
+      "languages": ["English", "Afrikaans", "isiXhosa"],
+      "province": "Western Cape"
+    },
+    {
+      "id": "partner-faith-1",
+      "name": "Demo men's fellowship",
+      "category": "faith",
+      "offer": "Demo listing: a monthly breakfast and a fathers' listening circle.",
+      "cost": "Free",
+      "languages": ["English", "isiZulu", "Setswana"],
+      "province": "Gauteng"
+    },
+    {
+      "id": "partner-coach-1",
+      "name": "Demo work coaching",
+      "category": "coach",
+      "offer": "Demo listing: CV checks and interview practice.",
+      "cost": "Free",
+      "languages": ["English", "isiZulu"],
+      "province": "KwaZulu-Natal"
+    }
+  ]
+}

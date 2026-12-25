@@ -72,7 +72,7 @@ node tools/smoke.mjs https://mcsa.fly.dev
 Then on a phone: open the app once, put it in flight mode, open `/help` — the numbers must still be there (service-worker cache). Only after that, seed demo data if you want the demo state:
 
 ```bash
-fly ssh console -C "node tools/seed-demo.mjs"
+fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 ```
 
 ## 6. What deployment does NOT change

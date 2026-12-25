@@ -1,0 +1,963 @@
+{
+  "_note": "Hand-set rows for tools/screens-612.mjs. Set 19 Dec 2026 by the screens builder (gemini/screens-build): only screens with a route AND a spec of their own that passed on chromium against the production build. Screens covered only by the a11y/early-tap sweeps are NOT set here. \"works\" only where the behaviour itself is tested.",
+  "entries": {
+    "ST-11": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+    },
+    "ST-12": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+    },
+    "N123": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "CP-03": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "CP-05": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "N76": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+    },
+    "X-11": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+    },
+    "ON-27": {
+      "status": "works",
+      "evidence": "/ (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap on the landing; the server still refuses an account without the 18+ tick"
+    },
+    "ON-07": {
+      "status": "works",
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap from the landing; nothing kept; no youth line until one is sourced and dialled"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "linked from the landing; no audio, video or sign language clip"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "linked from the landing; the guidance waits for a clinician"
+    },
+    "A4": {
+      "status": "works",
+      "evidence": "Home — tests/e2e/today-card.spec.ts, tests/tier1/today.test.ts, tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25, F28, F31: only real posts, older ones to the last, the Today card first, and with no signal the posts this phone last saw, with nothing to press that could not be saved"
+    },
+    "ON-01": {
+      "status": "works",
+      "evidence": "/welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026)",
+      "note": "F29: offered on Home from the second visit, once a visit; \"Not now\" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": ""
+    },
+    "ON-28": {
+      "status": "works",
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "between the role choice and the notice; opens with no signal"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
+    },
+    "ON-13": {
+      "status": "works",
+      "evidence": "/avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "reuses AccessSettings"
+    },
+    "N99": {
+      "status": "works",
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
+    },
+    "N4": {
+      "status": "stub",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "PIN lock NOT switched on (operator item)"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": ""
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "nothing links to it yet"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": ""
+    },
+    "N104": {
+      "status": "works",
+      "evidence": "/goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed"
+    },
+    "MJ-23": {
+      "status": "works",
+      "evidence": "/majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; Plan steps are added on the phone. \"Can we talk?\" joins the backed count with M18"
+    },
+    "A13": {
+      "status": "demo",
+      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "synthetic aggregates; mood layer is the open mood-ring question"
+    },
+    "N7": {
+      "status": "works",
+      "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",
+      "note": "F10. The language list is the app's five"
+    },
+    "MJ-04": {
+      "status": "works",
+      "evidence": "/firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join)",
+      "note": "F10. No offline copy of the rules yet"
+    },
+    "MJ-25": {
+      "status": "works",
+      "evidence": "/challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in a Fireside may send; same rival again after 7 days"
+    },
+    "MJ-26": {
+      "status": "works",
+      "evidence": "/challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender"
+    },
+    "MJ-27": {
+      "status": "works",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MJ-28": {
+      "status": "works",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MJ-29": {
+      "status": "works",
+      "evidence": "/challenges/scoring and the sheet — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "wording not reviewed"
+    },
+    "MJ-30": {
+      "status": "works",
+      "evidence": "/challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "worked out on the server; no number is stored; stand-in: three men a side"
+    },
+    "MJ-31": {
+      "status": "works",
+      "evidence": "/challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: a season is a quarter"
+    },
+    "MJ-32": {
+      "status": "works",
+      "evidence": "/challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "N11": {
+      "status": "works",
+      "evidence": "/firesides/ritual?room= — tests/e2e/fireside-weekly.spec.ts (waits for its moderator, opens, two men answer, closes), tests/tier1/firesides-community.test.ts",
+      "note": "F10. Each moderator sets the day and time. Text only. No card on Home yet"
+    },
+    "MJ-06": {
+      "status": "works",
+      "evidence": "/firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins"
+    },
+    "MJ-09": {
+      "status": "demo",
+      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "copy CLINICIAN-UNSIGNED"
+    },
+    "N8": {
+      "status": "works",
+      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back"
+    },
+    "MJ-10": {
+      "status": "works",
+      "evidence": "/posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "report and block are real, and save, copy link"
+    },
+    "MJ-11": {
+      "status": "works",
+      "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "edit, replies on/off, delete, show or hide the reaction counts"
+    },
+    "MJ-12": {
+      "status": "works",
+      "evidence": "/posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only"
+    },
+    "MJ-13": {
+      "status": "works",
+      "evidence": "/posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "gone for everyone at once; words are wiped after any open report or safety item on it ends"
+    },
+    "N9": {
+      "status": "works",
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
+    },
+    "MJ-15": {
+      "status": "works",
+      "evidence": "/rally/request — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "three asks a day is a stand-in"
+    },
+    "MJ-16": {
+      "status": "works",
+      "evidence": "/rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "after his yes a moderator opens the words; a moderator's own offer waits for MD-12"
+    },
+    "N96": {
+      "status": "works",
+      "evidence": "/wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real wins and shown shoutouts; counts go to the author alone"
+    },
+    "MJ-17": {
+      "status": "works",
+      "evidence": "/wins/new — tests/e2e/crews.spec.ts, tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "N97": {
+      "status": "works",
+      "evidence": "/pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real questions and answers; helpful marks are private to the two men"
+    },
+    "N102": {
+      "status": "works",
+      "evidence": "/shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026), tests/tier1/crews.test.ts, tests/e2e/profile-details.spec.ts",
+      "note": "F2: real between a member and his grootman, from a grootman to any member, and between crew mates (F7), from his name in the crew (F23); no link on another man's profile yet. Does not wait for signal: his line stays in the box"
+    },
+    "N103": {
+      "status": "works",
+      "evidence": "/shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real; private until he shows one"
+    },
+    "N86": {
+      "status": "works",
+      "evidence": "/crews — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "N87": {
+      "status": "works",
+      "evidence": "/crews/join — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "two crews at most is a stand-in"
+    },
+    "MJ-18": {
+      "status": "works",
+      "evidence": "/crews/browse — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MJ-19": {
+      "status": "works",
+      "evidence": "/crews/charter — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "charter wording not reviewed by a professional"
+    },
+    "N88": {
+      "status": "works",
+      "evidence": "/crews/start — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "who guides a crew waits for the operator's yes on the grootman design; a moderator holds it until then"
+    },
+    "N89": {
+      "status": "works",
+      "evidence": "/crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the moderator who holds a crew reads only what is reported, not the chat"
+    },
+    "N90": {
+      "status": "works",
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins"
+    },
+    "MJ-33": {
+      "status": "works",
+      "evidence": "/crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the list of goals is a stand-in"
+    },
+    "MJ-34": {
+      "status": "works",
+      "evidence": "/crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "starts only when a moderator has approved three award names"
+    },
+    "MJ-35": {
+      "status": "works",
+      "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "grootman awards (GM-28) not built"
+    },
+    "MJ-20": {
+      "status": "works",
+      "evidence": "/crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MJ-21": {
+      "status": "works",
+      "evidence": "/crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "N10": {
+      "status": "works",
+      "evidence": "/safety/block — tests/e2e/protect-offline.spec.ts, tests/e2e/messages-batch-08-part2.spec.ts (22 Dec 2026)",
+      "note": "F30: with no signal it is kept, his phone hides the man at once, and no waiting message to him ever goes"
+    },
+    "MJ-14": {
+      "status": "stub",
+      "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "plain page; sending a worry is NOT connected"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "family guidance removed until a clinician signs it"
+    },
+    "MS-18": {
+      "status": "works",
+      "evidence": "/messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MS-19": {
+      "status": "works",
+      "evidence": "/messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "MS-24": {
+      "status": "works",
+      "evidence": "/messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "a line from before 22 Dec says it cannot show where it came from"
+    },
+    "N27": {
+      "status": "works",
+      "evidence": "/profile/days — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; what counts as showing up is for the operator to confirm"
+    },
+    "PF-01": {
+      "status": "works",
+      "evidence": "/profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3, F23: his real profile as any man or a crew mate sees it, with where to change each part. Not kept for no signal"
+    },
+    "PF-02": {
+      "status": "partly",
+      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3, F26: his real picture and scene. Do-over votes and a generated picture are not built"
+    },
+    "PF-06": {
+      "status": "works",
+      "evidence": "/profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; first crew and finished challenge join with those features"
+    },
+    "N35": {
+      "status": "partly",
+      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "real /api/me/export; no re-confirm step"
+    },
+    "N41": {
+      "status": "partly",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "company and IO details NEEDS-SOURCE"
+    },
+    "ST-04": {
+      "status": "partly",
+      "evidence": "/settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "translations unreviewed; Setswana/Afrikaans show English"
+    },
+    "N113": {
+      "status": "works",
+      "evidence": "/settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open"
+    },
+    "N114": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "BM-01": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "N115": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "BM-10": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "BM-35": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+    },
+    "BM-36": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+    },
+    "BM-37": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+    },
+    "BM-38": {
+      "status": "partly",
+      "evidence": "/better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: the tool and \"Did that help?\" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals"
+    },
+    "BM-39": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+    },
+    "N93": {
+      "status": "works",
+      "evidence": "/better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026)",
+      "note": "F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder"
+    },
+    "N94": {
+      "status": "works",
+      "evidence": "/better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician)"
+    },
+    "N95": {
+      "status": "works",
+      "evidence": "/better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone"
+    },
+    "BM-13": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "BM-40": {
+      "status": "partly",
+      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+    },
+    "BM-24": {
+      "status": "works",
+      "evidence": "/better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "LEGAL-UNSIGNED; the company name is still needed"
+    },
+    "BM-02": {
+      "status": "demo",
+      "evidence": "/better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in"
+    },
+    "BM-03": {
+      "status": "demo",
+      "evidence": "/better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: the tick, his answer and \"show me again\" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power"
+    },
+    "BM-04": {
+      "status": "demo",
+      "evidence": "/better-man/courses/[id]/finished — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: says done only when every lesson is ticked; demo course; no Man Power, no milestone offer"
+    },
+    "BM-05": {
+      "status": "stub",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
+    },
+    "BM-32": {
+      "status": "stub",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "\"coming soon\" / not connected"
+    },
+    "BM-45": {
+      "status": "works",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app"
+    },
+    "N82": {
+      "status": "works",
+      "evidence": "every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens"
+    },
+    "N83": {
+      "status": "works",
+      "evidence": "every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told"
+    },
+    "N84": {
+      "status": "partly",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "pages work; nothing detects the condition yet"
+    },
+    "MS-20": {
+      "status": "works",
+      "evidence": "/appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "once per decision"
+    },
+    "MS-21": {
+      "status": "works",
+      "evidence": "/appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "no time is promised"
+    },
+    "BM-30": {
+      "status": "works",
+      "evidence": "/better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "saved encrypted on the phone; prompts PRO-UNREVIEWED"
+    },
+    "N91": {
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
+    },
+    "N92": {
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
+    },
+    "BM-09": {
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
+    },
+    "N116": {
+      "status": "partly",
+      "evidence": "/better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12: a crew brother or his grootman. A moderator, his Net and \"myself\" are not offered; nothing is queued offline (it says so)"
+    },
+    "BM-07": {
+      "status": "works",
+      "evidence": "/better-man/plans/cosign/sent — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12. \"Seen\" is known for a brother, not for a grootman"
+    },
+    "BM-08": {
+      "status": "works",
+      "evidence": "/better-man/plans/cosign/answer — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12"
+    },
+    "N117": {
+      "status": "partly",
+      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
+      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
+    },
+    "BM-31": {
+      "status": "stub",
+      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "note": "no source of offers: empty state; demo build shows a synthetic offer"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal"
+    },
+    "HP-26": {
+      "status": "works",
+      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change"
+    },
+    "HP-28": {
+      "status": "works",
+      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again"
+    },
+    "N37": {
+      "status": "works",
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
+    },
+    "MS-05": {
+      "status": "partly",
+      "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo"
+    },
+    "N32": {
+      "status": "partly",
+      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
+    },
+    "ON-03": {
+      "status": "works",
+      "evidence": "/welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026)",
+      "note": "F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part"
+    },
+    "ST-16": {
+      "status": "partly",
+      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
+    },
+    "N14": {
+      "status": "partly",
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal"
+    },
+    "ST-22": {
+      "status": "partly",
+      "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+    },
+    "BM-06": {
+      "status": "partly",
+      "evidence": "/better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
+    },
+    "MS-27": {
+      "status": "partly",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
+    },
+    "ST-03": {
+      "status": "works",
+      "evidence": "/settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not"
+    },
+    "MS-14": {
+      "status": "works",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen')"
+    },
+    "ST-25": {
+      "status": "partly",
+      "evidence": "/settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "province only, kept on the phone; only /events reads it"
+    },
+    "PF-07": {
+      "status": "partly",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "F21: bookings and How was it? are real; Ask an expert is demo; sponsor code and refer are not built"
+    },
+    "N101": {
+      "status": "works",
+      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box"
+    },
+    "N56": {
+      "status": "works",
+      "evidence": "/moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "never the moderator who decided; support line for a changed call waits for MD-03"
+    },
+    "ON-15": {
+      "status": "works",
+      "evidence": "/crews/first — tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "PF-03": {
+      "status": "works",
+      "evidence": "/profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "PF-05": {
+      "status": "works",
+      "evidence": "/profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "confirmed real-life actions earn nothing until they can be confirmed (M12)"
+    },
+    "BM-25": {
+      "status": "works",
+      "evidence": "crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "shown when he earns it himself; what a brother gives him shows on My Man Power"
+    },
+    "N119": {
+      "status": "partly",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built"
+    },
+    "BM-11": {
+      "status": "partly",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page"
+    },
+    "BM-12": {
+      "status": "partly",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED"
+    },
+    "BM-14": {
+      "status": "works",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "note": "export to a file, delete one, delete all"
+    },
+    "L1": {
+      "status": "demo",
+      "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
+    },
+    "BM-46": {
+      "status": "works",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline"
+    },
+    "AD-17": {
+      "status": "works",
+      "evidence": "/admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision"
+    },
+    "BM-41": {
+      "status": "partly",
+      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
+    },
+    "A19": {
+      "status": "works",
+      "evidence": "/messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). \"Can we talk?\" requests are not kept for that"
+    },
+    "A20": {
+      "status": "partly",
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
+    },
+    "A21": {
+      "status": "works",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: the server's own unlock; Find a Fireside"
+    },
+    "MS-01": {
+      "status": "works",
+      "evidence": "/messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17"
+    },
+    "MS-02": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: waiting, and Withdraw"
+    },
+    "MS-03": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: Yes, Not now, Block or report; no Fireside named"
+    },
+    "MS-04": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: yes opens the conversation; every other end reads closed, with no reason"
+    },
+    "MS-06": {
+      "status": "works",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions"
+    },
+    "MS-07": {
+      "status": "works",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit"
+    },
+    "MS-12": {
+      "status": "works",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts, tests/e2e/protect-offline.spec.ts (22 Dec 2026)",
+      "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
+    },
+    "MS-13": {
+      "status": "works",
+      "evidence": "/safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": "F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself"
+    },
+    "ST-06": {
+      "status": "works",
+      "evidence": "/settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built"
+    },
+    "MS-08": {
+      "status": "works",
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: gone for both men; with no signal it waits, and he can still keep the message"
+    },
+    "MS-09": {
+      "status": "works",
+      "evidence": "/messages/receipts — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: works both ways; with no signal the choice waits, and no conversation opens before \"off\" is saved"
+    },
+    "MS-25": {
+      "status": "works",
+      "evidence": "/messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: out of his own inbox; the other man keeps his copy"
+    },
+    "ST-07": {
+      "status": "works",
+      "evidence": "/messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: asked on the read receipts page; the privacy page ST-06 is F19"
+    },
+    "HP-31": {
+      "status": "works",
+      "evidence": "/bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: once, after the first confirmed booking; answers kept with no name, booking or time"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "/bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
+      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. Left: talks and the help directory (nothing verified in them yet) and voice"
+    },
+    "A5": {
+      "status": "partly",
+      "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
+      "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
+    },
+    "N36": {
+      "status": "partly",
+      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026)",
+      "note": "F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length"
+    },
+    "N33": {
+      "status": "works",
+      "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed"
+    },
+    "N34": {
+      "status": "works",
+      "evidence": "/privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md"
+    },
+    "ST-19": {
+      "status": "works",
+      "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
+    },
+    "MJ-24": {
+      "status": "works",
+      "evidence": "/majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F46: opt-in, on this phone only, encrypted, with his health consent"
+    },
+    "BM-26": {
+      "status": "works",
+      "evidence": "/profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F47: his crews' awards, for him alone. Course awards are not built"
+    },
+    "ST-23": {
+      "status": "works",
+      "evidence": "Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again"
+    },
+    "ST-27": {
+      "status": "works",
+      "evidence": "/settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026)",
+      "note": "F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise \"within two working days\" is left out until a staff owner is named"
+    },
+    "X-15": {
+      "status": "works",
+      "evidence": "any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026)",
+      "note": "F39: says so in plain words and leads home or to help, with scripts off too"
+    },
+    "MJ-02": {
+      "status": "works",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts, tests/tier1/checkin-today.test.ts (22 Dec 2026)",
+      "note": "F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13)"
+    },
+    "MJ-22": {
+      "status": "partly",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
+      "note": "F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty"
+    },
+    "N39": {
+      "status": "partly",
+      "evidence": "Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026)",
+      "note": "F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md)"
+    },
+    "X-01": {
+      "status": "works",
+      "evidence": "every screen — tests/e2e/crisis-path.spec.ts, tests/e2e/help-first.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the help route is first in focus order and within three taps"
+    },
+    "X-34": {
+      "status": "works",
+      "evidence": "/help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026)",
+      "note": "both JavaScript-off tests"
+    },
+    "MS-15": {
+      "status": "works",
+      "evidence": "the report sheet and /posts/report — tests/e2e/own-post.spec.ts, tests/e2e/protect-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "sent, or kept with no signal; Also block"
+    },
+    "N31": {
+      "status": "partly",
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026)",
+      "note": "size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "asked when he joins, not at his first post, booking or crew"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the codes are shown once and can be confirmed; Copy all and read-aloud not checked"
+    },
+    "X-02": {
+      "status": "partly",
+      "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "an unfinished post and journal words are kept; other boxes are not"
+    },
+    "N38": {
+      "status": "works",
+      "evidence": "the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F42: says what goes and what has not been sent; a log-out the server did not answer is finished later"
+    },
+    "N79": {
+      "status": "works",
+      "evidence": "/settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F43: what waits on this phone, Send now, Take it back"
+    },
+    "X-03": {
+      "status": "partly",
+      "evidence": "the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "says what waits and links to it; no \"up to date\" claim"
+    },
+    "ST-01": {
+      "status": "works",
+      "evidence": "the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44"
+    },
+    "ST-02": {
+      "status": "partly",
+      "evidence": "/settings/phone-mode/mix — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: five parts, Reset, and \"Your mix\"; no switch for celebrations, because there are none"
+    },
+    "X-07": {
+      "status": "works",
+      "evidence": "the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026)",
+      "note": "his mode, or \"Your mix\""
+    },
+    "X-08": {
+      "status": "works",
+      "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the same offer as ST-03"
+    }
+  }
+}

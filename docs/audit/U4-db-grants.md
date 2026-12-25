@@ -19,35 +19,69 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 41 relations
+### `mcsa_op` (store: operational) — 84 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `operational.accounts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.ai_suggestions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.asked_once` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.booking_ratings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.bookings` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.challenge_hidden` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.challenge_parts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.consent_records` | table | SELECT, INSERT |
 | `operational.consent_wordings` | table | SELECT, INSERT |
+| `operational.contact_notes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_award_names` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_award_picks` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_awards` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_goal_ticks` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_goals` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_huddle_passes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_huddle_presence` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_huddles` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_members` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_nudges` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crew_waits` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.crews` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.directory_records` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_blocks` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.dm_edits` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_messages` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.dm_removed` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.fireside_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_requests` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.fireside_ritual_opens` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_rituals` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.fund_money` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.fund_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.goal_shares` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.goodbye_answers` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.helpful_marks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lockdown_unlocks` | table | SELECT, INSERT |
 | `operational.lockdowns` | table | SELECT, INSERT |
+| `operational.man_power` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.man_power_earned` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.message_settings` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.mutes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.plan_backers` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.post_edits` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.post_stickers` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.post_wins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rate_buckets` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.rating_groups` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reactions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.recovery_codes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reports` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -57,13 +91,22 @@
 | `operational.room_rules` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.saved_posts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.second_looks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.shoutout_sends` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.shoutouts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.show_up_days` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_devices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_phones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |
+| `operational.staff_notices` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.talk_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.verification_decisions` | table | SELECT, INSERT |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.welcome_cards` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.welcome_says` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.win_tries` | table | SELECT, INSERT, UPDATE, DELETE |
 
 ### `mcsa_cl` (store: clinical) — 7 relations
 
@@ -77,11 +120,13 @@
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.ticket_events` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_an` (store: analytics) — 2 relations
+### `mcsa_an` (store: analytics) — 4 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `analytics.events` | table | SELECT, INSERT |
+| `analytics.first_answers` | table | SELECT, INSERT |
+| `analytics.first_groups` | table | SELECT, INSERT |
 | `analytics.map_today` | table | SELECT, INSERT |
 
 ### `mcsa_au` (store: audit) — 1 relations

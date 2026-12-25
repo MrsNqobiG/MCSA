@@ -1,10 +1,16 @@
+import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
+import { settle } from '$lib/server/challenges';
+import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
+import { sweepTalk } from './lib/server/talk';
+import { sweepShoutouts } from './lib/server/shoutouts';
+import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
 import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
@@ -12,7 +18,6 @@ import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
-// @ts-expect-error plain JS module (unit-tested without the runtime)
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -45,11 +50,30 @@ function initOnce() {
   if (storeConfigured('audit')) {
     every(30_000, () => drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); }));
   }
+  // F1: posts whose words never got through the pre-sort (the clinical store did not answer) go through it now
+  if (storeConfigured('operational') && storeConfigured('clinical')) {
+    setInterval(() => {
+      retryPresort().catch(() => { log.error('presort_retry_failed', {}); recordFailOpen('sweep_failed'); });
+    }, 60_000).unref();
+  }
+  // F9: a Fireside challenge whose 7 days are up gets its result, and the men in it are told
+  if (storeConfigured('operational')) {
+    setInterval(() => {
+      sweepReminders().catch(() => { log.error('booking_reminders_failed', {}); }); // F21: HP-27
+      settle().catch(() => { log.error('challenge_settle_failed', {}); });
+    }, 5 * 60_000).unref();
+  }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
     every(60 * 60 * 1000, () => purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    // F1: the words of a post he deleted go once no report or safety item about it is open
+    every(60 * 60 * 1000, () => wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    every(60 * 60 * 1000, () => sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    every(60 * 60 * 1000, () => closeGroups().catch(() => { log.error('rating_groups_failed', {}); })); // F21
+    every(60 * 60 * 1000, () => sweepTalk().catch(() => { log.error('talk_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    every(60 * 60 * 1000, () => sweepGoodbyes().catch(() => { log.error('goodbye_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); })); // F34
     // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
     every(60 * 60 * 1000, () => purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); }));
   }

@@ -1,0 +1,38 @@
+// Batch 07, part 1: behaviour tests for crews-community.js + static guards across
+// MJ-17, N97, N102, N103, N86, N87, MJ-18, and MJ-19. What wins, questions and shoutouts DO is proved on the real
+// server: tests/tier1/walls.test.ts and tests/e2e/walls.spec.ts (F2).
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const PART1_ROUTES = [
+  'src/routes/wins/new/+page.svelte',
+  'src/routes/pass-it-down/+page.svelte',
+  'src/routes/shoutouts/new/+page.svelte',
+  'src/routes/shoutouts/+page.svelte',
+  'src/routes/crews/+page.svelte',
+  'src/routes/crews/join/+page.svelte',
+  'src/routes/crews/browse/+page.svelte',
+  'src/routes/crews/charter/+page.svelte'
+] as const;
+
+describe('Batch 07 part 1: crew discovery rules, and the page rules for wins, Pass it down and shoutouts', () => {
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});

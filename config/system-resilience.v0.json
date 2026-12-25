@@ -1,0 +1,74 @@
+{
+  "version": "v0",
+  "source": "Gemini batch 20, reviewed 19 Dec 2026. Screens N82 (Update available), N83 (Storage cleared by the phone) and N84 (Maintenance) from docs/plan/screens-612-tracker.json §11. Rewritten so every line says only what the app does today.",
+  "status": "⟦COPY-UNREVIEWED⟧ English only; no translation written. Zero helpline numbers live here: the numbers come only from /help.",
+  "n83": {
+    "title": "Your phone cleared this app's saved files",
+    "lead": "When a phone runs low on space, its browser can delete what a web app kept on it. Your account is on our server, so signing in still works.",
+    "goneTitle": "What may be gone",
+    "gone": [
+      "Anything you kept only on this phone, like your journal and goals. They were never sent to us, so we can't bring them back.",
+      "The help numbers saved for no-signal use, until you open them again with signal."
+    ],
+    "saveAgain": "The help numbers are not saved on this phone yet. With signal they still open. Open this app again when you have signal, so this phone can save them.",
+    "savedAgain": "The help numbers are saved on this phone again, and open with no signal.",
+    "looking": "Checking if the help numbers are saved again…"
+  },
+  "maintenance": {
+    "title": "The app is being updated",
+    "lead": "Some parts of the app may not work for a short while. Try again in a few minutes.",
+    "helpLine": "The help numbers still open from /help, even without the rest of the app."
+  },
+  "update": {
+    "readyTitle": "A new version of the app is ready",
+    "readyBody": "Reload to start using it. Words you have not sent yet may be lost if they are still in a box on screen, so send or copy them first.",
+    "heldTitle": "The update can wait",
+    "heldHelp": "You are on a help screen. Nothing reloads here.",
+    "heldTyping": "You are still writing. Nothing reloads until you are done."
+  },
+  "updateBar": {
+    "title": "New version",
+    "line": "A new version is ready. Anything waiting to send is kept.",
+    "typing": "Words you typed may be lost. Send or copy them first.",
+    "action": "Refresh",
+    "anyway": "Refresh anyway",
+    "later": "Later"
+  },
+  "clearedBar": {
+    "title": "Saved files cleared",
+    "line": "Your phone cleared what MCSA had saved on it. Help still works.",
+    "action": "See what that means",
+    "anyway": "Open it anyway",
+    "later": "Close"
+  },
+  "refusedBar": {
+    "title": "Something did not go through",
+    "line": "A block, mute or report you made with no signal did not go through. Most often the man, or what you reported, is not here any more.",
+    "later": "Close"
+  },
+  "leavingBar": {
+    "title": "Your account",
+    "line": "Your account is set to be deleted. You can still keep it.",
+    "action": "Keep my account",
+    "later": "Not now"
+  },
+  "batteryBar": {
+    "title": "Low battery",
+    "line": "Battery's low. Switch to Battery saver? It is plainer and stiller, and Help still works.",
+    "action": "See Battery saver",
+    "never": "Don't ask again",
+    "later": "Not now"
+  },
+  "installBar": {
+    "title": "Add to your home screen",
+    "line": "Keep MCSA one tap away: add it to your home screen.",
+    "action": "Show me how",
+    "later": "Not now"
+  },
+  "savingLine": {
+    "saving": "Saving the help numbers and the app on this phone…",
+    "ready": "Saved on this phone: the help numbers and the app open with no signal.",
+    "partly": "Help is saved. Other pages are saved when you open them with signal.",
+    "none": "Not saved on this phone this time. Help still opens with signal."
+  }
+}

@@ -20,7 +20,8 @@ primary_region = "jnb"
 
 # migrations + per-store role provisioning run once per deploy, before traffic, as the owner credential
 [deploy]
-  release_command = "node tools/migrate.mjs && node tools/provision-db.mjs"
+  # G21: the distroless image has no shell and no node on PATH; one script runs both steps in order
+  release_command = "/nodejs/bin/node tools/release.mjs"
   strategy = "rolling"
 
 [[mounts]]

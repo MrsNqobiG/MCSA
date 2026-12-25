@@ -1,0 +1,171 @@
+{
+  "_refs": {
+    "mj17.tryThisDetail": "Δ163",
+    "n97.helpfulNote": "Δ123",
+    "n102.capReachedNotice": "⟦OPEN-OPERATOR: shoutout daily cap⟧"
+  },
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 07 (§2 Majita: the brotherhood, part 3 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "mj17": {
+    "title": "Post a win",
+    "lead": "Share one real step that went well. Your goals stay on this phone. Only the line you post is shared.",
+    "lineLabel": "Your win (one line)",
+    "lineHint": "Plain words are fine.",
+    "tryThisLabel": "Others can try this",
+    "tryThisDetail": "Another man can start his own small Plan from your win. You see how many, never who.",
+    "submitLabel": "Post"
+  },
+  "n97": {
+    "title": "Pass it down",
+    "lead": "Practical wisdom from grootmen and older brothers. Ask how another man handled something real.",
+    "askLabel": "Ask: how did you…?",
+    "askHint": "No real names, and nothing that says who somebody is.",
+    "askSubmit": "Post question",
+    "helpfulLabel": "Helpful",
+    "helpfulDone": "Marked helpful",
+    "helpfulNote": "Only the man who asked can mark an answer helpful, and only the man who answered sees it. Nobody is ranked."
+  },
+  "n102": {
+    "title": "Send a shoutout",
+    "lead": "Thank a man for showing up. Only he sees it, unless he chooses to show it.",
+    "lineLabel": "Your shoutout (one line)",
+    "lineHint": "Say what he did. Never mention another man's private struggles.",
+    "submitLabel": "Send",
+    "capReachedNotice": "You've sent all your shoutouts for today. You can send this one tomorrow."
+  },
+  "n103": {
+    "title": "Your shoutouts",
+    "lead": "Only you can see them, until you show one.",
+    "emptyText": "No shoutouts yet."
+  },
+  "crews": {
+    "maxMembers": 8,
+    "maxCrewsPerMan": 2,
+    "messagesPerPage": 30,
+    "charterVersion": "v0-2026-12-22",
+    "guideLine": "A moderator holds this crew.",
+    "noGuideLine": "No moderator holds this crew right now, so nobody new can join.",
+    "goals": [
+      "15 minutes with family, phone away",
+      "One walk of 20 minutes",
+      "Check in on one man you have not heard from",
+      "Write down what you spent this week",
+      "One evening with no screen after nine"
+    ],
+    "circles": [
+      {
+        "name": "Firesides",
+        "line": "Open topic rooms where brothers across South Africa talk straight."
+      },
+      {
+        "name": "Crew",
+        "line": "5 to 8 brothers on one theme with a weekly huddle. Growth and peer support, not therapy."
+      },
+      {
+        "name": "Net",
+        "line": "Up to 5 brothers you personally trust to tap on a hard night."
+      },
+      {
+        "name": "Grootman",
+        "line": "One trained older brother matched to walk beside you (never a counsellor)."
+      }
+    ],
+    "themes": [
+      {
+        "id": "fatherhood",
+        "label": "Fatherhood & relationships",
+        "sensitive": false
+      },
+      {
+        "id": "money",
+        "label": "Money & hustle",
+        "sensitive": false
+      },
+      {
+        "id": "body",
+        "label": "Body & fitness",
+        "sensitive": false
+      },
+      {
+        "id": "skills",
+        "label": "Skills & purpose",
+        "sensitive": false
+      },
+      {
+        "id": "habits",
+        "label": "Steadier habits & anger",
+        "sensitive": true,
+        "open": false,
+        "closedWhy": "F131 (review of PR 5, 25 Dec 2026): being in this crew says something about a man's health or conduct. It stays off until a specific, withdrawable consent is recorded and enforced on the server before any match, join or request (consent belongs to the Crisis & security builder: docs/plan/needs-crisis.md), and a lawyer has read its wording."
+      }
+    ],
+    "languages": [
+      "English",
+      "isiZulu",
+      "isiXhosa",
+      "Setswana",
+      "Afrikaans"
+    ],
+    "times": [
+      "Weekday evenings (19:00)",
+      "Saturday mornings (08:00)",
+      "Sunday afternoons (16:00)"
+    ],
+    "provinces": [
+      "Gauteng",
+      "Western Cape",
+      "KwaZulu-Natal",
+      "Eastern Cape",
+      "Free State",
+      "Limpopo",
+      "Mpumalanga",
+      "North West",
+      "Northern Cape"
+    ],
+    "noMatchLine": "No crew matches that yet.",
+    "notAdviceNote": "Crew conversations about money, fitness, or habits are peer support — never financial or medical advice.",
+    "charterRules": [
+      "What is said in this crew stays in this crew — no screenshots, real names, or outings.",
+      "Listen first — no lecturing, diagnosing, or trying to fix another brother.",
+      "No selling, lending schemes, or spam.",
+      "Show up when you can, or drop a quick line when you cannot — zero guilt.",
+      "Help is always one tap away — nothing in a crew ever replaces human crisis care."
+    ],
+    "privacyNote": "Small-group privacy: no crew-level figures ever leave your crew (groups under 10 are never reported). This charter asks brothers to respect privacy; software cannot enforce what someone repeats outside the app.",
+    "huddle": {
+      "minutes": 60,
+      "presentMinutes": 15,
+      "slots": {
+        "Weekday evenings (19:00)": {
+          "weekday": 3,
+          "minute": 1140
+        },
+        "Saturday mornings (08:00)": {
+          "weekday": 6,
+          "minute": 480
+        },
+        "Sunday afternoons (16:00)": {
+          "weekday": 0,
+          "minute": 960
+        }
+      },
+      "questions": [
+        "How was your week, honestly?",
+        "What is one small win you are carrying in?",
+        "What is your next small step before next week?"
+      ]
+    },
+    "awardNames": [
+      "Most likely to check in quietly when it counts",
+      "Most likely to keep his word all week",
+      "Most likely to bring calm to a heated room",
+      "Most likely to turn up early for the huddle",
+      "Most likely to share a practical plan that works",
+      "Most likely to make the crew laugh after a heavy week"
+    ],
+    "awardNamesNeeded": 3,
+    "mergeBelow": 4,
+    "mergeAskAgainDays": 30,
+    "awardsMinMen": 4
+  }
+}

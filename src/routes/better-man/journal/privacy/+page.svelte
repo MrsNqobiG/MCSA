@@ -1,0 +1,35 @@
+<!-- BM-13 · Journal privacy (first-use notice and privacy page) [D] (Screens List §3; Δ015). Reviewed and rebuilt from Gemini
+     batch 13, 19 Dec 2026. Every line is a fact about the journal as built (config/journal.v0.json; journal-store.js;
+     MockupApp wipeDevice → wipeAllPrivate at log-out). Removed on review: promises about features that do not exist
+     (encrypted backup, a pro asking to read entries, a PIN) and a plain localStorage "seen" flag. The decided line about a pro
+     asking for entries (Δ015, wording lawyer-checked UNSIGNED) is listed as not built rather than promised. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE } from '$lib/journal.js';
+</script>
+
+<svelte:head><title>Your journal is private · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="j-privacy" data-screen-code="BM-13">
+  <h1>Your journal stays yours</h1>
+  <section class="panel">
+    <ul>
+      <li>{PRIVACY_NOTE}</li>
+      <li>{CHECK_NOTE}</li>
+      <li>{BACKUP_LINE}</li>
+    </ul>
+  </section>
+  <a class="lk-btn wide" href="/journal">Got it: open my journal</a>
+</main>
+</LookPage>
+
+<style>
+  .j-privacy { display: flex; flex-direction: column; gap: var(--rel-md); }
+  h1 { margin: 0; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>

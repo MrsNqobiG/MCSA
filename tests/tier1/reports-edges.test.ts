@@ -3,15 +3,20 @@ import pg from 'pg';
 import { randomUUID as id } from 'node:crypto';
 
 /** L778 — Reports, the gaps mutation testing found (Tier 1, real database). */
-const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT);
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
 if (!HAVE_DB) console.error('TIER-1 reports-edges SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
   let reports: typeof import('../../src/lib/server/reports'), op: pg.Pool;
+  const mine: string[] = []; // taken away again: the moderators' list shows the 50 oldest, and other tests look for theirs in it
   beforeAll(async () => {
     reports = await import('../../src/lib/server/reports');
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
-    return async () => { await op.end(); };
+    return async () => {
+      const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+      await owner.query('DELETE FROM operational.reports WHERE target_ref = ANY($1)', [mine]);
+      await Promise.all([op.end(), owner.end()]);
+    };
   });
 
   it('a post address that is not one is "not found", never a fault', async () => {
@@ -20,7 +25,7 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
 
   it('the open list gives as many as asked for, oldest first', async () => {
     const he = (await op.query('SELECT id FROM operational.accounts LIMIT 1')).rows[0].id;
-    for (let i = 0; i < 2; i++) expect((await reports.fileReport(he, { kind: 'member', ref: `nobody_${id().slice(0, 8)}` })).ok).toBe(true);
+    for (let i = 0; i < 2; i++) { mine.push(`nobody_${id().slice(0, 8)}`); expect((await reports.fileReport(he, { kind: 'member', ref: mine[i] })).ok).toBe(true); }
     const two = await reports.openReports(2);
     expect(two).toHaveLength(2);
     expect(two[0].createdAt <= two[1].createdAt).toBe(true);

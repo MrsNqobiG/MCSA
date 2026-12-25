@@ -5,6 +5,7 @@ import copyDefaults from '../mockup/copy-defaults.json';
 import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
 import majitaMap from '../../../config/majita-map.v0.json';
+import worried from '../../../config/worried.v0.json';
 import askExpert from '../../../config/ask-expert.v0.json';
 
 /**
@@ -15,8 +16,9 @@ import askExpert from '../../../config/ask-expert.v0.json';
  */
 export const ACK_PURPOSES = ['attest_18_plus', 'notice_read', 'special_info_feelings'] as const;
 export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'] as const;
-/** L133 (N2): consents given once, in the moment, for one request — never a switch; only the crisis ticket route records it. */
-export const ONCE_PURPOSES = ['crisis_request_once'] as const;
+/** L133 (N2): consents given once, in the moment, for one request — never a switch. The crisis ticket route records the first;
+ *  his yes to "Someone from MCSA would like to check in" (HP-06, worried.ts) the second. */
+export const ONCE_PURPOSES = ['crisis_request_once', 'check_in_yes'] as const;
 /** L407: joining a private Fireside (special personal information; the lawyer confirms). Generic on purpose: the words never
  *  name a Fireside, so the append-only consent history says nothing about which one once he has left. Asked at each join. */
 const FIRESIDE_PURPOSES = ['fireside_private'] as const;
@@ -50,6 +52,9 @@ export function wordings(): Map<Purpose, Wording> {
   const extra = copyOverrides.additions as Record<string, { value: string }>;
   add('crisis_request_once', `${extra.askNowQuestion.value}
 ${extra.askNowYes.value}`);
+  add('check_in_yes', `${worried.ask.question}
+${worried.ask.whatYesMeans}
+${worried.ask.yes}`);
   // L407: the private-Fireside consent, from config (⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧): the question and the button he pressed
   add('fireside_private', `${firesides.consent.wording}
 ${firesides.consent.yes}`);

@@ -80,6 +80,7 @@ export const lines = {
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
   worryWaiting: () => 'Something new is waiting for the on-call team.',
+  checkIn: () => 'MCSA has a question for you.', // never what it is: the line may be read over his shoulder
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };

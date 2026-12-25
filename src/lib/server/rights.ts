@@ -17,7 +17,7 @@ import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
-import { worriesSentBy } from './worried';
+import { checkInsOffered, worriesSentBy } from './worried';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -36,7 +36,7 @@ export async function exportData(accountId: string) {
   const profile = (await op.query(`SELECT avatar_recipe, scene, shown_province AS "provinceOnProfile", province AS "provinceForTheMap", languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
-    `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
+    `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' WHEN r.purpose = 'check_in_yes' THEN 'asked in the moment, for one check-in; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
        JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
   const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
@@ -153,6 +153,7 @@ export async function exportData(accountId: string) {
   const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const worriesYouSent = await worriesSentBy(accountId);
+  const checkInsOfferedToYou = await checkInsOffered(accountId);
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -171,7 +172,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent, checkInsOffered: checkInsOfferedToYou,
     questionsAskedOnce: await askedExport(accountId),
     // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
     notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',

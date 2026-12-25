@@ -23,8 +23,9 @@ const STILL = 'The request is still yours, and nobody else has been alerted. You
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
-  if (!(await careHeldBy(params.id, me.accountId))) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
-  return { ref: randomUUID() as string };
+  const held = await careHeldBy(params.id, me.accountId);
+  if (!held) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
+  return { ref: randomUUID() as string, saidYes: held.saidYes };
 };
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */

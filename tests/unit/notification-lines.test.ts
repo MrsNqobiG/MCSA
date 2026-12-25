@@ -60,6 +60,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   bookingRequested: () => [lines.bookingRequested('Thabo_Rise', 'Thursday', '7pm')],
   questionAsked: () => [lines.questionAsked()],
   questionAnswered: () => [lines.questionAnswered()],
+  checkIn: () => [lines.checkIn()],
   worryWaiting: () => [lines.worryWaiting(), worried.alertText],
   verified: () => [lines.verified()],
   declined: () => [lines.declined()]

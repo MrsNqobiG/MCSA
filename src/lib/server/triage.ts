@@ -1,10 +1,12 @@
 import triageCfg from '../../../config/triage.v0.json';
+import worriedCfg from '../../../config/worried.v0.json';
 import { getPool } from './db';
 import { encryptField } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
 import type pg from 'pg';
 import { runOnce } from './run-once';
+import { tellOnCall } from './on-call';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -101,6 +103,10 @@ export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */
 export const claimLeaseSeconds = (): number => (triageCfg as { claimLeaseSeconds?: number }).claimLeaseSeconds ?? 600;
 
+/** HP-06: derived_from of a ticket his own yes to a check-in opened. Not an emergency (no tier), but its claim runs out too, later. */
+export const CHECK_IN = 'check_in_ask';
+export const checkInLeaseSeconds = (): number => worriedCfg.threadHours * 3600;
+
 /** ST5: what the expert whose claim lapsed is told — the addendum's words. Never "failed" or "missed": a fallback is the system working. */
 export const RETURNED_LINE = "Returned to the queue so he isn't left waiting.";
 export type ProgressKind = 'contact' | 'still_with_him';
@@ -112,9 +118,9 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
   const { rowCount } = await clinical.query(
     `UPDATE clinical.crisis_tickets
        SET status = 'claimed', claimed_by = $2, claimed_at = now(),
-           lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) ELSE NULL END
+           lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) WHEN derived_from = '${CHECK_IN}' THEN now() + make_interval(secs => $4) ELSE NULL END
      WHERE id = $1 AND status IN ('open','broadcast','fallback')`,
-    [ticketId, expertId, claimLeaseSeconds()]
+    [ticketId, expertId, claimLeaseSeconds(), checkInLeaseSeconds()]
   );
   const won = (rowCount ?? 0) > 0;
   if (won) {
@@ -157,14 +163,14 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
   const clinical = getPool('clinical');
   const { rows } = await clinical.query(
     `WITH renewed AS (
-       UPDATE clinical.crisis_tickets SET lease_until = now() + make_interval(secs => $4)
+       UPDATE clinical.crisis_tickets SET lease_until = now() + make_interval(secs => CASE WHEN derived_from = '${CHECK_IN}' THEN $5::float8 ELSE $4::float8 END)
         WHERE id = $1 AND status = 'claimed' AND claimed_by = $2
         RETURNING id
      ), ev AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'progress', $3 FROM renewed RETURNING 1
      )
      SELECT id FROM renewed`,
-    [ticketId, expertId, JSON.stringify({ kind }), claimLeaseSeconds()]
+    [ticketId, expertId, JSON.stringify({ kind }), claimLeaseSeconds(), checkInLeaseSeconds()]
   );
   if (rows.length) {
     await auditEvent(expertId, 'ticket.progress', { ticketId });
@@ -254,11 +260,13 @@ export async function sweepTimeouts(): Promise<number> {
     await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
     await auditEvent('system', 'ticket.returned', { ticketId: r.id });
   }
-  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
+  const urgent = returned.filter((r) => r.severity_tier === 1).length;
+  if (urgent) log.warn('tier1_claims_returned', { count: urgent });
+  if (returned.length > urgent) await tellOnCall(null); // he said yes and heard nothing: someone else must take it
   return rows.length + returned.length;
 }
 
-async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string }[]; returned: { id: string }[] }> {
+async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string }[]; returned: { id: string; severity_tier: number | null }[] }> {
   // L47: the status flip and BOTH events for every swept ticket are one statement. Before, each ticket's
   // events and audit entry were written one at a time, so after a burst a new ticket's fallback event
   // (which the fallback_fired detector reads) waited behind the whole backlog. Audit entries follow,
@@ -283,27 +291,30 @@ async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string 
   // timeout_at = now) — so the backup roster is alerted, tier1_unclaimed and fallback_fired see it, and
   // any expert may claim it again. FOR UPDATE SKIP LOCKED: a progress write holding the row wins; the
   // sweep takes it next round only if the lease is still lapsed. The COALESCE covers claims made
-  // before leases existed.
+  // before leases existed. HP-06: a check-in he said yes to comes back the same way, but as open: it is no emergency, so
+  // no alarm is due; the team on call is told below.
   const { rows: returned } = await clinical.query(
     `WITH due AS (
        SELECT id, claimed_by FROM clinical.crisis_tickets
-        WHERE status = 'claimed' AND severity_tier = 1
-          AND COALESCE(lease_until, claimed_at + make_interval(secs => $1)) < now()
+        WHERE status = 'claimed' AND ((severity_tier = 1 AND COALESCE(lease_until, claimed_at + make_interval(secs => $1)) < now())
+            OR (derived_from = '${CHECK_IN}' AND lease_until < now()))
         FOR UPDATE SKIP LOCKED
      ), back AS (
        UPDATE clinical.crisis_tickets t
-          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now(),
+          SET status = CASE WHEN t.severity_tier = 1 THEN 'fallback' ELSE 'open' END, claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
+              timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
               alert_round = t.alert_round + 1, round_started_at = now() -- L108: a new alert round begins
          FROM due WHERE t.id = due.id
-       RETURNING t.id, due.claimed_by
+       RETURNING t.id, t.severity_tier, due.claimed_by
      ), ev AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
        SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', b.claimed_by) ELSE '{}'::jsonb END
          FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
+        WHERE v.kind = 'lease_lapsed' OR b.severity_tier = 1
         ORDER BY b.id, v.o
        RETURNING 1
      )
-     SELECT id FROM back`,
+     SELECT id, severity_tier FROM back`,
     [claimLeaseSeconds()]
   );
   return { rows, returned };

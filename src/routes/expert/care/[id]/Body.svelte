@@ -10,7 +10,7 @@
 <HelpLink />
 <main class="plain-page">
   <h1>Messages with him</h1>
-  <p>He asked for help himself, so you may write first. He sees "On-call professional", never your name. His phone does not tell him about a reply: he has to open his messages.</p>
+  <p>{data.saidYes ? 'He said yes to a check-in' : 'He asked for help himself'}, so you may write first. He sees "On-call professional", never your name. His phone does not tell him about a reply: he has to open his messages.</p>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
   {#if form?.messages}

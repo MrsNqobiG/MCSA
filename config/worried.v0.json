@@ -8,5 +8,18 @@
   "claimHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: how long one professional holds a worry before others can take it.",
   "maxLetters": 1000,
   "alertText": "MCSA: something new is waiting for the on-call team. Open the expert view.",
-  "alertTextStatus": "COPY-UNREVIEWED. Fixed and content-free: safe on a lock screen."
+  "alertTextStatus": "COPY-UNREVIEWED. Fixed and content-free: safe on a lock screen.",
+  "askOn": false,
+  "askOnStatus": "OFF until a clinician signs the words and the times below, and the pages exist (his question, the professional's status). Off: no man is asked, and a question already sent is not shown.",
+  "ask": {
+    "status": "The question is the operator's (19 Oct). The rest is COPY-UNREVIEWED. All of it ⟦CLINICIAN-UNSIGNED⟧, and whether this yes is valid consent for health information ⟦LAWYER-UNSIGNED⟧.",
+    "question": "Someone from MCSA would like to check in. Open to it?",
+    "whatYesMeans": "Yes opens a private conversation with one of our on-call professionals. What you write there is kept safely as health information, and you can close it at any time.",
+    "yes": "Yes",
+    "no": "Not now"
+  },
+  "askAgainDays": 7,
+  "askAgainDaysStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: after one question, how long before a new worry may lead to another. No nagging.",
+  "threadHours": 24,
+  "threadHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: after his yes, how long a professional may be quiet before the conversation goes back to the others."
 }

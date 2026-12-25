@@ -25,13 +25,13 @@
     <a class="back" href="/signin">Sign in</a>
   {:else if data.thread}
     <h2>Your messages with the on-call team</h2>
-    <p>You asked for help on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
+    <p>You {data.thread.saidYes ? 'said yes to a check-in' : 'asked for help'} on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
     {#if data.messages.length}
       <ul>
         {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class="msg">{m.text}</p></li>{/each}
       </ul>
     {:else if !data.down}<p>No messages yet. You can write first.</p>{/if}
-    {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help. To start again, write a message.</p>{/if}
+    {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you {data.thread.saidYes ? 'said yes to a check-in' : 'asked for help'}. To start again, write a message.</p>{/if}
     <form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
       <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={data.ref} />
       <label>Write a message<textarea name="text" rows="4" maxlength="2000" required>{form?.text ?? ''}</textarea></label>

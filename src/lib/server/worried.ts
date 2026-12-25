@@ -14,8 +14,12 @@
  *
  * The page that sends one must keep the help numbers on screen, whatever this answers, the daily limit included. No AI, no lexicon.
  *
- * NOT built: the notice that asks him "Open to it?" and the care thread after his yes (HP-06), so today a professional can read
- * a worry and record what he decided, but can't reach the man here; reminders while a worry waits; the clinician's word on how urgent one is.
+ * Reaching him (HP-06, PR-12; operator, 19 Oct): the one holding the worry can ask him, once, "Someone from MCSA would like to check
+ * in. Open to it?". It ships OFF (askOn). Only his yes opens a private thread (care.ts), after his consent is stored; "not now" ends
+ * it. He is never told there was a worry. His side has its own id for the question, so no log or page of his names the case.
+ *
+ * NOT built: the pages; the same question after a rally request or an unasked ticket; what a professional does when he does not answer
+ * (the plan's guess, writing to him in the thread, would be contact without his yes: for the clinician); reminders; how urgent a worry is.
  */
 import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/worried.v0.json';
@@ -25,9 +29,10 @@ import { auditEvent } from './audit';
 import { beforeDecrypt } from './decrypt-guard';
 import { canonicalHandle } from './handle';
 import { repeatRef } from './care';
+import { recordOnceConsent } from './identity';
 import { lines, notify } from './notifications';
-import { pushTo } from './staff-push';
-import { log } from './log';
+import { roster, tellOnCall, tellStaff, tellThem, type Tell } from './on-call';
+import { CHECK_IN, auditRaised, checkInLeaseSeconds, insertTicket, type Raised } from './triage';
 
 const NOTE = 'worry.note.content';
 const CLOSE = 'worry.close.content';
@@ -35,19 +40,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WAITING = `closed_at IS NULL AND (claimed_by IS NULL OR claimed_until <= now())`;
 const HIS = `closed_at IS NULL AND claimed_by = $2 AND claimed_until > now()`;
 
+const isOnCall = async (accountId: string) => (await roster()).some((r) => r.id === accountId);
 const isVerified = async (accountId: string) => UUID.test(accountId) && Boolean((await getPool('operational').query(
   `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [accountId])).rowCount);
-
-/** The professionals on call now, the backups last. */
-async function roster(): Promise<{ id: string; backup: boolean }[]> {
-  return (await getPool('operational').query(
-    `SELECT o.account_id AS id, o.is_backup AS backup FROM operational.on_call o JOIN operational.accounts a ON a.id = o.account_id
-      WHERE o.active AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY o.is_backup`)).rows;
-}
-const isOnCall = async (accountId: string) => (await roster()).some((r) => r.id === accountId);
-
-type Tell = (who: string, line: string) => Promise<unknown>;
-const tellStaff: Tell = async (who, line) => { await Promise.all([notify(who, 'System', lines.worryWaiting(), null), pushTo(who, line, 'worry')]); };
 
 export type SentAs = 'brother' | 'grootman' | 'crew';
 /** onDuty: is any professional on call to see it now? The page says so honestly; the worry is kept either way. */
@@ -96,11 +91,9 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
   } finally { cl.release(); }
 
   await auditEvent(input.accountId, 'worry.raised', { worryId: stored.worryId });
-  // a new case: everyone on call (the backups only when nobody else is). One that is held: its holder. One already waiting: they know
-  const first = onCall.filter((r) => !r.backup);
-  const who = stored.holder ? [stored.holder] : stored.fresh ? (first.length ? first : onCall).map((r) => r.id) : [];
-  const told = await Promise.allSettled(who.map((x) => tell(x, cfg.alertText)));
-  if (told.some((t) => t.status === 'rejected')) log.warn('worry_alert_failed', { count: told.length });
+  // a new case: everyone on call. One that is held: its holder. One already waiting: they know
+  if (stored.holder) await tellThem([stored.holder], tell);
+  else if (stored.fresh) await tellOnCall(about, tell);
   return { ok: true, onDuty };
 }
 
@@ -114,12 +107,15 @@ export async function waitingWorries(expertId: string): Promise<{ id: string; si
 }
 
 /** The ones he holds now. `unread`: a report came in since he last read it. */
-export async function myClaimedWorries(expertId: string): Promise<{ id: string; since: Date; until: Date; unread: boolean }[]> {
+export type AskStatus = { sentAt: Date; seenAt: Date | null; answer: 'yes' | 'no' | null; ticketId: string | null };
+export async function myClaimedWorries(expertId: string): Promise<{ id: string; since: Date; until: Date; unread: boolean; ask: AskStatus | null }[]> {
   if (!(await isVerified(expertId))) return [];
-  return (await getPool('clinical').query(
-    `SELECT w.id, w.opened_at AS since, w.claimed_until AS until,
+  const { rows } = await getPool('clinical').query(
+    `SELECT w.id, w.opened_at AS since, w.claimed_until AS until, w.asked_at, w.seen_at, w.answer, w.ticket_id,
             w.read_at IS NULL OR EXISTS (SELECT 1 FROM clinical.worry_reports r WHERE r.worry_id = w.id AND r.at > w.read_at) AS unread
-       FROM clinical.worries w WHERE w.closed_at IS NULL AND w.claimed_by = $1 AND w.claimed_until > now() ORDER BY w.claimed_at, w.id`, [expertId])).rows;
+       FROM clinical.worries w WHERE w.closed_at IS NULL AND w.claimed_by = $1 AND w.claimed_until > now() ORDER BY w.claimed_at, w.id`, [expertId]);
+  return rows.map((r) => ({ id: r.id, since: r.since, until: r.until, unread: r.unread,
+    ask: r.asked_at ? { sentAt: r.asked_at, seenAt: r.seen_at, answer: r.answer, ticketId: r.ticket_id } : null }));
 }
 
 /** First to claim, as a help request. 'gone' = not waiting, or not his to claim. */
@@ -192,6 +188,90 @@ export async function putBackWorry(id: string, expertId: string): Promise<boolea
     `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL WHERE id = $1 AND ${HIS}`, [id, expertId]);
   if (rowCount) await auditEvent(expertId, 'worry.put_back', { worryId: id });
   return Boolean(rowCount);
+}
+
+/** HP-06: the one holding it asks him, once per worry, and only after reading it. 'too_soon': he was asked lately about another. */
+export async function askHim(input: { id: string; expertId: string }): Promise<{ ok: true } | { ok: false; reason: 'off' | 'not_yours' | 'unread' | 'already_asked' | 'too_soon' | 'gone' }> {
+  if (!cfg.askOn) return { ok: false, reason: 'off' };
+  if (!UUID.test(input.id) || !(await isVerified(input.expertId))) return { ok: false, reason: 'not_yours' };
+  const cl = getPool('clinical');
+  const w = (await cl.query(`SELECT about_ref, read_at, asked_at FROM clinical.worries WHERE id = $1 AND ${HIS}`, [input.id, input.expertId])).rows[0];
+  if (!w) return { ok: false, reason: 'not_yours' };
+  if (!w.read_at) return { ok: false, reason: 'unread' };
+  if (w.asked_at) return { ok: false, reason: 'already_asked' };
+  if (!(await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NULL`, [w.about_ref])).rowCount) return { ok: false, reason: 'gone' };
+  if ((await cl.query(`SELECT 1 FROM clinical.worries WHERE about_ref = $1 AND id <> $3 AND asked_at > now() - make_interval(days => $2)`, [w.about_ref, cfg.askAgainDays, input.id])).rowCount) return { ok: false, reason: 'too_soon' };
+  // one open case per man, so this one row is the whole race
+  const { rowCount } = await cl.query(`UPDATE clinical.worries SET ask_id = $3, asked_at = now() WHERE id = $1 AND ${HIS} AND asked_at IS NULL`, [input.id, input.expertId, randomUUID()]);
+  if (!rowCount) return { ok: false, reason: 'already_asked' };
+  await auditEvent(input.expertId, 'worry.asked', { worryId: input.id });
+  await notify(w.about_ref, 'System', lines.checkIn(), null);
+  return { ok: true };
+}
+
+/** The question waiting for him, for his page; null = none. Showing it marks it seen, so call it only when he opens that page. */
+export async function myCheckInAsk(accountId: string): Promise<{ id: string; at: Date; question: string } | null> {
+  if (!cfg.askOn || !UUID.test(accountId)) return null;
+  const r = (await getPool('clinical').query(
+    `UPDATE clinical.worries SET seen_at = COALESCE(seen_at, now()) WHERE about_ref = $1 AND closed_at IS NULL AND asked_at IS NOT NULL AND answer IS NULL
+     RETURNING ask_id, asked_at`, [accountId])).rows[0];
+  return r ? { id: r.ask_id, at: r.asked_at, question: cfg.ask.question } : null;
+}
+
+export type CheckInAnswer = { ok: true; answer: 'yes' | 'no'; ticketId: string | null } | { ok: false; reason: 'gone' | 'try_again' };
+/**
+ * His answer. Yes: his consent is stored first, then one thread opens, with the professional holding the worry now, or in the
+ * queue when nobody does. Not now: nothing opens, and he may still say yes while the case is open. A yes is ended by him, in the thread.
+ * The page shows the help numbers whatever this answers.
+ */
+export async function answerCheckIn(input: { accountId: string; id: string; answer: 'yes' | 'no' }, tell: Tell = tellStaff): Promise<CheckInAnswer> {
+  if (!cfg.askOn || !UUID.test(input.id) || !UUID.test(input.accountId)) return { ok: false, reason: 'gone' };
+  const open = `ask_id = $1 AND about_ref = $2 AND closed_at IS NULL`;
+  const pool = getPool('clinical');
+  if (!(await pool.query(`SELECT 1 FROM clinical.worries WHERE ${open}`, [input.id, input.accountId])).rowCount) return { ok: false, reason: 'gone' };
+  if (input.answer === 'yes') {
+    try { await recordOnceConsent(input.accountId, 'check_in_yes', input.id, null); } catch { return { ok: false, reason: 'try_again' }; }
+  }
+  let raised: Raised | null = null, holder: string | null = null;
+  const cl = await pool.connect();
+  try {
+    await cl.query('BEGIN');
+    const w = (await cl.query(
+      `SELECT id, answer, ticket_id, CASE WHEN claimed_until > now() THEN claimed_by END AS holder FROM clinical.worries WHERE ${open} FOR UPDATE`, [input.id, input.accountId])).rows[0];
+    if (!w || w.answer === 'yes' || w.answer === input.answer) {
+      await cl.query('ROLLBACK');
+      return w ? { ok: true, answer: w.answer, ticketId: w.ticket_id } : { ok: false, reason: 'gone' };
+    }
+    if (input.answer === 'yes') {
+      raised = await insertTicket(cl, { raisedBy: input.accountId, source: 'manual', hint: 'check_in_yes', clientRef: input.id });
+      holder = w.holder;
+      await cl.query(
+        `UPDATE clinical.crisis_tickets SET derived_from = $2, status = CASE WHEN $3::uuid IS NULL THEN status ELSE 'claimed' END, claimed_by = $3::uuid,
+                claimed_at = CASE WHEN $3::uuid IS NULL THEN NULL ELSE now() END, lease_until = CASE WHEN $3::uuid IS NULL THEN NULL ELSE now() + make_interval(secs => $4) END
+          WHERE id = $1`, [raised.ticketId, CHECK_IN, holder, checkInLeaseSeconds()]);
+      if (holder) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'claimed', $2)`, [raised.ticketId, JSON.stringify({ expertId: holder })]);
+    }
+    await cl.query(`UPDATE clinical.worries SET answer = $2, answered_at = now(), ticket_id = $3 WHERE id = $1`, [w.id, input.answer, raised?.ticketId ?? null]);
+    await cl.query('COMMIT');
+  } catch (e) {
+    await cl.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { cl.release(); }
+  // his own entry never names the case: his log is his to read
+  await auditEvent(input.accountId, 'check_in.answered', raised ? { ticketId: raised.ticketId } : {});
+  if (!raised) return { ok: true, answer: 'no', ticketId: null };
+  await auditRaised(input.accountId, raised);
+  if (holder) {
+    await auditEvent(holder, 'ticket.claimed', { ticketId: raised.ticketId });
+    await tellThem([holder], tell);
+  } else await tellOnCall(input.accountId, tell);
+  return { ok: true, answer: 'yes', ticketId: raised.ticketId };
+}
+
+/** For his download (s23): each time he was asked, and what he said. Nothing of the worry behind it. */
+export async function checkInsOffered(accountId: string): Promise<{ askedAt: Date; openedAt: Date | null; answer: string | null; answeredAt: Date | null }[]> {
+  return (await getPool('clinical').query(
+    `SELECT asked_at AS "askedAt", seen_at AS "openedAt", answer, answered_at AS "answeredAt" FROM clinical.worries WHERE about_ref = $1 AND asked_at IS NOT NULL ORDER BY asked_at`, [accountId])).rows;
 }
 
 /** MD-14: does an open worry exist about this man? Staff moderators only, and only yes or no. null = not his to ask, himself included. */

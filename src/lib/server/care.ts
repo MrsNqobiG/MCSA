@@ -20,13 +20,16 @@
  * expert can then write nothing more; if he writes again it opens again. His request to the team is untouched by either.
  * His own messages do NOT renew the expert's lease: a silent expert must still lose the claim (ST5) ⟦CLINICIAN-UNSIGNED⟧.
  *
- * NOT built: the ask-first invite nudge (#44/F-008, behind inviteEnabled), read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
+ * The one other way in (operator, 19 Oct; HP-06): his own yes to "Someone from MCSA would like to check in. Open to it?". Only
+ * worried.ts answerCheckIn writes that ticket's derived_from, after his consent is stored; a request can't claim it for itself.
+ *
+ * NOT built: read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
 import { getPool } from './db';
 import { seal, open } from './crypto';
 import { auditEvent } from './audit';
-import { recordProgress } from './triage';
+import { CHECK_IN, recordProgress } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
 import alerting from '../../../config/alerting.v0.json';
@@ -44,23 +47,24 @@ type TicketRow = {
   lease_until: Date | null;
   claimed_at: Date | null;
   created_meta: { source?: string; hint?: string } | null;
+  derived_from: string | null;
 };
 
 /** The ticket and its 'created' event's routing facts (source, hint), or null for a malformed or unknown id. */
 async function loadTicket(ticketId: string): Promise<TicketRow | null> {
   if (!UUID.test(String(ticketId ?? ''))) return null;
   const { rows } = await getPool('clinical').query(
-    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, e.meta AS created_meta
+    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, t.derived_from, e.meta AS created_meta
        FROM clinical.crisis_tickets t
        LEFT JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created'
       WHERE t.id = $1 LIMIT 1`, [ticketId]);
   return rows[0] ?? null;
 }
 
-/** Does this ticket have a thread at all: his own consented Tier-1 "I'm not safe"? */
+/** Does this ticket have a thread at all: his own consented Tier-1 "I'm not safe", or his yes to a check-in? */
 function hasThread(t: TicketRow | null): t is TicketRow {
-  return !!t && t.raised_by !== null && t.severity_tier === 1 &&
-    t.created_meta?.source === 'help' && t.created_meta?.hint === 'not_safe';
+  return !!t && t.raised_by !== null && (t.derived_from === CHECK_IN || (t.severity_tier === 1 &&
+    t.created_meta?.source === 'help' && t.created_meta?.hint === 'not_safe'));
 }
 
 /**
@@ -75,20 +79,24 @@ function participantRole(t: TicketRow, who: string): 'member' | 'expert' | null 
   return claimLive ? 'expert' : null;
 }
 
+/** The same rule as hasThread, for a list: `t` is the ticket's alias. */
+export const THREAD_SQL = `(t.raised_by IS NOT NULL AND (t.derived_from = '${CHECK_IN}' OR (t.severity_tier = 1
+        AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe'))))`;
+
 type ThreadEvent = { kind: string } | undefined;
 const LAST = `SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind IN ('thread_closed', 'thread_reopened') ORDER BY at DESC, id DESC LIMIT 1`;
 const isClosed = async (ticketId: string) => ((await getPool('clinical').query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
 
-export type OwnThread = { id: string; at: Date; closed: boolean };
+/** saidYes: it opened with his yes to a check-in, so no page may say he asked for help. */
+export type OwnThread = { id: string; at: Date; closed: boolean; saidYes: boolean };
 /** His own requests that have a thread, newest first. Metadata only: nothing is decrypted. */
 export async function ownThreads(accountId: string): Promise<OwnThread[]> {
   if (!UUID.test(String(accountId ?? ''))) return [];
   const { rows } = await getPool('clinical').query(
-    `SELECT t.id, t.created_at AS at, COALESCE((SELECT x.kind = 'thread_closed' FROM clinical.ticket_events x
+    `SELECT t.id, t.created_at AS at, t.derived_from IS NOT DISTINCT FROM '${CHECK_IN}' AS "saidYes", COALESCE((SELECT x.kind = 'thread_closed' FROM clinical.ticket_events x
               WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), false) AS closed
        FROM clinical.crisis_tickets t
-      WHERE t.raised_by = $1 AND t.severity_tier = 1
-        AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')
+      WHERE t.raised_by = $1 AND ${THREAD_SQL}
       ORDER BY t.created_at DESC, t.id LIMIT 20`, [accountId]);
   return rows as OwnThread[];
 }
@@ -103,10 +111,10 @@ export async function closeThread(ticketId: string, accountId: string): Promise<
   return true;
 }
 
-/** Does this expert hold the live claim on a request that has a thread, and since when? null = he does not. */
-export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null } | null> {
+/** Does this expert hold the live claim on a request that has a thread, since when, and how did it open? null = he does not. */
+export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null; saidYes: boolean } | null> {
   const t = await loadTicket(ticketId);
-  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at } : null;
+  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at, saidYes: t.derived_from === CHECK_IN } : null;
 }
 
 /**

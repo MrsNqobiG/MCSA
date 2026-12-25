@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
     if (!t) return none;
     const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
-    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
+    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed, saidYes: t.saidYes }, messages: own.ok ? own.messages : [],
       others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
   } catch {
     return { ...none, down: true };

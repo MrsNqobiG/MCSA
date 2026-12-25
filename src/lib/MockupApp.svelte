@@ -1,5 +1,5 @@
 <script>
-  import { mark } from './phone-mark';
+  import { under } from './phone-mark';
   import { play } from '$lib/look/sound.svelte.js'; // U7: the send tone plays only once the server has taken the message
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
   // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
@@ -635,7 +635,7 @@
     if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); await wiped; owe(o); }
     await settleOut();
     if (owes('o')) throw new Error('log-out owed');
-    const at = mark(), me = await api('/api/me'); // G94: his name comes with the life it was asked in, so nothing has to ask for it again
+    const [me, at] = await under(() => api('/api/me'), (m) => m?.signedIn); // G94: his name comes with the life it was asked in, so nothing has to ask for it again
     if (me && typeof me === 'object') me.at = at;
     return me;
   }
@@ -979,7 +979,7 @@
     if (!held) { held = true; history.replaceState(history.state, '', '/'); hold(); }
     try {
       await settleOut(); // F42: never ends the sign-in made here
-      const at = mark(), res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
+      const [res, at] = await under(() => api('/api/auth/signup', { handle: handle.trim(), passphrase, .../** @type {any} */ (join).payload }), (r) => r?.ok);
       if (res?.ok) {
         signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."

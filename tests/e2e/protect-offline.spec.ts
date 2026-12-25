@@ -222,6 +222,13 @@ test('G94: the phone is logged out in another tab while Home is still asking who
   await expect(page.locator('[data-host-screen="report"]')).toContainText("we can't say if it was sent");
 });
 
+test('G94: a phone nobody is signed in on keeps no mark of any kind, not even while the server is slow or gone', async ({ page }) => {
+  const kept = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'mcsa.kept.v1'));
+  let asked = 0; await page.route('**/api/me', async (r) => { asked++; await new Promise((ok) => setTimeout(ok, 400)); if (asked === 1) await r.continue(); else await r.abort(); });
+  await page.goto('/'); await expect.poll(() => asked).toBe(1); await expect.poll(kept).toEqual([]); // answered: nobody
+  await page.goto('/'); await expect.poll(() => asked).toBeGreaterThan(1); await expect.poll(kept).toEqual([]); // never answered
+});
+
 test('the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   test.setTimeout(90_000);

@@ -54,3 +54,19 @@ for (const { name, set, from, enter } of SETS) test(`the demos for ${name}`, asy
   }
   expect(writes, 'something left the phone').toEqual([]);
 });
+
+test('G75: a button that switches on is readable at once, never half-faded', async ({ page }) => {
+  const slug = Object.entries(men.pages as Record<string, P>).find(([, p]) => p.act && p.blocks.filter((b) => b.choices || b.field || b.ticks).length === 1 && p.blocks.some((b) => b.choices))![0];
+  const p = (men.pages as Record<string, P>)[slug];
+  await page.goto(`${men.base}/${slug}`);
+  const choice = page.getByLabel(p.blocks.find((b) => b.choices)!.choices![0], { exact: true });
+  await expect(choice).toBeEnabled();
+  await expect(page.getByRole('button', { name: p.act, exact: true })).toBeDisabled();
+  const seen = await choice.evaluate(async (el: HTMLElement) => {
+    const b = document.querySelector<HTMLButtonElement>('main .lk-btn.wide')!, before = getComputedStyle(b).opacity;
+    el.click();
+    while (b.disabled) await new Promise(requestAnimationFrame);
+    return [before, getComputedStyle(b).opacity];
+  });
+  expect(seen).toEqual(['0.5', '1']);
+});

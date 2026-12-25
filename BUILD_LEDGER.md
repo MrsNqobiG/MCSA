@@ -7025,3 +7025,10 @@ GUARD: `.size-limit.cjs`, `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pag
 - **Found by** `recovered-batch-5.spec.ts` (ON-29), which timed out on `94ea208d`. The test was right and is unchanged. The service worker is not the cause: it gives up on a file after 20 seconds.
 - **Now:** the list is there from the start, each line saying "Checking", and the words above it keep their room.
 GUARD: `tests/e2e/recovered-batch-2.spec.ts` (a tap under way when the check ends, in all five states; failed first)
+
+### G75 — A button that switches on is readable at once (25 Dec 2026)
+- **Limits first:** the race was seen only on CI's mobile Safari. Here, in Chromium, the half-faded button itself was reproduced, not the race with the contrast check.
+- **DEFECT:** buttons are half-faded while they are off, and that fade was animated. When a page finished starting, or he gave the last answer, the button's words were below 4.5:1 contrast for 0.15 s.
+- **CORRECTION to G66:** it waited for fades already running when the contrast check began. On a slow start the button switched on after that, so mobile Safari failed again on `bf463b0d` ("supervision"). G66's wait stays; the cause is now gone from the app.
+- **Now:** `look.css` no longer animates the opacity of buttons and chips. How a press looks is unchanged, and so are rows, cards and page changes.
+GUARD: `tests/unit/buttons-do-not-fade.test.ts` (no rule animates a button's opacity), `tests/e2e/demo-pages.spec.ts` (G75: full strength the moment it switches on); both failed first

@@ -143,7 +143,9 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk :is(.lk-row, .pick, .lk-card):is(button, a):not([aria-pressed="true"]):active, .lk .pick:not([aria-pressed="true"]):active { background-color: var(--t-wash); } /* review: a chosen pick keeps its own contrast while pressed */
 .lk :is(.lk-row, .pick, .tabs a, .tabs button):active { opacity: 0.86; }
 @media (prefers-reduced-motion: no-preference) {
-  .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-card, .lk-seg button, .lk-row, .pick) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house), opacity 0.15s var(--w-ease-house); }
+  .lk :is(.lk-card, .lk-row, .pick) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house), opacity 0.15s var(--w-ease-house); }
+  /* G75: no opacity here. A button that has just switched on is readable at once, never half-faded. */
+  .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house); }
   .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: translateY(1px) scale(0.98); }
   /* a screen change (his tap) eases in: a TRANSITION from a starting style, 180 ms, opacity and a 6 px rise, nothing
      downloaded; no keyframes (the approved look's rule). Not in Battery saver or Calm screen. A browser without
@@ -155,7 +157,7 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
      never reduced motion (this block), and only on a member screen marked data-motion (help, crisis, check-in,
      composer, rally, consent, privacy and staff screens never carry the mark) that shows no plain help or distress
      card. Transforms and opacity only: no keyframes, no blur, nothing downloaded. */
-  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button, .react) { transition: transform 360ms var(--lk-spring), background-color 0.2s var(--w-ease-house), box-shadow 0.25s var(--w-ease-house), opacity 0.15s var(--w-ease-house); }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button, .react) { transition: transform 360ms var(--lk-spring), background-color 0.2s var(--w-ease-house), box-shadow 0.25s var(--w-ease-house); }
   html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: scale(0.94); transition-duration: 80ms; }
   html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .react:active { transform: scale(0.9); transition-duration: 80ms; }
   html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-row, .pick):active:not(#lk-x) { transform: scale(0.985); transition-duration: 80ms; } /* :not(#lk-x) outranks the row-arrival rule, so the press is quick */

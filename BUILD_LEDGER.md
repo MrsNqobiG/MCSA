@@ -7979,6 +7979,13 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
 
+### F221 — After a check-in, a late line no longer moves the links he is tapping (25 Dec 2026)
+Limits first: his crews still come in above "Talk to a professional" once they have loaded, so that button can still move once. A real phone was not used. The number of men now stands under "Not now", ⟦COPY-UNREVIEWED⟧ as before.
+
+**DEFECT:** "You're one of 10 majita who checked in today" came in above the links 0.6 seconds or more after the row opened and pushed them down 36 px. When it came between finger down and finger up, the tap did nothing. It needs enough men checked in for the number to show, so it was seen only on a used database: `tests/e2e/after-checkin.spec.ts:117` on PR 113 (mobile-safari 1/2, CI run 51837280983) stayed on Home. That this is what happened in that run is the likely reading, not proven.
+**FIX:** the line is last in the card (`src/lib/look/AfterCheckin.svelte`), so nothing he can tap is under it.
+GUARD: `tests/e2e/after-checkin.spec.ts` (fails on the code before this)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

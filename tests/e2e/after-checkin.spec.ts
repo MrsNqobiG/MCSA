@@ -133,6 +133,21 @@ test('his own crew is offered by name, with a line ready in the box that he can 
   await sql.end();
 });
 
+test('F221: the number arriving while his finger is down does not move the link he is tapping', async ({ page }) => {
+  await join(page);
+  let arrive = () => {}; const held = new Promise<void>((ok) => { arrive = ok; });
+  await page.route('**/api/checkin/today', async (r) => { await held; await r.fulfill({ json: { ok: true, mine: true, men: 10 } }); });
+  await tap(page, 2);
+  await expect(asked(page)).toBeVisible();
+  await asked(page).scrollIntoViewIfNeeded();
+  const before = (await asked(page).boundingBox())!;
+  await page.mouse.move(before.x + 40, before.y + 6); await page.mouse.down();
+  arrive();
+  await expect(row(page)).toContainText("You're one of 10 majita");
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/journal/);
+});
+
 test('words he takes out of the journal start are not kept on his phone', async ({ page }) => {
   await join(page); await page.goto('/journal?start=1');
   const box = page.getByLabel('Write what you want');

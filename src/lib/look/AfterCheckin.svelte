@@ -35,7 +35,6 @@
 
 <details class="lk-card after" data-screen-code="MJ-22" bind:open>
   <summary>Want to talk about it?</summary>
-  <p class="lk-meta" role="status">{men ? `You're one of ${men} majita who checked in today.` : ''}</p>
   <ul>
     <li><a href="/journal?start=1">Write it in my journal</a></li>
     {#each crews as c (c.id)}<li><a href="/crews/{c.id}?start=1">My crew: {c.name}</a></li>{/each}
@@ -49,6 +48,8 @@
     </ul>
   </details>
   <button class="lk-btn ghost" onclick={(e) => { open = false; e.currentTarget.closest('details')?.querySelector('summary')?.focus(); }}>Not now</button>
+  <!-- F221: last, because it comes later than the rest: above the links it moved them under his finger -->
+  <p class="lk-meta" role="status">{men ? `You're one of ${men} majita who checked in today.` : ''}</p>
 </details>
 
 <style>

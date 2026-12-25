@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 186 |
+| works (checked) | 187 |
 | partly works | 129 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 205 |
+| not found in code | 204 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 9 | 0 | 0 | 1 | 1 | 0 | 37 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 11 | 7 | 0 | 4 | 0 | 1 | 0 | 26 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 12 | 7 | 0 | 4 | 0 | 1 | 0 | 25 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -661,7 +661,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
-| N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
+| N85 | Empty states for every list [B some; D all] | [-] keep | works (checked) | set by hand | 27 lists a man has — tests/e2e/empty-states.spec.ts — F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |
 | X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause |
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |

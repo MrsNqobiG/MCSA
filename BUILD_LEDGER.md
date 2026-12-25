@@ -8798,3 +8798,10 @@ GUARD: `tests/e2e/stuck-connection.spec.ts`, `tests/e2e/firesides.spec.ts` (both
 - `/admin/man-power` shows what earns points, what never does, and the most a man can earn in a day. It says plainly that a real-life action earns nothing yet, because the app cannot confirm one. A test holds that line to the code: the day it starts to pay, the test fails until the page changes.
 - N112 checked: ratings already show to admins in full groups of ten on `/admin/sessions` (F21). The line below which a professional cannot go on is still not decided, so there is no alert.
 GUARD: `tests/unit/app-settings.test.ts`, `tests/e2e/admin-settings.spec.ts`, `tests/tier1/staff-doors.test.ts`
+
+### F214 — No list leaves a new man with nothing to do (N85) (25 Dec 2026)
+- **Limits first:** 27 of his lists are checked, as a new man, by one test. Staff lists have their own tests and are not in it. The help directory is the Crisis builder's and is left as it is: it says nobody has been checked yet, with the help route above. The new words are not reviewed.
+- Saved, quiet notifications, and private Firesides when none is open had no way on. Each now leads to the open Firesides. Saved also says how to save a post, and Shoutouts how one arrives.
+- **DEFECT:** a signed-in man's own Saved list carried the "DEMO DATA" tag, though the server had sent every row. The tag is now only there signed out, where the rows are the design's.
+- The test opens each list, waits for it, and fails if it is blank, still loading, tagged as demo, has nowhere to go, or links to a page that does not answer.
+GUARD: `tests/e2e/empty-states.spec.ts`

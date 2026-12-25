@@ -95,6 +95,7 @@
     <p role="alert">No connection, so the Firesides can't load. <button type="button" onclick={load}>Try again</button></p>
   {:else if list.length === 0}
     <p class="empty">No private Fireside is open yet. Each one opens once a moderator from that community holds it. The help card is always there: <a href="/help" data-sveltekit-reload>help numbers</a>.</p>
+    <a class="lk-btn wide" href="/?screen=rooms">See the open Firesides</a>
   {:else}
     <ul>
       {#each list as f (f.id)}

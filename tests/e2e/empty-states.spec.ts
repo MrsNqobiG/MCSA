@@ -64,3 +64,29 @@ test('A20 at 320px: Report and Block are both fully on screen, never pushed off 
   await expect(screen.getByRole('button', { name: 'Report' })).toBeInViewport({ ratio: 1 });
   await expect(screen.locator('[data-action="blockDm"]')).toBeInViewport({ ratio: 1 });
 });
+
+/** N85 (F214): each list a new man opens says in words that it is empty, and gives him somewhere to go that opens. */
+const LISTS = ['/?screen=home', '/?screen=notifs', '/?screen=saved', '/messages', '/messages/notices', '/bookings', '/profile/pros', '/profile/milestones', '/profile/awards', '/goals', '/better-man/plans', '/better-man/tasks/offer', '/cosign',
+  '/firesides', '/crews', '/crews/browse', '/challenges', '/challenges/leaderboard', '/majita/new-brothers', '/shoutouts', '/pass-it-down', '/wins', '/ask-expert/mine', '/grootman', '/posts/held', '/settings/blocked', '/settings/waiting'];
+test('N85: a new man never meets a blank list, and each has a way on that works', async ({ page }) => {
+  test.setTimeout(180_000);
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  expect(await signup(page, 'es_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+  const wrong: string[] = [], hrefs = new Set<string>();
+  for (const u of LISTS) {
+    await page.goto(u);
+    const main = page.locator('.phone, main').first();
+    // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
+    await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 });
+    await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 });
+    const out = await main.evaluate((m) => ({ demo: !!document.querySelector('.demo-chip'), links: [...m.querySelectorAll('a[href]')].filter((a) => (a as HTMLElement).offsetHeight > 0).map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') && !h.startsWith('/help')), acts: m.querySelectorAll('[data-empty] button, button.lk-btn').length }));
+    if (!out.links.length && !out.acts) wrong.push(`${u}: nowhere to go`);
+    if (out.demo) wrong.push(`${u}: says demo data over his own list`);
+    out.links.forEach((h) => hrefs.add(h));
+  }
+  for (const h of hrefs) { const s = (await page.request.get(h)).status(); if (s >= 400) wrong.push(`${h} answers ${s}`); }
+  expect(wrong).toEqual([]);
+  // the two that had none lead to the Firesides
+  for (const u of ['/?screen=notifs', '/?screen=saved']) { await page.goto(u); await page.locator('[data-empty]').getByRole('button', { name: 'Find a Fireside' }).click(); await expect(page.locator('[data-screen-label^="A11"]')).toBeVisible(); }
+  await page.goto('/firesides'); await page.getByRole('link', { name: 'See the open Firesides' }).click(); await expect(page.locator('[data-screen-label^="A11"]')).toBeVisible();
+});

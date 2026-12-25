@@ -36,7 +36,7 @@
   "n103": {
     "title": "Your shoutouts",
     "lead": "Only you can see them, until you show one.",
-    "emptyText": "No shoutouts yet."
+    "emptyText": "No shoutouts yet. When a brother in your crew thanks you, it shows here."
   },
   "crews": {
     "maxMembers": 8,

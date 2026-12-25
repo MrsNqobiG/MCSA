@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 186,
+    "works": 187,
     "partly": 129,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 205,
+    "not-found": 204,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -6270,10 +6270,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "27 lists a man has — tests/e2e/empty-states.spec.ts",
+      "note": "F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own"
     },
     {
       "code": "X-16",

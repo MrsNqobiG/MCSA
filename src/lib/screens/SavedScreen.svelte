@@ -25,7 +25,7 @@
     {:else if v.savedState === 'error'}
       <div class="state err" role="alert" data-state="error"><p>{C.savedError.value}</p><button class="lk-btn ghost" data-action="retrySaved" onclick={v.retrySaved}>{C.savedRetry.value}</button></div>
     {:else if v.saved.length === 0}
-      <EmptyState icon="bookmark" text={C.savedEmpty.value} />
+      <EmptyState icon="bookmark" text={C.savedEmpty.value} action="goRooms" cta={C.findFireside.value} onclick={v.goRooms} />
     {/if}
     {#each v.saved as sv (sv.id ?? sv.text)}
       <article class="lk-card lk-pad item">

@@ -1448,6 +1448,11 @@
       "status": "partly",
       "evidence": "/admin/sessions — tests/tier1/booking-followups.test.ts",
       "note": "F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided"
+    },
+    "N85": {
+      "status": "works",
+      "evidence": "27 lists a man has — tests/e2e/empty-states.spec.ts",
+      "note": "F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own"
     }
   }
 }

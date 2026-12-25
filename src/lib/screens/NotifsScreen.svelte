@@ -22,7 +22,7 @@
       {#if current && current.label !== 'All'}
         <EmptyState icon="bell" text={C.emptyFilter.value.replace('{filter}', current.label)} action="f.pick" cta={C.emptyShowAll.value} onclick={v.notifFilters[0].pick} />
       {:else}
-        <EmptyState icon="bell" text={C.notifsEmpty.value} />
+        <EmptyState icon="bell" text={C.notifsEmpty.value} action="goRooms" cta={C.findFireside.value} onclick={v.goRooms} />
       {/if}
     {:else}
     <div class="lk-card lk-rows">

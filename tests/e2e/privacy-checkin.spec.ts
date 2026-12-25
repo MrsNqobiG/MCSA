@@ -93,7 +93,7 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   const ask = page.getByLabel(/your passphrase/), go = page.locator('[data-action="n35.download"]');
   await ask.fill('not his words'); await go.click();
   await expect(page.locator('main [role="alert"]')).toContainText('That passphrase is not right.');
-  await expect(page.locator('a[href="/help"]').first()).toBeAttached();
+  await expect(page.locator('a[href="/help"]:visible').first()).toBeVisible(); // F131: a help link he can see, not only one in the page
   const download = page.waitForEvent('download');
   await ask.fill('correct horse battery'); await go.click();
   const file = await (await download).path();

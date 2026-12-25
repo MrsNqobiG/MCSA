@@ -144,7 +144,13 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
       await a.getByRole('button', { name: `Delete the goal: ${t}` }).click();
       await a.getByRole('button', { name: 'Yes, delete this goal' }).click();
     };
-    await shareIt('Fix the gate'); await shareIt('Paint the wall');
+    await shareIt('Fix the gate'); await shareIt('Paint the wall'); await shareIt('Mend the roof');
+    // F131: he deletes before the page's first look at his copies has come back: the copy is still taken back, not skipped in silence
+    let held = 0;
+    await a.route('**/api/cosign', async (r) => { if (held++ === 0) await new Promise((ok) => setTimeout(ok, 4000)); await r.fallback(); });
+    await drop('Mend the roof');
+    await expect(a.getByRole('status')).toHaveText('Goal deleted, and the copy you shared is taken back.');
+    await a.unroute('**/api/cosign');
     const html = await (await ca.request.get(`${origin}/goals`)).text();
     expect(html).not.toContain('Fix the gate');
     expect(html).not.toContain(ha);

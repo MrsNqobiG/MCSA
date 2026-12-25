@@ -6353,6 +6353,13 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L767 — a delete test gave the signal back too soon (25 Dec 2026)
+**Limits first:** the page CI recorded at the failure was another test's (a crew huddle); why is not explained. The cause below was reproduced in Chromium, not in Firefox.
+- **DEFECT:** `delete-reply-lost.spec.ts:26` waited 2 minutes for "Check again" (PR 99, firefox 1/3, job 160128344824). A test fault: the checking panel shows while the app is still asking the server. The test gave the signal back in that gap, so the app got its answer, said "Done." and had no button left to press.
+- **Shown:** with that question held back 1.5 seconds the old test failed the same way, with "Done." on screen; the new one passes.
+- **Fix:** the test waits for the button first, as F81 on the build/men branches already does. Two more tests in the file give the signal back the same way and now wait too; they did not fail under the delay, so that is a precaution.
+- **GUARD:** `tests/e2e/delete-reply-lost.spec.ts`
+
 ## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
 **Limits first:** the load run used the notice fix (L763) and this one together, on one machine with synthetic data. An act can still wait for another one on the same messages; it no longer waits both ways.
 - **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.

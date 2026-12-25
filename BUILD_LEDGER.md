@@ -8002,3 +8002,15 @@ Limits first: the page cannot tell why his sign-in ended (a time-out, a sign-out
 **CHECKS:** RED first (the ended words were missing). `tests/e2e/signed-out.spec.ts` 3/3; with every spec that reads the signed-out state, a11y, scan-steps and the N6 batch spec: 390/390 Chromium. Unit 2,230 passed. First load 133.67 kB of 140.
 GUARD: `tests/e2e/signed-out.spec.ts`
 GUARD: `tests/unit/was-signed-in.test.ts`
+
+### F124 — X-02: a win, a shoutout and a reply he was writing are kept on his phone (25 Dec 2026)
+Limits first: X-02 stays "partly". Five boxes still lose his words if he leaves: a rally request, a question to an expert, a crew charter, a report note, and the edit boxes. The test was written first, but its first run came after the build, so there is no recorded failing run for it. Kept only where a man is signed in on the phone. Checked on Chromium only. One store more on the phone (`mcsa-drafts`): OPERATOR, this follows the rule already used for an unfinished post and journal words (encrypted, his alone, wiped at Log out); say if these three should not be kept.
+
+**WHAT:** `src/lib/box-drafts.js` keeps the words of one named box, encrypted, in the private store `mcsa-drafts`. `src/lib/look/KeptWords.svelte` sits next to a box: it keeps what he writes a moment after he stops and when he leaves, puts it back on the next visit and tells him ("Your unfinished words were still on this phone."). The page calls `sent()` once the server has his words, so they are never offered again. A reply is kept per post.
+**WHERE:** Post a win (MJ-17), Send a shoutout (N102), the reply box on a post (N8).
+**SAFE SIDES:** a visitor's words are never written down (they could turn up as the next man's); the store is on the Log out and Delete-my-data wipe list; nothing in the file can send; a box name is a plain name only.
+**SAVED PAGES:** the two "new" pages now keep something on the phone, so the saved-pages rule put them on the list the phone saves (`config/saved-pages.v0.json`); saved scripts 493.96 kB of 520.
+**TESTS THAT WERE WRONG AT FIRST:** under load both new specs looked for the phone's "signed in" store, which exists a moment before the tag is written. They now wait for the tag itself (`tests/e2e/signed-in-noted.ts`); run twice each under load with four other specs: 442/442.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 3/3; 49 specs that touch these pages, Log out, saved pages, a11y, early-tap, scan-steps: 538 passed, the 2 failures were the two new specs above, then fixed. Unit 2,239 passed. First load 133.77 kB of 140.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`

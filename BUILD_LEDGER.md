@@ -6394,6 +6394,13 @@ GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns i
 - **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
 GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
 
+## L768 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
+**Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
+- **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.
+- **Fix, tests only:** wait for the server's answer to "who is he?" on a first Home (F80, F83); read a phone store without ever making an empty one, which stopped the app saving in it (F81, F88, F92); scan colours once the screen has stopped moving (F79, F94); let a page arrive before going to the next (F86); wait for the post to reach the server's door, and for a mark to clear (F89).
+- **Left out:** F84 (the app itself now waits, G80), F82 and F85 (main has its own), a change that only prints more detail, and tests for screens main does not have.
+- **GUARD:** `tests/e2e/post-offline.spec.ts`, `tests/e2e/protect-offline.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/today-card.spec.ts`, `tests/e2e/journal.spec.ts`, `tests/e2e/profile-details.spec.ts`
+
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
 - **What was seen:** main's run after PR 2 (job 159859632070, WebKit) and `build/men-dead-zone` (job 159788100477, Mobile Safari) each failed one contrast check on `/for-family`; the same check passed on other runs.

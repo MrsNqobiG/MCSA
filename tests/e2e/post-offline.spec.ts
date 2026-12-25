@@ -18,9 +18,13 @@ const landed = async (body: string) => (await sql.query('SELECT a.handle, p.visi
 const home = (page: Page) => page.locator('[data-screen-label="A4 Home feed"]');
 const composer = (page: Page) => page.locator('[data-screen-label="A5 Composer + routing"]');
 const later = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.later.v1'));
-async function toHome(page: Page) {
+async function toHome(page: Page, first = false) {
+  // F83 (as F80): the phone keeps a post only once the server has told it who he is, which it asks on his FIRST Home here. "Network
+  // quiet" can come before that question is even sent on a slow machine (CI's Firefox), so a first Home waits for the answer itself.
+  const named = first ? page.waitForResponse((r) => r.url().includes('/api/dm/receipts') && r.ok()) : null;
   await page.goto('/?screen=home');
   await expect(home(page)).toBeVisible();
+  await named;
   await page.waitForLoadState('networkidle');
 }
 async function write(page: Page, words: string) {
@@ -38,7 +42,7 @@ const share = async (page: Page) => {
 test('posted with no signal: Home says it waits, also after the app is closed, and it goes by itself, once, as he set it', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const me = name('po_'), words = 'waits ' + name('');
-  await signup(page, me); await toHome(page);
+  await signup(page, me); await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   const post = home(page).locator('.post', { hasText: words });
@@ -70,7 +74,7 @@ test('posted with no signal: Home says it waits, also after the app is closed, a
 test('he takes a waiting post back: the words are in the box again and nothing is sent; a refused one says why', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const me = name('pq_'), words = 'back ' + name(''), second = 'refused ' + name('');
-  await signup(page, me); await toHome(page);
+  await signup(page, me); await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await home(page).locator('.post', { hasText: words }).getByRole('button', { name: 'Take it back' }).click();
@@ -89,11 +93,11 @@ test('he takes a waiting post back: the words are in the box again and nothing i
 test('an unfinished post is in the box again after the app was closed, with its room; sealed on the phone; gone once posted', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const me = name('pr_'), words = 'half a post ' + name('');
-  await signup(page, me); await toHome(page);
+  await signup(page, me); await toHome(page, true);
   await write(page, words);
   const room = (await composer(page).locator('[data-action="r.pick"][aria-pressed="true"]').innerText()).trim();
   await page.waitForTimeout(900);
-  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
+  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => ok(r.result); });
     const all: { ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); }); d.close(); return all.map((x) => new TextDecoder('latin1').decode(x.ct)).join(''); })).not.toContain('half a post');
   await toHome(page);
   await home(page).locator('[data-action="goComposer"]').click();
@@ -110,7 +114,7 @@ test('an unfinished post is in the box again after the app was closed, with its 
 test('another man on this phone sees neither the waiting post nor the draft, and nothing goes as his', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'only mine ' + name(''), half = 'my half ' + name('');
-  await signup(page, name('ps_')); await toHome(page);
+  await signup(page, name('ps_')); await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await write(page, half); await page.waitForTimeout(900);
@@ -122,13 +126,15 @@ test('another man on this phone sees neither the waiting post nor the draft, and
   await home(page).locator('[data-action="goComposer"]').click();
   await expect(composer(page).getByRole('textbox')).toHaveValue('');
   expect(await landed(words)).toEqual([]);
-  expect(await later(page)).toBeNull();
+  // F89: the "something waits" mark is worked out again for the man now here when the phone next tries to send, which is behind the
+  // page. It shows him nothing and sends nothing (checked above); the test waits for it to go, it does not read it at once.
+  await expect.poll(() => later(page)).toBeNull();
 });
 
 test('the app is closed while it says Sending: the post is still on its way when he comes back; another post in the box is never lost to a take-back', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'closed early ' + name(''), other = 'second one ' + name('');
-  await signup(page, name('pu_')); await toHome(page);
+  await signup(page, name('pu_')); await toHome(page, true);
   await page.route('**/api/posts', () => { /* never answers */ });
   await write(page, words);
   await composer(page).locator('[data-action="share"]').click();
@@ -157,7 +163,7 @@ test('it had landed but the answer got lost: taking it back takes it down for ev
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'landed ' + name('');
   const up = async () => (await sql.query('SELECT count(*)::int AS n FROM operational.posts WHERE body = $1 AND deleted_at IS NULL', [words])).rows[0].n;
-  await signup(page, name('pv_')); await toHome(page);
+  await signup(page, name('pv_')); await toHome(page, true);
   await page.route('**/api/posts', async (r) => { if (r.request().method() === 'POST') await r.fetch(); return r.abort(); });
   await write(page, words); await share(page);
   expect(await up()).toBe(1);
@@ -176,7 +182,7 @@ test('it had landed but the answer got lost: taking it back takes it down for ev
 test('his session ended while there was no signal: his draft and his waiting post leave the screen, and are there again when he signs in', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'waiting ' + name(''), half = 'draft ' + name('');
-  await signup(page, name('pw_')); await toHome(page);
+  await signup(page, name('pw_')); await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await write(page, half); await page.waitForTimeout(900);
@@ -199,7 +205,7 @@ test('his session ended while there was no signal: his draft and his waiting pos
 test('on a slow line: his old draft is in the box before anything is sent, a new post does not wipe it, and both waiting posts stop saying they wait once they went', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const first = 'first ' + name(''), second = 'second ' + name('');
-  await signup(page, name('px_')); await toHome(page);
+  await signup(page, name('px_')); await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, first); await share(page);
   await write(page, second); await page.waitForTimeout(900);
@@ -220,13 +226,15 @@ test('on a slow line: his old draft is in the box before anything is sent, a new
 test('refused while he writes the next one: both are kept, also after the app is closed', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'no to this ' + name(''), next = 'the next ' + name('');
-  await signup(page, name('py_')); await toHome(page);
-  let answer = () => {};
-  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
+  await signup(page, name('py_')); await toHome(page, true);
+  // F89: the refusal is let go only once the post has reached the server's door. On a slow machine "answer" was called before the
+  // post had been sent, did nothing, and the post then waited for ever.
+  let answer = () => {}, atDoor = () => {}; const sent = new Promise<void>((ok) => { atDoor = ok; });
+  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; atDoor(); }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
   await write(page, words);
   await composer(page).locator('[data-action="share"]').click();
   await write(page, next);
-  answer();
+  await sent; answer();
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('a moderator paused your posting');
   await page.locator('[data-host-screen="queued"]').getByRole('button', { name: 'Sharp', exact: true }).click();
   await page.waitForTimeout(900);
@@ -258,7 +266,7 @@ test('this phone can keep nothing and the answer got lost: sharing the same word
 test('with no signal the app never tries for ever: one new thing gets its few tries', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   await page.clock.install();
-  await signup(page, name('pn_')); await toHome(page);
+  await signup(page, name('pn_')); await toHome(page, true);
   let tries = 0;
   await page.route('**/api/posts', (r) => { tries++; return r.abort(); });
   await write(page, 'few tries ' + name(''));
@@ -274,7 +282,7 @@ test('F44: in Battery saver a waiting post does not go the moment signal is back
   const words = 'saver ' + name('');
   await signup(page, name('ps_'));
   await page.evaluate(() => localStorage.setItem('mcsa.mode.v1', 'saver'));
-  await toHome(page);
+  await toHome(page, true);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await page.unroute('**/api/**');

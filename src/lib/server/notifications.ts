@@ -82,6 +82,9 @@ export const lines = {
   worryWaiting: () => 'Something new is waiting for the on-call team.',
   checkIn: () => 'MCSA has a question for you.', // never what it is: the line may be read over his shoulder
   care: () => 'There is a message for you in MCSA.', // HP-10: never from whom or about what
+  netAsk: () => 'A brother asked you something. Open MCSA to answer.', // N16: never from whom
+  netYes: () => 'A brother you asked said yes.',
+  netCall: () => 'A brother asked for you. Open MCSA.', // N18: never from whom or why
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
@@ -144,6 +147,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'welcome': return '/majita/new-brothers';
     case 'check_in': return '/care/question'; // HP-06
     case 'care': return '/care'; // HP-10
+    case 'net_ask': case 'net_yes': return '/net';
+    case 'net_call': return ref ? `/net/call/${ref}` : '/net';
     case 'booking': return '/profile/pros';
     case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;

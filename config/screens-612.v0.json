@@ -1093,32 +1093,39 @@
       "note": "handing over works; closing is built and switched off (closeOn) until a clinician signs; no end-of-shift step yet"
     },
     "N15": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
+      "note": "/net: his Net, who asked him, the Nets he is in; switched off until the limits are decided"
     },
     "N16": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts",
+      "note": "the ask on /net; a no reads as \"not yet\" to the man who asked; never seen in a browser yet, the Net is switched off"
     },
     "N17": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
+      "note": "/net/call: numbers first; the form is switched off until the limits are decided and has not been seen in a browser"
     },
     "N18": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
+      "note": "/net/call/[id]: who asked, his line, how to respond (unsigned by a clinician), the numbers; in-app notice only"
     },
     "HP-16": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
+      "note": "/net/invite: switched off until the limits are decided; the form has not been seen in a browser"
     },
     "HP-17": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts",
+      "note": "how many men it went to, never that one has read it; with no signal nothing is kept and the browser shows its own error: \"not sent yet\" is not built"
     },
     "HP-18": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/net.test.ts, tests/e2e/net.spec.ts",
+      "note": "/net/leave: asked first, then done; nobody is told"
     },
     "GM-26": {
       "status": "partly",

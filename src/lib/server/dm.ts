@@ -57,17 +57,18 @@ async function blockedByMe(meId: string, otherId: string): Promise<boolean> {
 }
 
 /** Where two men met, for the words on the screen: never which Fireside (Δ082). An exchange is a reply or a reaction between them. */
-export type Met = 'crew' | 'grootman' | 'fireside' | 'wall';
+export type Met = 'crew' | 'grootman' | 'net' | 'fireside' | 'wall';
 export async function metKind(x: string, y: string): Promise<Met | null> {
   const between = (who: string) => `((${who} = $1 AND p.account_id = $2) OR (${who} = $2 AND p.account_id = $1)) AND p.deleted_at IS NULL AND NOT p.hidden AND NOT p.is_demo`;
   const r = (await getPool('operational').query(
     `SELECT EXISTS (SELECT 1 FROM operational.crew_members m JOIN operational.crew_members n ON n.crew_id = m.crew_id AND NOT n.hide_row JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open' WHERE m.account_id = $1 AND n.account_id = $2 AND NOT m.hide_row) AS crew,
             EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND ((g.grootman_id = $1 AND g.member_id = $2) OR (g.grootman_id = $2 AND g.member_id = $1))) AS grootman,
+            EXISTS (SELECT 1 FROM operational.net_members n WHERE n.status = 'yes' AND ((n.owner_id = $1 AND n.member_id = $2) OR (n.owner_id = $2 AND n.member_id = $1))) AS net, -- Δ100: a yes to a Net is a yes to messages
             (SELECT bool_or(NOT wall) FROM (
                SELECT o.wall FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')} AND c.deleted_at IS NULL AND NOT c.hidden AND NOT c.is_demo
                UNION ALL
                SELECT o.wall FROM operational.reactions c JOIN operational.posts p ON p.id = c.post_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')}) e) AS room`, [x, y])).rows[0];
-  return r.crew ? 'crew' : r.grootman ? 'grootman' : r.room === null ? null : r.room ? 'fireside' : 'wall';
+  return r.crew ? 'crew' : r.grootman ? 'grootman' : r.net ? 'net' : r.room === null ? null : r.room ? 'fireside' : 'wall';
 }
 
 const PAIR = 'a_id = LEAST($1::uuid, $2::uuid) AND b_id = GREATEST($1::uuid, $2::uuid)';
@@ -100,7 +101,7 @@ export async function openTo(meId: string, other: Acc): Promise<{ ok: true; thre
   const met = await metKind(me.id, other.id);
   // a moderator or an admin is not asked; the answer never says what he is. An expert not (yet) verified is one of the men
   if (isStaff(other)) return { ok: false, reason: met ? 'unavailable' : 'not_met' };
-  if (met === 'crew' || met === 'grootman') return { ok: true, threadId: null };
+  if (met === 'crew' || met === 'grootman' || met === 'net') return { ok: true, threadId: null };
   return { ok: false, reason: met ? 'ask_first' : 'not_met' };
 }
 
@@ -161,7 +162,7 @@ export async function setReceipts(meId: string, on: boolean): Promise<void> {
     `INSERT INTO operational.message_settings (account_id, read_receipts) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET read_receipts = EXCLUDED.read_receipts, changed_at = now()`, [meId, on]);
 }
 
-async function inTx<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
+export async function inTx<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
   const client = await getPool('operational').connect();
   try {
     await client.query('BEGIN');
@@ -321,6 +322,7 @@ export async function setBlock(meId: string, otherHandle: string, on: boolean): 
           his AS (UPDATE operational.talk_requests SET status = 'not_now', ended_at = now() WHERE from_id = $2 AND to_id = $1 AND status = 'waiting' RETURNING id)
      DELETE FROM operational.notifications n WHERE n.why = 'talk_ask' AND n.ref IN (SELECT id::text FROM mine UNION ALL SELECT id::text FROM his)`, [meId, other.id]);
   else await op.query(`DELETE FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, other.id]);
+  if (on) await op.query(`DELETE FROM operational.net_members WHERE (owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1)`, [meId, other.id]); // his Net, both ways; an unblock brings nothing back
   await auditEvent(meId, on ? 'dm.blocked' : 'dm.unblocked', { accountId: other.id });
   // F19, MS-13: the crews they share, so he can stay, move or leave. A hidden row stays hidden; and a man who blocked HIM is
   // left out, because his crew page already leaves that man out: naming the crew here would tell him why

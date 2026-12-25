@@ -6347,6 +6347,24 @@ GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/un
 - **PR-19:** links from one made-up page to the next. It has no form that posts, no store and no log to reach the real queue with.
 GUARD: `tests/tier1/number-checks.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
 
+### F162 — FEAT: his Net (25 Dec; operator: "Build pieces 3 to 9", piece 8)
+**Limits first.**
+- **Switched OFF** (`config/net.v0.json`). It opens only when it is on AND all three limits are numbers: asks a day, calls a day, and calls one man can get in a week. [OPEN-OPERATOR]. Until then the pages say so and show the help numbers.
+- The invite and call forms have not been seen in a browser, because the Net is closed. Their rules are tested on a real database.
+- A call is a notice inside MCSA. **Nobody's phone rings or lights up**, and the page says he sees it when he next opens the app. It is not an emergency route.
+- With no signal nothing is kept to send later, and he sees the browser's own error, not our words (HP-17 "not sent yet" is not built). His grootman is not added by himself: he counts as one of the five if he is asked.
+- No page links to `/net` yet, only its own notices. How long a call is kept is OPEN (lawyer).
+- "How to respond" and all other wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- Up to five men, each of whom said yes. A no reads as "not yet" to the man who asked, and he is not asked twice.
+- Only his own button calls them. The notice never says from whom or why; the card opens only for a man still in that Net.
+- Nothing from a check-in, a post or a help request is read or sent. His line is encrypted.
+- Leaving and removing are silent and work while the Net is closed. A block ends it both ways.
+- A yes takes away the "Can we talk?" step between the two. Messages must still be earned first (LOCKED).
+- It is in his download, without the other man's words, and goes with either account.
+GUARD: `tests/tier1/net.test.ts`, `tests/e2e/net.spec.ts`.
+
 ### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)
 **Limits first.**
 - **The ready-made message is switched OFF** (`config/grootman-handoff.v0.json` messageOn) until a clinician signs it (operator, 25 Oct). Until then the page tells him what to say.

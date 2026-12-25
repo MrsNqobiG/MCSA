@@ -1,0 +1,13 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧",
+  "note": "N15 to N18, HP-16 to HP-18. The Net is on only when `on` is true AND all three limits are numbers. Until then its pages say it is not open yet and show the help numbers.",
+  "on": false,
+  "max": 5,
+  "maxLine": 200,
+  "invitesPerDay": null,
+  "callsPerDay": null,
+  "alertsPerMemberPerWeek": null,
+  "limitsStatus": "OPEN-OPERATOR: none of these three has been decided.",
+  "respond": ["Listen first. You don't have to fix it.", "Don't judge, and don't promise to keep it secret if he is in danger.", "If he is in danger, call one of the numbers on this page, or tell him to tap Help."]
+}

@@ -174,6 +174,9 @@ export const TARGETS: Target[] = [
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
   { name: '/expert/worries (signed in)', url: '/expert/worries', group: 'staff' }, // PR-11
+  { name: '/net', url: '/net', group: 'staff' }, // N15, N16
+  { name: '/net/invite', url: '/net/invite', group: 'staff' }, // HP-16
+  { name: '/net/call', url: '/net/call', group: 'staff' }, // N17, HP-17
   { name: '/grootman/handoff', url: '/grootman/handoff', group: 'staff' }, // GM-25
   { name: '/grootman/handoff/after', url: '/grootman/handoff/after', group: 'staff' }, // GM-26
   { name: '/admin/numbers (signed in)', url: '/admin/numbers', group: 'staff' }, // AD-08

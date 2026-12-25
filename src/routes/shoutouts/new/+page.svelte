@@ -12,7 +12,6 @@
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
-  import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { loadShoutouts, sendShoutout, type Shoutouts } from '$lib/walls-client';
 
@@ -25,7 +24,6 @@
   let toError = $state('');
   let error = $state('');
   let sending = $state(false);
-  const refFor = refForContent();
 
   async function load() {
     got = null;
@@ -45,7 +43,7 @@
     if (toError || error) return;
     sending = true;
     const what = { to: to.trim(), line, reason: reason || null };
-    const r = await sendShoutout(fetch, { ...what, clientRef: refFor(what) }); // sent again after a lost answer, it lands once
+    const r = await sendShoutout(fetch, { ...what, clientRef: await keeper?.refFor(what) }); // sent again after a lost answer, it lands once
     if (r.ok) { await keeper?.sent(); carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
     if (r.reason === 'not_allowed' || r.reason === 'bad_request') toError = `You can't send a shoutout to ${to.trim()}. Check the handle.`;
     else error = r.reason === 'daily_cap' ? copy.capReachedNotice : whyNot('Your shoutout was not sent. It is still here.', r.reason);

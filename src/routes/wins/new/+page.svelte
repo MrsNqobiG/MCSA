@@ -11,13 +11,11 @@
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
-  import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { postWin } from '$lib/walls-client';
   import { crewWhyNot, loadMine, say, type CrewCard } from '$lib/crews-client';
 
   const copy = CREWS_COMMUNITY.mj17;
-  let value = $state('');
   let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished words stay on his phone
   let theme = $state('');
   let checked = $state(false);
@@ -34,7 +32,8 @@
     if (to === null && m.state !== 'error') to = m.state === 'ok' ? m.crews[0]?.id ?? '' : '';
     crewCheck = m.state === 'error' ? 'error' : 'ok';
   }
-  const refFor = refForContent();
+  const carried = (page.state.winText ?? '').slice(0, walls.wins.maxLength); // a milestone's or a challenge's words
+  let value = $state(carried);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -46,18 +45,18 @@
     if (error || themeError) return;
     sending = true;
     if (to) {
-      const c = await say(fetch, to, 'A win: ' + body, refFor(body, to));
+      const c = await say(fetch, to, 'A win: ' + body, await keeper?.refFor(body, to));
       if (c.ok) { await keeper?.sent(); carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
       error = crewWhyNot('Your win was not posted. It is still here.', c.reason); sending = false; return;
     }
-    const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
+    const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: await keeper?.refFor(body, theme, checked) });
     if (r.ok) { await keeper?.sent(); carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
     error = whyNot('Your win was not posted. It is still here.', r.reason);
     sending = false;
   }
   let mounted = $state(false); // early-tap guard: before this code runs, Post would reload the page and lose his words
   onMount(() => { void findCrews();
-    mounted = true; if (page.state.winText) value = page.state.winText.slice(0, walls.wins.maxLength); });
+    mounted = true; });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -69,7 +68,7 @@
     <p class="lede">{copy.lead}</p>
     <form class="lk-form panel" onsubmit={submit} novalidate>
       <Field bind:value name="winLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.wins.maxLength} error={error || undefined}/>
-      <KeptWords bind:this={keeper} bind:value box="win" max={walls.wins.maxLength}/>
+      <KeptWords bind:this={keeper} bind:value box="win" max={walls.wins.maxLength} {carried}/>
       <HeavyOffer text={value}/>
       {#if crews.length || crewCheck === 'error'}
         <fieldset><legend>Who sees it?</legend><div class="chips">

@@ -327,3 +327,32 @@ test('HP-30 (F110): a share to his crew with no signal waits on the phone, lands
     expect(await saved(now)).toHaveLength(1);
   } finally { await db.end(); }
 });
+
+// F140 (the supervisor's review of PR 73): the draft on Home is his, whatever he shares from another page
+test('a post he has begun on Home is still there after a share from another page, whether the share goes or is refused', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const me = 'hd_' + Math.random().toString(36).slice(2, 10), draft = 'Begun on Home ' + Math.random().toString(36).slice(2, 10), words = 'The pause helped ' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, me)).toBe(200);
+  expect(await page.evaluate(async () => (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body: 'so this is one of his Firesides' }) })).status)).toBe(200);
+  const box = page.locator('.phone[data-screen="composer"] textarea');
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]);
+  await page.locator('[data-action="goComposer"]').first().click(); await box.fill(draft);
+  await page.waitForTimeout(900); // it is written to the phone half a second after his last key
+  // without a full page load, as his own taps go: the same running app goes on
+  const go = async (href: string) => { await page.evaluate((h) => { const a = document.createElement('a'); a.href = h; a.textContent = 'x'; document.body.append(a); a.click(); a.remove(); }, href); };
+  const shareIt = async (text: string) => {
+    await go('/bookings/share?tool=grounding');
+    await page.getByLabel('Your words').fill(text); await page.getByRole('radio', { name: 'A Fireside' }).check();
+    await page.getByRole('button', { name: 'Share' }).click();
+  };
+  const still = async () => { await page.goto('/?screen=composer'); await expect(box).toHaveValue(draft); };
+  await shareIt(words); await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
+  await still();
+  await page.route('**/api/posts', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 403, json: { ok: false, reason: 'paused' } }) : r.continue()));
+  await shareIt(words + ' again'); await expect(page.locator('main')).toContainText('Your words are still here.');
+  await expect(page.getByLabel('Your words')).toHaveValue(words + ' again');
+  await page.unrouteAll();
+  await still();
+});

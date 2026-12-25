@@ -128,3 +128,96 @@ test('a man who is not signed in loses nothing on the page, and nothing is kept 
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => indexedDB.databases().then((d) => d.filter((x) => (x.name ?? '').startsWith('mcsa-drafts')).length))).toBe(0);
 });
+
+// F141 (the supervisor's review of PR 81): his unsent words are his alone
+const OLD = 'Your unfinished words were still on this phone.';
+const winBox = (page: Page) => page.getByLabel(/win/i).first();
+const post = (page: Page) => page.getByRole('button', { name: /^Post/ });
+const asked = (page: Page) => page.waitForResponse((r) => r.url().endsWith('/api/dm/receipts'));
+
+test('his sign-in ended by itself: whoever opens the page next never sees his words, and theirs never join his', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled();
+  await winBox(a.page).fill('synthetic: only his'); await kept(a.page);
+  const cookies = await a.ctx.cookies();
+  await a.ctx.clearCookies(); // his session is over; nothing on the phone was cleared
+  const [first] = await Promise.all([asked(a.page), a.page.goto('/wins/new')]);
+  expect(first.status()).toBe(401);
+  await a.page.waitForTimeout(700);
+  await expect(winBox(a.page)).toHaveValue(''); await expect(a.page.getByText(OLD)).toHaveCount(0);
+  await winBox(a.page).fill('synthetic: a visitor wrote this'); await a.page.waitForTimeout(700);
+  // and with no signal after that answer: the last real answer was that nobody is signed in
+  await a.page.route('**/api/**', (r) => r.abort());
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled(); await a.page.waitForTimeout(700);
+  await expect(winBox(a.page)).toHaveValue('');
+  await a.page.unrouteAll();
+  // he signs in again: his own words, and only his
+  await a.ctx.addCookies(cookies);
+  await a.page.goto('/'); await signedInNoted(a.page);
+  await a.page.goto('/wins/new');
+  await expect(winBox(a.page)).toHaveValue('synthetic: only his');
+  await a.ctx.close();
+});
+
+test('nothing is shown or written while the phone does not know yet who is here', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled();
+  await winBox(a.page).fill('synthetic: before the answer'); await kept(a.page);
+  await a.ctx.clearCookies();
+  let answer!: () => void; const held = new Promise<void>((r) => { answer = r; });
+  await a.page.route('**/api/dm/receipts', async (r) => { await held; await r.continue(); });
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled(); await a.page.waitForTimeout(700);
+  await expect(winBox(a.page)).toHaveValue('');
+  await winBox(a.page).fill('synthetic: typed by a visitor');
+  await Promise.all([asked(a.page), Promise.resolve(answer())]); await a.page.waitForTimeout(700);
+  await expect(winBox(a.page)).toHaveValue('synthetic: typed by a visitor');
+  await expect(a.page.getByText(OLD)).toHaveCount(0);
+  await a.ctx.close();
+});
+
+test('with no signal, on the phone where he is signed in, his words are there', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled();
+  await winBox(a.page).fill('synthetic: written on the train'); await kept(a.page);
+  await a.page.route('**/api/**', (r) => r.abort());
+  await a.page.goto('/wins'); await a.page.goto('/wins/new');
+  await expect(winBox(a.page)).toHaveValue('synthetic: written on the train');
+  await winBox(a.page).fill('synthetic: written on the train, and more'); await kept(a.page);
+  await a.page.reload();
+  await expect(winBox(a.page)).toHaveValue('synthetic: written on the train, and more');
+  await a.ctx.close();
+});
+
+test('a win that landed while its answer was lost is not on the wall twice when he comes back and posts it again', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!), words = 'synthetic: once only ' + Math.random().toString(36).slice(2, 10);
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled();
+  await winBox(a.page).fill(words); await kept(a.page);
+  await a.page.locator('fieldset button.chip').first().click();
+  await a.page.route('**/api/wins', async (r) => { if (r.request().method() !== 'POST') return r.continue(); await r.fetch(); return r.abort(); });
+  await post(a.page).click();
+  await expect(a.page.locator('main')).toContainText("MCSA didn't answer");
+  await a.page.unrouteAll();
+  await a.page.goto('/wins'); await expect(a.page.getByText(words)).toHaveCount(1); // it had landed
+  await a.page.goto('/wins/new'); await expect(winBox(a.page)).toHaveValue(words);
+  await a.page.locator('fieldset button.chip').first().click(); await post(a.page).click();
+  await expect(a.page).toHaveURL(/\/wins$/);
+  await expect(a.page.getByText(words)).toHaveCount(1);
+  await a.ctx.close();
+});
+
+test('words brought from a milestone are not joined to a win he had not finished, and that one is still his', async ({ browser, baseURL }) => {
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/wins/new'); await expect(post(a.page)).toBeEnabled();
+  await winBox(a.page).fill('synthetic: my own half win'); await kept(a.page);
+  expect((await send(a.page, 'POST', '/api/posts', { roomId: 'father', body: 'synthetic: here today' })).status).toBe(200); // his first Fireside
+  await a.page.goto('/milestones/first-fireside');
+  await a.page.locator('[data-action="n101.wins"]').click();
+  await expect(post(a.page)).toBeEnabled();
+  await expect(a.page.getByText('Your other unfinished win is still on this phone.')).toBeVisible();
+  const brought = await winBox(a.page).inputValue();
+  expect(brought).not.toBe(''); expect(brought).not.toContain('my own half win');
+  await a.page.locator('fieldset button.chip').first().click(); await post(a.page).click();
+  await expect(a.page).toHaveURL(/\/wins$/); await expect(a.page.getByText(brought)).toHaveCount(1);
+  await a.page.goto('/wins/new'); await expect(winBox(a.page)).toHaveValue('synthetic: my own half win');
+  await a.ctx.close();
+});

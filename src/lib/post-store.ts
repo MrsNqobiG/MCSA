@@ -58,12 +58,13 @@ const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async ()
 export type Sent = { state: 'done' | 'waits' | 'held' | 'refused' | 'unkept'; id: string; reason: string; message?: string };
 const here = new Set<string>(), going = new Set<string>(); // references: shared on this page; and still "Sending…" there
 /** He shares: kept, his draft gone in the same step, then sent in its turn. Refused or signed out: it is out of the line, and the caller
- *  gives him his words back; if he is writing the next one by then (`busy`), it stays kept and says why (`held`). */
-export async function share(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean): Promise<Sent> {
+ *  gives him his words back; if he is writing the next one by then (`busy`), it stays kept and says why (`held`).
+ *  `fromHome` false (F140): the words came from a page with a box of its own (Share how it went), so his draft on Home is not touched. */
+export async function share(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean, fromHome = true): Promise<Sent> {
   here.add(post.clientRef); going.add(post.clientRef);
-  try { return await shareOne(f, post, who, room, busy); } finally { going.delete(post.clientRef); }
+  try { return await shareOne(f, post, who, room, busy, fromHome); } finally { going.delete(post.clientRef); }
 }
-async function shareOne(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean): Promise<Sent> {
+async function shareOne(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean, fromHome: boolean): Promise<Sent> {
   const by = who || (await onPhone().catch(() => null))?.who;
   let id: number | undefined;
   try {
@@ -71,7 +72,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
     await namedSoon(1500); // F77: the first moment on this phone
     id = await change(async () => {
       await put((v) => v.kind === 'post' && v.post.clientRef === post.clientRef, { kind: 'post', who: by, at: Date.now(), post, room });
-      if (restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays
+      if (fromHome && restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays
       setLater(true, true);
       return (await waiting(by)).find((r) => r.value.post.clientRef === post.clientRef)?.id;
     });
@@ -83,7 +84,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
     if (kept && (!end || end.no === 'offline')) return { state: 'waits', id: '', reason: end?.no ?? '' };
     if (!end) return { state: 'refused', id: '', reason: 'gone' }; // another tab sent it, or he logged out there: this page can't say which
     if (kept && busy()) return { state: 'held', id: '', reason: end.no, message: end.message };
-    if (kept) { await change(async () => { await asDraft(by!, post); await mend(id!, null); }); await later(); }
+    if (kept) { await change(async () => { if (fromHome) await asDraft(by!, post); await mend(id!, null); }); await later(); }
     return { state: 'refused', id: '', reason: end.no, message: end.message };
   } catch { return { state: 'waits', id: '', reason: '' }; } // it was kept; the store stopped answering since
 }

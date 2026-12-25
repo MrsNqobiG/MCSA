@@ -9,9 +9,9 @@ describe('box-drafts', () => {
     expect(PRIVATE_DBS).toContain('mcsa-drafts');
   });
   it('refuses a box name that is not a plain name', async () => {
-    await expect(loadBox('')).rejects.toThrow('bad box name');
-    await expect(loadBox('reply:a b')).rejects.toThrow('bad box name');
-    await expect(keepBox('../x', 'words')).rejects.toThrow('bad box name');
+    await expect(loadBox('', true)).rejects.toThrow('bad box name');
+    await expect(loadBox('reply:a b', true)).rejects.toThrow('bad box name');
+    await expect(keepBox('../x', 'words', true)).rejects.toThrow('bad box name');
   });
   it('never sends anything: no fetch and no address in the file', () => {
     expect(fs.readFileSync('src/lib/box-drafts.js', 'utf8')).not.toMatch(/fetch\(|\/api\//);

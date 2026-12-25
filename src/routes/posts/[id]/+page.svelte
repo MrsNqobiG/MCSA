@@ -16,7 +16,6 @@
   import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
-  import { refForContent } from '$lib/client-ref.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { markHelpful } from '$lib/walls-client';
   import { loadPost, reply, switchReplies, showCounts, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
@@ -30,7 +29,6 @@
   let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: an unsent reply stays on his phone, one per post
   let replyError = $state('');
   let sending = $state(false);
-  let refFor = refForContent();
   let busy = $state(''); // the one action waiting for the server, so a double tap sends nothing twice
   let moreBusy = $state(false);
   let open = $state(false);
@@ -85,9 +83,8 @@
     const text = value.trim();
     if (!text) { replyError = 'Write a reply first.'; return; }
     sending = true;
-    const r = await reply(fetch, post, text, refFor(post.id, text)); // the same reply sent again after a lost answer lands once
+    const r = await reply(fetch, post, text, await keeper?.refFor(post.id, text)); // the same reply sent again after a lost answer lands once
     if (r.ok) {
-      refFor = refForContent();
       await keeper?.sent();
       value = '';
       toast(copy.replySent, { kind: 'done' });

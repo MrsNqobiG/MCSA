@@ -9,6 +9,9 @@
   import { CONSENT, KIND_NAME, MAX_LETTERS } from '$lib/ask-labels.js';
   let { data, form } = $props();
   const to = $derived(form?.to ?? data.to);
+  /** F139: words that came back unsent get their box in every state of this page, also when it could not load or nobody can be asked */
+  const words = $derived(form?.text ?? '');
+  const canSend = $derived(data.down ? !!to : data.pros.length > 0);
   const waiting = (kind: string) => data.openKinds.includes(kind);
   // No signal that the phone knows of: say so and keep his words, where the browser would show its own error page and
   // might lose them. A phone that wrongly thinks it has signal still sends the plain form; the server answers either way.
@@ -37,14 +40,20 @@
       <p>Sign in to ask a question. The numbers above need no account.</p>
       {#if form?.text}<p>What you wrote:</p><p class="words">{form.text}</p>{/if}
       <a class="lk-btn wide" href="/signin">Sign in</a>
-    {:else if data.down}
+    {:else if data.down && !words}
       <p class="box" role="alert">This page could not be loaded, so we can't show who you can ask. Nothing was sent. Open it again in a moment.</p>
       <a class="lk-btn ghost wide" href="/ask-expert">Try again</a>
-    {:else if data.pros.length === 0}
+    {:else if data.pros.length === 0 && !words}
       <p class="box" role="status" data-empty>No professional can be asked yet. When one is verified, you can pick them here.</p>
     {:else}
       <form method="POST" novalidate onsubmit={check}>
-        <input type="hidden" name="ref" value={data.ref} />
+        <input type="hidden" name="ref" value={form?.ref || data.ref} />
+        {#if data.down}
+          <input type="hidden" name="to" value={to} />
+          <p class="box">The rest of this page could not be loaded.{to ? ` Your question is still for ${to}.` : ''}</p>
+        {:else if data.pros.length === 0}
+          <p class="box" data-empty>No professional can be asked now. Copy your words if you want to keep them: they are not kept here when you leave.</p>
+        {:else}
         <fieldset>
           <legend>Who should answer?</legend>
           <p class="small">Each one is verified by MCSA staff. You can have one question waiting with each kind of professional, and 3 in all.</p>
@@ -55,13 +64,15 @@
             </label>
           {/each}
         </fieldset>
+        {/if}
 
         <div class="fld">
           <label for="ask-text">Your question</label>
           <span class="small" id="ask-hint">Plain words are enough. Up to {MAX_LETTERS} letters.</span>
-          <textarea id="ask-text" name="text" rows="6" maxlength={MAX_LETTERS} required aria-describedby={form?.message ? 'ask-hint ask-said' : 'ask-hint'}>{form?.text ?? ''}</textarea>
+          <textarea id="ask-text" name="text" rows="6" maxlength={MAX_LETTERS} required aria-describedby={form?.message ? 'ask-hint ask-said' : 'ask-hint'}>{words}</textarea>
         </div>
 
+        {#if canSend}
         <label class="pick yes">
           <input type="checkbox" name="yes" required />
           <span><b>{CONSENT.yes}</b><small>{CONSENT.wording}</small></span>
@@ -69,6 +80,7 @@
         <p class="small">Your question and its answer are kept as a record. No AI reads or sorts them. How long they are kept is not decided yet; the privacy page says so too.</p>
         <p class="box" id="ask-offline" role="alert" tabindex="-1" hidden={!noSignal}>{noSignal ? 'Not sent: your phone has no signal. Your words are still in the box. Send it again when you have signal.' : ''}</p>
         <button type="submit" class="lk-btn wide">Send question</button>
+        {/if}
       </form>
     {/if}
 

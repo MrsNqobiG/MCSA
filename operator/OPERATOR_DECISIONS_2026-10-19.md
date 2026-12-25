@@ -1092,3 +1092,11 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 
 
 
+
+## 25 Dec — His phone keeps unsent words and profile picks (operator, in chat with the full-build session)
+*Also asked and answered the same day in the MCSA supervisor's session: "Yes, keep them".*
+- **Asked:** "May the phone keep his unsent words and profile picks, encrypted, until sent or log-out?" **Answer: "Keep them encrypted".**
+- **What it covers, and nothing more:** words in a box he has not sent (a win, a shoutout line, a reply, a note on a report) and his picks for province and languages. Encrypted, on his phone only, until he sends them, clears them or logs out.
+- **The risk the operator was told:** if his sign-in ends and the phone has had no signal since, the next person on that phone could still see those words.
+- **Never kept:** a question to a professional, because it is health information.
+- Anything else kept on the phone needs its own yes.

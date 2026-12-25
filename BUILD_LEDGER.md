@@ -6353,6 +6353,17 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
+- **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.
+- **DEFECT:** the other 10 passed 44 test files that touch tickets (454 tests). A heavy check-in, a flagged post or "other danger" could get no level; every help tap or check-in could get the wrong one; the Tier 1 timeout could be in the past; a ticket that is not Tier 1 could be recorded as broadcast.
+- **Fix:** one test gives each setting its own made-up number, because two of the real ones are equal and a mix-up would not show. One checks every route in the real database: level, timeout, events and audit entries. Both read the levels from config. The new tests catch all 10.
+- The mutation list for `triage` now has these two files and three older ones it had missed. Measured again: **81.9%** (204 of 249, no time-outs), now its baseline.
+- One planted bug (the sweep's count) was caught in the first run and missed in the second, so its test depended on what other tests left behind. Its own test now catches it (3 of 3 runs). That test came after the measurement, so the baseline is the measured 81.9, not a guess at the higher score.
+- **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
+- **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
+GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
+
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
 - **What was seen:** main's run after PR 2 (job 159859632070, WebKit) and `build/men-dead-zone` (job 159788100477, Mobile Safari) each failed one contrast check on `/for-family`; the same check passed on other runs.

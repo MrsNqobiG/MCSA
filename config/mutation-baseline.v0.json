@@ -18,8 +18,9 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "triage": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 81.9,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "checkin": {
       "score": null,

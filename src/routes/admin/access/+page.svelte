@@ -57,6 +57,7 @@
     <h2>Roles taken away</h2>
     {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.at + t.handle)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span></li>{/each}</ul>{:else}<p>None.</p>{/if}
   {/if}
+  <a class="back" href="/admin/roles">What each role can see</a>
   <a class="back" href="/admin">Back to the admin page</a>
 </main>
 

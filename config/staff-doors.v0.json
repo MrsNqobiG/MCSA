@@ -1,0 +1,243 @@
+{
+  "_": "F187 (AD-01). What each staff role can open. tests/tier1/staff-doors.test.ts opens every page here as every role, so a wrong cell or a missing page fails the build. Cells: yes | reason (writes why first) | own (only what is his) | no. COPY-UNREVIEWED.",
+  "kinds": [
+    {
+      "name": "A man's private messages",
+      "men": "Him and the man he writes to.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "no",
+      "note": "",
+      "doors": []
+    },
+    {
+      "name": "His check-ins, his journal and his safety plan",
+      "men": "Him. His grootman sees only what he chooses to show.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "no",
+      "note": "A help request can say it came from a check-in.",
+      "doors": []
+    },
+    {
+      "name": "Posts and people that were reported",
+      "men": "The man who reported it knows. The other man is not told who it was.",
+      "expert": "no",
+      "moderator": "reason",
+      "admin": "reason",
+      "note": "With the replies around the post. Asks for rallies and Firesides wait here too.",
+      "doors": [
+        "moderate",
+        "moderate/decisions",
+        "moderate/report/[id]"
+      ]
+    },
+    {
+      "name": "Posts that may be a call for help",
+      "men": "Whoever can see the post.",
+      "expert": "reason",
+      "moderator": "reason",
+      "admin": "reason",
+      "note": "",
+      "doors": [
+        "review"
+      ]
+    },
+    {
+      "name": "Help requests, and the messages in them",
+      "men": "Him.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Every professional sees that one is waiting. Only the one who takes it reads it, after writing why.",
+      "doors": [
+        "expert",
+        "expert/care/[id]",
+        "expert/stream"
+      ]
+    },
+    {
+      "name": "Questions men ask a professional",
+      "men": "Him.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the professional he picked.",
+      "doors": [
+        "expert/questions",
+        "expert/questions/[id]"
+      ]
+    },
+    {
+      "name": "Booked sessions, and the name and area a man shares for one",
+      "men": "Him. He can stop sharing.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the professional he booked.",
+      "doors": [
+        "expert/bookings",
+        "expert/bookings/[id]",
+        "expert/bookings/[id]/calendar",
+        "expert/handover",
+        "api/expert/bookings"
+      ]
+    },
+    {
+      "name": "Session requests nobody answered",
+      "men": "Him.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "admin/sessions"
+      ]
+    },
+    {
+      "name": "Men waiting for a grootman, and notes about grootmen",
+      "men": "Each man sees his own.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "admin/grootmen",
+        "admin/grootmen/support"
+      ]
+    },
+    {
+      "name": "Messages to the team",
+      "men": "Him.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "admin/contact"
+      ]
+    },
+    {
+      "name": "Requests to the brother's fund",
+      "men": "Him.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "admin/fund"
+      ]
+    },
+    {
+      "name": "A professional's papers and registration number",
+      "men": "Men see only his page in the list.",
+      "expert": "no",
+      "moderator": "reason",
+      "admin": "reason",
+      "note": "He can see his own.",
+      "doors": [
+        "verify",
+        "api/verify/credentials/[id]"
+      ],
+      "reasonLater": [
+        "api/verify/credentials/[id]"
+      ]
+    },
+    {
+      "name": "Who has a staff role",
+      "men": "Nobody.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "admin/access"
+      ]
+    },
+    {
+      "name": "The log of what staff did",
+      "men": "Each man can see who opened his own things.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "reason",
+      "note": "Marks, not names. Each staff member can read his own lines.",
+      "doors": [
+        "admin/log"
+      ]
+    },
+    {
+      "name": "The whole log as a file",
+      "men": "Nobody.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "reason",
+      "note": "Every reason typed is in it, and the ids of accounts.",
+      "doors": [
+        "admin/security/evidence"
+      ],
+      "reasonLater": [
+        "admin/security/evidence"
+      ]
+    },
+    {
+      "name": "The security pages",
+      "men": "Nobody.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "Counts and marks, not names.",
+      "doors": [
+        "admin/security",
+        "admin/security/verify",
+        "admin/decrypt",
+        "admin/chain"
+      ]
+    },
+    {
+      "name": "Shifts, and the notes left for the next one",
+      "men": "Nobody.",
+      "expert": "no",
+      "moderator": "yes",
+      "admin": "yes",
+      "note": "",
+      "doors": [
+        "staff/shift"
+      ]
+    }
+  ],
+  "nothingPrivate": [
+    "admin",
+    "admin/roles",
+    "admin/awards",
+    "admin/events",
+    "admin/goodbyes",
+    "admin/sponsors",
+    "staff/guide",
+    "staff/practice"
+  ],
+  "ownAccount": [
+    "expert/alerts",
+    "expert/pause",
+    "expert/profile",
+    "expert/welcome",
+    "staff/notice",
+    "staff/record",
+    "staff/watch",
+    "api/expert/credentials",
+    "api/expert/oncall",
+    "api/expert/profile",
+    "api/expert/status",
+    "api/passkeys/register/options",
+    "api/passkeys/register/verify",
+    "mfa",
+    "mfa/enrol",
+    "signin/next"
+  ],
+  "notInTheApp": [
+    "room moderator with a page of his own",
+    "clinical lead",
+    "partner",
+    "sponsor with a sign-in",
+    "researcher"
+  ]
+}

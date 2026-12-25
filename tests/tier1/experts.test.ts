@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
     const list = await ex.listVerifiedExperts();
     const mine = list.find((x) => x.handle === e.handle);
-    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], bio: null, how: null, modes: ['Call', 'Video', 'Text'], verified: true });
+    expect(mine).toEqual({ isNew: false, handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], bio: null, how: null, modes: ['Call', 'Video', 'Text'], verified: true });
     expect(JSON.stringify(list)).not.toContain('9876543');
     expect(JSON.stringify(await feed.feedFor(e.accountId))).not.toContain('9876543');
     const st = await ex.myStatus(e.accountId);
@@ -125,7 +125,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
     expect(await ex.saveOwnProfile(e.accountId, words)).toEqual({ ok: true });
     const mine = async () => (await ex.listVerifiedExperts()).find((x) => x.handle === e.handle);
-    expect(await mine()).toEqual({ handle: e.handle, profession: 'Psychologist', bio: words.bio, how: words.how, languages: ['English', 'isiZulu'], modes: ['Text'], verified: true });
+    expect(await mine()).toEqual({ isNew: false, handle: e.handle, profession: 'Psychologist', bio: words.bio, how: words.how, languages: ['English', 'isiZulu'], modes: ['Text'], verified: true });
     for (const bio of [`call ${'1'.repeat(10)}`, 'see https://example.invalid', 'mail me a@example.invalid', 'find me @someone', 'on WhatsApp', 'mypractice.co.za'])
       expect(await ex.saveOwnProfile(e.accountId, { ...words, bio }), bio).toEqual({ ok: false, reason: 'leads_out' });
     expect(await ex.saveOwnProfile(e.accountId, { ...words, how: 'x'.repeat(301) })).toEqual({ ok: false, reason: 'too_long' });

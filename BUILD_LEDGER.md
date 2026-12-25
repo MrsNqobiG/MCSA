@@ -8625,3 +8625,12 @@ GUARD: `tests/e2e/grootman-support.spec.ts`
 Limits first. Phones with a browser older than 2023 (no `:has()` in CSS) still show these pages light. The care conversation stays light on purpose: it is a crisis surface with its own plain look. The new test was written with the fix and had not run in a browser when this was committed; pictures of eight pages were looked at by hand.
 - 23 plain pages, two of them for men ("What are you working towards?" and an event), stayed light when a man had chosen dark. They now follow his choice, with colours from the tokens file.
 GUARD: `tests/e2e/plain-dark.spec.ts`
+
+### F187 — What each role can see (25 Dec 2026)
+Limits first. AD-01 counts as partly: the table is read only, there is no copy for when there is no signal, and changing it with two admins waits for AD-02. The test proves who can open a page, not what the page then shows. The names of the kinds and the words are a draft.
+- `/admin/roles`, linked from Who has access: 17 kinds of information, and for each whether a professional, a moderator or an admin can open it, with or without writing why, and what men see. Roles the app does not have are named.
+- The table cannot drift: a test opens every staff page as each role (and as a professional not checked yet) and compares, and a new staff page that is not on the table fails the build.
+- Three older tests list the exact fields a page may return and were not updated in F176 and F179: "new here", and a decided report's Fireside, pause and second looks. All four are meant to be there. The lists stay exact. They were red from F176 until now because only the new tests were run before each commit; the full unit run found them.
+GUARD: `tests/tier1/staff-doors.test.ts`
+GUARD: `tests/tier1/experts.test.ts`
+GUARD: `tests/tier1/report-decisions.test.ts`

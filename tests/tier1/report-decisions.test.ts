@@ -73,7 +73,7 @@ describe.skipIf(!HAVE_DB)('moderator decision log (Tier 1)', () => {
     expect(got.note).toBe('GH2 note b');
     expect(typeof got.decidedAt).toBe('string');
     expect(got.kind).toBe('post');
-    expect(Object.keys(got).sort()).toEqual(['decidedAt', 'decidedBy', 'decision', 'filedAt', 'id', 'isDemo', 'kind', 'note', 'reason', 'ref'].sort());
+    expect(Object.keys(got).sort()).toEqual(['decidedAt', 'decidedBy', 'decision', 'filedAt', 'id', 'isDemo', 'kind', 'note', 'pausedUntil', 'reason', 'ref', 'room', 'secondLooks'].sort());
     const flat = JSON.stringify(items);
     expect(flat).not.toContain(reporter.accountId); // never the reporter, never any account id
     expect(flat).not.toContain(mod.accountId);

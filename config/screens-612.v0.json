@@ -1269,6 +1269,11 @@
       "evidence": "/expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts",
       "note": "F176: his choice to be shown as new for 30 days (stand-in), then his profile. The \"Working with men\" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page"
     },
+    "AD-01": {
+      "status": "partly",
+      "evidence": "/admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts",
+      "note": "F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app, and two-person approval (AD-02) is not built. No cached copy with no signal"
+    },
     "AD-07": {
       "status": "partly",
       "evidence": "/admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts",

@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F186 — the plain pages follow the light or dark he chose, with contrast that passes; a care conversation stays as it is. */
-const ADMIN = ['/admin/access', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', '/staff/shift', '/staff/notice', '/staff/watch', '/staff/record', '/staff/guide', '/staff/practice', '/staff/ended', '/profile/aims'];
+const ADMIN = ['/admin/access', '/admin/roles', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', '/staff/shift', '/staff/notice', '/staff/watch', '/staff/record', '/staff/guide', '/staff/practice', '/staff/ended', '/profile/aims'];
 const EXPERT = ['/expert/bookings', '/expert/handover', '/expert/welcome', '/expert/pause', '/expert/profile', '/expert/questions'];
 const page$ = (p: Page) => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 async function sweep(p: Page, urls: string[]) {

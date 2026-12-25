@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 103 |
+| partly works | 104 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 9 |
-| not found in code | 233 |
+| not found in code | 232 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 9 | 0 | 2 | 0 | 5 | 0 | 50 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 12 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 4 | 0 | 0 | 1 | 2 | 0 | 42 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 5 | 0 | 0 | 1 | 2 | 0 | 41 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -576,7 +576,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | N62 | Admin cockpit | [D] changed | not found in code | text search |  |
 | N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. Inviting staff and giving a role are not built: a new role waits for a second admin (AD-02) |
-| AD-01 | Role permissions matrix | [P] changed | not found in code | text search |  |
+| AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app, and two-person approval (AD-02) is not built. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | named in code, no test (unchecked) | text search | src/lib/server/log-viewer.ts |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason |
 | AD-04 | Break-glass record | [P] changed | not found in code | text search |  |

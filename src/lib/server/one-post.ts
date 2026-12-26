@@ -4,7 +4,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { isLeaving, notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 import { log } from './log';
-import { presortForReview, presortSafely } from './posts';
+import { holdForReview, presortForReview, presortSafely } from './posts';
 
 /**
  * F1 (N8, MJ-10..MJ-13) — one post with its replies, and what its author may do with it. OPERATIONAL store; the clinical
@@ -106,7 +106,11 @@ export async function editPost(accountId: string, postId: string, raw: string): 
   const body = raw.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (body.length > MAX_BODY) return { ok: false, reason: 'too_long' };
-  if (await isLeaving(accountId)) return { ok: false, reason: 'leaving' }; // L831
+  if (await isLeaving(accountId)) { // L831: his new words are not saved on the post, but heavy ones still reach a person
+    const his = (await getPool('operational').query(`SELECT room_id FROM operational.posts WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL AND NOT is_demo`, [postId, accountId])).rows[0];
+    if (his) await holdForReview(accountId, his.room_id, body);
+    return { ok: false, reason: 'leaving' };
+  }
   const client = await getPool('operational').connect();
   let result: EditResult;
   let words = body;

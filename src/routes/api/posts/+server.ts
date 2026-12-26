@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { createPost } from '$lib/server/posts';
 import { deletePostByRef } from '$lib/server/one-post';
+import { HELP_FIRST } from '$lib/leaving-words';
 import { limited } from '$lib/server/ratelimit';
 
 const Body = z.object({ as: z.string().max(64).optional(), roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), rally: z.boolean().optional(), visibility: z.enum(['room', 'public', 'trusted']).optional(), repliesClosed: z.boolean().optional(), clientRef: z.string().uuid().optional() });
@@ -12,7 +13,7 @@ const WHY = {
   rate_limited: 'Not posted: that is a lot in a short time. Your words are still here. Try again in a few minutes.',
   paused: 'Not posted: a moderator paused your posting in this room for now. Your words are still here.',
   replies_closed: 'Not posted: replies are closed on this post. Your words are still here.',
-  leaving: 'Not posted: you asked us to delete your account. Your words are still here. To post again, cancel that under Privacy.' // L831
+  leaving: `${HELP_FIRST} Not posted: you asked us to delete your account. Your words are still here. To post again, cancel that under Privacy.` // L831
 };
 
 /**

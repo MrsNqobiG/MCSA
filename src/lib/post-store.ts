@@ -8,6 +8,7 @@
  */
 import { change, drop, later, mayKeep, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
 import { send } from './recovered-client';
+import { HELP_FIRST } from './leaving-words';
 import { notYet } from './safety-tools.js';
 export { keepPosts, showPosts } from './message-store';
 
@@ -106,7 +107,7 @@ export async function showWaiting(home: Home, instead?: Row['id']): Promise<void
   if (shut) return;
   const mine = kept.reverse().map(({ id, value: { post, room, at, no } }) => ({
     id: 'w:' + id, who: 'me', room, roomId: post.roomId, time: ago(at), text: post.body, rally: false, respectN: 0, solN: 0, respectAvs: [], solAvs: [],
-    pending: true, waits: id, says: no ? `Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
+    pending: true, waits: id, says: no ? `${no === 'leaving' ? HELP_FIRST + ' ' : ''}Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
   }));
   home.setState((s) => ({ posts: [...mine, ...s.posts.filter((p) => !p.waits && p.id !== instead)] }));
 }

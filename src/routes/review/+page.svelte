@@ -26,7 +26,8 @@
       <article class="item" data-legal-open={item.legalOpen}>
         {#if item.legalOpen}<p class="legal" role="note">{data.legalOpenBanner}</p>{/if}
         <p class="meta">{new Date(item.at).toLocaleString()} · {item.post?.handle ?? 'unknown'}{item.post?.is_demo ? ' · demo post' : ''}</p>
-        {#if item.post?.deleted}<p class="cats">He has deleted this post. Only this queue still holds it, until you mark it reviewed.</p>{/if}
+        {#if item.post?.held}<p class="cats">This was never published. He wrote it while his account was waiting to be deleted, and he was told it was not posted. Only this queue holds it, until you mark it reviewed.</p>
+        {:else if item.post?.deleted}<p class="cats">He has deleted this post. Only this queue still holds it, until you mark it reviewed.</p>{/if}
         {#each item.post?.before ?? [] as old, i}<p class="cats">What it said before change {i + 1}:</p><p class="body">{old}</p>{/each}
         {#if item.post?.before.length}<p class="cats">What it says now:</p>
         {:else if item.post?.changed}<p class="cats">He has changed these words since they were flagged. Ask a moderator what it said before you mark this reviewed.</p>{/if}

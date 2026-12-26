@@ -198,3 +198,8 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **Sign-out and account deletion:** both wipe everything user-linked on the phone EXCEPT the offline crisis card and the app shell ("sign out keeps crisis card"). This supersedes docs/gate0/05's "deletion clears all caches, crisis card included", which is being corrected.
 - **Full quality gate on every unit; a BLOCK is never recorded as clean** (restated by the fresh supervisor, 28 Nov).
 - **23 Nov 2026, ~23:30 SAST, where the live banner's "Reload the list" takes the expert when the queue runs past one page (asked by session A via the supervisor; the operator's answer as relayed):** **"Top of queue"**: Reload goes to page 1, to the request to claim next (Tier 1 first, then the longest waiting); the count line says how many are waiting, and the banner says a new one arrived. No jump to the newest: the fair order stands. This matches what was built (L313's link is `/expert`; L301's status line counts the whole queue), so no app change; recorded in L320.
+
+## 26 Dec 2026: private messages while an account deletion is planned
+- **Asked directly in the helper builder's session:** "Should private messages keep working, both ways, for a man whose deletion is planned?" Answer, word for word: **"Keep, both ways"**.
+- **RELAYED by the supervisor session, asked there the same day:** "May the other man reply to someone whose account deletion is planned?", with the recommendation "until the account is gone". Answer, word for word: **"Yes, let him reply"**.
+- Both are a yes to build, not to merge. Built as L836.

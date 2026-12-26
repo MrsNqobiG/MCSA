@@ -8058,6 +8058,13 @@ GUARD: `tests/e2e/log-out.spec.ts`
 - **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
 GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 
+### L836 — Private messages keep working, both ways, while a deletion is planned (26 Dec 2026)
+Operator, 26 Dec 2026, asked "Should private messages keep working, both ways, for a man whose deletion is planned?": **"Keep, both ways"**. The supervisor session relays the same day's answer there, "Yes, let him reply" (`operator/OPERATOR_ANSWERS_2026-11-08.md`, 26 Dec). This settles the earlier "Refuse them all" for messages.
+- **Limits first:** the browser tests were not run. It covers conversations they already have: opening a new one, with him or by him, stays refused, and so does a new "Can we talk?" to him. When the account is really deleted the conversation goes for both, and nothing warns the other man beforehand. **A block is easier to guess now:** "You can't message this person now." used to mean blocked or leaving; a man who is leaving can be answered, so in practice it now means a block. The words are unchanged; this is a question for the operator.
+- **DEFECT (on main):** a leaving man's message was sent, but the conversation was missing from the other man's inbox and an answer was refused.
+- **FIX:** `dm.ts`: the inbox, sending and editing no longer look at the deletion date; `openTo` looks at it only when there is no conversation yet. `mutes.ts`: muting a man who is leaving was refused as "not found", which would have told that he is; it now works as for anyone. No new wording, no migration.
+GUARD: `tests/tier1/dm.test.ts` (the L836 test failed before)
+
 ## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).

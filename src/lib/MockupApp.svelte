@@ -731,7 +731,8 @@
   $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
   $effect(() => {
     const went = () => { void showWaiting(); void loadFeed(); };
-    const gone = () => { if (signedIn || hinted) outElsewhere = true; };
+    // F270: one that waits between two tries counts too: he is told at the numbers that it has not gone, before this page leaves
+    const gone = () => { if (!outElsewhere && (signedIn || hinted)) { askedThen = asking() || logic.state.x_ticket === 'notSaved'; outElsewhere = true; } };
     const heard = (/** @type {StorageEvent} */ e) => { if (e.key === 'mcsa.begun.v1' && e.newValue) gone(); }; // a log-out is clearing this phone; this page may never have opened a store
     addEventListener('mcsa:posted', went); addEventListener('mcsa:logged-out', gone); addEventListener('storage', heard);
     return () => { removeEventListener('mcsa:posted', went); removeEventListener('mcsa:logged-out', gone); removeEventListener('storage', heard); };

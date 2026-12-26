@@ -8033,7 +8033,10 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed
 - **Now:** if one waits when he presses Log out, also one from an earlier opening of the app, the phone tries once more, for 13 seconds at most, with three numbers to call and "Stay signed in" on the screen all the while. It went: he is told, and logs out with one more tap, because a reply can only reach him while he is signed in. It went without his name: he is told that nobody can write back. It did not go: "Stay signed in", or "Log out: my request will not be sent". The phone cannot say what it holds: "Did you ask for help in the last few minutes?" With nothing waiting, one press logs him out as before.
 - **DEFECT, found by its own test:** on a shared phone, or after MCSA had ended his sign-in, the request reached the team without his name while the kept copy was refused, and the page said that nobody had seen it. What the live request was told now comes first.
 - Changed tests: six in `log-out-help-closed` and `slow-log-out` logged out in one press while a request was waiting. They now press the second button too; everything they check is as before.
+- **DEFECT, found by the older tests:** with a request waiting between two tries on one page, a log-out in another tab made that page leave for the front page without a word about it. The extra try made this common, because it takes longer than one try. That page now takes him to the numbers and says that it has not gone. While a try is under way it says "sending", not "saved".
 GUARD: `tests/e2e/log-out-one-more-try.spec.ts`
+GUARD: `tests/e2e/slow-log-out.spec.ts`
+GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/unit/log-out-one-more-try.test.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

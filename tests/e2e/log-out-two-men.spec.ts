@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { submitForm } from './targets';
+import { leftOf } from './left';
 
 /**
  * L795, third review: a log-out that got no answer, and what is done after it. Two men keep things on one phone: whatever he presses next, only
@@ -51,7 +52,7 @@ async function two(page: Page, context: BrowserContext) {
 }
 /** B signs in: his journal and goals are his. A's are nowhere: not for B, and not for A when he is back. */
 async function onlyHisWent(page: Page, context: BrowserContext, m: { a: string; b: string; aGoals: string; bGoals: string }) {
-  const here = await stores(page); expect(here).toContain(m.bGoals); expect(here).not.toContain(m.aGoals);
+  const here = await stores(page); expect(here).toContain(m.bGoals); expect(await leftOf(page, new RegExp(`^${m.aGoals}$`))).toEqual([]);
   await context.clearCookies(); await signIn(page, m.b); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the other man'); await expect(main(page)).not.toContainText('Words of the man who leaves');
   await context.clearCookies(); await signIn(page, m.a); await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of');
 }
@@ -94,7 +95,7 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
   await none(context); await context.route('**/api/crisis/tickets', (r) => r.abort());
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
   await logOut(page); await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); go();
-  const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); expect((await stores(other)).filter((n) => n.startsWith('mcsa-journal'))).toEqual([]);
+  const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); expect(await leftOf(other, /^mcsa-journal/)).toEqual([]);
   await page.waitForTimeout(500);
   if (asks) { await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); }
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
@@ -119,7 +120,7 @@ async function closedOnHelp(page: Page, context: BrowserContext, a: string) {
 }
 for (const first of ['/', '/journal']) test(`the reply to his log-out was lost and he asked for a person before he closed the app; next it is opened at ${first}: his things are gone, the other man's stay, his request waits for him`, async ({ page, context }) => {
   const m = await two(page, context), { next, sent } = await closedOnHelp(page, context, m.a);
-  await next.goto(first, { waitUntil: 'commit' }); await expect.poll(() => next.evaluate(async () => (await indexedDB.databases()).map((d) => String(d.name))).catch(() => [m.aGoals]), { timeout: 20_000 }).not.toContain(m.aGoals);
+  await next.goto(first, { waitUntil: 'commit' }); await expect.poll(() => leftOf(next, new RegExp(`^${m.aGoals}$`)).catch(() => ['the page was leaving']), { timeout: 20_000 }).toEqual([]);
   await next.waitForURL((u) => u.pathname === '/'); await expect.poll(() => owed(next)).toBeNull();
   await expect(next.getByText("Something saved on this phone hasn't been sent. Sign in to send it.")).toBeVisible();
   await expect(next.locator('body')).not.toContainText(new RegExp(`${m.a}|${m.b}|request for a person|nothing was deleted`));

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+import { leftOf } from './left';
 
 /**
  * L93 — F-009 A+B, Step-up item 3 (operator approved A+B 17 Oct, ledger L88; brief docs/proposals/crisis-ticket-retry.md;
@@ -142,5 +143,5 @@ test('signed out mid-retry: no further attempt goes, and nothing is left on the 
   const before = bodies.length;
   await advance(page, 420);
   expect(bodies.length).toBe(before);
-  expect(await page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'))).toBe(false);
+  expect(await leftOf(page, /^mcsa-queue$/)).toEqual([]);
 });

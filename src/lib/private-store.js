@@ -12,7 +12,7 @@
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
-import { markNow, NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
+import { makeMark, markNow, NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
 export { inTurn };
 
 const OPEN_MS = 2500;
@@ -25,15 +25,6 @@ const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => re
 
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
-
-/** this phone's marker (localStorage); null when storage is blocked */
-function phoneMark() {
-  try {
-    let m = localStorage.getItem(MARK);
-    if (!m) { m = crypto.randomUUID(); localStorage.setItem(MARK, m); }
-    return m;
-  } catch { return null; }
-}
 
 /** F37: whose stores these are: a short hash per man (never the handle), when he was last here, and who is here now. The messages store sorts its own (onlyFor). */
 /** This page keeps to the stores it opened first: the record ids it holds mean nothing in another man's. @type {number | null} */
@@ -189,7 +180,7 @@ export function privateStore(name) {
     if (name !== 'mcsa-messages') { await named(); bound ??= whose().now; }
     if (thisPage.man === null) seenHere();
     else if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
-    if (make) life ??= phoneMark(); // F279: the first thing he ever keeps here needs a marker too, to compare below. Only after moved(), which takes a missing one for a log-out. A look makes none
+    if (make) life ??= makeMark(); // F279: the first thing he ever keeps here needs a marker too, to compare below. Only after moved(), which takes a missing one for a log-out. A look makes none
     if (!(await settled(here(name)))) throw new Error('could not clear an old store'); // L795: what a log-out left goes before anything is read or kept
     let db = await rawOpen(make);
     if (!db) return null; // nothing here, and a visit leaves nothing on the phone, the marker included
@@ -199,10 +190,10 @@ export function privateStore(name) {
     const opened = async (d) => {
       marks.set(d, await openedAt(d));
       // a write with no marker: this phone had no room for one, or blocks it. If one can be made now, something made room, and a log-out does
-      if (life ? markNow() !== life : make && phoneMark()) throw new Error('logged out meanwhile');
+      if (life ? markNow() !== life : make && makeMark()) throw new Error('logged out meanwhile');
     };
     try { await opened(db); } catch (e) { db.close(); throw e; }
-    const mark = phoneMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
+    const mark = makeMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
     try {
       const stored = await done(db.transaction(KEYS).objectStore(KEYS).get('mark'));
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.

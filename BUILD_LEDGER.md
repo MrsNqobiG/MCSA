@@ -8029,7 +8029,9 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed
 
 ### F287 — One person's "I'm not safe" could go to the on-call team as another man's (26 Dec 2026)
 **Limits first:**
-- A phone with no marker yet (nothing private has been kept on it) is not covered: none before proves nothing, so the note is written as before.
+- A phone that can't keep a marker (it is full, or blocks storage) is not covered: nothing can be told there, so the note is written as before.
+- An answer to "who is here?" that was already on its way is dropped only if this page saw a marker as it asked. With no marker and no name cookie (his sign-in was left standing and the phone's own notes were cleared by the browser), it is still believed.
+- The same late answer is not checked where a page asks a second time for his switches (`MockupApp.svelte`, after the queue is sent and after a sign-up), nor on other pages (F280: his handle's mark).
 - Shown in the test browsers by holding the phone's answer back on purpose. How often a real Firefox does this is not known. Safari was only tried as its engine (WebKit); no real phone was tried.
 - `enqueue()` has the same order and is NOT changed here (F279's limits); it comes in the next batch.
 - Without the note, a person who presses with no signal sees the numbers, but no line says that nothing was sent. That was so before; the next batch.
@@ -8038,6 +8040,15 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed
 **FIX (`src/lib/offline-queue.js`):** the phone's marker, which every log-out takes away, is read before the queue is opened and again after the queue's own mark is read. It was there and is different or gone: nothing is written, no key either. The write is still in one step with the queue's own mark, as before. `markNow` moved to `private-wipe.js`, so there is one of it. No new words, no wait.
 - Refusing the note costs nobody a request already made. It is written again the next time he opens the app with signal; until then his own press with no signal is not kept.
 - The browser test failed first in Firefox in both forms (a tab at help that heard the log-out; a tab at Home that did not), through to `raised_by` in the database.
+GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
+
+**Two ways left, found by the supervisor's parent session (26 Dec 2026), same entry:**
+**DEFECT:** the first Home after a sign-in on a phone with no marker had nothing to compare, so the note was still written after a log-out in another tab. Shown in Firefox, through to `raised_by`, where the tab did not hear the log-out. Chromium passed, because it deletes the queue.
+**DEFECT:** "he is signed in" came to a tab after he had logged out in another one. The tab believed it: the note was written, and the next person's "I'm not safe" was kept and went to the on-call team as the first man's. Shown in Firefox and Chromium, with a marker and without. **It is live on `main`** (`f873c290`, the same test, the same four failures in both browsers).
+**FIX:** `rememberSignedIn()` makes the marker when there is none and reads it back; any change after that refuses the note. `askMe()` notes the marker before it asks and compares it when the answer lands: changed or gone, the answer is dropped and MCSA is asked again, once. Changed twice, it counts as no answer: the numbers, and nobody signed in. With no marker, one is made there only where the name cookie says that somebody has just signed in; a log-out takes that cookie away first, so this can't hide one, and a visitor's phone gets none.
+- No wait before the numbers, no request of his own refused, no new words. At most one more question to MCSA, only after a log-out in another tab.
+- Checked: this file's 11 browser tests in Chromium, Firefox, WebKit and both mobile projects; its neighbours (log-out, shared phone, offline queue, journal: 135) in Chromium and Firefox. Not checked: a real phone, the whole browser suite.
+- Seen once there in Firefox, and NOT from this change: `slow-log-out.spec.ts:434` ("a store that can't be emptied") found a lock still held 1.5 s after the log-out. On the code before this change it failed 1 of 8 times, on this one 0 of 8. The cause is not known.
 GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

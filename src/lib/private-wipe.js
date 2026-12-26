@@ -199,6 +199,9 @@ export async function leavingMan(handle) {
 const MARK = 'mcsa.journal.mark.v1'; // private-store.js: which stores were made under this phone's present life
 /** the marker as it is now: none is made. null: none, or storage is blocked */
 export const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
+/** the marker, made if there is none: only for a man the server or his name cookie says is signed in, or who keeps something here. Read back, since another
+ *  tab may just have made one. null: this phone is full, or blocks storage */
+export const makeMark = () => { try { if (!localStorage.getItem(MARK)) localStorage.setItem(MARK, crypto.randomUUID()); } catch { /* none can be made */ } return markNow(); };
 /** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
 export function makeRoom() {
   try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }

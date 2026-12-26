@@ -109,6 +109,8 @@ test('every other face stays where it was: the card is not pushed on a man who d
   for (let i = 1; i < faces; i++) {
     await openCheckin(page);
     await page.locator(HEAVIEST).nth(i).click();
+    await expect(page.locator(NUMBERS), `face ${i}, picked`).toHaveCount(0);
+    await page.locator('[data-action="checkIn"]').click(); // 25 Dec: every face but the heaviest waits for "Check in"
     await expect(page.locator(HEAVIEST)).toHaveCount(0);
     await expect(page.locator(NUMBERS), `face ${i}`).toHaveCount(0);
   }

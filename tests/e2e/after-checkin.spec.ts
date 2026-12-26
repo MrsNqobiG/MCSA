@@ -14,7 +14,7 @@ const join = async (page: Page) => {
 };
 const tap = async (page: Page, face: number) => {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home&overlay=checkin')]);
-  await page.locator('[data-action="m.pickAndClose"]').nth(face).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(face).click(); if (face) await page.locator('[data-action="checkIn"]').click();
 };
 const clean = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

@@ -35,7 +35,7 @@ test('A9 check-in: a mood tap is saved, and the day is remembered after a reload
   await open(page, '?screen=home&overlay=checkin');
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/checkin'));
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // "Okay"
   expect((await saved).status()).toBe(200);
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toHaveCount(0); // closes exactly as designed
   expect((await call(page, '/api/me')).json.checkedInToday).toBe(true);

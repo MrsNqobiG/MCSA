@@ -8069,3 +8069,9 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 - **DEFECT:** the help link stands outside the page's shell, so the strip behind it showed the plain light background: a light band on every dark page, and a slightly darker one on light pages.
 - **FIX:** the screen behind every page takes the page's own colour (two rules from `tools/gen-tokens.mjs`), so it also shows when he pulls the page down past its top, and on the main screens. The help link, its place, its words and its code are untouched.
 GUARD: `tests/e2e/help-strip.spec.ts` (reads the pixels beside, above and below the link; failed in light and dark before)
+
+### G126 — Ready for the brighter dark mode: its light runs behind the help link too (26 Dec 2026)
+- **Limits first:** the light itself is in PR 91, so on this branch nothing looks different. Seen by joining both branches; no real phone.
+- **DEFECT (near-miss):** once joined, the light started just under "I need help now", so an edge showed there again (near-black beside the link, brown just below it).
+- **FIX:** the page behind the link paints the light (`tools/gen-tokens.mjs`, only when the brighter dark mode is there), and a dark page lets it show (`look.css`). A browser without `:has` keeps what it had.
+GUARD: `tests/e2e/help-strip.spec.ts` (failed on the joined branches before the fix)

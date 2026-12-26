@@ -6,7 +6,7 @@ test.use({ serviceWorkers: 'block' });
 /** the colour behind everything, which is all he sees past the page's top or end; and the page's own */
 const behind = (page: Page) => page.evaluate(() => ['html', '.phone'].map((q) => getComputedStyle(document.querySelector(q)!).backgroundColor.replace(/[^\d,]/g, '')));
 for (const theme of ['light', 'dark'] as const)
-  test(`${theme}: one colour behind the help link and the page, and the link itself is unchanged`, async ({ page, context }) => {
+  test(`${theme}: one fill behind the help link and the page, and the link itself is unchanged`, async ({ page, context }) => {
     const reader = await context.newPage(); // the app's own rules refuse a picture from a data: address
     await page.setViewportSize({ width: 390, height: 700 });
     await page.addInitScript((t) => localStorage.setItem('mcsa.theme.v1', t), theme);
@@ -20,10 +20,13 @@ for (const theme of ['light', 'dark'] as const)
         const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
         const k = img.width / 390;
         return spots.map(([a, d]) => [...x.getImageData(Math.round(a * k), Math.round(d * k), 1, 1).data].slice(0, 3).join(','));
-      }, [png, [[4, b.y + b.height / 2], [195, 4], [386, b.y + b.height / 2], [4, b.y + b.height + 12]]] as [string, number[][]]);
-      expect(new Set(seen).size, `${url}: ${seen.join(' | ')}`).toBe(1);
-      expect(seen[0].split(',').map(Number).every((n) => (theme === 'dark' ? n < 60 : n > 200)), `${url}: ${seen[0]}`).toBe(true);
-      expect((await behind(page)).join(' '), `${url}: what shows when he pulls the page down past its top`).toBe(`${seen[0]} ${seen[0]}`);
+      }, [png, [[4, b.y + b.height / 2], [195, 4], [386, b.y + b.height / 2], [4, b.y + b.height + 12], ...[4, 8, 12, 378, 382, 386].flatMap((a) => [[a, b.y + b.height - 2], [a, b.y + b.height + 2]])]] as [string, number[][]]);
+      if (theme === 'light') expect(new Set(seen).size, `${url}: ${seen.join(' | ')}`).toBe(1);
+      // dark: the warm light falls off from the top right, so what must never show is an edge beside the link and just below it
+      const px = seen.map((s) => s.split(',').map(Number)), steps = [4, 6, 8, 10, 12, 14].map((i) => Math.max(...px[i].map((n, c) => Math.abs(n - px[i + 1][c]))));
+      expect(Math.max(...steps), `${url}: an edge under the help link: ${seen.slice(4).join(' | ')}`).toBeLessThanOrEqual(3);
+      expect(seen[0].split(',').map(Number).every((n) => (theme === 'dark' ? n < 130 : n > 200)), `${url}: ${seen[0]}`).toBe(true);
+      expect((await behind(page)).join(' '), `${url}: what shows when he pulls the page down past its top`).toBe(theme === 'light' ? `${seen[0]} ${seen[0]}` : '12,8,6 0,0,0,0'); // dark: the page lets the one light through
       expect(await link.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.minHeight, s.borderTopWidth].join(' '); }), url).toMatch(/^rgb\(25[0-5], 25[0-5], 25[0-5]\) 48px 1/);
     }
   });

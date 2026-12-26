@@ -53,7 +53,7 @@ export async function schedule(me: Me, id: string, from: Date, join: string): Pr
 export async function sendBack(me: Me, id: string, note: string): Promise<{ ok: true } | { ok: false; reason: No }> {
   must(me, 'admin'); const n = note.trim(); if (!n || n.length > 1000) return { ok: false, reason: 'no_note' };
   const r = (await op().query(`UPDATE operational.pro_talks SET status = 'returned', note = $2, updated_at = now() WHERE id = $1 AND status = 'proposed' RETURNING author_id`, [id, n])).rows[0]; if (!r) return { ok: false, reason: 'gone' };
-  await auditEvent(me.accountId, 'talk.sent_back', { talk: id }); void notify(r.author_id, 'System', lines.talkBack(), null, 'talk').catch(() => {}); return { ok: true };
+  await auditEvent(me.accountId, 'talk.sent_back', { talk: id }); void notify(r.author_id, 'System', lines.talkReturned(), null, 'talk').catch(() => {}); return { ok: true };
 }
 /** Housekeeping: a talk by somebody who is no longer a checked professional, or who asked to be deleted, is called off and the men are told. */
 export const callOffLostTalks = async (): Promise<number> => (await callOff('The professional can’t hold this talk any more.', `e.talk_id IN (SELECT t.id FROM operational.pro_talks t JOIN operational.accounts a ON a.id = t.author_id WHERE NOT (${GOOD}))`, [])).length;

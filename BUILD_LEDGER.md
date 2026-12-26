@@ -9007,4 +9007,5 @@ GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
 - **RULES HELD BY THE SERVER:** no phone numbers or links in his words; two admins make one event; only he or an admin can call it off, with a reason. If he is no longer a checked professional, or asks to be deleted, the housekeeping calls it off and tells the men who said they were coming. His name goes from the event with his account.
 - **FOUND ON THE WAY:** the events page called every link "Tickets"; for a talk it now says "Where to join".
 - **RECORDS:** X-04, X-06 and X-09 now say what works and what does not; MD-28 is marked blocked.
-GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`
+- **CAUGHT BY THE FULL RUN:** a message key named like Android's screen reader tripped the check that such preferences stay on the phone. The key was renamed; the check was not touched.
+GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `scripts/audit/prefs-local.mjs`

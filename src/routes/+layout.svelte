@@ -28,6 +28,7 @@
   onMount(() => {
     const sw = navigator.serviceWorker, KEPT = 'mcsa.kept.v1';
     if (!sw) return;
+    void sw.ready.then((r) => r.active?.postMessage('keep')).catch(() => {}); // F239: what a first visit did not finish saving is asked for again
     let first = !sw.controller; // the first worker taking over is not an update
     // F29: a first visit is told what is being saved (ON-03); a later one may be offered the home screen (ON-01)
     const line = document.querySelector<HTMLElement>('[data-saving]');

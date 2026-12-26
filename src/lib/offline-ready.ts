@@ -39,7 +39,7 @@ export type Ready = { state: 'ready' | 'partly' | 'saving' | 'none' | 'unsupport
 /** Worker: 'active' answers with no signal; 'pending' is still installing; 'none' means the kept copies would not be used. */
 export type Worker = 'active' | 'pending' | 'none';
 
-export async function readOffline(store: Pick<CacheStorage, 'keys' | 'match'>, worker: Worker): Promise<Ready> {
+export async function readOffline(store: Pick<CacheStorage, 'keys' | 'match'>, worker: Worker, whole = true): Promise<Ready> {
   const shells = (await store.keys()).filter((k) => k.startsWith(SHELL_PREFIX));
   const parts: Part[] = [];
   for (const p of PARTS) {
@@ -47,17 +47,26 @@ export async function readOffline(store: Pick<CacheStorage, 'keys' | 'match'>, w
     for (const cacheName of p.path === '/help' ? [HELP_CACHE] : shells) saved ||= Boolean(await store.match(p.path, { cacheName }));
     parts.push({ ...p, saved });
   }
+  parts.push({ path: 'files', label: 'The files the app runs on', saved: whole });
   if (worker === 'pending') return { state: 'saving', parts };
   if (worker === 'none' || !parts[0].saved) return { state: 'none', parts };
   return { state: parts.every((p) => p.saved) ? 'ready' : 'partly', parts };
 }
+
+/** F239: are all the app's own files here? Only the worker knows the list. One from before F239 does not answer, and it only ever took over with all of them. */
+const askWhole = (w: ServiceWorker) => new Promise<boolean>((ok) => {
+  const { port1, port2 } = new MessageChannel();
+  setTimeout(ok, 2000, true);
+  port1.onmessage = (e) => ok(e.data === true);
+  w.postMessage('whole?', [port2]);
+});
 
 /** Reads this phone. A browser that keeps nothing (or refuses) is 'unsupported', never 'ready'. */
 export async function checkThisPhone(): Promise<Ready> {
   try {
     if (!('serviceWorker' in navigator) || !('caches' in globalThis)) return { state: 'unsupported', parts: [] };
     const reg = await navigator.serviceWorker.getRegistration();
-    return await readOffline(caches, reg?.active ? 'active' : reg?.installing || reg?.waiting ? 'pending' : 'none');
+    return await readOffline(caches, reg?.active ? 'active' : reg?.installing || reg?.waiting ? 'pending' : 'none', reg?.active ? await askWhole(reg.active) : false);
   } catch {
     return { state: 'unsupported', parts: [] };
   }

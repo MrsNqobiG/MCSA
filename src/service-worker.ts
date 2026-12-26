@@ -115,6 +115,27 @@ const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { statu
 /** The page cannot be drawn until these arrive or fail, so they get the shorter limit; the app's code may be slow on a slow line. */
 const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
 
+/** F239: which of the app's own files are not on this phone. Looked at, never remembered: a browser may throw some away. */
+const inShell = async () => new Set((await (await caches.open(SHELL)).keys()).map((r) => new URL(r.url).pathname));
+const missing = async (from: string[]) => { const have = await inShell(); return from.filter((p) => !have.has(new URL(p, location.origin).pathname)); };
+/**
+ * F239: the app's own files, then the pages, on a phone with no older version of the app. One that fails or hangs costs only
+ * itself; it is asked for again when he next opens a page (src/routes/+layout.svelte).
+ */
+let keeping: Promise<void> | undefined, pagesTried = false;
+const keepAll = () => keeping ??= (async () => {
+  const add = async (paths: string[]) => { const shell = await caches.open(SHELL); await Promise.allSettled(paths.map((p) => shell.add(new Request(p, { signal: AbortSignal.timeout(120_000) })))); };
+  await add(await missing(shellAssets));
+  if (pagesTried || (await missing(shellAssets)).length) return; // no pages yet: they would not work, and after a release they are the next version's
+  pagesTried = true; // once each time the worker starts, so a page that always fails is not paid for again and again
+  await add(await missing([APP_URL, ...PRECACHED_PAGES]));
+})().catch(() => {}).finally(() => { keeping = undefined; });
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'keep') event.waitUntil(keepAll());
+  if (event.data === 'whole?') event.waitUntil(missing(shellAssets).then((m) => event.ports[0]?.postMessage(m.length === 0)).catch(() => {}));
+});
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -125,6 +146,10 @@ self.addEventListener('install', (event) => {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
       }
+      // F239: his first visit. Until the worker takes over, the card just saved does not open without signal, and there is no
+      // older version to keep using, so the rest gets ten seconds and then carries on by itself. An update still waits for
+      // every file: the version he has works.
+      if (!self.registration.active) { await within(keepAll(), 10_000); await self.skipWaiting(); return; }
       const shell = await caches.open(SHELL);
       await shell.addAll(shellAssets);
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on, and (F157) a
@@ -221,7 +246,10 @@ self.addEventListener('fetch', (event) => {
         // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
         // (asked for together, once: a store that does not answer costs him one wait, not three)
         let asked: Promise<Response | undefined>[] | undefined;
-        const look = () => asked ??= [kept(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request, PAGE_STORE_MS), url.pathname === APP_URL ? kept(APP_URL, PAGE_STORE_MS, { cacheName: SHELL }) : Promise.resolve(undefined), kept(HELP_URL, PAGE_STORE_MS)];
+        // F239: the app is only partly on the phone: a kept page would open broken, so he gets the card. Asked, not guessed: no answer is not "no".
+        const partly = () => within(missing(shellAssets).then((m) => m.length > 0), PAGE_STORE_MS);
+        let part: Promise<boolean | undefined> | undefined;
+        const look = () => { part ??= partly(); return asked ??= [kept(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request, PAGE_STORE_MS), url.pathname === APP_URL ? kept(APP_URL, PAGE_STORE_MS, { cacheName: SHELL }) : Promise.resolve(undefined), kept(HELP_URL, PAGE_STORE_MS)]; };
         const slow = staff ? undefined : setTimeout(look, PAGE_SLOW_MS);
         try {
           const ctrl = new AbortController();
@@ -241,7 +269,7 @@ self.addEventListener('fetch', (event) => {
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           const [page, app, card] = look();
-          return (await page) ?? (await app) ?? (await card) ?? numbersPage();
+          return ((await part) ? undefined : (await page) ?? (await app)) ?? (await card) ?? numbersPage();
         } finally {
           clearTimeout(slow);
         }

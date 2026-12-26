@@ -24,12 +24,13 @@ describe('G34: recovered Gemini pages, batch 2', () => {
 
   it('ON-03: ready only when every part is kept and the worker is running', async () => {
     const all = store({ [HELP_CACHE]: ['/help'], [SHELL]: pages });
+    expect((await readOffline(all, 'active', false)).state, 'F239: pages without the files they run on').toBe('partly');
     expect((await readOffline(all, 'active')).state).toBe('ready');
     expect((await readOffline(all, 'pending')).state).toBe('saving');
     expect((await readOffline(all, 'none')).state).toBe('none');
     const some = await readOffline(store({ [HELP_CACHE]: ['/help'], [SHELL]: ['/'] }), 'active');
     expect(some.state).toBe('partly');
-    expect(some.parts.filter((p) => p.saved).map((p) => p.path)).toEqual(['/help', '/']);
+    expect(some.parts.filter((p) => p.saved).map((p) => p.path)).toEqual(['/help', '/', 'files']);
     expect((await readOffline(store({ [SHELL]: ['/help', ...pages] }), 'active')).state).toBe('none'); // help must be in its own cache
     expect((await readOffline(store({}), 'active')).state).toBe('none');
   });

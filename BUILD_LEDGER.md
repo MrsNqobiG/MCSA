@@ -8061,6 +8061,14 @@ GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/e2e/help-storage-silent.spec.ts`
 
+### F276 — A deletion waits for a request for a person, and the help card stays after it (26 Dec 2026)
+**Limits first:** the words are ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧. As at log-out, a request waiting only in another open tab is not seen. If he opens HELP and asks at the very moment his deletion is being sent, that request can still be cleared from this phone; the numbers are on that screen. The offline check runs in Chromium only.
+- **DEFECT:** deleting his account also deleted a request for a person that had not gone (operator, 1 Dec: "No, deletion waits").
+- **Now:** if one waits when he presses Delete, the phone tries once more, for 13 seconds at most, with three numbers to call. While it has not gone nothing is deleted, and there is no "delete all the same". Sent or refused: he is told, and can go on. The phone cannot say what it holds: "Did you ask for help in the last few minutes?", and it waits only if he says yes ("Ask him").
+- **DEFECT:** a deletion also cleared the help card from the phone (operator: "Yes, deletion keeps it"). It now stays, as at log-out, with the app's own files, which hold nothing of his. `docs/gate0/05-device-storage-policy.md` says so.
+GUARD: `tests/e2e/delete-waits-for-help.spec.ts`
+GUARD: `tests/e2e/delete-keeps-card.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

@@ -537,7 +537,7 @@
     requestDelete: () => whenKnown(async () => {
       notice = '';
       if (!signedIn) { del = 'signin'; return; }
-      try { Leave = (await import('./leave-check')).LeavePanel; if (!onHelp()) del = 'confirm'; }
+      try { Leave = (await import('./leave-check')).LeavePanel; setOneMore(await import('./log-out')); if (!onHelp()) del = 'confirm'; }
       catch { infoTitle = 'Delete your data'; infoNotice = 'Could not reach us. Try again — the help page still works.'; }
     }),
     needSignIn: () => { del = 'signin'; },
@@ -581,26 +581,23 @@
     // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
       const m = await import('./log-out').catch(() => null);
-      if (m) { oneMore = () => m.oneMoreTry(() => logic.state.x_ticket, helpAgain, () => refusedKinds.has('/api/crisis/tickets')); Out = m.Panel; del = 'logout'; } else if (confirm((asking() ? 'Your request for a person has not gone, and logging out deletes it. Please use a number now. ' : '') + 'Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
+      if (m) { setOneMore(m); Out = m.Panel; del = 'logout'; } else if (confirm((asking() ? 'Your request for a person has not gone, and logging out deletes it. Please use a number now. ' : '') + 'Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally
   if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
-  async function wipeDevice({ keepCrisisCard, listed: able = true }) {
+  // the crisis card + app shell (they hold no personal data). F276 (operator: "Yes, deletion keeps it"): so does a deletion. `everything`: other men's things here too.
+  async function wipeDevice({ everything = false, listed: able = true } = {}) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
     // G1, K4, L795: his settings and lists go at once, and his encrypted stores (journal, goals, messages, the queue) are written down by name
     // and deleted, each one once. Waited for 3 s at most, so log-out can never hang; what is late is finished by any page (+layout.svelte).
     // L309 review: a hint still being written must land before the queue goes, not after it
-    const listed = able ? beginClearing(!keepCrisisCard) : null, gone = hintWrite.then(() => clearRest(listed));
+    const listed = able ? beginClearing(everything) : null, gone = hintWrite.then(() => clearRest(listed));
     await Promise.race([gone, new Promise((r) => setTimeout(r, 3000))]);
-    if (keepCrisisCard || !('caches' in window)) return;
-    for (const k of await caches.keys()) await caches.delete(k);
-    for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
   /** @type {any} F42: loaded when he asks to log out */
@@ -638,6 +635,7 @@
   }
   /** F270: one more try for a request that has not gone, before he is logged out (log-out.ts says how it went) */
   let oneMore = async () => /** @type {any} */ ('none');
+  const setOneMore = (/** @type {typeof import('./log-out')} */ m) => { oneMore = () => m.oneMoreTry(() => logic.state.x_ticket, helpAgain, () => refusedKinds.has('/api/crisis/tickets')); };
   const helpAgain = async () => { if (asking() || logic.state.x_ticket === 'notSaved') helpRequester.goNow(); await flushQueue(); };
   const tryHelp = () => oneMore();
   async function logOut() {
@@ -657,7 +655,7 @@
       owe(''); infoTitle = 'We stopped the log-out'; infoNotice = asking() ? 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.' : 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.';
       return;
     }
-    await wipeDevice({ keepCrisisCard: true, listed });
+    await wipeDevice({ listed });
     if (!listed && !out) owe('o'); // there is room to write it now
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
     signedIn = hinted = false; half = true; myHandle = '';
@@ -682,7 +680,7 @@
       const m = await import('./leave-check');
       Leave = m.LeavePanel;
       [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
-        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
+        () => { signedIn = sessionFailed = false; return wipeDevice({ everything: true }); }, pass);
     } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -1208,7 +1206,7 @@
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
       {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} tryHelp={tryHelp} />
-      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
+      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} {tryHelp} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

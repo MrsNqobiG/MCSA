@@ -40,7 +40,7 @@ Everything user-linked: session cookie (server-side invalidation), the encrypted
 
 ## What account deletion (s24) wipes
 
-Everything logout wipes, **plus** an attempt to unregister the service worker and clear all Cache Storage on the confirming device (the crisis card included — the man asked us to leave nothing). Server-side cascade runs per NODE C3. Honesty note: we can only clear the device the deletion is confirmed on; other signed-in devices clear on their next (failed) session check — listed as a limitation, not hidden.
+Everything logout wipes, for every man who keeps things on this phone. **Kept, as at logout: the crisis card and the app shell**, which hold nothing of his (operator: "Yes, deletion keeps it", recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`; built 26 Dec 2026, F276. Before that the card was cleared too). A help request that has not gone holds the deletion until it was sent or refused. Server-side cascade runs per NODE C3. Honesty note: we can only clear the device the deletion is confirmed on; other signed-in devices clear on their next (failed) session check — listed as a limitation, not hidden.
 
 ## Load-shedding / offline behaviour
 

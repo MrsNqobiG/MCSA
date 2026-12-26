@@ -8105,3 +8105,8 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **NOT TOUCHED:** the help pages, Ask an expert, the grootman's own co-sign page and Report a post (others are rebuilding those), and the Tools page.
 - **DEFECT (already there):** "All challenges", "Switch it on" and "Back to start" were 18 to 20 px high, and "Switch it on" was told apart by colour alone; Webinars was wider than a 320 px phone at 200% text. Fixed.
 GUARD: `tests/e2e/fire-last.spec.ts` (all five failed on the old pages), `tests/e2e/cosign-brother.spec.ts` (unchanged)
+
+### G127 — A press on a button below the screen could be lost in Firefox, in the look tests (26 Dec 2026)
+- **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
+- **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
+GUARD: `tests/e2e/targets.ts` (`pressInView`)

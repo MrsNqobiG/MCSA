@@ -9209,3 +9209,9 @@ Operator, 26 Dec 2026, "fix the old label in admin-access.spec.ts". Test only: t
 - **DEFECT (in the test):** `e7b2fd0c` changed the label on purpose to "Note (he can read this; never the number)", because the professional can read that note. The test still looked for "Note (never the number)", waited, and ran out of time.
 - **FIX:** the test looks for the page's own label.
 GUARD: `tests/e2e/admin-access.spec.ts`
+
+### L842 — The "would you decide the same?" tests no longer depend on what ran before them (26 Dec 2026)
+Operator, 26 Dec 2026, "fix those three look-again tests". Tests only: the app is not changed.
+- **DEFECT (in the tests):** `notices.test.ts` deletes a moderator, and his decided report stays with no name on it, as it should (L369). The three tests in `look-again.test.ts` then tried to change that report's date, which the database rightly refuses, so all three failed whenever they ran after it.
+- **FIX:** their setup leaves such a report alone. The app never picks one for a second look, and a new first test holds that. It makes such a report itself, so the others always run with one there.
+GUARD: `tests/tier1/look-again.test.ts`

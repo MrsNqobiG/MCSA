@@ -245,6 +245,26 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// F274: "I'm not safe" pressed before the app was running, and the phone's store took over 0.3 seconds to answer. He is on the numbers by now.
+// The note static/early-help.js could not keep is kept from here once the store does answer: the same one, encrypted, in the same place
+// (`mcsa-queue~1`), so only the same man is asked about it, once (offline-queue.js takeSpareTap). Held in memory till then, and dropped after
+// 25 seconds: a store that never answers keeps nothing.
+self.addEventListener('message', (event) => {
+  const early = (event.data as { early?: { at?: unknown; who?: unknown } } | null)?.early;
+  if (!early || typeof early.at !== 'number' || typeof early.who !== 'string' || !/^[0-9a-f]{16}$/.test(early.who)) return;
+  const note = JSON.stringify({ at: early.at, who: early.who });
+  const answer = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  event.waitUntil(within((async () => {
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(note)));
+    const open = indexedDB.open('mcsa-queue~1');
+    open.onupgradeneeded = () => { open.result.createObjectStore('keys'); };
+    const db = await answer(open);
+    db.onversionchange = () => db.close();
+    try { const box = db.transaction('keys', 'readwrite').objectStore('keys'); box.put(key, 'k'); await answer(box.put({ iv, ct }, 'n')); } finally { db.close(); }
+  })(), 25_000));
+});
+
 // SG4: alerts to on-call staff who turned them on (/expert/alerts). Nobody else is ever subscribed. The line is fixed and
 // content-free; the token only lets this phone say "shown" and "opened". Help never depends on any of this.
 type StaffAlert = { t?: unknown; b?: unknown; k?: unknown };

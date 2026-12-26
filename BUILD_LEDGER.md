@@ -8119,3 +8119,9 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
+
+### F274 — "I'm not safe" pressed early on a slow phone: he is still asked later (26 Dec 2026)
+**Limits first:** not proven in Safari: the test browser can't follow a page the app's worker looks after, so this runs in Chromium and Firefox only. A store that never answers, or takes over 25 seconds, still keeps nothing, and the first visit (no worker yet) works as before. If he comes back before the note is kept, he is asked the time after. The Crisis builder has not read this yet.
+- DEFECT: pressed before the app is running, the press waits at most 0.3 seconds for the phone's store, then the numbers open. A slower store kept nothing, so nobody asked him when he came back. Asked by the supervisor, shown by a test that failed first.
+- **Now:** `static/early-help.js` hands the time and the short hash of who is here to the app's worker, which outlives the page. The worker writes the note L826 already uses, encrypted, in `mcsa-queue~1`, once the store answers. Nothing readable is stored, nothing is sent, and the numbers wait no longer than before.
+GUARD: `tests/e2e/early-press-late.spec.ts`

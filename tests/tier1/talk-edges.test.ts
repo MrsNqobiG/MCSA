@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import cfg from '../../config/dm.v0.json';
 
 /**
  * L796 (Tier 1) — "Can we talk?" (F17), the exact answers. dm.test.ts proves the rules; planted bugs showed what it left
@@ -156,18 +157,25 @@ describe.skipIf(!HAVE_DB)('"Can we talk?", the exact answers (Tier 1)', () => {
     expect(await notices(a, 'talk_yes')).toEqual([]);
   });
 
-  it('once it is over it reads as over, without the line: taken back, too old, or the man who asked is blocked', async () => {
-    const [a, b] = await met(), [c, d] = await met(), [e, f] = await met();
-    const back = await asks(a, b, 'Coffee?'), old = await asks(c, d, 'Coffee?'), blocked = await asks(e, f, 'Coffee?');
+  it('once it is over it reads as over, without the line: taken back, too old, or one of the two has a block the ask got past', async () => {
+    const [a, b] = await met(), [c, d] = await met(), [e, f] = await met(), [g, h] = await met();
+    const back = await asks(a, b, 'Coffee?'), old = await asks(c, d, 'Coffee?'), blocked = await asks(e, f, 'Coffee?'), hisOwn = await asks(g, h, 'Coffee?');
     await talk.answer(a.accountId, back, 'withdrawn');
     await older(old, 15);
-    await owner.query(`INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [f.accountId, e.accountId]);
+    await owner.query(`INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2), ($3, $4)`, [f.accountId, e.accountId, g.accountId, h.accountId]); // not setBlock, which ends the ask too
     const over = { note: null, met: null, threadId: null };
     expect(await talk.request(a.accountId, back)).toMatchObject({ mine: true, state: 'withdrawn', ...over });
     expect(await talk.request(b.accountId, back)).toMatchObject({ mine: false, state: 'closed', ...over });
     for (const m of [c, d]) expect(await talk.request(m.accountId, old)).toMatchObject({ state: 'closed', ...over });
     expect(await talk.request(f.accountId, blocked)).toMatchObject({ mine: false, state: 'closed', ...over });
+    expect(await talk.request(h.accountId, hisOwn)).toMatchObject({ mine: false, state: 'closed', ...over });
     expect(await talk.request(e.accountId, blocked)).toMatchObject({ mine: true, state: 'waiting', note: 'Coffee?' }); // he is never told
+  });
+
+  it('his copy (s23) never tells the man who asked that the other said "Not now"', async () => {
+    const [a, b] = await met(), id = await asks(a, b, 'Coffee?');
+    expect(await talk.answer(b.accountId, id, 'not_now')).toMatchObject({ ok: true });
+    expect(await talk.talkExport(a.accountId)).toEqual([expect.objectContaining({ direction: 'you asked', otherMan: b.handle, status: 'waiting', note: 'Coffee?' })]);
   });
 
   it('his copy (s23) has every request he is in, in the words of the page', async () => {
@@ -210,5 +218,107 @@ describe.skipIf(!HAVE_DB)('"Can we talk?", the exact answers (Tier 1)', () => {
       expect(await talk.answer(d.accountId, await asks(c, d), 'yes')).toMatchObject({ ok: true });
     } finally { await owner.query(`DROP FUNCTION ${fn}() CASCADE`); }
     expect(await talk.answer(b.accountId, requestId, 'yes')).toMatchObject({ ok: true });
+  });
+
+  // L873: planted bugs in the database rules themselves. What the two can do once one of them can't be reached
+  const reach: [string, (a: Man, b: Man) => Promise<unknown>][] = [
+    ['the man who asked has blocked him since', (a, b) => dm.setBlock(a.accountId, b.handle, true)],
+    ['he blocked the man who asked', (a, b) => dm.setBlock(b.accountId, a.handle, true)],
+    ['the man who asked is leaving', (a) => owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [a.accountId])],
+    ['the man who asked became staff', (a) => owner.query(`UPDATE operational.accounts SET role = 'moderator' WHERE id = $1`, [a.accountId])],
+    ['the man who asked became a professional', (a) => owner.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'verified' WHERE id = $1`, [a.accountId])]
+  ];
+  it.each(reach)('%s: his yes opens nothing, and the request is on none of his lists, nor its line in his copy', async (why, then) => {
+    const [a, b] = await met(), requestId = await asks(a, b, 'a line to him');
+    await then(a, b);
+    expect((await talk.requests(b.accountId)).map((r) => r.id)).not.toContain(requestId);
+    expect(await talk.request(b.accountId, requestId)).toMatchObject({ state: 'closed', note: null });
+    expect(await talk.standing(b.accountId, a.handle)).not.toMatchObject({ state: 'asked_you' });
+    const [kept] = await talk.talkExport(b.accountId); // his own block is written down as his "Not now"
+    expect(kept).toMatchObject({ direction: 'asked you', status: why.startsWith('he blocked') ? 'you said not now' : 'closed', note: null });
+    expect(await talk.answer(b.accountId, requestId, 'yes')).toEqual({ ok: false, reason: 'closed' });
+    expect((await owner.query(`SELECT count(*)::int AS n FROM operational.dm_threads WHERE $1 IN (a_id, b_id)`, [b.accountId])).rows[0].n).toBe(0);
+  });
+
+  it('a man who has only applied to be a professional can still be answered', async () => {
+    const [a, b] = await met(), requestId = await asks(a, b);
+    await owner.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'pending' WHERE id = $1`, [a.accountId]);
+    expect((await talk.requests(b.accountId)).map((r) => r.id)).toEqual([requestId]);
+    expect(await talk.request(b.accountId, requestId)).toMatchObject({ state: 'waiting' });
+  });
+
+  it('a man who looks ends only his own old requests; other men\'s wait for the hourly sweep', async () => {
+    const [a, b] = await met(), [c, d] = await met();
+    const his = await asks(a, b), theirs = await asks(c, d);
+    for (const r of [his, theirs]) await older(r, 60);
+    await talk.requests(a.accountId);
+    const status = async (r: string) => (await owner.query(`SELECT status FROM operational.talk_requests WHERE id = $1`, [r])).rows[0].status;
+    expect([await status(his), await status(theirs)]).toEqual(['expired', 'waiting']);
+    await talk.sweepTalk();
+    expect(await status(theirs)).toBe('expired');
+  });
+
+  it('a request that ran out takes its own notice with it, not the notice of another one still waiting', async () => {
+    const [a, b] = await met(), c = await man();
+    for (const n of [1, 2]) await post(c, 'unlock ' + n);
+    await post(b, 'an answer', await post(c, 'another post'));
+    const old = await asks(a, b), fresh = await asks(c, b);
+    await older(old, 60); await talk.sweepTalk();
+    expect((await notices(b, 'talk_ask')).map((n) => n.ref)).toEqual([fresh]);
+  });
+
+  it('he may ask the same man again once the days are past, and not a day before', async () => {
+    const [a, b] = await met(), requestId = await asks(a, b), again = cfg.ask.againAfterDays;
+    await talk.answer(a.accountId, requestId, 'withdrawn');
+    await older(requestId, again - 1);
+    expect(await talk.standing(a.accountId, b.handle)).toMatchObject({ state: 'no', reason: 'later' });
+    await older(requestId, again + 1);
+    expect(await talk.standing(a.accountId, b.handle)).toMatchObject({ state: 'may_ask' });
+  });
+
+  it('a man who is not in it reads nothing of it, answers nothing and withdraws nothing', async () => {
+    const [a, b] = await met(), third = await man(), requestId = await asks(a, b, 'only for him');
+    expect(await talk.request(third.accountId, requestId)).toBeNull();
+    for (const say of ['yes', 'not_now', 'withdrawn'] as const) expect(await talk.answer(third.accountId, requestId, say)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await talk.answer(a.accountId, requestId, 'yes')).toEqual({ ok: false, reason: 'not_found' }); // nor does he say yes to himself
+    expect(await talk.talkExport(third.accountId)).toEqual([]);
+  });
+
+  it('his list: asked of him before his own, each newest first, and none that already has a conversation', async () => {
+    const [me, one] = await met(), two = await man(), three = await man(), four = await man();
+    for (const m of [two, three, four]) { for (const n of [1, 2]) await post(m, 'unlock ' + n); await post(me, 'an answer', await post(m, 'a post')); await post(m, 'an answer', await post(me, 'mine')); }
+    const mineOld = await asks(me, one), mineNew = await asks(me, two), hisOld = await asks(three, me), hisNew = await asks(four, me);
+    await older(mineOld, 2); await older(hisOld, 2);
+    expect((await talk.requests(me.accountId)).map((r) => r.id)).toEqual([hisNew, hisOld, mineNew, mineOld]);
+    await threadBetween(me, four);
+    expect((await talk.requests(me.accountId)).map((r) => r.id)).toEqual([hisOld, mineNew, mineOld]);
+  });
+
+  it('his line, once it opens a conversation: the day he wrote it, and "read" shown only if both men let that show', async () => {
+    for (const [off, shown] of [[null, true], ['from', false], ['to', false]] as const) {
+      const [a, b] = await met(), requestId = await asks(a, b, 'my line'); await older(requestId, 2);
+      const who = off === 'from' ? a : b;
+      if (off) await owner.query(`INSERT INTO operational.message_settings (account_id, read_receipts) VALUES ($1, false) ON CONFLICT (account_id) DO UPDATE SET read_receipts = false`, [who.accountId]);
+      const yes = await talk.answer(b.accountId, requestId, 'yes');
+      const m = (await owner.query(`SELECT body, sender_id, read_shown, created_at < now() - interval '1 day' AS then FROM operational.dm_messages WHERE thread_id = $1`, [(yes as { threadId: string }).threadId])).rows;
+      expect(m, String(off)).toEqual([{ body: 'my line', sender_id: a.accountId, read_shown: shown, then: true }]);
+    }
+  });
+
+  it('his line is kept while a "Not now" can still become a yes, and gone when the man who asked takes it back', async () => {
+    const [a, b] = await met(), requestId = await asks(a, b, 'my line');
+    const note = async () => (await owner.query(`SELECT note FROM operational.talk_requests WHERE id = $1`, [requestId])).rows[0].note;
+    await talk.answer(b.accountId, requestId, 'not_now'); expect(await note()).toBe('my line');
+    await talk.answer(a.accountId, requestId, 'withdrawn'); expect(await note()).toBeNull();
+  });
+
+  it('the daily number is his own, and only today\'s', async () => {
+    const [a, b] = await met(), [c, d] = await met();
+    for (let i = 0; i < cfg.ask.perDay; i++) await owner.query(`INSERT INTO operational.talk_requests (from_id, to_id, status, asked_at, ended_at) VALUES ($1, $2, 'withdrawn', now() - make_interval(hours => $3), now())`, [a.accountId, (await man()).accountId, i ? 1 : 25]);
+    expect(await talk.ask(a.accountId, b.handle, '')).toMatchObject({ ok: true }); // yesterday's does not count
+    expect(await talk.ask(c.accountId, d.handle, '')).toMatchObject({ ok: true }); // nor do another man's
+    const e = await man(); for (const n of [1, 2]) await post(e, 'unlock ' + n);
+    await post(a, 'an answer', await post(e, 'a post'));
+    expect(await talk.ask(a.accountId, e.handle, '')).toEqual({ ok: false, reason: 'rate_limited' });
   });
 });

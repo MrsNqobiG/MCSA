@@ -9215,3 +9215,9 @@ Operator, 26 Dec 2026, "fix those three look-again tests". Tests only: the app i
 - **DEFECT (in the tests):** `notices.test.ts` deletes a moderator, and his decided report stays with no name on it, as it should (L369). The three tests in `look-again.test.ts` then tried to change that report's date, which the database rightly refuses, so all three failed whenever they ran after it.
 - **FIX:** their setup leaves such a report alone. The app never picks one for a second look, and a new first test holds that. It makes such a report itself, so the others always run with one there.
 GUARD: `tests/tier1/look-again.test.ts`
+
+### L844 — The burst test waits until the app knows its new room (26 Dec 2026)
+Operator, 26 Dec 2026, "Fix the test". Test only: the app and its limit are not changed.
+- **DEFECT (in the test):** it adds a room straight into the database and posts there at once. The app looks for new rooms at most every 5 seconds, so right after `room-pins.spec.ts`, which causes such a look, the post was refused as `bad_room`. Run in that order, it failed both times (26 Dec).
+- **FIX:** only that answer to the first post is asked again, once a second, for up to 8 seconds. Any other refusal still fails at once.
+GUARD: `tests/e2e/spam-burst.spec.ts`

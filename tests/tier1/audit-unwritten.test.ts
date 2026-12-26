@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB)('what the chain check looked at (Tier 1)', () => {
       const client = await real();
       const query = client.query.bind(client) as (...a: unknown[]) => Promise<pg.QueryResult>;
       const release = client.release.bind(client);
-      client.query = (async (...a: unknown[]) => { const r = await query(...a); if (String(a[0]).includes('verify_chain')) await step(query); return r; }) as never;
+      client.query = (async (...a: unknown[]) => { const r = await query(...a); if (((a[0] as { text?: string }).text ?? String(a[0])).includes('verify_chain')) await step(query); return r; }) as never;
       client.release = ((...a: []) => { client.query = query as never; client.release = release; release(...a); }) as never;
       return client;
     }) as never);

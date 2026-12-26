@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { recoverWithCode } from '$lib/server/identity';
 import { setSessionCookie } from '$lib/server/http';
+import { nameOnPhone } from '$lib/server/named';
 import { limited } from '$lib/server/ratelimit';
 import { canonicalHandle } from '$lib/server/handle';
 
@@ -18,5 +19,6 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
   const res = await recoverWithCode(parsed.data);
   if (!res.ok) return json({ ok: false }, { status: 400 });
   setSessionCookie(cookies, res.sessionId); // the session id lives ONLY in the httpOnly cookie
+  nameOnPhone(cookies, canon); // F280: it signs him in, so the phone knows whose it is now, as on /recover
   return json({ ok: true, remaining: res.remaining });
 };

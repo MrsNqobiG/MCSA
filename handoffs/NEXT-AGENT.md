@@ -2,6 +2,31 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 000. Update, 26 Dec 2026, 12:35 UTC (wins over 00 and 0 where they differ)
+**Still no merges.** Limits first: "read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
+
+### The log-out fix
+1. PR 138, `build/own-logout-only`, `14b7c091`: read, nothing blocking. Two CI checks red. Chromium: 1,397 passed, 1 failed, the first "I'm not safe" tap at 224 ms against 200. Phone Chrome: all 1,376 passed, then the sign-up guard failed the job (580, limit 480).
+2. `gemini/log-out-help-kept` `88e6e8ff` holds part 1: read, nothing blocking.
+3. `gemini/split-phone-part` `007a0d2c`, on 88e6e8ff: Chromium and phone Chrome in two CI parts. No limit changed. Read. No full CI run yet. At PR 103's join take 103's side in ci.yml.
+4. `claude/early-press-kept` (screen generator) is joining all of it. That commit will be the final one: full runs by helper 1, trial join by the CI builder, second read by the parent, supervisor's review, CI, then one yes from the operator.
+- Speed: helper 1 ran the tap test 15 times each on main, 14b7c091 and 88e6e8ff. Medians 64, 56 and 64 ms, slowest 88. Not slower than main; the 224 was not reproduced and its cause is unknown. Never raise the 200.
+
+### Two cloud helpers (the operator asked for them, 26 Dec)
+- **Helper 1:** runs tests for all builders; ledger L850 to L869. **Helper 2:** a second builder; L830 to L849, migrations 0180 to 0189, branches `helper/<name>`.
+- Helper 2's work, all read, nothing blocking, browser tests not run: `share-stops-on-deletion` `37a17805`, `no-posts-while-leaving` `2061f0c8`, `moderators-land-on-review` `cb7af5cb` (after `gemini/never-shed-posts-signin` `ec257524`), `brother-plans-stop-on-deletion` `11304751`.
+
+### Operator answers, 26 Dec, word for word
+- "Yes, crew brothers too" (goal-sharing answers also cover a plan shared with a crew brother).
+- "Keep heavy words" (from a refused post, until a person has read them; lawyer has not seen it).
+- "Keep private messages" (they keep working while a deletion is planned; other community actions are refused, 16 Dec no. 5).
+- "Longest waiting first" (professionals' urgent list). "The clinical lead" (supervises the professionals; not named).
+- Open: may a man be told, without a reason, that a share ended?
+
+### Other branches, read, nothing blocking
+`gemini/staff-refusals` `03a714a3` (at the join `/staff/huddle` needs its own requireStaff), `gemini/missing-answers` `243e97d9`, `gemini/free-scans` `693c7dc4`, `gemini/data-mode-render` `e6b2da36`, `build/pro-supervision` `bc0d6047`. `gemini/db-time-limits` `f1158f8d`: Tier 1 half and Chromium still running. crisis-path passes in Firefox and WebKit on taken-requests, booking-lists, rally-newest, write-limits and help-path-wait. `gemini/crisis-first-install` `30e643cc`: all checks passed.
+- Not pushed yet (Crisis builder): alerts for a deleted man's request stop after one round and one backup round; "Let it complete" at log-out.
+
 ## 00. Update, 26 Dec 2026, 11:35 UTC (wins over section 0 where they differ)
 **Building goes on. No merges** until the log-out fault (L795) is fixed, reviewed and the operator has said yes to it. Limits first: "read" below means the supervisor read the code; test results are the builders' own reports unless GitHub CI is named. Nothing has been tried on a real cheap phone.
 

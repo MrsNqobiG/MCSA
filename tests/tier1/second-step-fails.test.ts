@@ -55,4 +55,15 @@ describe.skipIf(!HAVE_DB)('the second step fails', () => {
     await expect.poll(() => lineFor(pro.accountId, 'powerCut'), { timeout: 2000 }).toBe(1);
     expect(await press(go)).not.toEqual({ error: true }); expect(await lineFor(pro.accountId, 'powerCut')).toBe(1); // and only once
   });
+
+  it('the clinical lead’s job is taken away: his sessions end, on the second press', async () => {
+    const sup = await import('../../src/lib/server/supervision'), admin = await one('admin'), lead = await one('expert', 'verified');
+    await owner.query('DELETE FROM operational.supervisors'); await owner.query(`INSERT INTO operational.supervisors (account_id, derived_from) VALUES ($1, 'test')`, [lead.accountId]);
+    await owner.query(`INSERT INTO operational.sessions (id, account_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')`, [randomBytes(32).toString('hex'), lead.accountId]);
+    const failed = failOnce('operational', /DELETE FROM operational\.sessions/), go = () => sup.takeSupervision(admin, 'A reason');
+    expect(await press(go)).toEqual({ error: true }); expect(failed()).toBe(1);
+    await press(go);
+    expect(await lineFor(lead.accountId, 'supervisionEnded')).toBe(1);
+    expect(await count('SELECT 1 FROM operational.sessions WHERE account_id = $1', [lead.accountId])).toBe(0);
+  });
 });

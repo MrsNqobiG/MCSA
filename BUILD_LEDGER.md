@@ -9242,4 +9242,5 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **Limits:** if the line can't be saved, the change isn't either, and the person who pressed is told so. All other notices are still tried once.
 - **No. 4, an event called off:** the men who said they are coming were never told if the server lost the database after the event was marked off. Also for a professional's talk.
 - **No. 6, a power cut:** the people on the plan for those hours are told in the same step as the cut is typed in.
+- **No. 9, supervising taken away:** the job, the sessions and the lines to those it touches go in one step.
 GUARD: `tests/tier1/second-step-fails.test.ts`

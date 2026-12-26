@@ -1,10 +1,10 @@
 import cfg from '../../../config/supervision.v0.json';
-import { getPool } from './db';
+import { getPool, inOne } from './db';
 import { auditEvent } from './audit';
 import { careHeldBy, mayBeSupervised, readSupervised, type CareMessage } from './care';
 import { beforeDecrypt } from './decrypt-guard';
 import { leadsOut } from './experts';
-import { lines, notify } from './notifications';
+import { lines, notify, notifyIn } from './notifications';
 
 /**
  * F267 (N48) — the one person who supervises the professionals (the operator, 26 Dec: "The clinical lead"). Two admins give the job
@@ -23,16 +23,20 @@ export async function whoSupervises(): Promise<{ id: string; handle: string; sin
 }
 export const supervises = async (id: string): Promise<boolean> => (await whoSupervises())?.id === id;
 const only = async (me: Me) => { if (me.role !== 'expert' || !(await supervises(me.accountId))) throw new Error('forbidden'); };
-const tell = (id: string | undefined, line: keyof Pick<typeof lines, 'supervisionFlag' | 'supervisionTime' | 'supervisionEnded'>) => { if (id) void notify(id, 'System', lines[line](), null, line).catch(() => {}); };
+const tell = (id: string | undefined, line: keyof Pick<typeof lines, 'supervisionFlag' | 'supervisionTime'>) => { if (id) void notify(id, 'System', lines[line](), null, line).catch(() => {}); };
 
 export async function takeSupervision(me: Me, reason: string): Promise<'ok' | 'forbidden' | 'bad_reason' | 'gone'> {
   const why = reason.trim(); if (me.role !== 'admin') return 'forbidden'; if (!why || why.length > 300) return 'bad_reason';
-  const booked = (await op().query('SELECT DISTINCT booked_by FROM operational.supervision_times WHERE booked_by IS NOT NULL AND starts_at > now()')).rows;
-  const r = (await op().query(`DELETE FROM operational.supervisors WHERE EXISTS (SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL) RETURNING account_id`, [me.accountId])).rows[0];
-  if (!r) return 'gone';
-  await op().query('DELETE FROM operational.sessions WHERE account_id = $1', [r.account_id]);
-  await auditEvent(me.accountId, 'supervision.taken_away', { accountId: r.account_id, reason: why.slice(0, 200) });
-  for (const id of [r.account_id, ...booked.map((b) => b.booked_by)]) tell(id, 'supervisionEnded');
+  // L847: the job, his sessions and the lines to those it touches, in one step
+  const gone = await inOne(async (c) => {
+    const booked = (await c.query('SELECT DISTINCT booked_by FROM operational.supervision_times WHERE booked_by IS NOT NULL AND starts_at > now()')).rows;
+    const r = (await c.query(`DELETE FROM operational.supervisors WHERE EXISTS (SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL) RETURNING account_id`, [me.accountId])).rows[0];
+    if (!r) return null;
+    await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [r.account_id]);
+    await notifyIn(c, [r.account_id, ...booked.map((b) => b.booked_by)], 'System', lines.supervisionEnded(), null, 'supervisionEnded'); return r.account_id as string;
+  });
+  if (!gone) return 'gone';
+  await auditEvent(me.accountId, 'supervision.taken_away', { accountId: gone, reason: why.slice(0, 200) });
   return 'ok';
 }
 

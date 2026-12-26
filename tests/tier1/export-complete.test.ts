@@ -35,6 +35,18 @@ const NOT_IN_FILE: Record<string, string> = {
   lockdown_unlocks: 'which admins agreed to open it again: about the service',
   'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request'
 };
+/** a link that is emptied when he goes (SET NULL), column by column → the part of the file it is in */
+const EMPTIED_IN_FILE: Record<string, string> = {
+  'crews.requested_by': 'crews', 'crew_goals.set_by': 'crews', 'crew_huddles.opener_id': 'crews', 'crew_huddles.closed_by': 'crews',
+  'fireside_challenges.sent_by': 'challenges', 'fireside_challenges.accepted_by': 'challenges'
+};
+/** the same → why it is not in the file */
+const STAFF_WORK = 'work done as staff, about the service or another man; the audit log lines are in the file';
+const EMPTIED_NOT_IN_FILE: Record<string, string> = Object.fromEntries([
+  'rooms.held_by', 'posts.rally_decided_by', 'posts.reviewed_by', 'reports.decided_by', 'verification_decisions.decided_by', 'ai_suggestions.requested_by', 'fireside_requests.decided_by',
+  'room_rules.updated_by', 'room_pins.pinned_by', 'fireside_rituals.updated_by', 'fireside_ritual_opens.opened_by', 'staff_notices.decided_by', 'second_looks.decided_by', 'crews.held_by',
+  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by'
+].map((c) => [c, STAFF_WORK]));
 
 describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
   let id: typeof import('../../src/lib/server/identity');
@@ -70,8 +82,13 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     expect([...found].filter((t) => !known.has(t)).sort(), 'in the database, but not in his file and no reason given').toEqual([]);
     expect([...known].filter((t) => !found.has(t)).sort(), 'listed here, but gone from the database').toEqual([]);
     expect(Object.keys(IN_FILE).filter((t) => t in NOT_IN_FILE)).toEqual([]);
+    // every other kind of link: a new one, with any delete rule, has to be put on a list
+    const emptied = (await owner.query(
+      `SELECT t.relname || '.' || a.attname AS name FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+        WHERE c.contype = 'f' AND c.confrelid = 'operational.accounts'::regclass AND c.confdeltype <> 'c' ORDER BY 1`)).rows.map((x) => x.name as string);
+    expect(emptied).toEqual([...Object.keys(EMPTIED_IN_FILE), ...Object.keys(EMPTIED_NOT_IN_FILE)].sort());
     const file = await rights.exportData((await man()).accountId);
-    expect([...new Set(Object.values(IN_FILE))].filter((part) => !(part in file)), 'parts the file does not have').toEqual([]);
+    expect([...new Set([...Object.values(IN_FILE), ...Object.values(EMPTIED_IN_FILE)])].filter((part) => !(part in file)), 'parts the file does not have').toEqual([]);
   });
 
   it('what was missing is there: his reports in his words, his lessons, the rallies he asked for, his notifications', async () => {

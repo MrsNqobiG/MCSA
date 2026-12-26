@@ -87,4 +87,64 @@ describe.skipIf(!HAVE_DB)('direct messages, the edges (Tier 1)', () => {
       expect(await dm.removeThread(m.accountId, bad), bad).toBe(false);
     }
   });
+
+  const talk = async () => {
+    const a = await man(), b = await man();
+    const r = await owner.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) RETURNING id`, [a.accountId, b.accountId]);
+    return { a, b, id: r.rows[0].id as string };
+  };
+  const fill = (thread: string, sender: string, n: number, ago = '2 hours') => owner.query(
+    `INSERT INTO operational.dm_messages (thread_id, sender_id, body, created_at) SELECT $1, $2, 'm' || n, now() - $4::interval + make_interval(secs => n) FROM generate_series(1, $3::int) n`, [thread, sender, n, ago]);
+
+  it('"earlier messages" shows only when there are some: exactly one page has none, one more message has', async () => {
+    const { a, b, id: t } = await talk();
+    await fill(t, b.accountId, dmCfg.page);
+    const one = await dm.messages(a.accountId, t);
+    expect([one?.earlier, one?.messages.length, one?.messages[0].body]).toEqual([false, dmCfg.page, 'm1']);
+    await owner.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body) VALUES ($1, $2, 'the newest')`, [t, b.accountId]);
+    const two = await dm.messages(a.accountId, t);
+    expect([two?.earlier, two?.messages.length, two?.messages[0].body, two?.messages.at(-1)?.body]).toEqual([true, dmCfg.page, 'm2', 'the newest']);
+    const older = await dm.messages(a.accountId, t, two!.messages[0].id);
+    expect([older?.earlier, older?.messages.map((m) => m.body)]).toEqual([false, ['m1']]);
+    for (const bad of ['', 'nonsense', two!.messages[0].id + 'x']) expect(await dm.messages(a.accountId, t, bad), `"${bad}" as the place to read from`).toBeNull();
+  });
+
+  it('a message id that is broken, or another man\'s, changes and deletes nothing', async () => {
+    const { a, b, id: t } = await talk();
+    const his = await dm.send(b.accountId, t, 'his words');
+    if (!his.ok) throw new Error(his.reason);
+    for (const bad of ['nonsense', his.id + 'x', his.id, randomUUID()]) {
+      expect(await dm.editMessage(a.accountId, t, bad, 'changed'), bad).toEqual({ ok: false, reason: 'not_found' });
+      expect(await dm.deleteMessage(a.accountId, t, bad), bad).toEqual({ ok: false, reason: 'not_found' });
+    }
+    expect((await dm.messages(b.accountId, t))?.messages.map((m) => [m.body, m.edited, m.deleted])).toEqual([['his words', false, false]]);
+  });
+
+  it('the longest message goes, one letter more does not; spaces around it do not count, and nothing but spaces is nothing', async () => {
+    const { a, id: t } = await talk(), full = 'a'.repeat(dmCfg.maxBody);
+    const sent = await dm.send(a.accountId, t, ` \u0000${full} `);
+    if (!sent.ok) throw new Error(sent.reason);
+    expect((await dm.messages(a.accountId, t))?.messages[0].body).toBe(full);
+    for (const write of [(w: string) => dm.send(a.accountId, t, w), (w: string) => dm.editMessage(a.accountId, t, sent.id, w)]) {
+      expect(await write(full + 'a')).toEqual({ ok: false, reason: 'too_long' });
+      expect(await write(' \u0000 ')).toEqual({ ok: false, reason: 'empty' });
+    }
+    expect(await dm.editMessage(a.accountId, t, sent.id, ` ${'b'.repeat(dmCfg.maxBody)}\u0000 `)).toEqual({ ok: true, changed: true });
+  });
+
+  it('the hourly cap: the last one allowed goes, the next waits, and messages over an hour old do not count', async () => {
+    const { a, id: t } = await talk();
+    await fill(t, a.accountId, 5, '3 hours');
+    await fill(t, a.accountId, dmCfg.maxMessagesPerHour - 1, '50 minutes');
+    const ref = randomUUID(), last = await dm.send(a.accountId, t, 'the last one', ref);
+    expect(last.ok).toBe(true);
+    expect(await dm.send(a.accountId, t, 'one too many')).toEqual({ ok: false, reason: 'rate_limited' });
+    expect(await dm.send(a.accountId, t, 'the last one', ref), 'the same message again after a lost answer is still "sent"').toEqual(last);
+  });
+
+  it('he cannot block himself or a man who is not there', async () => {
+    const a = await man();
+    for (const h of [a.handle, a.handle.toUpperCase(), 'nobody_' + randomBytes(4).toString('hex')]) expect(await dm.setBlock(a.accountId, h, true), h).toEqual({ ok: false, reason: 'not_found' });
+    expect(await dm.listBlocked(a.accountId)).toEqual([]);
+  });
 });

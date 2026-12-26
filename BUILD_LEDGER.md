@@ -8251,3 +8251,9 @@ GUARD: `tests/unit/staff-doors.test.ts`
 - **Scores, planted against the unit tests alone:** `clinical-signature` **100%** (96 of 96; 72 before), `ai-governance` **100%** (46 of 46; 39 before), `lexicon` **96.6%** (28 of 29). They are the new baselines (2 Oct: 75, 78, 84): the tool runs the same tests and more, so it cannot score lower.
 - **OPEN:** `decrypt-guard`, the limit on opening clinical records, is now on the tool's list; it has no score yet.
 GUARD: `tests/unit/sign-off-edges.test.ts`, `tests/unit/presort-edges.test.ts`
+
+## L807 — part of the messages code could not be measured, and what its tests still missed (26 Dec 2026)
+**Limits first:** tests and tools only; the app is unchanged. `dm.ts` lines 61 to 120 and 241 to 346, and the clinical records guard, still have no score. Of the 11 planted bugs missed in lines 181 to 240 (70 of 81 caught), nine only matter if a man's account is missing from his own conversation, which the database does not allow; the new tests catch the other two.
+- DEFECT: a test in `dm.test.ts` read the text of `dm.ts`. The bug-planting tool rewrites that text, so on lines 61 to 120 the test failed before the first bug was planted and the tool gave no score. `guard-blind.test.ts` had the same kind of test for the clinical records guard.
+GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for word, and run with every unit run; a third fails if a test on the tool's list reads the text of the file being measured.
+- **New tests** (`tests/tier1/dm-edges.test.ts`, 5): "earlier messages" shows only when there are some; a broken message id, or another man's, changes nothing; the longest message and one letter more; the last message allowed in an hour and the next; he cannot block himself. Five bugs planted by hand, one for each rule except the message ids, plus a broken place to read from: all five caught.

@@ -1,5 +1,6 @@
 <!-- N97 Pass it down. F2 (22 Dec 2026): real, from GET /api/pass-it-down. Questions newest first; an answer is a reply, so
-     it has every reply's rules. Only the man who asked can say an answer helped; the mark shows to the two of them alone. -->
+     it has every reply's rules. Only the man who asked can say an answer helped; the mark shows to the two of them alone.
+     G106 (docs/design/fire-2026-12-25): the newest question is large, answers are open rows under it. Only the look; words, order and rules are as they were. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -86,18 +87,18 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="pid" data-screen-code="N97" data-state={got?.state ?? 'loading'}>
+  <main class="pid lk-open" data-screen-code="N97" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
-      <form class="lk-form panel" onsubmit={submit} novalidate>
+      <form class="lk-form" onsubmit={submit} novalidate>
         <Field bind:value name="askQuestion" label={copy.askLabel} hint={copy.askHint} multiline maxlength={walls.passdown.maxLength} error={askError || undefined}/>
         <HeavyOffer text={value}/>
         <button type="submit" class="lk-btn wide" disabled={!mounted || busy === 'ask'}>{busy === 'ask' ? 'Posting…' : copy.askSubmit}</button>
       </form>
       {#if got.items.length === 0}<EmptyState icon="handshake" text="No questions yet. Ask the first one."/>{/if}
-      {#each got.items as q (q.id)}
-        <article class="panel question" data-question={q.id}>
+      {#each got.items as q, i (q.id)}
+        <article class="question" class:first={i === 0 && q.body.length <= 140} data-question={q.id}>
           <p class="who">{q.mine ? 'You' : q.handle} · <time datetime={q.at}>{ago(q.at)}</time>{#if q.edited}{' · Edited'}{/if}</p>
           <h2>{q.body}</h2>
           {#if q.answers.length}
@@ -107,7 +108,7 @@
                   <p class="who">{a.mine ? 'You' : a.handle}{#if a.grootman}{' · Grootman'}{/if} · <time datetime={a.at}>{ago(a.at)}</time>{#if a.edited}{' · Edited'}{/if}</p>
                   <p class="body">{a.body}</p>
                   {#if q.mine && !a.mine}
-                    <button type="button" class="chip" data-action="n97.helpful" aria-pressed={a.helpful} onclick={() => mark(a)}><Icon name={a.helpful ? 'check' : 'handshake'} size={16}/> {a.helpful ? copy.helpfulDone : copy.helpfulLabel}</button>
+                    <button type="button" class="lk-act" data-action="n97.helpful" aria-pressed={a.helpful} onclick={() => mark(a)}><Icon name="handshake" size={18}/> {a.helpful ? copy.helpfulDone : copy.helpfulLabel}</button>
                   {:else if a.mine && a.helpful}<p class="who">He says this helped him.</p>{/if}
                   {#if !a.mine}<button type="button" class="quiet" onclick={() => report(a.id, a.handle)}>Report {a.handle}'s answer</button>{/if}
                 </li>
@@ -141,14 +142,14 @@
 
 <style>
   .pid { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.3 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
-  ol { list-style: none; margin: 0; padding: 0; }
+  .question { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .first { padding-top: 28px; }
+  h2 { margin: 0; font: 500 calc(23px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .first h2 { font-size: calc(34px * var(--lk-a)); line-height: 1.1; text-wrap: balance; }
+  ol { list-style: none; margin: 0; padding: 0 0 0 18px; } /* his answers sit in from the question, so the next question is easy to find */
   li { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
-  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .body { margin: 0; font-size: calc(17px * var(--lk-a)); line-height: 1.45; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
   .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  .quiet { min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
+  .quiet { min-height: 48px; min-width: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: flex-start; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
 </style>

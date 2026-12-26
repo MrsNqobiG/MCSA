@@ -161,7 +161,7 @@ test('4 · a check-in with the network cut: kept encrypted on the phone, not sen
     await openSignedIn(page, '/?screen=home&overlay=checkin');
     await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
     await cutNetwork(context, page);
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // "Okay"
     await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
     const q = await queued(page);
     expect(q.n, 'kept on the phone').toBe(1);

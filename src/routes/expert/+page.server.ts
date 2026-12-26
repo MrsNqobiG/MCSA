@@ -10,6 +10,7 @@ import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
+import { NO_TIER, pageOf, readAfter, writeAfter } from '$lib/server/queue-page';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -34,29 +35,30 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   let counts: { total: number; tier1: number };
   let mark: QueueMark; // L313: the live banner's baseline, from this snapshot (one definition: queue-watch.ts)
   let rows: Record<string, any>[];
-  let page: number;
-  let pages: number;
+  let before = 0; // open tickets ahead of this page's first
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     counts = (await client.query(
       `SELECT count(*)::int AS total, (count(*) FILTER (WHERE severity_tier = 1))::int AS tier1 FROM clinical.crisis_tickets WHERE ${OPEN}`
     )).rows[0] as { total: number; tier1: number };
     mark = await queueMark(client);
-    pages = Math.max(1, Math.ceil(counts.total / PAGE_SIZE));
-    // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
-    const asked = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
-    page = Math.min(pages, Math.max(1, Number.isFinite(asked) ? asked : 1));
-    // Tier 1 first, then the one waiting longest; id last, so the order is total. The queue is live: a ticket claimed
-    // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
-    // is always one tap away (review, 10 Nov).
-    rows = (await client.query(
-      `SELECT id, created_at, source, severity_tier, status, timeout_at
-         FROM clinical.crisis_tickets
-        WHERE ${OPEN}
-        ORDER BY severity_tier NULLS LAST, created_at, id
-        LIMIT $1 OFFSET $2`,
-      [PAGE_SIZE, (page - 1) * PAGE_SIZE]
-    )).rows;
+    // Tier 1 first, then the one waiting longest; id last, so the order is total. The queue is live, so Next carries on after the last
+    // ticket he saw (L809): a ticket claimed on an earlier page never makes him skip a man. Page 1 is always one tap away (review, 10 Nov).
+    const LIST = `SELECT id, created_at, source, severity_tier, status, timeout_at FROM clinical.crisis_tickets WHERE ${OPEN}`;
+    const ORDER = `ORDER BY severity_tier NULLS LAST, created_at, id LIMIT`;
+    const after = readAfter(url.searchParams.get('after'));
+    rows = [];
+    if (after) {
+      const REST = `(coalesce(severity_tier, ${NO_TIER}), created_at, id) > (SELECT $1::int, created_at, id FROM clinical.crisis_tickets WHERE id = $2::uuid)`;
+      rows = (await client.query(`${LIST} AND ${REST} ${ORDER} $3`, [after.tier, after.id, PAGE_SIZE])).rows;
+      if (rows.length) before = counts.total - (await client.query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE ${OPEN} AND ${REST}`, [after.tier, after.id])).rows[0].n;
+    }
+    if (!rows.length) {
+      // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
+      const asked = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
+      before = (Math.min(Math.max(1, Math.ceil(counts.total / PAGE_SIZE)), Math.max(1, Number.isFinite(asked) ? asked : 1)) - 1) * PAGE_SIZE;
+      rows = (await client.query(`${LIST} ${ORDER} $1 OFFSET $2`, [PAGE_SIZE, before])).rows;
+    }
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -81,8 +83,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
-    queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
-      nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }
+    queue: { total: counts.total, tier1: counts.tier1, ...pageOf(before, rows.length, counts.total, PAGE_SIZE),
+      after: rows.length ? writeAfter(rows[rows.length - 1] as { severity_tier: number | null; id: string }) : '', size: PAGE_SIZE }
   };
 };
 

@@ -158,3 +158,56 @@ test('a page number out of range or not a number shows a real page, never an emp
   }
   await exCtx.close();
 });
+
+/** L809: other spec files raise and close tickets beside this one, so what is checked is only the men who waited the whole time: none is skipped. */
+test('tickets he has seen are closed before he taps Next: no man who is still waiting is skipped', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const exCtx = await browser.newContext();
+  const ex = await exCtx.newPage();
+  test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const ids: string[] = [];
+  try {
+    const mCtx = await browser.newContext();
+    const m = await mCtx.newPage();
+    await m.goto('/help');
+    for (let i = 0; i < 60; i++) {
+      const id = await m.evaluate(async () => (await (await fetch('/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }) })).json())?.ticketId as string | undefined);
+      expect(id, `help request ${i + 1} accepted`).toBeTruthy();
+      ids.push(id!);
+    }
+    await mCtx.close();
+    const start = new Set((await openInDb()).map((t) => t.id));
+    const seen: string[] = [];
+    let closed = 0;
+    await ex.goto('/expert');
+    for (let pages = 1; pages < 100; pages++) {
+      const now = (await rowsOn(ex)).map((r) => r.id);
+      seen.push(...now);
+      const next = ex.locator('a.next-page');
+      if ((await next.count()) === 0) break;
+      const done = now.filter((id) => ids.includes(id)).slice(0, 7); // seen, then closed: the pages after move up by as many
+      await closeOwnTickets(done);
+      closed += done.length;
+      await submitForm(ex, next);
+    }
+    expect(closed, 'the queue did move').toBeGreaterThan(0);
+    const waited = (await openInDb()).filter((t) => start.has(t.id)).map((t) => t.id);
+    expect(waited.filter((id) => !seen.includes(id)), 'men who waited the whole time and were on no page').toEqual([]);
+    expect(new Set(seen).size, 'nobody is shown twice').toBe(seen.length);
+  } finally {
+    await closeOwnTickets(ids);
+  }
+  await exCtx.close();
+});
+
+test('the last ticket in a Next link is gone, or is nonsense: he still gets a real page', async ({ browser }) => {
+  const exCtx = await browser.newContext();
+  const ex = await exCtx.newPage();
+  test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  for (const a of ['1.00000000-0000-4000-8000-000000000000', '99.00000000-0000-4000-8000-000000000000', 'x', "1.'"]) {
+    const res = await ex.goto('/expert?page=2&after=' + encodeURIComponent(a));
+    expect(res?.status(), a).toBe(200);
+    if ((await totals(ex)).total > 0) await expect(ex.locator(ROWS).first(), a).toBeVisible();
+  }
+  await exCtx.close();
+});

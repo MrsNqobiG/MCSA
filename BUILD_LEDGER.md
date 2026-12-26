@@ -8278,3 +8278,8 @@ GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty differe
 
 ## L816 — Operator answers that never reached main, listed (26 Dec 2026)
 **Limits first:** a list only, read by eye and by search; nothing was fixed or run. `docs/plan/operator-answers-not-on-main-2026-12-26.md` compares every operator file on every branch, and the vault's, with main f873c290. The ones that matter most: a help request still sending is stopped by a log-out ("Let it complete"), a failed sign-in lookup sends nothing ("do both"), deleting an account also deletes the offline crisis card until the next page he opens with signal ("Yes, deletion keeps it"), and his grootman still reads his goals during the 30 days ("Stop sharing at once").
+
+## L824 — the last untested corners of staff passkeys (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found. The key is a pretend device in software; no real phone or security key was used. The new strength score for `passkeys` is not measured yet.
+- **New tests** (4, added to the L802 file): a second key keeps the day someone first had a second step, and a key that has already counted starts from there; a refused sign-in opens no session and does not mark the key as used; a question asked for enrolling cannot be used to sign in, and asking again replaces only one's own question of the same kind; a question that ran out is refused for enrolling too, and is cleared at the next ask.
+GUARD: `tests/tier1/passkeys-ceremony.test.ts`

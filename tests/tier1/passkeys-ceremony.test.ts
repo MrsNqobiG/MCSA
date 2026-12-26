@@ -159,4 +159,49 @@ describe.skipIf(!HAVE_DB)('staff passkeys, the whole way (Tier 1)', () => {
     expect((await op.query(`SELECT count(*)::int AS n FROM operational.webauthn_challenges WHERE account_id = $1`, [a.accountId])).rows[0].n).toBe(1);
     expect(await pk.verifyAuthentication(a.accountId, d.answer(first), RP)).toEqual({ ok: false, reason: 'not_verified' });
   });
+
+  // L824
+  const waiting = async (a: Man) => (await op.query(`SELECT purpose FROM operational.webauthn_challenges WHERE account_id = $1 ORDER BY purpose`, [a.accountId])).rows.map((r) => r.purpose);
+  const runOut = (a: Man) => op.query(`UPDATE operational.webauthn_challenges SET expires_at = now() - interval '1 second' WHERE account_id = $1`, [a.accountId]);
+
+  it('a second key keeps the day he first had a second step, and a key that has already counted starts from there', async () => {
+    const { a } = await enrolled();
+    await op.query(`UPDATE operational.accounts SET mfa_enrolled_at = '2026-10-01' WHERE id = $1`, [a.accountId]);
+    const { d, r } = await enrol(a, new Device(), { count: 5 });
+    expect(r.ok).toBe(true);
+    expect((await op.query(`SELECT mfa_enrolled_at < '2026-10-02' AS kept FROM operational.accounts WHERE id = $1`, [a.accountId])).rows[0].kept).toBe(true);
+    expect((await key(d)).counter).toBe(5);
+    expect((await signIn(a, d, { count: 5 })).ok).toBe(false);
+    expect((await signIn(a, d, { count: 6 })).ok).toBe(true);
+  });
+
+  it('a refused sign-in opens no session and does not mark the key as used', async () => {
+    const { a, d } = await enrolled();
+    const open = async () => (await op.query(`SELECT id::text FROM operational.sessions WHERE account_id = $1`, [a.accountId])).rows;
+    const before = await open();
+    expect((await signIn(a, d, { count: 1, origin: 'https://evil.example.test' })).ok).toBe(false);
+    expect(await open()).toEqual(before);
+    expect((await key(d)).last_used_at).toBeNull();
+  });
+
+  it('a question asked for enrolling cannot be used to sign in; asking replaces only his own question of the same kind', async () => {
+    const { a, d } = await enrolled(), other = await join();
+    await pk.registrationOptions(other.accountId, other.handle, RP);
+    const adding = (await pk.registrationOptions(a.accountId, a.handle, RP)).challenge;
+    expect(await pk.verifyAuthentication(a.accountId, d.answer(adding), RP)).toEqual({ ok: false, reason: 'expired' });
+    await pk.authenticationOptions(a.accountId, RP);
+    expect(await waiting(a)).toEqual(['authenticate', 'register']);
+    expect(await waiting(other)).toEqual(['register']);
+  });
+
+  it('a question that ran out is refused for enrolling too, and is cleared the next time he asks for anything', async () => {
+    const { a } = await enrolled();
+    const asked = (await pk.registrationOptions(a.accountId, a.handle, RP)).challenge;
+    await runOut(a);
+    expect(await pk.verifyRegistration(a.accountId, new Device().enrol(asked), RP)).toEqual({ ok: false, reason: 'expired' });
+    await pk.registrationOptions(a.accountId, a.handle, RP);
+    await runOut(a);
+    await pk.authenticationOptions(a.accountId, RP);
+    expect(await waiting(a)).toEqual(['authenticate']);
+  });
 });

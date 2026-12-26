@@ -1,7 +1,8 @@
 <svelte:options css="injected" />
 <!-- R10: S2 Privacy centre in the approved look. Today's words and handlers (v): the four consent switches (still real
      switches, announced as switches), Download your data, Blocked (G28: opens his real list, N37), Delete
-     your data, and the logging line. Words unchanged (consent/privacy surface). -->
+     your data, and the logging line. Words unchanged (consent/privacy surface). G122
+     (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
@@ -10,13 +11,13 @@
   const ICONS = /** @type {const} */ (['house', 'buoy', 'chart', 'mail']);
 </script>
 
-<div class="lk" data-screen-label="S2 Privacy centre">
+<div class="lk lk-open" data-screen-label="S2 Privacy centre">
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Your data. Your call.</div><p class="lk-sub">Same four switches as day one.</p></div>
   </div>
   <div class="lk-scroll" tabindex="0">
-    <div class="lk-card lk-rows first">
+    <div class="lk-rows list">
       {#each v.consents as c, i}
         <button class="lk-row" data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'}>
           <span class="lead" aria-hidden="true"><Icon name={ICONS[i] ?? 'info'} /></span>
@@ -41,7 +42,7 @@
         {/if}
       </div>
     {/if}
-    <div class="lk-card lk-rows">
+    <div class="lk-rows list">
       <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of everything, in plain files</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <a class="lk-row" href="/privacy/access"><span class="lead"><Icon name="eye" /></span><span class="tx"><b>Who has seen your record</b><small>What staff opened, why and when</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/privacy/receipts"><span class="lead"><Icon name="check" /></span><span class="tx"><b>Your receipts</b><small>Each yes and no you gave us, with the words</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
@@ -54,8 +55,10 @@
 </div>
 
 <style>
-  .first { margin-top: 16px; }
-  .feelings { margin: 12px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .lk-bar .lk-title { font-size: min(calc(38px * var(--lk-a)), 13vw); overflow-wrap: anywhere; }
+  .list { margin-top: 24px; border-block: 1px solid var(--lk-hair); }
+  .list .lk-row { padding-inline: var(--lk-m); overflow-wrap: anywhere; }
+  .feelings { margin: 24px var(--lk-m) 0; display: flex; flex-direction: column; gap: 10px; }
   .feelings .state { font-size: calc(15px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
   .feelings .state.off { color: var(--t-muted); }
   .feelings .ver { word-break: break-word; }

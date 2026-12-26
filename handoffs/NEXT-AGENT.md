@@ -2,6 +2,16 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 000000. Update, 26 Dec 2026, 13:41 UTC (wins over the sections below where they differ)
+**Still no merges.** "Read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
+- **Log-out fix:** `build/own-logout-only` `a430b16e` (PR 138) is the commit under test. Read by the supervisor and the parent session: nothing blocking. CI was still queued; helper 1 runs it too. Known narrow gap: a second tab clears the phone, one delete is slow, and he presses "I'm not safe" then; if the app closes he can still be signed in and is wrongly told nothing was deleted. The full build fixes that and two smaller points on `build/own-logout-followup`, for batch 2.
+- **Batch 1:** `gemini/batch-1` `ad70d07d`, on a430b16e. All twelve approved commits are in it; hand-settled joins read, nothing blocking. Tier 1 and Chromium still running. Next: its own yes, after the log-out fix's yes.
+- **Batch 2:** ledger-files `e2010021` first, then PR 146 `0e987758` with experts-search `3a578e13`, booking-lists `dbc7118b`, rally-newest `68871f57`, export-complete `d4e7bbcd`, write-limits `e3780ff6`, taken-requests `13b52ecb`, help-path-wait `5a3f0a4e`, deletion-guard `372cf7f2`, ai-test-own-post `82768aa3`, and the log-out follow-up. Name export-complete, write-limits and taken-requests separately when asking.
+- **Batch 3 (planned):** db-time-limits `f1158f8d`, helper 2's `helper/batch-leaving` `d0f88e82` (replaces L830, L831, L833 to L837). missing-answers `243e97d9` only after the operator has seen its text.
+- Waiting on the full build's stack: HP-32 `2e5a690e` (read), report hold `02e91353` (not read). On that stack at `5a68aea5`, helper 2 reports a failing dead-code audit and a failing "F71" test.
+- Crisis builder: `gemini/delete-keeps-help` `bc291fa9` (new commits not read); its F270 to F276 are now F280 to F286.
+- **Design:** the operator wants every section to have something to touch, in the spirit of the fire and the check-in, and always looking good. The prototype shows it for Rooms, a room, Learn, a lesson, You and the map. The Screens builder has the rule; it waits behind the backlog. Help and crisis stay plain.
+
 ## 00000. New way of working, 26 Dec 2026, 13:22 UTC (wins over the sections below where they differ)
 **Operator, word for word: "Yes, switch"**, to "Switch to batch merging once the log-out fix is in?" **Not a merge yes:** the hold stands, and each batch gets its own yes.
 Why: 60 pull requests open; all of the newest 80 unmerged branches change BUILD_LEDGER.md and 53 change MockupApp.svelte (many are stacked).

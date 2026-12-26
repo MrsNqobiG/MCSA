@@ -28,7 +28,7 @@
     <h2>Your messages with the on-call team</h2>
     <p>You {data.thread.saidYes ? 'said yes to a check-in' : 'asked for help'} on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
     <!-- HP-05: only what this server knows. A claim is not a person reading. -->
-    <p class="box">{data.thread.held === 'yes' ? 'An on-call professional has your request.' : data.thread.held === 'closed' ? 'Your request is closed. If you write again, it opens again.' : 'No professional has your request yet.'}</p>
+    <p class="box">{data.thread.held === 'yes' ? 'An on-call professional has your request.' : data.thread.held === 'closed' ? 'Your request is closed. If you write again, it opens again.' : 'No professional has your request right now.'}</p>
     {#if data.asking}
       <!-- HP-12: a question first, and what stays -->
       <section class="fields" id="close" data-screen-code="HP-12" aria-labelledby="close-h">

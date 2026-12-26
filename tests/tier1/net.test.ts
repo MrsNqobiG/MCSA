@@ -200,6 +200,20 @@ describe.skipIf(!HAVE_DB)('his Net', () => {
     expect(his.youSaidNo).toEqual([{ handle: a.handle, askedAt: expect.any(Date), answeredAt: expect.any(Date) }]);
     expect(JSON.stringify(mine)).not.toMatch(/"no"|said_no|declined/);
   });
+  it('a block, either way, never shows in a download as "you took back", and asking and answering still work after it', async () => {
+    const a = await man(), b = await man(), c = await man(), back = async () => (await net.netExport(a.id)).youTookBack.map((x) => x.handle);
+    await net.invite(a.id, b.handle); await net.invite(a.id, c.handle);
+    await dm.setBlock(b.id, a.handle, true); await dm.setBlock(a.id, c.handle, true);
+    expect(await back(), 'B blocked him, he blocked C: he took nothing back').toEqual([]);
+    await dm.setBlock(b.id, a.handle, false); await dm.setBlock(a.id, c.handle, false);
+    expect(await back()).toEqual([]);
+    expect(await net.invite(a.id, b.handle)).toEqual({ ok: true });
+    expect(await net.remove(a.id, b.handle)).toBe(true); expect(await back()).toEqual([b.handle]);
+    await dm.setBlock(b.id, a.handle, true); await dm.setBlock(b.id, a.handle, false); expect(await back(), 'this one he did take back').toEqual([b.handle]);
+    expect(await net.invite(a.id, b.handle)).toEqual({ ok: true }); expect(await back(), 'asked again').toEqual([]);
+    expect(await net.answer(b.id, a.handle, true)).toBe(true);
+    expect((await net.mine(a.id)).members).toEqual([{ handle: b.handle, state: 'in' }]);
+  });
   it('is in his download, and goes with his account', async () => {
     const a = await man(), b = await man();
     await join(a, b); await call(a, LINE);

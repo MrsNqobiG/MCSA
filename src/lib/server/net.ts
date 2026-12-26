@@ -43,7 +43,7 @@ export async function invite(me: string, handle: string): Promise<{ ok: true } |
     const n = (await tx.query(`SELECT count(*) FILTER (WHERE NOT hidden)::int AS shown, count(*) FILTER (WHERE asked_at > now() - interval '1 day')::int AS today FROM operational.net_members WHERE owner_id = $1`, [me])).rows[0];
     if (n.shown >= cfg.max) return 'full' as const;
     // asked before, and taken back: it is shown again, and he is not told a second time
-    if (row) { await tx.query(`UPDATE operational.net_members SET hidden = false WHERE owner_id = $1 AND member_id = $2`, [me, him.id]); return 'again' as const; }
+    if (row) { await tx.query(`UPDATE operational.net_members SET hidden = false, taken_back_at = NULL WHERE owner_id = $1 AND member_id = $2`, [me, him.id]); return 'again' as const; }
     if (n.today >= (cfg.invitesPerDay as unknown as number)) return 'limit' as const;
     await tx.query(`INSERT INTO operational.net_members (owner_id, member_id) VALUES ($1, $2)`, [me, him.id]);
     return 'asked' as const;
@@ -64,7 +64,7 @@ export async function remove(me: string, memberHandle: string): Promise<boolean>
   const m = await account('handle', memberHandle);
   if (!m) return false;
   if ((await op().query(`DELETE FROM operational.net_members WHERE owner_id = $1 AND member_id = $2 AND status = 'yes'`, [me, m.id])).rowCount) return true;
-  return (await op().query(`UPDATE operational.net_members SET hidden = true WHERE owner_id = $1 AND member_id = $2 AND NOT hidden`, [me, m.id])).rowCount === 1;
+  return (await op().query(`UPDATE operational.net_members SET hidden = true, taken_back_at = now() WHERE owner_id = $1 AND member_id = $2 AND NOT hidden`, [me, m.id])).rowCount === 1;
 }
 export async function leave(me: string, ownerHandle: string): Promise<boolean> {
   const o = await account('handle', ownerHandle);
@@ -122,8 +122,8 @@ export async function netExport(me: string) {
   const old = (await op().query(
     `SELECT a.handle, n.owner_id = $1 AS own, n.asked_at AS "askedAt", n.answered_at AS "answeredAt" FROM operational.net_members n
        JOIN operational.accounts a ON a.id = CASE WHEN n.owner_id = $1 THEN n.member_id ELSE n.owner_id END
-      WHERE (n.owner_id = $1 AND n.hidden) OR (n.member_id = $1 AND n.status = 'no') ORDER BY n.asked_at, a.handle`, [me])).rows;
-  // the one he took back may have said no: that is the other man's, and is not told
+      WHERE (n.owner_id = $1 AND n.taken_back_at IS NOT NULL) OR (n.member_id = $1 AND n.status = 'no') ORDER BY n.asked_at, a.handle`, [me])).rows;
+  // the one he took back may have said no: that is the other man's, and is not told. One that a block hid is not listed: he did not take it back
   const youTookBack = old.filter((r) => r.own).map(({ handle, askedAt }) => ({ handle, askedAt })), youSaidNo = old.filter((r) => !r.own).map(({ handle, askedAt, answeredAt }) => ({ handle, askedAt, answeredAt }));
   return { ...(await mine(me)), youTookBack, youSaidNo, calls: calls.map((r) => ({ at: r.at, line: r.line_enc ? decryptField(r.line_enc) : null, didItHelp: r.helped })), callsToYou: called };
 }

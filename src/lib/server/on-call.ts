@@ -29,10 +29,28 @@ export function whoHears(on: { id: string; backup: boolean }[], except: (string 
   const left = on.filter((r) => !except.includes(r.id)), first = left.filter((r) => !r.backup);
   return (first.length ? first : left).map((r) => r.id);
 }
-/** Everyone on call, the backups only when nobody else is; never the man it is about, if he is a professional himself.
- *  Never throws: the crisis sweep calls it, and a failed look-up must not take the queue page down. */
-export async function tellOnCall(except: string | null, tell: Tell = tellStaff): Promise<void> {
+/**
+ * Requests for help below Tier 1 that wait: everyone on call is told, never the man whose request it is, nor `not` (who has just given it
+ * back). When no phone took it, the phones are tried again after alertRetryMinutes (hooks.server.ts). Never throws: the crisis sweep
+ * calls it, and a failed look-up must not take the queue page down. Call it after the commit.
+ */
+export async function tellOfRequests(ids: string[], tell: Tell = tellStaff, opts: { not?: string; again?: boolean } = {}): Promise<void> {
   try {
-    await tellThem(whoHears(await roster(), [except]), tell);
+    if (!ids.length) return;
+    const cl = getPool('clinical'), on = await roster();
+    const asks = (await cl.query(`SELECT id, raised_by AS him FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND status = 'open'`, [ids])).rows.map((r) => ({ id: r.id as string, who: whoHears(on, [r.him, opts.not ?? null]) }));
+    if (!asks.length) return;
+    const { phones } = await tellThem([...new Set(asks.flatMap((a) => a.who))], tell, opts.again);
+    const heard = asks.filter((a) => a.who.some((x) => phones.includes(x))).map((a) => a.id);
+    await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = CASE WHEN id = ANY($2::uuid[]) THEN NULL ELSE now() + make_interval(mins => $3) END WHERE id = ANY($1::uuid[])`, [asks.map((a) => a.id), heard, cfg.alertRetryMinutes]);
+    if (heard.length < asks.length) log.warn('request_alert_no_phone', { count: asks.length - heard.length });
+  } catch { log.warn('worry_alert_failed', { count: 0 }); }
+}
+/** Every 30 seconds: those whose time has come, taken in one step so two servers never both try. */
+export async function retryPhones(tell: Tell = tellStaff): Promise<void> {
+  try {
+    const { rows } = await getPool('clinical').query(
+      `UPDATE clinical.crisis_tickets SET phones_again_at = CASE WHEN status = 'open' THEN now() + make_interval(mins => $1) END WHERE phones_again_at <= now() RETURNING id`, [cfg.alertRetryMinutes]);
+    await tellOfRequests(rows.map((r) => r.id), tell, { again: true });
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }

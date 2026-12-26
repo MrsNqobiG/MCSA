@@ -31,7 +31,7 @@
   {/if}
 
   <h2>Give him back to the queue</h2>
-  <p>{data.others.length ? 'Only if you can\'t stay with him. He waits for the others again, and the on-call team is alerted.' : 'Only if you can\'t stay with him. Nobody else is on call to take him now, so he waits until someone is.'} He is not told.</p>
+  <p>{data.others.length ? 'Only if you can\'t stay with him. He waits for the others again, and the on-call team is alerted.' : 'Only if you can\'t stay with him. Nobody else is on call to take him now, so he waits until someone is.'} He gets no message, but his page will say that no professional has his request.</p>
   <form method="POST" action="?/giveBack"><button class="ghost">Give him back</button></form>
 
   <h2>Close the request</h2>

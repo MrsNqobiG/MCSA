@@ -19,7 +19,7 @@ import { seal, open } from './crypto';
 import { auditEvent } from './audit';
 import { beforeDecrypt, isHeld } from './decrypt-guard';
 import { hasConsent } from './identity';
-import { roster, tellOnCall, tellStaff, tellThem, type Tell } from './on-call';
+import { roster, tellOfRequests, tellStaff, tellThem, type Tell } from './on-call';
 import { CHECK_IN, auditRaised, checkInLeaseSeconds, claimLeaseSeconds, handBack, heldOutOf, insertTicket, type Raised } from './triage';
 import { THREAD_SQL } from './care';
 import { addWorry, worryStored, type StoredWorry } from './worried';
@@ -155,7 +155,7 @@ export async function giveBack(id: string, expertId: string, tell: Tell = tellSt
   const back = await handBack(id, expertId, 'gave_back');
   if (!back) return false;
   await withdrawHandover(id, expertId);
-  if (back.tier !== 1) await tellOnCall(expertId, tell); // Tier 1: the alert ladder starts again by itself
+  if (back.tier !== 1) await tellOfRequests([id], tell, { not: expertId }); // Tier 1: the alert ladder starts again by itself
   return true;
 }
 
@@ -233,7 +233,7 @@ export async function decideReview(input: ReviewInput, tell: Tell = tellStaff): 
   await auditEvent(reviewer.accountId, 'review.decided', { itemId: input.itemId });
   if (raised) {
     await auditRaised(null, raised); // his own log must not say that he raised it
-    if (!raised.broadcast) await tellOnCall(him, tell);
+    if (!raised.broadcast) await tellOfRequests([raised.ticketId], tell);
   }
   if (worry) await worryStored(reviewer.accountId, worry, tell);
   return { ok: true };

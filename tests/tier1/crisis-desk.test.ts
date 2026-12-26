@@ -186,6 +186,35 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       expect(now.status).toBe('fallback'); expect(+now.timeout_at).toBeLessThanOrEqual(Date.now() + 1000);
       expect(await kinds(t)).toContain('fallback');
     });
+    it('the man himself is on call: he is never alerted about his own request, by any way it comes back', async () => {
+      const him = await pro(), p = await pro(), q = await pro(), who = () => told.map((x) => x.who);
+      const t = (await triage.raiseTicket({ raisedBy: him.id, source: 'help', hint: 'not_safe' })).ticketId;
+      await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = NULL, status = 'open' WHERE id = $1`, [t]);
+      await triage.claimTicket(t, p.id); expect(await desk.giveBack(t, p.id, tell)).toBe(true);
+      expect(who()).toEqual([q.id]);
+      const seen = async (x: Who) => (await op.query(`SELECT count(*)::int n FROM operational.notifications WHERE account_id = $1 AND text = $2`, [x.id, (await import('../../src/lib/server/notifications')).lines.worryWaiting()])).rows[0].n;
+      const before = await seen(him), others = await seen(q);
+      await cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2, claimed_at = now(), derived_from = $3, lease_until = now() - interval '1 minute' WHERE id = $1`, [t, p.id, triage.CHECK_IN]);
+      await triage.sweepTimeouts(); // his claim ran out
+      expect(await seen(q)).toBe(others + 1);
+      await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [t]); await triage.reopenTicket(t); // he wrote again
+      expect(await seen(q)).toBe(others + 2);
+      expect(await seen(him)).toBe(before);
+    });
+    it('no phone took it: only the phones are tried again, after five minutes, until one does or somebody has it', async () => {
+      const { p, t } = await held(), q = await pro(), tries: [string, boolean][] = [], due = () => cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = now() WHERE id = $1`, [t]);
+      await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = 2, phones_again_at = NULL WHERE id = $1`, [t]);
+      await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = NULL`); // what other tests left
+      let takes = false; const phone = async (x: string, _l: string, again = false) => { tries.push([x, again]); return takes; };
+      expect(await desk.giveBack(t, p.id, phone)).toBe(true); expect(tries).toEqual([[q.id, false]]);
+      const { retryPhones } = await import('../../src/lib/server/on-call');
+      await retryPhones(phone); expect(tries, 'not at once').toHaveLength(1);
+      await due(); tries.length = 0; await retryPhones(phone);
+      expect(tries.map((x) => x[1])).toEqual(tries.map(() => true)); expect(tries.map((x) => x[0])).toContain(q.id);
+      await due(); takes = true; await retryPhones(phone); expect((await ticket(t)).phones_again_at).toBeNull();
+      await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = now(), status = 'claimed', claimed_by = $2 WHERE id = $1`, [t, q.id]);
+      tries.length = 0; await retryPhones(phone); expect(tries, 'somebody has it').toEqual([]);
+    });
     it('given back with nobody else on call: whoever goes on call next is told', async () => {
       const { p, t } = await held(), late = await pro(false);
       await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = 2 WHERE id = $1`, [t]);

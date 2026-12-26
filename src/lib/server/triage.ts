@@ -6,7 +6,7 @@ import { auditEvent } from './audit';
 import { log } from './log';
 import type pg from 'pg';
 import { runOnce } from './run-once';
-import { tellOnCall } from './on-call';
+import { tellOfRequests } from './on-call';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -96,7 +96,7 @@ export async function reopenTicket(ref: string, q: Q = getPool('clinical'), by: 
      ) SELECT id, severity_tier FROM back`, [ref, triageCfg.tier1TimeoutSeconds]);
   if (!rows.length) return false;
   await auditEvent('system', 'ticket.reopened', { ticketId: rows[0].id });
-  if (rows[0].severity_tier !== 1) await tellOnCall(null);
+  if (rows[0].severity_tier !== 1) await tellOfRequests([rows[0].id]);
   return true;
 }
 
@@ -319,7 +319,7 @@ export async function sweepTimeouts(): Promise<number> {
   }
   const urgent = returned.filter((r) => r.severity_tier === 1).length;
   if (urgent) log.warn('tier1_claims_returned', { count: urgent });
-  if (returned.length > urgent) await tellOnCall(null); // he said yes and heard nothing: someone else must take it
+  await tellOfRequests(returned.filter((r) => r.severity_tier !== 1).map((r) => r.id)); // he said yes and heard nothing: someone else must take it
   return rows.length + returned.length;
 }
 

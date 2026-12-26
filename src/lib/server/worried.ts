@@ -33,7 +33,7 @@ import { repeatRef } from './care';
 import { recordOnceConsent } from './identity';
 import { lines, notify } from './notifications';
 import { log } from './log';
-import { roster, tellOnCall, tellStaff, tellThem, whoHears, type Tell } from './on-call';
+import { roster, tellOfRequests, tellStaff, tellThem, whoHears, type Tell } from './on-call';
 import { CHECK_IN, auditRaised, checkInLeaseSeconds, insertTicket, type Raised } from './triage';
 
 const NOTE = 'worry.note.content';
@@ -329,7 +329,7 @@ export async function answerCheckIn(input: { accountId: string; id: string; answ
   if (holder) {
     await auditEvent(holder, 'ticket.claimed', { ticketId: raised.ticketId });
     await tellThem([holder], tell);
-  } else await tellOnCall(input.accountId, tell);
+  } else await tellOfRequests([raised.ticketId], tell);
   return { ok: true, answer: 'yes', ticketId: raised.ticketId };
 }
 

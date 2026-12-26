@@ -8274,3 +8274,9 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 - DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
 - Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L793 — the check-in test asks whether his check-ins are gone, not whether the browser still lists them (25 Dec 2026)
+**Limits first:** tests only; nothing in the app changes. A slow delete was made on purpose and gives the same failure; that this is what happened on the CI machine is likely, not shown. Why a delete there can take over 5 seconds is still not known (F206). Checked here in Chromium only; CI runs the other four.
+- **DEFECT:** PR 100's Firefox part 2 failed at `tests/e2e/week-checkins.spec.ts:111`: 5 seconds after log-out the browser still listed one `mcsa-week` store. A browser lists a store until its delete has finished, so the test failed for a delete that was only slow. F206 had put this right in the messages test alone.
+- **FIX:** F206's check is now `tests/e2e/store-gone.ts`, used by both tests. It opens the store, which waits for a delete: either it had to make a new one (his is gone) or it found one (left behind, a failure). Both men's stores on the phone are asked for by name.
+GUARD: `tests/e2e/week-checkins.spec.ts`, `tests/e2e/dm.spec.ts`. With another tab holding the store for 8 seconds, the old check failed ("Expected 0, Received 1") and the new one passed; with a store left behind, and with a delete that never ends, the new one still fails.

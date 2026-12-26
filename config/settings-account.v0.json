@@ -9,7 +9,7 @@
   "n35": {
     "title": "Download my data",
     "warning": "The file stays on this phone after you log out. Anyone using the phone can open it.",
-    "what": "Everything we hold about you, as one plain JSON file: your account and profile, your consent history with the exact words you agreed to, your rooms and room settings, your posts, reactions, stickers and saved posts, your check-ins, help requests and their care messages (decrypted for you only), and the log of events on your record.",
+    "what": "Everything we hold about you, as one plain JSON file: your account and profile, your consent history with the exact words you agreed to, your rooms and room settings, your posts, reactions, stickers and saved posts, your messages, your notifications, the reports you made, your lessons, your check-ins, help requests and their care messages (decrypted for you only), and the log of events on your record.",
     "whatSource": "src/lib/server/rights.ts exportData() (the s23 export behind /api/me/export).",
     "limit": "You can download it up to 5 times an hour.",
     "downloadLabel": "Download my data"

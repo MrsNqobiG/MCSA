@@ -31,7 +31,9 @@
     waiting = await notesWaiting(who, old ? [] : notes.map((n) => n.ref)).catch(() => []);
     view = 'ok';
   }
-  onMount(() => { if (new URLSearchParams(location.search).get('about') === 'grootman') asGroot = !!(topic = 'grootman'); void load(); });
+  onMount(() => { if (new URLSearchParams(location.search).get('about') === 'grootman') asGroot = !!(topic = 'grootman'); about(new URLSearchParams(location.search).get('partner')); void load(); });
+  /** N122 (F253): he came from a partner's name; his words start with it, and he can change them */
+  function about(partner: string | null) { if (partner && partner.length <= 80) { topic = 'person'; words = `About the community partner ${partner}: `; } }
   const tell = (what: string, wrong = false) => { said = what; bad = wrong; setTimeout(() => line?.focus()); };
 
   async function go(e: SubmitEvent) {

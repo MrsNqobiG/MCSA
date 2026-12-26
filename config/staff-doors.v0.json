@@ -324,6 +324,7 @@
     "staff/status"
   ],
   "ownAccount": [
+    "expert/registration",
     "expert/agreement",
     "expert/talks",
     "expert/thanks",

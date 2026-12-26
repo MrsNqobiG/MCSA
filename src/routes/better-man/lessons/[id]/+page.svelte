@@ -32,7 +32,7 @@
     <section aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>{#each l.sources as s, i (i)}<li>{s}</li>{/each}</ul></section>
     <p class="meta">For learning. It is not medical or legal advice, and it is not help in a crisis: use the help button for that.</p>
   {/if}
-  <p class="links"><a href="/better-man/lessons">More lessons</a><a href="/settings/contact">Something wrong in it? Write to the team</a></p>
+  <p class="links"><a href="/better-man/lessons">More lessons</a>{#if l?.partner}<a href="/partners">Community partners</a>{/if}<a href="/settings/contact{l?.partner ? `?partner=${encodeURIComponent(l.by)}` : ''}">Something wrong in it? Write to the team</a></p>
 </main>
 </LookPage>
 

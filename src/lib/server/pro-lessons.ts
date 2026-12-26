@@ -101,6 +101,11 @@ export async function liveLessons(id?: string): Promise<Read[]> {
   const { rows } = await op().query(`SELECT l.id, l.title, l.body, l.sources, l.goals, l.live_at, l.partner, a.handle FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'live' AND NOT l.sensitive AND ${GOOD} AND ($1::uuid IS NULL OR l.id = $1) ORDER BY l.live_at DESC LIMIT 100`, [id ?? null]);
   return rows.map((r) => ({ id: r.id, title: r.title, by: r.partner ?? r.handle, partner: !!r.partner, minutes: Math.max(1, Math.round(r.body.split(/\s+/).length / 180)), body: r.body.split(/\n\s*\n/).filter((p: string) => p.trim()), sources: r.sources.split('\n').filter((s: string) => s.trim()), goals: r.goals, at: r.live_at.toISOString() }));
 }
+/** N121, N122 (F253): the partners men can read something by, A to Z, never by how much or how popular. A partner with nothing live is not here. */
+export async function partnersWithLessons(): Promise<{ name: string; lessons: { id: string; title: string }[] }[]> {
+  const by = new Map<string, { id: string; title: string }[]>(); for (const l of await liveLessons()) if (l.partner) by.set(l.by, [...(by.get(l.by) ?? []), { id: l.id, title: l.title }]);
+  return [...by].map(([name, lessons]) => ({ name, lessons })).sort((a, b) => a.name.localeCompare(b.name));
+}
 /** s23: his own lessons and what he said about others' */
 export const lessonsExport = async (accountId: string) => ({
   written: (await op().query(`SELECT title, partner, body, sources, goals, sensitive, status, signed_at AS "signedAt", live_at AS "liveAt", captured_at AS at FROM operational.pro_lessons WHERE author_id = $1 ORDER BY captured_at`, [accountId])).rows,

@@ -8,6 +8,7 @@
   import { Picker } from '$lib/look/kit/index.js';
   import { DEMO_PARTNERS, PARTNERS_CONFIG, categoryLabel, filterCommunityPartners } from '$lib/partners.js';
 
+  let { data } = $props();
   const copy = PARTNERS_CONFIG.copy;
   let category = $state('');
   let province = $state('');
@@ -28,9 +29,19 @@
 <HelpLink />
 <LookPage>
   <main data-screen-code="N121">
-    <p class="lk-label demo-chip" role="note">Demo data</p>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
+    {#if data.down}<p role="alert">The partners with lessons could not be loaded. Check your signal and open this page again.</p>
+    {:else if data.real.length}
+      <section aria-labelledby="real-h" class="real">
+        <h2 id="real-h">Partners with a lesson here</h2>
+        <ul class="rows">{#each data.real as p (p.name)}<li>
+          <h3>{p.name}</h3><p class="not-pro">{PARTNERS_CONFIG.notHealthProfessionalLabel}</p>
+          <p class="links">{#each p.lessons as l (l.id)}<a href="/better-man/lessons/{l.id}">{l.title}</a>{/each}<a href="/settings/contact?partner={encodeURIComponent(p.name)}" aria-label="{copy.reportLabel}: {p.name}">{copy.reportLabel}</a></p>
+        </li>{/each}</ul>
+      </section>
+    {/if}
+    <p class="lk-label demo-chip" role="note">Demo data</p>
     <p class="note" role="note">{copy.demoNote}</p>
 
     <section class="panel" aria-label="Filter community partners">
@@ -69,6 +80,12 @@
 </LookPage>
 
 <style>
+  .real { display: flex; flex-direction: column; gap: 10px; }
+  .real h2, .real h3, .real p { margin: 0; overflow-wrap: anywhere; }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--t-line); }
+  .links { display: flex; flex-direction: column; align-items: flex-start; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }

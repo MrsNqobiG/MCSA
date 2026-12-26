@@ -45,6 +45,14 @@ export async function recordRecheck(admin: { accountId: string; role: string }, 
   await auditEvent(admin.accountId, 'expert.rechecked', { accountId: expertId, result }); // never the note
   return { ok: true };
 }
+/** PR-05 (F253): his own. When his registration was last looked up, what was found, and when the next look is due. Nothing he sends changes it. */
+export interface MyCheck { on: string | null; next: string | null; due: boolean; result: Found | null; note: string | null }
+export async function myRecheck(me: string): Promise<MyCheck | null> {
+  const r = (await getPool('operational').query(
+    `SELECT ${LAST} AS checked, ${LAST} + interval '${RECHECK_MONTHS} months' AS next, ${RECHECK_DUE} AS due, k.result, k.note FROM operational.accounts a
+       LEFT JOIN LATERAL (SELECT result, note FROM operational.register_checks x WHERE x.account_id = a.id ORDER BY x.checked_at DESC LIMIT 1) k ON true WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified'`, [me])).rows[0];
+  return r ? { on: r.checked?.toISOString() ?? null, next: r.next?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null } : null;
+}
 /** s23: the checks on his own registration */
 export async function recheckExport(me: string): Promise<{ on: string; result: Found; note: string }[]> {
   return (await getPool('operational').query('SELECT checked_at, result, note FROM operational.register_checks WHERE account_id = $1 ORDER BY checked_at', [me])).rows.map((r) => ({ on: r.checked_at.toISOString(), result: r.result, note: r.note }));

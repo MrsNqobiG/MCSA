@@ -117,6 +117,7 @@
   <p class="alerts-link"><a href="/expert/profile" data-sveltekit-reload>What men read about you</a></p>
   <p class="alerts-link"><a href="/expert/huddle" data-sveltekit-reload>Professionals' huddle</a></p>
   <p class="alerts-link"><a href="/staff/rota" data-sveltekit-reload>Your planned shifts</a></p>
+  <p class="alerts-link"><a href="/expert/registration" data-sveltekit-reload>Your registration check</a></p>
   <p class="alerts-link"><a href="/expert/practice" data-sveltekit-reload>Practise on made-up tickets</a></p>
   <p class="alerts-link"><a href="/expert/breaks" data-sveltekit-reload>Your day, and a break</a></p>
   <p class="alerts-link"><a href="/expert/pause" data-sveltekit-reload>Pause for a while, or come back</a></p>

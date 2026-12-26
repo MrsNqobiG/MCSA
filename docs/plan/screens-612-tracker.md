@@ -9,11 +9,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 205 |
-| partly works | 163 |
-| demo only | 4 |
+| partly works | 167 |
+| demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 18 |
+| named in code and tests (unchecked) | 8 |
+| named in code, no test (unchecked) | 16 |
 | named in a test only | 9 |
 | not found in code | 149 |
 | skeleton only: hidden, not built (still to do) | 3 |
@@ -27,14 +27,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 15 | 12 | 0 | 0 | 4 | 2 | 7 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 15 | 12 | 1 | 0 | 3 | 2 | 7 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 5 | 0 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 17 | 22 | 4 | 0 | 0 | 4 | 0 | 4 | 1 | 0 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
+| §3 Better Man: growth, learning and Man Power | 17 | 23 | 4 | 0 | 0 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 6 |
+| §4 Help: the human safety net | 16 | 5 | 0 | 0 | 2 | 3 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 12 | 24 | 0 | 2 | 0 | 5 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 12 | 25 | 0 | 2 | 0 | 4 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 16 | 17 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
@@ -54,7 +54,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-31 | Invite code entry (founding cohort) | [P] NEW | named in a test only | text search | tests/e2e/onboarding-batch-03-part1.spec.ts |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
-| N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
+| N5 | Free webinars, no account | [D] changed | demo only | set by hand | /webinars — tests/unit/honest-pages.test.ts, tests/e2e/late-voices.spec.ts — no recording exists, and the page says so; made-up talks with a transcript the phone reads aloud |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; the guidance waits for a clinician |
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
@@ -205,7 +205,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts — F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
 | N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
-| BM-16 | Talk detail and sign-up | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
+| BM-16 | Talk detail and sign-up | [P] changed | partly works | set by hand | /events/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts — F173, F247: what, who, when, "I'm coming", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead |
 | BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
 | BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
@@ -279,8 +279,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
 | /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |
 | HP-32 | Directory entry detail | [P] NEW | named in code, no test (unchecked) | text search | src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts |
-| N121 | Community partners directory | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts |
-| N122 | Partner profile | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts |
+| N121 | Community partners directory | [D] moved | partly works | set by hand | /partners — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F253: partners with a live lesson are real and come first; the other three are made up and say so. Who vets a partner is open |
+| N122 | Partner profile | [D] moved | partly works | set by hand | /partners — tests/e2e/pro-lessons.spec.ts — F253: name, "Not a health professional", their lessons, and a report a person reads. Offer, cost, area and languages exist only for the made-up partners |
 
 ## §5 Messages and safety tools
 
@@ -465,7 +465,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-05 | Registration re-check | [D] keep | named in code, no test (unchecked) | text search | src/lib/server/staff-access.ts |
+| PR-05 | Registration re-check | [D] keep | partly works | set by hand | /expert/registration and /admin/access — tests/tier1/staff-access.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/admin-access.spec.ts — F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. Not built: adding a new paper after he is verified. What follows a registration that has lapsed is for the operator |
 | PR-06 | Status strip and status page | [D] keep | partly works | set by hand | /staff/status — tests/unit/staff-status.test.ts, tests/tier1/staff-status.test.ts, tests/e2e/staff-status.spec.ts — F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open |
 | PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |

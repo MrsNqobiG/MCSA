@@ -32,6 +32,7 @@ describe.skipIf(!HAVE_DB)('who has access', () => {
   it('due after six months, checked once, then not due; the number only for an admin, only while due, and logged', async () => {
     const e = await pro(6), fresh = await pro(5), mod = { accountId: (await account('moderator')).id, role: 'moderator' };
     expect((await row(e.id))!.check).toMatchObject({ due: true, hasNumber: true }); expect((await row(fresh.id))!.check!.due).toBe(false);
+    expect(await s.myRecheck(e.id)).toMatchObject({ due: true, result: null, on: expect.any(String) }); expect(await s.myRecheck(admin.accountId)).toBeNull(); expect(await s.myRecheck((await account('expert', 'pending')).id)).toBeNull();
     expect(JSON.stringify(await s.staffWithAccess(admin))).not.toContain(NUMBER); // the list never holds a number
     expect(await ex.revealRegistration(mod, e.id, 'why', 'recheck')).toEqual({ ok: false, reason: 'forbidden' }); expect(await ex.revealRegistration(admin, e.id, 'why')).toEqual({ ok: false, reason: 'not_found' });
     expect(await ex.revealRegistration(admin, e.id, ' ', 'recheck')).toEqual({ ok: false, reason: 'reason_required' }); expect(await ex.revealRegistration(admin, fresh.id, 'why', 'recheck')).toEqual({ ok: false, reason: 'not_found' });
@@ -42,6 +43,7 @@ describe.skipIf(!HAVE_DB)('who has access', () => {
     const both = await Promise.all([s.recordRecheck(admin, e.id, 'missing', 'Not on the list today.'), s.recordRecheck(admin, e.id, 'missing', 'Not on the list today.')]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
     expect((await row(e.id))!.check).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' });
+    const his = (await s.myRecheck(e.id))!; expect(his).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' }); expect(Math.round((Date.parse(his.next!) - Date.parse(his.on!)) / 86_400_000)).toBeGreaterThan(180); // PR-05: his own page (F253)
     expect((await owner.query('SELECT expert_status FROM operational.accounts WHERE id = $1', [e.id])).rows[0].expert_status).toBe('verified'); // nothing happens by itself
     expect(await s.recheckExport(e.id)).toEqual([{ on: expect.any(String), result: 'missing', note: 'Not on the list today.' }]);
     await expect(s.recordRecheck(mod, e.id, 'same', 'x')).rejects.toThrow('forbidden');

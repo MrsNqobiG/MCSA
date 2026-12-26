@@ -2,11 +2,11 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 205,
-    "partly": 163,
-    "demo": 4,
+    "partly": 167,
+    "demo": 5,
     "listed-built": 8,
-    "code+test": 11,
-    "code-only": 18,
+    "code+test": 8,
+    "code-only": 16,
     "test-only": 9,
     "not-found": 149,
     "stub": 3,
@@ -132,10 +132,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/webinars — tests/unit/honest-pages.test.ts, tests/e2e/late-voices.spec.ts",
+      "note": "no recording exists, and the page says so; made-up talks with a transcript the phone reads aloud"
     },
     {
       "code": "A1",
@@ -1683,10 +1683,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/events/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/events/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts",
+      "note": "F173, F247: what, who, when, \"I'm coming\", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead"
     },
     {
       "code": "BM-17",
@@ -2442,10 +2442,10 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/partners — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F253: partners with a live lesson are real and come first; the other three are made up and say so. Who vets a partner is open"
     },
     {
       "code": "N122",
@@ -2453,10 +2453,10 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/partners.js, src/routes/partners/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/partners — tests/e2e/pro-lessons.spec.ts",
+      "note": "F253: name, \"Not a health professional\", their lessons, and a report a person reads. Offer, cost, area and languages exist only for the made-up partners"
     },
     {
       "code": "A19",
@@ -4268,10 +4268,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/server/staff-access.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/registration and /admin/access — tests/tier1/staff-access.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/admin-access.spec.ts",
+      "note": "F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. Not built: adding a new paper after he is verified. What follows a registration that has lapsed is for the operator"
     },
     {
       "code": "PR-06",

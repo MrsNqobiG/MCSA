@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F43 (N79, X-03) What this phone still has to send. It names each thing and when, never the words. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -61,7 +62,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="waits" data-screen-code="N79" data-state={view}>
+  <main class="waits lk-open" data-screen-code="N79" data-state={view}>
     <h1>Not sent yet</h1>
     {#if view === 'error'}
       <p role="status">This phone's storage didn't answer, so we can't say what is waiting.</p>
@@ -94,8 +95,8 @@
   .waits { display: flex; flex-direction: column; gap: var(--rel-md); }
   p { margin: 0; overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-  li.help { border: 2px solid var(--t-text); }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+  li.help { padding: 16px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); } /* a help request keeps its frame */
   .said:focus { outline: none; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .go { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; font-weight: 700; }

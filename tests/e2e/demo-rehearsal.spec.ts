@@ -96,7 +96,7 @@ test('member, expert, moderator: one story across the roles', async ({ browser }
   await timed('member', 'shares in a room', async () => { expect((await call(m, '/api/posts', { roomId: 'father', body: postBody })).status).toBe(200); });
   await timed('member', 'daily check-in', async () => {
     await m.goto('/?screen=home&overlay=checkin');
-    await m.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await m.locator('[data-action="m.pickAndClose"]').nth(2).click(); await m.locator('[data-action="checkIn"]').click();
     await expect.poll(async () => (await call(m, '/api/me')).json?.checkedInToday).toBe(true);
   });
   await noFalseLine(m);

@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N32 Notifications (layout first drafted by Gemini, batch 10; recovered 22 Dec 2026, G34). The room switches are real:
      the same "Notify me" as Room settings (operational.room_prefs), shown as changed only once the server has saved it.
      Nothing is pushed to a phone today, so quiet hours and the rest of the design are named as not built. -->
@@ -13,7 +14,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="notif" data-screen-code="N32" data-state={view}>
+  <main class="notif lk-open" data-screen-code="N32" data-state={view}>
     <h1>Notifications</h1>
     <p class="lede">Notifications wait for you inside the app. Nothing is sent to your phone's lock screen.</p>
 
@@ -43,9 +44,9 @@
 <style>
   .notif { display: flex; flex-direction: column; gap: var(--rel-md); }
   section { display: flex; flex-direction: column; gap: 10px; }
-  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
-  .panel { border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  .pad { padding: 14px 16px; }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { border-block: 1px solid var(--lk-hair); }
+  .pad { padding: 14px 0; }
   ul { margin: 0; padding-left: 20px; }
   li { margin: 6px 0; }
   .small { color: var(--t-muted); margin: 0; }

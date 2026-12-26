@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-22 Shared phone check-up (first drafted by Gemini, batch 11; recovered 22 Dec 2026, G36). Each row says what is true on
      this phone now. No "all done" line: the PIN is not asked for yet, and quick exit, a neutral icon and leave-no-trace are not
      built, so the page never tells a man his phone is safe to share. -->
@@ -31,7 +32,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="shared" data-screen-code="ST-22" data-state={mounted ? 'ok' : 'loading'}>
+  <main class="shared lk-open" data-screen-code="ST-22" data-state={mounted ? 'ok' : 'loading'}>
     <h1>Shared phone check-up</h1>
     <p class="lede">For when someone else uses or unlocks this phone. <strong>Logging out is what protects you today.</strong></p>
     {#if mounted}
@@ -49,10 +50,10 @@
 
 <style>
   .shared { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { list-style: none; margin: 0; padding: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  li { border-top: 1px solid var(--t-line); }
+  .panel { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--lk-hair); }
+  li { border-top: 1px solid var(--lk-hair); }
   li:first-child { border-top: 0; }
-  .panel .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 12px 16px; color: var(--t-text); text-decoration: none; }
+  .panel .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 12px 0; color: var(--t-text); text-decoration: none; }
   .panel .row :global(svg) { flex: none; }
   .row span { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .row small { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }

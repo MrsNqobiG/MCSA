@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N113 Phone mode [D]. Rewritten 19 Dec 2026 from a Gemini draft (batch 11): Gemini's page saved its own key
      ('mcsa.phone-mode.v1', ids best/offline/battery) that nothing in the app reads, so a switch changed nothing. This page
      uses the app's real mode (src/lib/phone-mode.js through $lib/look/mode.svelte.js, the same switch as Settings S1):
@@ -22,7 +23,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="phone-mode" data-screen-code="N113" data-mode={look.mode}>
+  <main class="phone-mode lk-open" data-screen-code="N113" data-mode={look.mode}>
     <h1>Phone mode</h1>
     <p class="note" role="note">Help always works, in every mode.</p>
 
@@ -50,11 +51,11 @@
 <style>
   .phone-mode { display: flex; flex-direction: column; gap: var(--rel-md); }
   .note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .modes { display: flex; flex-direction: column; gap: 12px; }
-  .mode-card { min-height: 48px; padding: 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 6px; cursor: pointer; font: inherit; }
-  .mode-card[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .modes { display: flex; flex-direction: column; gap: 0; }
+  .mode-card { min-height: 48px; padding: 16px; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 6px; cursor: pointer; font: inherit; }
+  .mode-card[aria-checked='true'] { border-radius: var(--lk-radius-btn); box-shadow: inset 0 0 0 2px var(--w-ember); background: var(--t-wash); }
   .mode-card[aria-checked='true'] .m-head::after { content: ' · chosen'; }
-  .m-head { font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.25; }
+  .m-head { font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); line-height: 1.25; }
   .m-line { font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .said { margin: 0; font-size: calc(14px * var(--lk-a)); min-height: 1em; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }

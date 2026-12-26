@@ -3,25 +3,26 @@
  * ratchet — the rule from the resilience addendum (RT1/RT2), enforced: no defect, incident or
  * near-miss closes in the ledger without a named guard — a test, audit or detector that would
  * have caught it. Any ledger entry that records a **DEFECT** or **FINDING** (a bold label, any
- * case, e.g. "**DEFECT:**", "**FINDING (a11y):**", "**DEFECTS FOUND:**") must carry at least one
+ * case, e.g. "**DEFECT:**", "**FINDING (a11y):**", "**DEFECTS FOUND:**"; in ledger/ (L870) also the plain word in
+ * capitals, at the start of a line or in the title: 70 old entries wrote it so and were never counted) must carry at least one
  * `GUARD:` line, and every path named in backticks on a GUARD line must exist. A defect with no
  * possible automated guard is written `GUARD: none possible — <reason>` (the operator reviews those).
  * Prints the counts the honesty report publishes (RT3): entries with defects, entries guarded.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readLedger } from '../../tools/ledger.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
-const ledger = fs.readFileSync(path.join(ROOT, 'BUILD_LEDGER.md'), 'utf8');
-const entries = ledger.split(/^(?=## L\d+)/m).filter((e) => /^## L\d+/.test(e));
+const { entries, problems } = readLedger(ROOT); // BUILD_LEDGER.md and ledger/<number>.md
 const LABEL = /\*\*[^*\n]*\b(DEFECT|FINDING)S?\b[^*\n]*\*\*/i;
+const PLAIN = /^(?:## .*\b(?:DEFECT|FINDING)S?\b|\s*(?:[-*]\s*)?(?:DEFECT|FINDING)S?\b)/m;
 const GUARD = /^\s*(?:[-*]\s*)?(?:\*\*)?GUARD(?:\s*\([^)\n]*\))?:(?:\*\*)?\s*(.*)$/gim; // "GUARD:" or "GUARD (note):"
 
-const fails = [];
+const fails = [...problems];
 let withDefect = 0, guarded = 0, nonePossible = 0;
-for (const e of entries) {
-  const id = e.match(/^## (L\d+)/)[1];
-  if (!LABEL.test(e)) continue;
+for (const { id, text: e, file } of entries) {
+  if (!LABEL.test(e) && !(file.startsWith('ledger/') && PLAIN.test(e))) continue;
   withDefect++;
   const guards = [...e.matchAll(GUARD)].map((m) => m[1].trim());
   if (!guards.length) { fails.push(`${id}: records a DEFECT/FINDING but has no GUARD: line`); continue; }

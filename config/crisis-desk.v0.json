@@ -10,6 +10,12 @@
     { "id": "he_ended", "label": "He ended the conversation himself" }
   ],
   "outcomesStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build. There is no 'I could not reach him': a man nobody reached is handed over or goes back to the queue, never closed.",
+  "adminClose": {
+    "on": false,
+    "outcome": "not_reachable",
+    "waitHours": 24,
+    "status": "OFF. ⟦CLINICIAN-UNSIGNED⟧ the outcome word and the wait, which are proposals of the build. Operator, 6 and 8 Dec: an admin closes a request nobody can reach (no name, or his account is deleted) with a typed reason, never while a professional holds it or has recorded contact, an urgent one only after its alert round and the backup round, and after a wait."
+  },
   "maxLetters": 1000,
   "followUpHours": { "min": 1, "max": 72 },
   "followUpStatus": "1 to 72 hours: the screens list (PR-10)."

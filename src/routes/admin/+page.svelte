@@ -52,7 +52,8 @@
     </ul>
   </section>
 
-  {#if data.keptOpen}<p class="adm-lede">{data.keptOpen === 1 ? 'One help request is' : `${data.keptOpen} help requests are`} still open after the man deleted his account. Nobody can reach him here, and it cannot be closed yet.</p>{/if}
+  {#if data.keptOpen}<p class="adm-lede">{data.keptOpen === 1 ? 'One help request is' : `${data.keptOpen} help requests are`} still open after the man deleted his account. Nobody can reach him here.</p>{/if}
+  <p class="adm-lede"><a href="/admin/unreachable" data-sveltekit-reload>Requests nobody can reach</a></p>
 
   <section aria-labelledby="adm-people">
     <h2 id="adm-people" class="adm-lab">People</h2>

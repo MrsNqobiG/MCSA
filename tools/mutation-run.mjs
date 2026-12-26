@@ -28,9 +28,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const T = (f) => `tests/tier1/${f}.test.ts`;
 const U = (f) => `tests/unit/${f}.test.ts`;
 export const MODULES = {
-  lexicon: { file: 'src/lib/lexicon.js', tests: [T('crisis-spine'), T('gbv'), T('ai-moderation'), T('rights-checkin'), U('clinical-rules')] },
-  'ai-governance': { file: 'src/lib/ai-governance.js', tests: [U('ai-gate')] },
-  'clinical-signature': { file: 'src/lib/clinical-signature.js', tests: [U('ai-gate'), U('clinical-rules'), U('clinical-gate-env')] },
+  lexicon: { file: 'src/lib/lexicon.js', tests: [T('crisis-spine'), T('gbv'), T('ai-moderation'), T('rights-checkin'), U('clinical-rules'), U('lexicon-v2'), U('not-now-terms'), U('triage-properties'), U('presort-edges')] },
+  'ai-governance': { file: 'src/lib/ai-governance.js', tests: [U('ai-gate'), U('sign-off-edges')] },
+  'clinical-signature': { file: 'src/lib/clinical-signature.js', tests: [U('ai-gate'), U('clinical-rules'), U('clinical-gate-env'), U('sign-off-edges')] },
   triage: { file: 'src/lib/server/triage.ts', tests: [T('crisis-spine'), T('claim-lease'), T('crisis-ticket-model'), T('sweep-backlog'), T('audit-failopen'), T('rights-checkin'),
     T('claim-repeat'), T('dg1-idempotency'), T('held-handback'), T('triage-routing'), U('triage-routing'),
     T('request-status'), T('shared-phone-help'), T('run-once'), T('triage-edges')] }, // L756, L799: the tests written since this list was made

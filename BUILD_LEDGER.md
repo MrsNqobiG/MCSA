@@ -8225,9 +8225,9 @@ GUARD: `tests/tier1/reports-edges.test.ts`
 GUARD: `tests/tier1/triage-edges.test.ts`
 
 ## L800 — tests for how direct messages are earned, and who counts as staff (26 Dec 2026)
-**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 60 of `dm.ts`: 89 of 123 planted bugs caught on clean databases, before these tests. The rest of the file is still being measured, so `dm` has no score yet.
-- **DEFECT (tests):** bugs like these passed every test: a moderator, an admin or a verified expert made to earn messages like a new man, or an expert still waiting for checks let straight in; an admin able to start a conversation; four of the five marks on the way to messages wrong, or missing.
-- **Fix:** one new file, 5 tests, on the real database. The 34 bugs that got through were planted again one by one, against that file alone: 33 are caught. It and `talk-edges` are now on the tool's list for `dm`.
+**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 60 of `dm.ts`: 89 of 123 planted bugs caught on clean databases, before these tests. Lines 121 to 180: 40 of 49. The rest of the file is still being measured, so `dm` has no score yet.
+- **DEFECT (tests):** bugs like these passed every test: a moderator, an admin or a verified expert made to earn messages like a new man, or an expert still waiting for checks let straight in; an admin able to start a conversation; an expert not yet checked shown as a checked one in his inbox; four of the five marks on the way to messages wrong, or missing.
+- **Fix:** one new file, 6 tests, on the real database. The 43 bugs that got through were planted again one by one, against that file alone: 42 are caught. It and `talk-edges` are now on the tool's list for `dm`.
 - **Still not caught:** 1, harmless on reading: it matters only if an account's age equals the limit to the microsecond.
 GUARD: `tests/tier1/dm-edges.test.ts`
 
@@ -8243,3 +8243,10 @@ GUARD: `tests/tier1/passkeys-ceremony.test.ts`, `tests/tier1/mfa-edges.test.ts`
 - **DEFECT (tests):** no test named what a refused person is told (403), or tried an expert who was declined, a man who was an expert once, or a moderator or an admin at another role's door.
 - **Fix:** one table, written by hand: eight kinds of account, three doors, with and without a second step. 19 bugs planted by hand, all caught.
 GUARD: `tests/unit/staff-doors.test.ts`
+
+## L804 — every half-done sign-off, and the pre-sort's edges (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. Nothing here signs, judges or repeats a clinical word or a legal basis: every name, reference and word list in the tests is made up. The clinical rules and the AI file are still unsigned.
+- **DEFECT (tests):** bugs like these passed every test in the tool's list: a signature with a blank name or registration number (four parts, none tried on its own); a refusal that does not say why, or which legal reference is missing; a phone's curly apostrophe no longer matching the word list; the mark that a legal question is open never set, or always set.
+- **Fix:** two new files, 18 tests, no database needed. Of the 7 pre-sort bugs its own unit tests missed, 6 are caught; the other changes nothing (both sides turn to capitals together). Three unit files that test the pre-sort were not on the tool's list either; now they are.
+- **OPEN:** measure `lexicon`, `ai-governance` and `clinical-signature` with the tool itself, then raise their baselines (2 Oct: 84, 78, 75).
+GUARD: `tests/unit/sign-off-edges.test.ts`, `tests/unit/presort-edges.test.ts`

@@ -68,6 +68,17 @@ describe.skipIf(!HAVE_DB)('direct messages, the edges (Tier 1)', () => {
     expect(await dm.openThread(m.accountId, (await man('member', 'verified')).handle)).toEqual({ ok: false, reason: 'not_met' });
   });
 
+  it('only a verified expert is shown as one, in his inbox and on the conversation; staff see that the man came to them', async () => {
+    const m = await man(), started = async (o: { accountId: string }) => (await owner.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) RETURNING id`, [m.accountId, o.accountId])).rows[0].id as string;
+    for (const [role, checks, expert, staff] of [['expert', 'verified', true, true], ['expert', 'pending', false, false], ['member', 'verified', false, false], ['moderator', 'none', false, true]] as const) {
+      const o = await man(role, checks), id = await started(o), who = `${role}, ${checks}`;
+      expect((await dm.threads(m.accountId)).find((x) => x.id === id), who).toMatchObject({ handle: o.handle, expert });
+      expect((await dm.threads(o.accountId))[0], who).toMatchObject({ handle: m.handle, expert: false });
+      expect(await dm.threadInfo(m.accountId, id), who).toEqual({ handle: o.handle, met: expert ? 'expert' : null, blockedByMe: false });
+      expect(await dm.threadInfo(o.accountId, id), who).toEqual({ handle: m.handle, met: staff ? 'reached_out' : null, blockedByMe: false });
+    }
+  });
+
   it('a broken conversation or message id is answered, never a fault: also a real id with something before or after it', async () => {
     const m = await man(), real = randomUUID();
     for (const bad of ['nonsense', 'x' + real, real + 'x']) {

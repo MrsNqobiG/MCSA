@@ -107,7 +107,7 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await open(page, '?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();
   const panel = page.locator('[data-host-screen="delete-confirm"]');
-  await expect(panel).toContainText('Gone in 30 days. Help page still works after.'); // the design's own words
+  await expect(panel).toContainText('Gone in 30 days, or later if a help request is still open. Help page still works after.'); // the design's words, and the hold (G120)
   await expect(page.locator('.help-badge')).toBeVisible();
   // he can back out
   await panel.locator('button.ghost').click();

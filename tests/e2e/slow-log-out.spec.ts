@@ -54,8 +54,10 @@ const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.data
 async function notSafeKept(page: Page) {
   await page.route('**/api/crisis/tickets', (r) => r.abort());
   await open(page, 'crisis');
+  const tried = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/crisis/tickets')); // kept first, sent just after: the test may not put signal back in between
   await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
   await expect.poll(() => waiting(page)).toBe(1);
+  await tried;
 }
 /** A and B each keep a journal on this phone; A has logged out slowly, and B is signed in and is the man here now */
 async function twoMen(page: Page, context: BrowserContext) {
@@ -225,7 +227,7 @@ test('the last man\'s own kept "I\'m not safe" is never sent by the next man', a
 test('a man who has just joined in the app is named at once: his journal never shows the last man\'s words, even when the rest of the app did not load', async ({ page, context }) => {
   await join(page, name()); await write(page, 'Words of the first man'); await context.clearCookies();
   let lost = 0; // the part of the app that sorts out whose things are here never arrives (a weak link)
-  await page.route(/\.js(\?|$)/, async (r) => { const got = await r.fetch(); if ((await got.text()).includes('another man')) { lost++; await r.abort(); } else await r.fulfill({ response: got }); });
+  await page.route(/\.js(\?|$)/, async (r) => { const got = await r.fetch(); if ((await got.text()).includes('another man')) { lost++; await r.abort().catch(() => {}); } else await r.fulfill({ response: got }).catch(() => {}); }); // the page may have moved on: nothing is left to answer
   await page.goto('/');
   for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await page.locator(`[data-action="${a}"]`).click();
   await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible();
@@ -284,9 +286,11 @@ test('a page that goes away while a store is still being opened writes that stor
   await page.goto('/journal'); await page.waitForTimeout(700); await page.goto('/works-offline.html'); expect(await note()).toBe(browserName === 'firefox' ? '["mcsa-journal"]' : null);
 });
 
+/** this page never hears that another tab changed the phone's lists */
+const deaf = (p: Page) => p.addInitScript(() => { const real = window.addEventListener.bind(window) as (...x: unknown[]) => void; window.addEventListener = ((...x: unknown[]) => { if (x[0] !== 'storage') real(...x); }) as typeof window.addEventListener; });
 test('he is still saving in another tab as his stores go: it is not kept, he is told, and the next man never sees it', async ({ page, context }) => {
   const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
-  const other = await context.newPage(); await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man');
+  const other = await context.newPage(); await deaf(other); await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man');
   await other.evaluate(() => { const g = globalThis as { go?: () => void }, real = crypto.subtle.encrypt.bind(crypto.subtle), wait = new Promise<void>((ok) => { g.go = ok; }); crypto.subtle.encrypt = async (...x: Parameters<typeof real>) => { (globalThis as { at?: boolean }).at = true; await wait; return real(...x); }; });
   await other.getByLabel('Write what you want').fill('Late words of the first man'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForFunction(() => (globalThis as { at?: boolean }).at);
   await leftOpen(page, 'mcsa-journal'); await slowOut(page); await over(page); await other.evaluate(() => (globalThis as { go?: () => void }).go!()); await expect(main(other)).toContainText("Couldn't save on this phone");
@@ -305,8 +309,6 @@ test('his journal, goals, messages and home are open in other tabs when the only
   await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.getByLabel('Write what you want')).toHaveValue(''); await page.goto('/goals'); await expect(main(page)).not.toContainText(goal);
 });
 
-/** this page never hears that another tab changed the phone's lists */
-const deaf = (p: Page) => p.addInitScript(() => { const real = window.addEventListener.bind(window) as (...x: unknown[]) => void; window.addEventListener = ((...x: unknown[]) => { if (x[0] !== 'storage') real(...x); }) as typeof window.addEventListener; });
 test('a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);

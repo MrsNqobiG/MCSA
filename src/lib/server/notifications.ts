@@ -31,6 +31,18 @@ async function writeLine(accountId: string, kind: Kind, text: string, ref: strin
 }
 
 /**
+ * L847: the same line, saved in the caller's own step, so the change and the line about it are both there or neither is. For what a man
+ * learns from the line alone. A failure is the caller's: he is told it was not saved, and pressing again does all of it. One line each.
+ */
+export async function notifyIn(c: { query: (q: string, v: unknown[]) => Promise<unknown> }, to: (string | null | undefined)[], kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> {
+  const ids = [...new Set(to.filter((x): x is string => !!x))].sort(); if (!ids.length) return;
+  // the account is held until the step is saved: one that is deleted at the same moment gets no line, and stops nothing
+  await c.query(
+    `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT a.id, $2::text, $3::text, $4::text, $5::text
+       FROM (SELECT id FROM operational.accounts WHERE id = ANY($1::uuid[]) ORDER BY id FOR KEY SHARE) a WHERE ${HEARS('a.id', '$6::uuid')}`, [ids, kind, text.slice(0, 200), ref, why, from]);
+}
+
+/**
  * L143 (worklist #29; WP-6): the room's name for a line, or null when naming it would say something about him. A line
  * can be read over his shoulder, and once a sender exists it must never carry more than the app shows on a lock screen.
  * Never named: a room marked sensitive, and a room whose name states special personal information (config).

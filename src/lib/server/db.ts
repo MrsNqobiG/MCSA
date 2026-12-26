@@ -52,6 +52,12 @@ export function getPool(store: Store): pg.Pool {
 }
 
 /** F42: at shutdown only. Waits for queries still running. */
+/** Everything `job` saves is saved together in the operational store, or not at all. */
+export async function inOne<T>(job: (c: pg.PoolClient) => Promise<T>): Promise<T> {
+  const c = await getPool('operational').connect();
+  try { await c.query('BEGIN'); const out = await job(c); await c.query('COMMIT'); return out; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}
+
 export async function closePools(): Promise<void> {
   await Promise.allSettled([...pools.values()].map((p) => p.end()));
 }

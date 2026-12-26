@@ -9235,3 +9235,10 @@ GUARD: `tests/e2e/expert-bookings.spec.ts`
 Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
 - **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
 GUARD: `tests/tier1/booking-expert.test.ts`
+
+### L847 — When the second step of one tap fails, nothing is lost (26 Dec 2026)
+Asked for by the supervisor session, from its reading of the ten found on `helper/second-step-tests` (kept as it is, not to be joined; this branch takes its place). Numbers 4 to 9 are here; 1, 2, 3 and 10 are with other builders. No migration.
+- **How:** the change and the line that tells somebody about it are in one store, so they are now saved in one step: both or neither. Pressing again does all of it, and a line is written once. New: `inOne()` in `db.ts`, `notifyIn()` in `notifications.ts`.
+- **Limits:** if the line can't be saved, the change isn't either, and the person who pressed is told so. All other notices are still tried once.
+- **No. 4, an event called off:** the men who said they are coming were never told if the server lost the database after the event was marked off. Also for a professional's talk.
+GUARD: `tests/tier1/second-step-fails.test.ts`

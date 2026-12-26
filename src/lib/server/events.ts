@@ -1,9 +1,9 @@
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
-import { getPool } from './db';
+import { getPool, inOne } from './db';
 import { auditEvent } from './audit';
 import { earn, type Earned } from './man-power';
-import { lines, notify } from './notifications';
+import { lines, notifyIn } from './notifications';
 
 /** F173 (N12) — events staff post. OPERATIONAL store. Who is coming is his own business: he sees his own mark, staff see a count. */
 export const EVENT_KINDS = { conference: 'Conference', talk: 'Talk', braai: 'Braai', watch: 'Watch together', play: 'Play together', walk: 'Walk' } as const;
@@ -56,12 +56,12 @@ export async function checkInAt(me: string, id: string, typed: string): Promise<
 export const insertEvent = async (q: pg.Pool | pg.PoolClient, by: string, e: EventIn, talk: string | null = null): Promise<string> => (await q.query(
   `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code, talk_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
   [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, by, newCode(), talk])).rows[0].id;
-/** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming are told. */
-export async function callOff(reason: string, where: string, values: unknown[]): Promise<string[]> {
-  const op = getPool('operational'), off = (await op.query(`UPDATE operational.events e SET off_at = now(), off_reason = $1 WHERE ${where} AND e.off_at IS NULL AND e.ends_at > now() RETURNING e.id, e.title`, [reason, ...values])).rows;
-  for (const e of off) for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [e.id])).rows) void notify(m.account_id, 'System', lines.eventOff(e.title), e.id, 'eventOff').catch(() => {});
+/** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming are told in the same step (L847). */
+export const callOff = (reason: string, where: string, values: unknown[]): Promise<string[]> => inOne(async (c) => {
+  const off = (await c.query(`UPDATE operational.events e SET off_at = now(), off_reason = $1 WHERE ${where} AND e.off_at IS NULL AND e.ends_at > now() RETURNING e.id, e.title`, [reason, ...values])).rows;
+  for (const e of off) await notifyIn(c, (await c.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [e.id])).rows.map((m) => m.account_id), 'System', lines.eventOff(e.title), e.id, 'eventOff');
   return off.map((e) => e.id);
-}
+});
 export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {
   staff(admin.role);
   const id = await insertEvent(getPool('operational'), admin.accountId, e);

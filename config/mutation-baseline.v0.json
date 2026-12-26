@@ -18,9 +18,9 @@
       "where": "cloud Linux container, StrykerJS against this module's unit tests (no database needed) (L804)"
     },
     "triage": {
-      "score": 81.9,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "score": 99.7,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789); in two line ranges added up (290 of 291), with the tests of L799 and L828"
     },
     "checkin": {
       "score": 93.2,
@@ -43,14 +43,14 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "mfa": {
-      "score": 61.5,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 97.0,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789); with the tests of L802"
     },
     "passkeys": {
-      "score": 40.9,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 97.6,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789); with the tests of L802 and L824"
     },
     "identity": {
       "score": 95.8,

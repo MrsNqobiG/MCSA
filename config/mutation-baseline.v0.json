@@ -29,8 +29,8 @@
     },
     "crypto": {
       "score": 90.6,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "authz": {
       "score": 83.9,
@@ -58,9 +58,9 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "moderation-assist": {
-      "score": 58.9,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "score": 99.1,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "audit": {
       "score": 100,
@@ -95,6 +95,16 @@
     "audit-queue": {
       "score": 93.9,
       "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
+    },
+    "mutes": {
+      "score": 100,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
+    },
+    "talk": {
+      "score": 70.9,
+      "measured": "2026-12-26",
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     }
   }

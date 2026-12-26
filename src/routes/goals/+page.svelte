@@ -1,4 +1,4 @@
-<!-- G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G114 (docs/design/fire-2026-12-25): open; each goal keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   // L431 — Better Man → My goals (N91 My goals, N92 Set a goal + if-then step; Brotherhood Growth spec §3). Private and
   // encrypted on this phone, works offline, nothing sent. Done / Not today / Change the step; no run counts, no loss;
@@ -191,7 +191,7 @@
         <ul>
           {#each rows as r (r.id)}
             {@const answered = r.goal.log.find((l) => l.day === today)}
-            <li>
+            <li class="goal">
               <p class="meta">{theme(r.goal.theme)?.name}{#if r.goal.status === 'paused'} · paused{/if}</p>
               <h3 id="goal-{r.id}" tabindex="-1">{r.goal.title}</h3>
               <p class="step">{ifThen(r.goal.step)}</p>
@@ -294,13 +294,14 @@
 </LookPage>
 
 <style>
+  .goal { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   h3 { margin: 0; font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); overflow-wrap: anywhere; }
   p { margin: 0; overflow-wrap: anywhere; }
   .meta, .today { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .status { min-height: 1.5em; font-weight: 700; }
   section { display: flex; flex-direction: column; gap: 12px; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  li, .add, .lookback { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .add, .lookback { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .row p { flex-basis: 100%; }
   .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 0 12px; }

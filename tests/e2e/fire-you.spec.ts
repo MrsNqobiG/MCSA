@@ -33,7 +33,7 @@ async function ready(page: Page) {
 }
 
 for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 320, 1, 'offline'], ['dark', 390, 1, 'best'], ['dark', 320, 2, 'saver']] as const)
-  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
+  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes but the few he holds, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
@@ -46,7 +46,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, h3, p, li, legend, textarea')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button, a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, form, fieldset, li, .panel')) if (getComputedStyle(e).boxShadow !== 'none') out.push('a box');
+        for (const e of el.querySelectorAll('section, form, fieldset, li, .panel')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('.goal, .item, .who')) out.push('a box');
         for (const e of el.querySelectorAll<HTMLElement>('p:empty')) if (e.offsetHeight && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('an empty strip');
         if (/invalid date|undefined|\[object/i.test(el.textContent ?? '')) out.push('broken words');
         return out; })).map((x) => `${path}: ${x}`));
@@ -58,6 +58,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
 test('the plain help card in the journal keeps its frame, and his goal is the strong thing on his goals', async ({ page }) => {
   await ready(page);
   await page.goto('/goals'); expect(await page.locator('h3').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(30);
+  expect(await page.locator('.goal').first().evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // each goal keeps its card (operator, 26 Dec)
   await page.goto('/journal'); await page.locator('#entry').fill('I want to die'); await page.getByRole('button', { name: 'Save to this phone' }).click();
   const card = page.locator('aside.card'); await expect(card).toBeVisible();
   expect(await card.evaluate((e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.fontFamily.split(',')[0]]; })).toEqual(['2px', 'system-ui']);

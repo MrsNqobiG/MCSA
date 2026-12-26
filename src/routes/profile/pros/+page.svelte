@@ -1,7 +1,7 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
      they exist: free sessions left, sponsor code, refer a brother.
-     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G114 (docs/design/fire-2026-12-25): open; each booking keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -91,7 +91,7 @@
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .item { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 6px; }
+  .item { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
   .item p { margin: 0; }
   .item .lk-btn { align-self: flex-start; min-height: 48px; }
   .who { font-weight: 700; overflow-wrap: anywhere; }

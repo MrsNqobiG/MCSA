@@ -8193,7 +8193,7 @@ GUARD: `tests/tier1/audit-queue-edges.test.ts`
 - **DEFECT (tool):** `tools/mutation-run.mjs` used one database for a whole measurement, and the tests' own leftovers piled up in it. One round of the `reports` tests leaves 19 open reports and the list shows 50, so from about the fourth round a test failed by itself, and every bug after that counted as caught.
 - **Fix:** each run of the tests gets a new copy of the seeded database and an empty audit queue. If a copy cannot be made there is no score at all, instead of a "caught". `--lines` measures part of a long file. The weekly job uses a database named as a test one, because the tool now refuses any other.
 - **Measured again, clean:** `audit` **100%** (18 of 18) and `chain-check` **100%** (62 of 62), with the tests L778 added; `checkin` **93.2%** (55 of 59); `audit-queue` **93.9%** (153 of 163), not 94.5%: the tenth bug that gets through changes nothing on reading. `consent-wording` **95.8%** (46 of 48) and `crisis-consent` **100%** (48 of 48). On 26 Dec: `mutes` **100%** (39 of 39), `crypto` **90.6%** (96 of 106, unchanged), `moderation-assist` **99.1%** (111 of 112, with L763's tests) and `talk` **70.9%** (217 of 306, its first score; 89 got through).
-- **`reports` was not 98.4%:** on clean databases it is **84.0%** (258 of 307, 26 Dec), measured before the tests of L797 and L798. `care` **97.3%** (249 of 256, 26 Dec, with the tests L778 added; the 7 that get through change nothing on reading). **Not measured again yet:** `triage`, `auth`, `identity`. **No score yet:** `dm`.
+- **`reports` was not 98.4%:** on clean databases it is **84.0%** (258 of 307, 26 Dec), measured before the tests of L797 and L798. `care` **97.3%** (249 of 256, 26 Dec, with the tests L778 added; the 7 that get through change nothing on reading). `auth` **95.7%** (110 of 115, 26 Dec) and `identity` **95.8%** (276 of 288, 26 Dec): the 17 that get through change nothing a man or an attacker would see, on reading. `triage`: see L799. **No score yet:** `dm`.
 GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one before left; no copy, no score; the weekly job names a test database)
 
 ## L796 — tests for what "Can we talk?" says, word for word (26 Dec 2026)
@@ -8216,3 +8216,10 @@ GUARD: `tests/tier1/reports-edges.test.ts`
 - **Fix:** four more tests in the same file, on the real database. The 21 bugs that got through were planted again one by one, against that file alone: 20 are caught.
 - **Still not caught:** 1, harmless on reading: a notice sent to nobody, which the notice code refuses and logs.
 GUARD: `tests/tier1/reports-edges.test.ts`
+
+## L799 — tests for the crisis request's own records, and a list that left three test files out (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The new `triage` score is not in yet: on clean databases it was 203 of 288 (70.5%), which is too low, because the tool did not run three test files that cover this code.
+- **DEFECT (tool):** the list of tests for `triage` left out `request-status`, `shared-phone-help` and `run-once`. 53 of the 85 missed bugs are in the functions the first two cover.
+- **DEFECT (tests):** bugs like these passed every test on that list: the audit log not naming who raised, sent out or returned a request; the words "it was returned" lost for the expert whose claim lapsed; a repeat of a top-tier request told it was not sent out; the wait on the phone dropped before the human saw it; no warning, or a false one, when requests go back to the queue.
+- **Fix:** the three files are on the list, with one new file, 9 tests, on the real database. The 32 bugs outside those 53 were planted again one by one, against the new file alone: all 32 are caught.
+GUARD: `tests/tier1/triage-edges.test.ts`

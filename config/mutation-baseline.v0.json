@@ -38,9 +38,9 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "auth": {
-      "score": 84.5,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "score": 95.7,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "mfa": {
       "score": 61.5,
@@ -53,9 +53,9 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "identity": {
-      "score": 69.1,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "score": 95.8,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "moderation-assist": {
       "score": 99.1,

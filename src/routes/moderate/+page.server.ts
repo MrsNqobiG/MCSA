@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { fail } from '@sveltejs/kit';
 import { requireStaff } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
@@ -9,7 +10,7 @@ import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
 import { crewRequests, crewsWithoutHolder, crewsWithRoom, decideCrew, moveRequests, offerMove, takeOver, waitingFor } from '$lib/server/crews';
 import { awardNames, decideAwardName } from '$lib/server/crew-huddles';
-import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
+import { openRequests, decideRequest, rulesAndPins, setRules, pin, pinUp, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
 import { findBursts, heldBursts } from '$lib/server/spam-burst';
 import { openAsks } from '$lib/server/edit-asks';
 import { autoRules, setAutoRules, waitingCount } from '$lib/server/post-holds';
@@ -111,6 +112,14 @@ export const actions: Actions = {
     const res = await pin({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { title: String(f.get('title') ?? ''), url: String(f.get('url') ?? '') });
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can pin here.' : res.reason === 'too_many_pins' ? 'This room has 20 pins. Unpin one first.' : 'A pin needs a title; a link must start with https:// or http://.' });
     return { pinned: true };
+  },
+  // F255 (MD-04)
+  pinUp: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const p = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
+    const res = p.success ? await pinUp({ accountId: me.accountId, role: me.role }, p.data.id) : { ok: false as const, reason: 'not_found' as const };
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 409, { message: res.reason === 'first' ? 'That pin is already at the top.' : 'That pin is gone, or not yours to move.' });
+    return { pinMoved: true };
   },
   unpin: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role');

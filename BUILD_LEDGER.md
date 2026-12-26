@@ -9061,3 +9061,9 @@ GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/pro-lessons.test.ts`, `t
 - **Limits first:** titles, who it is by and the first 200 letters are searched, not the whole lesson. The help directory is not searched, as nothing in it is verified yet. No voice. With no signal it says the list could not be loaded.
 - **BUILT:** when he opens search his phone gets one short public list (`/api/learn/titles`) and looks through it itself, so his words stay on his phone, and it works without an account. An event that is over or called off is not in it, nor a sensitive lesson.
 GUARD: `tests/tier1/learn-titles.test.ts`, `tests/e2e/search-learn.spec.ts`
+
+### F255 — Room rules as men read them, and pins in order (MD-04) (26 Dec 2026)
+- **Limits first:** two auto-rules (new accounts, near-copies) still wait for the moderation lead's numbers. The preview follows what he types only while the page's script runs; with no script it shows the saved rules.
+- **FOUND AND FIXED:** pinning and unpinning left nothing in the log or in the moderator's own record, though the list says each change is logged. Both are there now, without the words.
+- **BUILT:** "Move up" on a pin (only the room's moderator or an admin), and the rules shown as men read them, in the order of the lines, with a warning before a save that would be refused. No migration: the place in the list was already its own column.
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/room-pins.spec.ts`

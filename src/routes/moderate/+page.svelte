@@ -10,6 +10,7 @@
   let { data, form } = $props();
   // bound, not written between the tags: words typed before the page's script is ready are kept (CI, mobile Safari: the starting rules came back over his); the inputs below use defaultValue for the same reason
   let rules = $state<Record<string, string>>(untrack(() => Object.fromEntries(data.held.map((r) => [r.id, r.rules.join('\n')]))));
+  const lines = (id: string) => (rules[id] ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
   const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : k === 'shoutout' ? 'a shoutout' : 'a private message thread');
   // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
   const SKIP: Record<string, string> = {
@@ -47,6 +48,7 @@
   {#if form?.autoRules}<p class="ok" role="status">Saved. It holds from the next post on. {form.autoRules}</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
+  {#if form?.pinMoved}<p class="ok" role="status">Moved up. Men see the pins in this order.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
   {#if form?.weekly}<p class="ok" role="status">The weekly Fireside is {form.weekly === 'open' ? 'open for an hour. Stay with them' : 'closed'}.</p>{/if}
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
@@ -145,6 +147,11 @@
           <form method="POST" action={act('rules')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
             <label>Rules, one per line <textarea name="rules" rows="4" bind:value={rules[room.id]}></textarea></label>
+            <!-- F255: what men read, as he types; the lines' order is the rules' order -->
+            <details data-preview><summary>See it as men read it</summary>
+              {#if lines(room.id).length}<ol>{#each lines(room.id) as l, i (i)}<li>{l}</li>{/each}</ol>{/if}
+              <p>{lines(room.id).length ? 'The house rules always stand under these.' : 'No rules of its own: men read the house rules only.'}</p></details>
+            {#if lines(room.id).length > 10 || lines(room.id).some((l) => l.length > 200)}<p class="err">Up to 10 rules of 200 letters each. It will not save like this.</p>{/if}
             <button>Save rules for {room.name}</button>
           </form>
           <h4>What waits for a person</h4>
@@ -158,10 +165,11 @@
           </form>
           <h4>Pins</h4>
           {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}
-          {#each room.pins as p (p.id)}
+          {#each room.pins as p, i (p.id)}
             <form method="POST" action={act('unpin')} class="row">
               <input type="hidden" name="id" value={p.id} />
               <span class="body">{p.title}</span>
+              {#if i}<button class="ghost" formaction={act('pinUp')}>Move "{p.title}" up</button>{/if}
               <button class="ghost">Unpin "{p.title}"</button>
             </form>
           {/each}

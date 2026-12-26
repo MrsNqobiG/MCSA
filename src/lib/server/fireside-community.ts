@@ -174,12 +174,14 @@ export async function pin(staff: Staff, roomId: string, p: { postId?: string; ti
     const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND deleted_at IS NULL AND visibility <> 'trusted' AND parent_id IS NULL`, [p.postId, roomId])).rowCount;
     if (!ok) return { ok: false, reason: 'not_found' };
     const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, post_id, pinned_by) VALUES ($1, $2, $3) RETURNING id`, [roomId, p.postId, staff.accountId]);
+    await auditEvent(staff.accountId, 'room.pinned', {});
     return { ok: true, id: rows[0].id };
   }
   const title = String(p.title ?? '').trim();
   const url = p.url === undefined || p.url === '' ? null : String(p.url);
   if (!title || title.length > 120 || (url !== null && (!/^https?:\/\/[^\s<>"']+$/.test(url) || url.length > 500))) return { ok: false, reason: 'bad_pin' };
   const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, title, url, pinned_by) VALUES ($1, $2, $3, $4) RETURNING id`, [roomId, title, url, staff.accountId]);
+  await auditEvent(staff.accountId, 'room.pinned', {}); // never the words
   return { ok: true, id: rows[0].id };
 }
 
@@ -189,7 +191,25 @@ export async function unpin(staff: Staff, pinId: string): Promise<{ ok: true } |
   const r = (await op.query(`SELECT room_id FROM operational.room_pins WHERE id = $1`, [pinId])).rows[0];
   if (!r) return { ok: false, reason: 'not_found' };
   if (!(await canEditRoom(staff, r.room_id))) return { ok: false, reason: 'forbidden' };
-  await op.query(`DELETE FROM operational.room_pins WHERE id = $1`, [pinId]);
+  if ((await op.query(`DELETE FROM operational.room_pins WHERE id = $1`, [pinId])).rowCount) await auditEvent(staff.accountId, 'room.unpinned', {});
+  return { ok: true };
+}
+
+/** F255 (MD-04): one place up. `created_at` is only the place in the list, so the two swap it; `captured_at` still says when each was pinned. Skips a pin men can't see (its post is gone), or his press would change nothing. */
+export async function pinUp(staff: Staff, pinId: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'first' }> {
+  if (!UUID.test(pinId)) return { ok: false, reason: 'not_found' };
+  const roomId = (await getPool('operational').query('SELECT room_id FROM operational.room_pins WHERE id = $1', [pinId])).rows[0]?.room_id as string | undefined;
+  if (!roomId) return { ok: false, reason: 'not_found' };
+  if (!(await canEditRoom(staff, roomId))) return { ok: false, reason: 'forbidden' };
+  const c = await getPool('operational').connect();
+  try {
+    await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`room-pins:${roomId}`]);
+    const pins = (await rulesAndPins(roomId)).pins.map((p) => p.id), at = pins.indexOf(pinId);
+    if (at > 0) await c.query(`UPDATE operational.room_pins p SET created_at = o.created_at FROM operational.room_pins o WHERE (p.id = $1 AND o.id = $2) OR (p.id = $2 AND o.id = $1)`, [pinId, pins[at - 1]]);
+    await c.query('COMMIT');
+    if (at < 1) return { ok: false, reason: at ? 'not_found' : 'first' };
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  await auditEvent(staff.accountId, 'room.pins_moved', {});
   return { ok: true };
 }
 
@@ -204,7 +224,7 @@ export async function rulesAndPins(roomId: string) {
        LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
          AND NOT EXISTS (SELECT 1 FROM operational.accounts xa WHERE xa.id = x.account_id AND xa.deletion_requested_at IS NOT NULL)
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
-      WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at`, [roomId])).rows;
+      WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at, p.id`, [roomId])).rows;
   return { heldBy: (room?.handle as string | undefined) ?? null, own: Boolean(rules), house: [...HOUSE_RULES], rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };
 }
 

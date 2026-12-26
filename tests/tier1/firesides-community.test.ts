@@ -136,6 +136,12 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const pins = (await fc.rulesAndPins('father')).pins;
     expect(pins.map((x) => x.title)).toEqual(expect.arrayContaining(['A good one to keep.', 'Talking to your kids about money']));
     const one = pins.find((x) => x.title === 'Talking to your kids about money')!;
+    // F255: one place up; not by a member or an expert, not past the top; two presses at once end in a whole list
+    const names = async () => (await fc.rulesAndPins('father')).pins.map((x) => x.id), m = { accountId: mod.accountId, role: 'moderator' }, was = await names(), top = was.filter((x) => x !== one.id);
+    for (const who of [{ accountId: a.accountId, role: 'member' }, { accountId: ex.accountId, role: 'expert' }]) expect(await fc.pinUp(who, one.id)).toEqual({ ok: false, reason: 'forbidden' });
+    expect(was.at(-1)).toBe(one.id); expect(await fc.pinUp(m, one.id)).toEqual({ ok: true }); expect((await names()).indexOf(one.id)).toBe(was.length - 2); while ((await fc.pinUp(m, one.id)).ok); expect(await names()).toEqual([one.id, ...top]); expect(await fc.pinUp(m, one.id)).toEqual({ ok: false, reason: 'first' });
+    await Promise.all([fc.pinUp(m, top[0]), fc.pinUp(m, one.id), fc.pinUp(m, top[0])]); expect((await names()).sort()).toEqual([...was].sort()); expect(await fc.pinUp(m, '00000000-0000-4000-8000-000000000000')).toEqual({ ok: false, reason: 'not_found' });
+    expect((await owner.query('SELECT count(*)::int n FROM operational.room_pins WHERE room_id = $1 AND captured_at > now() - interval \'1 hour\'', ['father'])).rows[0].n).toBeGreaterThan(1);
     expect(await fc.unpin({ accountId: a.accountId, role: 'member' }, one.id)).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.unpin({ accountId: mod.accountId, role: 'moderator' }, one.id)).toEqual({ ok: true });
     expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'bmj', { title: 'x' })).toEqual({ ok: false, reason: 'forbidden' }); // he does not hold it

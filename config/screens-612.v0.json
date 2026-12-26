@@ -1381,8 +1381,8 @@
     },
     "MD-04": {
       "status": "partly",
-      "evidence": "/moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
-      "note": "F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview"
+      "evidence": "/moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts, tests/tier1/firesides-community.test.ts, tests/e2e/room-pins.spec.ts",
+      "note": "F196: rules, pins and two fixed auto-rules (web links, listed phrases). F255: order, a preview as men read it, every pin change in his record. Left: new accounts and near-copies wait for the moderation lead's numbers"
     },
     "GM-48": {
       "status": "partly",

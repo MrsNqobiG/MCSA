@@ -8105,6 +8105,13 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
+### F221 — After a check-in, nothing that loads late moves the links he is tapping (25 Dec 2026)
+Limits first: with a slow or no signal the links show after one second, where they used to show at once; until then the card shows only its heading. The cards under this one on Majita can still move when it grows. Not tried on a real phone. ⟦COPY-UNREVIEWED⟧ as before; no wording changed.
+
+**DEFECT:** two things came in above links he was already looking at. "You're one of 10 majita who checked in today" pushed them all down 36 px. His crews pushed "Talk to a professional" and "Not now" down. When that came between finger down and finger up, the tap did nothing. The number needs enough men checked in to show, so it was seen only on a used database: `tests/e2e/after-checkin.spec.ts:117` on PR 113 (mobile-safari 1/2, CI run 51837280983) stayed on Home. That this is what happened in that run is the likely reading, not proven.
+**FIX** (`src/lib/look/AfterCheckin.svelte`): the number is last in the card. The links wait for his crews for a second at most and then show together, in the same order as before. Crews that come later stand under "Not now", so nothing he can tap in the card moves.
+GUARD: `tests/e2e/after-checkin.spec.ts` (its F221 tests fail on the code before this)
+
 ### F166 — "Not now" on the composer's help card covers only the words he had written (25 Dec 2026)
 Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse words the list does not know do not bring the card back. The same term written again does not either.
 

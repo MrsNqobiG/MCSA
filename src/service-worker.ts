@@ -69,6 +69,7 @@ const staffPage = (title: string, line: string) => `<!doctype html><html lang="e
 // L359: the worker's own static answers (no script, no style, no image) carry the strictest policy and nosniff
 const PLAIN_HEADERS = { 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'x-content-type-options': 'nosniff' };
 const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection.');
+const STAFF_NO_ANSWER = staffPage('No answer yet', 'This page took too long to answer, so it could not be loaded. It may be the connection, or our server.');
 const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy or down, so this page could not be loaded.');
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
@@ -221,7 +222,7 @@ self.addEventListener('fetch', (event) => {
     const staff = STAFF.test(url.pathname);
     event.respondWith(
       (async () => {
-        let answeredBadly = false;
+        let answeredBadly = false, late = false;
         // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
         // (asked for together, once: a store that does not answer costs him one wait, not three)
         let asked: Promise<Response | undefined>[] | undefined;
@@ -229,7 +230,7 @@ self.addEventListener('fetch', (event) => {
         const slow = staff ? undefined : setTimeout(look, PAGE_SLOW_MS);
         try {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), staff ? 30_000 : 6000); // explicit timeout, always
+          const t = setTimeout(() => { late = true; ctrl.abort(); }, staff ? 30_000 : 6000); // explicit timeout, always
           const res = await fetch(event.request, { signal: ctrl.signal });
           clearTimeout(t);
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
@@ -243,7 +244,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         } catch {
-          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
+          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : late ? STAFF_NO_ANSWER : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           const [page, app, card] = look();
           return (await page) ?? (await app) ?? (await card) ?? numbersPage();
         } finally {

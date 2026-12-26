@@ -191,7 +191,7 @@
         // the heaviest face opens HELP, where the notice waits: the line under the numbers says it there
         if (path === '/api/checkin' && v.is?.help) logic.setState({ x_ticket: 'signedOut' });
         line = SIGNED_OUT_LINE;
-      } else if (res.status < 500) line = LATER_LINE;
+      } else line = LATER_LINE; // something answered, so it is not "no connection", busy server or not
       throw new Error('kept');
     } catch {
       try {

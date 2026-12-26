@@ -65,7 +65,7 @@ test.describe('the worker\'s store or network never answers', () => {
     await expect(home.locator(NUMBERS).first()).toBeVisible();
   });
 
-  test('neither answers: /help and Home give the numbers to tap; a staff page says there is no connection', async ({ context }) => {
+  test('neither answers: /help and Home give the numbers to tap; a staff page says it got no answer', async ({ context }) => {
     await withWorker(context, true);
     await stop(context, { store: true, network: '.' });
     const help = await open(context, '/help');
@@ -73,7 +73,7 @@ test.describe('the worker\'s store or network never answers', () => {
     const home = await open(context, '/?screen=home');
     await expect(home.locator('a[href^="tel:"]').first()).toBeVisible({ timeout: 10_000 });
     const verify = await open(context, '/verify?why=probe');
-    await expect(verify.getByRole('heading', { name: 'No connection' })).toBeVisible({ timeout: 35_000 });
+    await expect(verify.getByRole('heading', { name: 'No answer yet' })).toBeVisible({ timeout: 35_000 });
   });
 
   test('the page comes but none of its files do: it is drawn, it says so, and help still opens', async ({ context }) => {

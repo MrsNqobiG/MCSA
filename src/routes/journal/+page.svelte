@@ -1,3 +1,4 @@
+<!-- G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   // L430 — Better Man → Journal (N119; Better Me Journal spec §4). Private, encrypted on this phone, works offline,
   // nothing sent. Help comes first. The heavy-words card is his alone: nothing is sent, flagged or read by anyone.
@@ -168,7 +169,7 @@
 {#if leaving}
 <main><p role="status">One moment…</p></main>
 {:else}
-<main class="journal" data-screen-code="N119" data-state={view}>
+<main class="journal lk-open" data-screen-code="N119" data-state={view}>
   <div class="top">
     <h1>Journal</h1>
     <button type="button" class="lk-btn ghost sm" onclick={leave}>Leave now</button>
@@ -264,10 +265,10 @@
   .card-title { font-weight: 700; }
   .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .text { margin: 0; font-size: calc(18px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
   .all { display: flex; flex-wrap: wrap; gap: 8px; }
   .all p { flex-basis: 100%; margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; }
+  .links a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
 </style>

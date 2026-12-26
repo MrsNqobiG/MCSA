@@ -8237,3 +8237,9 @@ GUARD: `tests/tier1/dm-edges.test.ts`
 - **Fix:** two new files, 15 tests, on the real database, no new dependency. All passed the first time.
 - **OPEN:** measure both again on clean databases, then raise their baselines.
 GUARD: `tests/tier1/passkeys-ceremony.test.ts`, `tests/tier1/mfa-edges.test.ts`
+
+## L803 — every kind of account at every staff door (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. This checks the one function every staff page asks, not that each page asks it: `scripts/audit/staff-authz.mjs` does that. The old score (`authz` **83.9%**, 2 Oct) is not measured again yet.
+- **DEFECT (tests):** no test named what a refused person is told (403), or tried an expert who was declined, a man who was an expert once, or a moderator or an admin at another role's door.
+- **Fix:** one table, written by hand: eight kinds of account, three doors, with and without a second step. 19 bugs planted by hand, all caught.
+GUARD: `tests/unit/staff-doors.test.ts`

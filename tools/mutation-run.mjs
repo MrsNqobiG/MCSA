@@ -36,7 +36,7 @@ export const MODULES = {
     T('request-status'), T('shared-phone-help'), T('run-once'), T('triage-edges')] }, // L756, L799: the tests written since this list was made
   checkin: { file: 'src/lib/server/checkin.ts', tests: [T('rights-checkin'), T('offline-queue'), T('identity-consent'), T('dg1-idempotency'), T('map-count')] },
   crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm'), T('ask-expert'), T('care-conversation')] },
-  authz: { file: 'src/lib/server/authz.ts', tests: [T('staff-authz'), T('mfa')] },
+  authz: { file: 'src/lib/server/authz.ts', tests: [U('staff-doors'), T('staff-authz'), T('mfa')] },
   auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed'), T('signin-step'), T('my-sessions'), T('expert-live'), T('session-life')] },
   mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit'), T('mfa-edges')] },
   passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys'), T('passkeys-ceremony')] },

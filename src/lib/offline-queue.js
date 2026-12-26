@@ -21,7 +21,8 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-const DB = 'mcsa-queue';
+import { QUEUE as DB, SPARE, openedAt, opening, settled, tagOf as manTag, unchanged, wipeDb } from './private-wipe.js';
+
 const ITEMS = 'items';
 const KEYS = 'keys';
 export const QUEUEABLE = Object.freeze(['/api/crisis/tickets', '/api/consent', '/api/checkin']);
@@ -45,6 +46,8 @@ export function orderForFlush(items) {
 
 const NONE = 'no queue on this phone';
 const MEND_MS = 1000;
+/** L795: what a log-out left here goes before anything is read or kept. Not for long: his request is sent without a kept copy sooner than held up. */
+const cleanSlate = async () => { if (!(await settled(DB, MEND_MS))) throw new Error('could not clear the old queue'); };
 /** @param {IDBDatabase} db */
 const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames.contains(KEYS);
 
@@ -54,9 +57,10 @@ const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames
  * That is why nothing here names a version: a mended queue has a higher one.
  * @param {number} [version] only to mend @returns {Promise<IDBDatabase>}
  */
-function open(version) {
+async function open(version) {
+  if (!version) await cleanSlate();
   return new Promise((resolve, reject) => {
-    const req = version ? indexedDB.open(DB, version) : indexedDB.open(DB);
+    const req = opening(DB, version ? indexedDB.open(DB, version) : indexedDB.open(DB));
     // another tab is holding the store: his request must not wait for it (help-request.js sends only after this)
     let late = false;
     const timer = version ? setTimeout(() => { late = true; reject(new Error('could not mend the queue')); }, MEND_MS) : undefined;
@@ -82,11 +86,12 @@ function open(version) {
  * F163: one with no tables holds nothing, so it is the same as none; the next write mends it.
  * @returns {Promise<IDBDatabase>} */
 async function openExisting() {
+  await cleanSlate();
   // where the browser can list its databases, never even touch one that is not there (test review, L309)
   const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
   if (list && !list.some((d) => d.name === DB)) throw new Error(NONE);
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB);
+    const req = opening(DB, indexedDB.open(DB));
     req.onupgradeneeded = () => { req.transaction?.abort(); };
     req.onsuccess = () => { if (whole(req.result)) { resolve(req.result); return; } req.result.close(); reject(new Error(NONE)); };
     req.onerror = () => reject(req.error);
@@ -144,8 +149,9 @@ export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
   const db = await open();
   try {
-    const tag = await tagOf(db, handle); // first: a transaction opened before an await has closed by the time it is used
-    await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).put({ tag }, HINT));
+    const was = await openedAt(db), tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
+    await unchanged(tx, was);
+    await done(tx.objectStore(KEYS).put({ tag }, HINT));
   } finally { db.close(); }
 }
 
@@ -177,6 +183,7 @@ export async function enqueue(path, body, owner, opts = {}) {
   if (!ownerOf(owner) && !byHint) throw new Error('not queueable without an owner');
   const db = await open();
   try {
+    const was = await openedAt(db);
     /** @type {{ owner?: string, ownerTag?: string }} */
     let who = { owner: ownerOf(owner) };
     if (byHint) {
@@ -187,7 +194,9 @@ export async function enqueue(path, body, owner, opts = {}) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now() }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
-    await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).add({ iv, ct }));
+    const tx = db.transaction([ITEMS, KEYS], 'readwrite');
+    await unchanged(tx, was); // he logged out in another tab: this one's words are not kept after it
+    await done(tx.objectStore(ITEMS).add({ iv, ct }));
   } finally {
     db.close();
   }
@@ -345,6 +354,46 @@ export async function removeWhere(pred) {
  * @param {number} minutes @returns {Promise<boolean>}
  */
 export async function takeEarlyTap(owner, hinted, minutes) {
+  const his = await takeSpareTap(owner, minutes), kept = takeKeptTap(owner, hinted, minutes);
+  return his || kept; // he is asked at once: the queue can still be waiting for its old one to go
+}
+
+/**
+ * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
+ * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
+ * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
+ */
+async function takeSpareTap(owner, minutes) {
+  try {
+    if (!(await settled(SPARE, MEND_MS))) return false;
+    const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
+    if (list && !list.some((d) => d.name === SPARE)) return false;
+    /** @type {IDBDatabase} */
+    const db = await new Promise((ok, no) => {
+      const req = opening(SPARE, indexedDB.open(SPARE));
+      req.onupgradeneeded = () => { req.transaction?.abort(); }; // none here, and none is made
+      req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error);
+    });
+    let mine = false;
+    try {
+      const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* none, or unreadable: it goes, below */ }
+      const age = Date.now() - Number(msg?.at), fresh = age >= 0 && age <= minutes * 60_000;
+      if (fresh && !ownerOf(owner)) return false;
+      const tag = ownerOf(owner) ? await manTag(ownerOf(owner)) : '';
+      const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
+      const still = await done(box.get(EARLY)); // two open pages: only one of them asks
+      await done(box.delete(EARLY));
+      mine = Boolean(still) && fresh && msg.who === tag;
+    } finally { db.close(); }
+    void wipeDb(SPARE);
+    return mine;
+  } catch { return false; }
+}
+
+/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @returns {Promise<boolean>} */
+async function takeKeptTap(owner, hinted, minutes) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
   try {
@@ -361,14 +410,4 @@ export async function takeEarlyTap(owner, hinted, minutes) {
     await done(box.delete(EARLY));
     return Boolean(still) && fresh && typeof mine === 'string' && msg.tag === mine;
   } catch { return false; } finally { db.close(); }
-}
-
-/** Log-out and deletion: the queue and its key go with everything else user-linked. */
-export function wipe() {
-  return new Promise((resolve) => {
-    try {
-      const req = indexedDB.deleteDatabase(DB);
-      req.onsuccess = req.onerror = req.onblocked = () => resolve(undefined);
-    } catch { resolve(undefined); }
-  });
 }

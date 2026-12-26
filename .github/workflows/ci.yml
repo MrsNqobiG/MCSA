@@ -420,7 +420,7 @@ jobs:
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
             # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
-            lat=$(ls ci-chromium-*/interaction-latency.json 2>/dev/null | head -1) # in whichever part ran it
+            lat=$(ls ci-chromium-*/interaction-latency.json 2>/dev/null | head -1 || true) # in whichever part ran it
             if [ -n "$lat" ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/$lat"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do

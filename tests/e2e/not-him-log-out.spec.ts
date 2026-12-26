@@ -1,0 +1,69 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { submitForm } from './targets';
+
+/**
+ * L827: "I'm not <handle>" (F82) and a log-out in another tab (F261), on the real queue: it is one request, marked, the page never
+ * goes on saying "Saved on this phone" once the copy is gone, and the next man on this phone neither sends it nor has it.
+ */
+test.use({ serviceWorkers: 'block', actionTimeout: 8000 });
+test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(60_000); });
+const PASS = 'correct horse battery', name = () => 'nl_' + Math.random().toString(36).slice(2, 10), TICKETS = '**/api/crisis/tickets';
+const open = (page: Page, url: string) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto(url)]);
+async function join(page: Page, handle: string) {
+  await page.goto('/help');
+  expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [handle, PASS])).toBe(200);
+}
+/** how many things wait to be sent from this phone */
+const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.databases()).some((d) => d.name === 'mcsa-queue') ? 0 : new Promise<number>((ok) => {
+  const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) { db.close(); ok(0); return; } const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { db.close(); ok(c.result); }; };
+}));
+const status = (page: Page) => page.locator('[data-host="ticket-status"]');
+/** `next` exists already; he asks as himself on `page`, `other` is ready to log out */
+async function asked(page: Page, context: BrowserContext, signal: boolean) {
+  const next = name(); await join(page, next); await context.clearCookies(); await join(page, name());
+  const other = await context.newPage(); await open(other, '/?screen=settings'); await other.waitForLoadState('networkidle');
+  const bodies: Record<string, unknown>[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) bodies.push(r.postDataJSON()); });
+  if (!signal) await context.route(TICKETS, (r) => r.abort());
+  await open(page, '/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click();
+  await expect(status(page)).toContainText(signal ? 'Sent to the on-call team' : 'not sent yet');
+  return { next, other, bodies };
+}
+async function logOut(other: Page) {
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  await other.waitForURL((u) => u.pathname === '/' && !u.search);
+}
+const oneMarked = (bodies: Record<string, unknown>[]) => { expect(new Set(bodies.map((b) => b.clientRef)).size).toBe(1); expect(bodies.at(-1)).toMatchObject({ notHim: true }); };
+
+test('logged out in another tab, then "I\'m not him" with no signal: one request, marked; the next man never sends it and it is gone from the phone', async ({ page, context }) => {
+  const { next, other, bodies } = await asked(page, context, true);
+  await logOut(other);
+  await context.route(TICKETS, (r) => r.abort());
+  await page.locator('[data-action="notHim"]').click();
+  await expect(status(page)).toContainText(/not sent/i);
+  await expect.poll(() => bodies.length).toBeGreaterThan(1); oneMarked(bodies);
+  expect(await waiting(page)).toBeLessThanOrEqual(1);
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  const his = await context.newPage(); const sent: string[] = []; his.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) sent.push(r.url()); });
+  await other.close(); await page.close(); await context.unroute(TICKETS);
+  await his.goto('/signin'); await his.fill('input[name="handle"]', next); await his.fill('input[name="passphrase"]', PASS); await submitForm(his, his.locator('form button'));
+  await open(his, '/?screen=home');
+  await expect.poll(() => waiting(his)).toBe(0); await his.waitForTimeout(1000); expect(sent).toEqual([]);
+});
+
+test('the log-out in another tab lands while his copy is being swapped: "Not sent", nothing left on the phone, and it goes without the name when signal is back', async ({ page, context }) => {
+  const { other, bodies } = await asked(page, context, false);
+  await page.evaluate(() => { // the last step before the marked copy is written waits
+    const real = SubtleCrypto.prototype.encrypt, w = window as unknown as { go: () => void; waits: boolean }; const held = new Promise<void>((ok) => { w.go = ok; });
+    SubtleCrypto.prototype.encrypt = async function (...a) { const r = await real.apply(this, a); w.waits = true; await held; return r; };
+  });
+  await page.locator('[data-action="notHim"]').click();
+  await page.waitForFunction(() => (window as unknown as { waits?: boolean }).waits);
+  await logOut(other);
+  await page.evaluate(() => (window as unknown as { go: () => void }).go());
+  await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
+  await expect(page.locator('.phone')).not.toContainText('Saved on this phone'); expect(await waiting(page)).toBe(0);
+  await context.unroute(TICKETS);
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true); oneMarked(bodies);
+  await expect(status(page)).toContainText('without your name');
+});

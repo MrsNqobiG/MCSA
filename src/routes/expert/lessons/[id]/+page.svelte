@@ -22,7 +22,8 @@
   {:else if writing}
     <p data-state={l.status}>{STATE[l.status]}.</p>
     <LessonWords {l} words={false} />
-    <LessonForm {l} {k} most={data.most} />
+    <form method="POST" action="?/save" class="fields"><LessonForm {l} {k} most={data.most} /></form>
+    <form method="POST" action="?/drop" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, delete this lesson for good.</label><button class="ghost">Delete this lesson</button></form>
   {:else if l.mine}
     <p data-state={l.status}>{STATE[l.status]}.</p>
     {#if l.sensitive && l.status === 'approved'}<p class="box">It is marked sensitive, so it waits for a clinician. The app has no way to record that yet.</p>{/if}

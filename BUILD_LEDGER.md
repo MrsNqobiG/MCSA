@@ -8027,6 +8027,25 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
+### F270 — One more try for "I'm not safe" before a log-out (26 Dec 2026)
+**Limits first:** the words are ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Only this phone's own requests are known here: a request that waits in another open tab and could not be kept on the phone is not seen. Whether a professional's answer can reach a man who has logged out is still open. If the page that asks cannot be loaded, the browser's own question says that the request will be deleted, without the extra try.
+- **DEFECT:** the operator decided on 29 and 30 Nov ("Let it complete", "One more try first") and 1 Dec ("wait and date them") that a log-out does not simply delete a help request that has not gone. That was built on a branch that was never merged; here a log-out deleted it.
+- **Now:** if one waits when he presses Log out, also one from an earlier opening of the app, the phone tries once more, for 13 seconds at most, with three numbers to call and "Stay signed in" on the screen all the while. It went: he is told, and logs out with one more tap, because a reply can only reach him while he is signed in. It went without his name: he is told that nobody can write back. It did not go: "Stay signed in", or "Log out: my request will not be sent". The phone cannot say what it holds: "Did you ask for help in the last few minutes?" With nothing waiting, one press logs him out as before.
+- **DEFECT, found by its own test:** on a shared phone, or after MCSA had ended his sign-in, the request reached the team without his name while the kept copy was refused, and the page said that nobody had seen it. What the live request was told now comes first.
+GUARD: `tests/e2e/log-out-one-more-try.spec.ts`
+GUARD: `tests/unit/log-out-one-more-try.test.ts`
+
+### F271 — "I'm not safe" goes at once when the sign-in check itself fails, and gets his name after (26 Dec 2026)
+**Limits first:** if the clinical store is down as well, nothing can be raised and the phone keeps trying, as before. If he never opens the app on this phone again, the request stays without his name. The browser tests play the server's answer; the server's half is tested on the real route and database.
+- **DEFECT:** the operator decided on 30 Nov to "do both": send it at once without his name, and keep trying as his. Here the server said "try again", so nobody was told until the check worked.
+- **Now:** it goes at once, top tier, without a name, and he reads that. The page and the kept copy go on with the same request, and it gets his name when the server knows him and his consent stands: one request, in its place, never two. Never for another man, a closed request, or one he holds himself as a professional. The audit log records it (`ticket.named_late`).
+- **DEFECT:** during the same fault a copy kept on the phone was answered "not yours", and the phone deleted it. It is now "try again", and it stays.
+- Changed test: the old one checked for "try again" in this case.
+- For the merge with `gemini/crisis-review-fixes`: a request whose name he took off ("I'm not him") must not get one back through this.
+GUARD: `tests/tier1/signed-out-help.test.ts`
+GUARD: `tests/unit/help-request-answers.test.ts`
+GUARD: `tests/e2e/help-do-both.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

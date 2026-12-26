@@ -2,7 +2,7 @@ import cfg from '../../../config/one-post.v0.json';
 import walls from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
+import { isLeaving, notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 import { log } from './log';
 import { presortForReview, presortSafely } from './posts';
 
@@ -99,13 +99,14 @@ async function safetyItem(postId: string, openOnly: boolean): Promise<boolean> {
 }
 const REPORT_OPEN = `EXISTS (SELECT 1 FROM operational.reports q WHERE q.target_kind = 'post' AND q.target_ref = p.id::text AND q.status = 'open')`;
 
-export type EditResult = { ok: true; changed: boolean } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' };
+export type EditResult = { ok: true; changed: boolean } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' | 'leaving' };
 
 export async function editPost(accountId: string, postId: string, raw: string): Promise<EditResult> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
   const body = raw.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (body.length > MAX_BODY) return { ok: false, reason: 'too_long' };
+  if (await isLeaving(accountId)) return { ok: false, reason: 'leaving' }; // L831
   const client = await getPool('operational').connect();
   let result: EditResult;
   let words = body;

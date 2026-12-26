@@ -1,4 +1,4 @@
-import { notMuted } from './post-access';
+import { isLeaving, notMuted } from './post-access';
 import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
@@ -23,7 +23,7 @@ const CREW_MATE = `EXISTS (SELECT 1 FROM operational.crew_members x JOIN operati
 /** Every "no" about the other man is one answer, so a handle, a block or a role can't be found out by trying. */
 export async function sendShoutout(
   me: { accountId: string; role: string }, input: { to: string; line: string; reason?: string | null; clientRef?: string }
-): Promise<{ ok: true } | { ok: false; reason: 'empty' | 'not_allowed' | 'daily_cap' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'empty' | 'not_allowed' | 'daily_cap' | 'leaving' }> {
   const line = input.line.trim();
   if (!line) return { ok: false, reason: 'empty' };
   if (me.role !== 'member') return { ok: false, reason: 'not_allowed' };
@@ -33,6 +33,7 @@ export async function sendShoutout(
   const again = `SELECT 1 FROM operational.shoutout_sends WHERE from_id = $1 AND client_ref = $2`; // the same one, sent again after a lost answer
   const before = (await op.query(`SELECT EXISTS (${again}) AS again, ${spent} AS spent`, [me.accountId, input.clientRef ?? null])).rows[0];
   if (before.again) return { ok: true };
+  if (await isLeaving(me.accountId)) return { ok: false, reason: 'leaving' }; // L831
   if (before.spent) return { ok: false, reason: 'daily_cap' };
   const to = (await op.query(
     `SELECT a.id FROM operational.accounts a

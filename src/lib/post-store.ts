@@ -19,7 +19,7 @@ type Words = Post['post'];
 
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
 const LATER = new Set(['rate_limited', 'error', 'busy']); // the server could not do it now: it waits
-const WHY: Record<string, string> = { paused: 'A moderator paused your posting in this room for now.' };
+const WHY: Record<string, string> = { paused: 'A moderator paused your posting in this room for now.', leaving: 'You asked us to delete your account. To post again, cancel that under Privacy.' }; // L831
 const waiting = async (who: string) => (await rows()).flatMap((r) => (r.value.kind === 'post' && r.value.who === who ? [{ id: r.id, value: r.value }] : [])).sort((a, b) => a.id - b.id);
 const isDraft = (v: { kind: string }) => v.kind === 'draft';
 /** a post as the composer holds it */

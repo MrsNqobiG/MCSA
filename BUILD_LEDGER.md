@@ -8088,3 +8088,12 @@ The operator's answers on goal sharing: 1 Dec, asking for deletion "stops all go
 - `tests/tier1/cosign.test.ts` expected the row to stay with nobody's name on it after a cancel; it now expects the copy to be gone.
 - New wording, ⟦COPY-UNREVIEWED⟧: "You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy." (the same line as L830).
 GUARD: `tests/tier1/cosign.test.ts` (the five L833 tests failed before)
+
+### L831 — No community writing while his deletion is planned (26 Dec 2026)
+Operator, 16 Dec 2026, "Accept all ten", no. 5: "A post (any community write) while deletion is pending is refused, with a line pointing to Privacy."
+- **NOT FINISHED, not to be merged:** the review of 26 Dec found that a refused post is no longer read by the heavy-words check, so a man who writes that he is in danger reaches nobody. The words must go through the same check, under the same consent, before the refusal, and his page must show help first. How an item with no published post is kept is being agreed first.
+- **Limits first:** the browser tests were not run. Covered: a post, a reply, a win, a question, a message to his crew, a change to his own post, and a shoutout. **Not covered, a question for the operator:** reactions, stickers, private messages, asking for or joining a crew, challenges and welcomes. Home shows a reaction before the server has answered and says nothing when one is refused, so that needs work on the page too. The refusal names Privacy but is not a link. A post refused here is not read by the heavy-words check, because it is not published; Help stays on the page.
+- **DEFECT (on main):** he could go on posting for the 30 days. Every list leaves him out, so he read "Posted" about words nobody could see.
+- **FIX:** `isLeaving` in `post-access.ts`, asked by `createPost`, `editPost` and `sendShoutout`. A post that landed before he asked, sent again after a lost answer, still counts as posted. His words stay in the box. If he cancels the deletion it all works again. Help, his check-in, reading and deleting his own post never ask it.
+- New wording, ⟦COPY-UNREVIEWED⟧: "Not posted: you asked us to delete your account. Your words are still here. To post again, cancel that under Privacy." and "You asked us to delete your account. To write here again, cancel that under Privacy."
+GUARD: `tests/tier1/no-posts-while-leaving.test.ts` (2 of 4 failed before; the other 2 hold help, check-ins and reading open)

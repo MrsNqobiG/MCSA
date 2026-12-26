@@ -29,6 +29,7 @@ const WHY: Record<string, string> = {
   not_found: 'This post is no longer here.',
   bad_room: 'This post is no longer here.',
   paused: 'A moderator paused your posting in this room for now. The reason is in Staff notices. Help is always open to you.',
+  leaving: 'You asked us to delete your account. To write here again, cancel that under Privacy.', // L831
   replies_closed: 'Replies were closed while you were writing.',
   window_closed: 'The time for changing this post has passed. You can still delete it.',
   rally_open: 'A rally is open on this post, so its words stay as they are. You can still delete it.',

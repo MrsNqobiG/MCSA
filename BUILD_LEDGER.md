@@ -8395,3 +8395,10 @@ GUARD: `tests/tier1/experts.test.ts`, `tests/tier1/own-post.test.ts`, `tests/uni
 - **Fix:** one new file, 12 tests, on the real database and real files.
 - **Still not caught:** 9. Eight look harmless on reading: the default file name, a last line break that reading ignores, and guards for cases that change nothing. One is a narrow race: the queue file taken by another server between two looks at it.
 GUARD: `tests/tier1/audit-queue-edges.test.ts`
+
+## L820 — Two free scanners, and crisis-page tests on Safari's engine and on Android (26 Dec 2026)
+**Limits first:** none of the four jobs has run on GitHub yet, and no merge waits for any of them. Semgrep was run here in full; OSV-Scanner started here but this machine may not reach OSV.dev, so it has scanned nothing yet. The Android and macOS jobs cannot run here at all. GitHub offers the Android, macOS and weekly runs only once these files are on main. The hash of the Android emulator action comes from the earlier branch and could not be checked again from here.
+- **Operator, 7 and 8 Dec, word for word:** "yes to them all"; macOS "manual only"; "Android nightly". Free tools only.
+- `scans.yml`: Semgrep with our own ten rules (help has no limiter, help is never behind consent, consent is read before health data is written, no raw HTML), and OSV-Scanner over every package. On each pull request, on main and every Wednesday. Every tool is pinned by hash.
+- `android-nightly.yml`: Chrome on an Android emulator opens /help with and without a network; every crisis line must be on the screen. `safari-manual.yml`: the crisis-path tests on macOS, started by hand.
+- **What Semgrep found on main:** five hits in three files, none a fault. The map's own mark on a check-in writes no feeling and has its own yes; the count of men who checked in today and the "Send a test" button are not on the way to help. The rules now say so by name, and a test proves that a feeling written next to the map's mark is still caught.

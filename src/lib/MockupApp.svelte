@@ -741,6 +741,7 @@
     if (!outElsewhere || codes) return;
     const help = onHelp(); void v;
     if (asking()) { askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
+    tellBy = 0; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { untrack(() => v.goHelp()); return; } }
     if (!help) location.replace('/');
   });

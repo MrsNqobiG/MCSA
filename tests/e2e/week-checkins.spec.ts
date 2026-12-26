@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
-import { left } from './store-gone';
+import { leftOf } from './left';
 
 /** F46 (MJ-24): his own taps, only if he turned it on, on this phone only. */
 test.use({ viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' });
@@ -86,7 +86,7 @@ test('no health consent: it stays off and says why; taking the consent back, her
   await page.goto(URL_);
   await expect(main(page)).toHaveAttribute('data-state', 'off'); await expect(main(page)).toContainText('it needs your yes'); await clean(page);
   await expect(page.locator('[data-action="mj24.on"]')).toHaveCount(0);
-  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([]);
   await other.context().close();
 });
 
@@ -95,7 +95,7 @@ test('taking the consent back in the privacy centre clears the picture straight 
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
   await page.goto('/?screen=privacy'); await page.waitForLoadState('networkidle');
   await page.locator('[data-action="feelings.withdraw"]').click(); await page.locator('[data-action="confirmWithdrawFeelings"]').click();
-  await expect.poll(() => left(page, 'mcsa-week')).toEqual([]);
+  await expect.poll(() => leftOf(page, /^mcsa-week/)).toEqual([]);
 });
 
 test('another man on the same phone sees none of it, and the first finds his again; logging out clears it', async ({ page }) => {
@@ -110,7 +110,7 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
   await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page leaves only once the deletes are asked for
-  expect(await left(page, 'mcsa-week')).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one); L792: asked of the store, not of the browser's list
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one); L792: asked of the store, not of the browser's list
   await page.goto('/?screen=home'); // and the next open owes nothing more
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.out.v1'))).toBeNull();
 });
@@ -123,12 +123,12 @@ test('two men each keep a week on one phone: a log-out clears only the leaving m
   const b = await join(page); await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
   await on(page); await tap(page, 'Sharp');
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Sharp');
-  expect(await left(page, 'mcsa-week')).toHaveLength(2);
+  expect(await leftOf(page, /^mcsa-week/)).toHaveLength(2);
   await page.context().clearCookies(); await signIn(page, a);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
   await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect(await left(page, 'mcsa-week')).toEqual([expect.stringMatching(/^mcsa-week~1: entries [1-9]/)]);
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([expect.stringMatching(/^mcsa-week~1: entries [1-9]/)]);
   await signIn(page, b);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_);
   await expect(row(page, 'Today')).toContainText('Sharp'); await expect(main(page)).not.toContainText('Okay');

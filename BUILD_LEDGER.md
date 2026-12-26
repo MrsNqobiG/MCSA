@@ -8372,4 +8372,32 @@ GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`
 - **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed. Joined with L793 (26 Dec): its own one-store helper gave way to this one, and the messages log-out check uses it too.
 - **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
 - **26 Dec, from L842:** in Firefox a store that a page left still opening is emptied, not deleted. The check lets a store off only with the app's own "emptied" mark and nothing else in any table. Until F276 is in, the queue alone may also have an unused key beside the mark. One shared helper should then replace this one and the one in `slow-log-out.spec.ts`.
-GUARD: `tests/e2e/store-gone.spec.ts` (a store left behind is found; a delete not yet finished is waited for), `tests/e2e/week-checkins.spec.ts`
+GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L884), `tests/e2e/week-checkins.spec.ts`
+
+## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
+**Limits first:** Firefox itself was not run here. The cause was shown in Chromium with Firefox's name, which turns on the same code in the app; that CI's two failures were this is read from that.
+- FINDING: on `a430b16e` two tests in `slow-log-out.spec.ts` found `mcsa-queue` on the phone after a log-out. A page left while that store was still opening makes the app empty it instead of deleting it (L795). The tests leave the home page that early. 4 of 24 runs here, and 3 of 24 on `14b7c091`, so it is not new. In all 7 the store held no item, only the "emptied" mark and sometimes a new unused key.
+- **FIX (test only):** four checks now let off a store only if it has that mark, nothing in any other table and no other key. A store with an item, a note, a hint, no mark, or nothing at all still fails (each tried).
+GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F277 — "gone after a log-out" is asked in one place, in every test that asks it (26 Dec 2026)
+**Limits first:** test only; nothing in the app changes. Eleven tests in `slow-log-out.spec.ts` need a delete that is held up; if Firefox had a store left open at that moment they would fail in their set-up. That has not been seen, and they are not changed.
+- FINDING: after L842, CI's Firefox failed on `dm.spec.ts` (F20) for the same reason: `mcsa-messages` was emptied, not deleted. Forced here 4 of 4: no message, no key, only the mark. Left to chance: 0 of 50.
+- To find the rest at once, the tests that log out or delete were run in Firefox on a throwaway build in which every store counts as left open. Ten files had the weakness, L842's four checks among them: the messages store can also hold this phone's random number, written by a later look.
+- **Now:** `tests/e2e/left.ts` holds L842's check, for all of them. In Firefox only, a store is let off if it has the mark, nothing in any other table, and no key but a new unused one and, in the private stores, that number. The same sweep then found none.
+GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/dm.spec.ts`
+
+## L881 — a "nothing is left on this phone" check says what stayed (26 Dec 2026)
+**Limits first:** run in Chromium only; Firefox and Safari run it in CI. Tests only, no app code.
+- `leftOf()` now gives how many records and which key names are in each store it finds, not only the store's name. The checks that compared names were changed with it, so none passes just because the text is longer.
+- FINDING: `log-out-help-closed.spec.ts` asked that no journal was left, but nobody had written one, so it could not fail. He now writes an entry first.
+- `shared-phone.spec.ts` now asks that the other man's journal still holds an entry, not only that a store with its name is there.
+- With the journal's delete switched off both tests fail, and name what stayed ("mcsa-journal: entries 1, keys 2 (k, mark)").
+GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/shared-phone.spec.ts`
+
+## L884 — one check for "nothing is left after a log-out", not two (27 Dec 2026)
+**Limits first:** tests only; the app is not changed. Run in Chromium only: Firefox, where the difference between the two mattered, and WebKit still have to be run.
+- L792's `tests/e2e/store-gone.ts` and the log-out fix's `tests/e2e/left.ts` asked the same question with two rules. `store-gone.ts` is gone. Its tests for messages, the shared phone and the check-in week now ask `leftOf()`.
+- Its own cases moved to `tests/e2e/left.spec.ts`: a record beside the "emptied" mark, a key without the mark, another key beside it, and a delete that has not finished. Two men's weeks on one phone stay tested.
+- `left.spec.ts` now finds the queue's line by its name, not by its place in the list, so a new case can go anywhere.
+GUARD: `tests/e2e/left.spec.ts`

@@ -1,6 +1,6 @@
-import { left } from './store-gone';
 import { test, expect, type Page } from '@playwright/test';
 import { submitForm } from './targets';
+import { leftOf } from './left';
 
 /** F37: a session ends by itself and another man signs in on the same phone. Neither sees what the other wrote for himself. */
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); });
@@ -61,7 +61,7 @@ test('the next man starts with an empty journal; the first finds his own again; 
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   // F135 (operator, 25 Dec): his log-out clears his own records, and the other man's stay his
-  expect(await left(page, 'mcsa-journal')).toEqual([expect.stringMatching(/^mcsa-journal~1: entries [1-9]/)]); // L792: asked of the stores, not of the browser's list
+  await expect.poll(() => leftOf(page, /^mcsa-journal/)).toEqual([expect.stringMatching(/^mcsa-journal~1: entries [1-9]/)]);
   expect(JSON.stringify(await whose(page))).not.toContain(a);
   await page.goto('/journal'); // nobody is signed in: neither man's words are shown
   await expect(page.locator('main')).not.toContainText('Words of the');
@@ -110,7 +110,7 @@ test('the first man asked to delete everything and the reply was lost; when the 
   await page.evaluate((v) => localStorage.setItem('mcsa.leaving.v1', v), `${ref} ${a}`);
   await page.goto('/?screen=home');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.leaving.v1'))).toBeNull();
-  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
+  expect(await leftOf(page, /^mcsa-journal/)).toEqual([expect.stringMatching(/^mcsa-journal~1: entries [1-9]/)]);
   await page.goto('/journal');
   await expect(page.locator('main')).toContainText('Words of the second man');
 });

@@ -185,7 +185,9 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     const blockedSend = await dm.send(a.accountId, threadId, 'hi');
     await dm.setBlock(b.accountId, a.handle, false);
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [b.accountId]);
-    expect(await dm.send(a.accountId, threadId, 'hi')).toEqual(blockedSend); // blocked or leaving: one answer
+    expect(blockedSend).toEqual({ ok: false, reason: 'unavailable' }); // never that he was blocked
+    expect(await dm.send(a.accountId, threadId, 'hi')).toMatchObject({ ok: true }); // L836: a man who is leaving can still be written to
+    await owner.query(`DELETE FROM operational.dm_messages WHERE thread_id = $1 AND body = 'hi'`, [threadId]);
     expect(JSON.stringify([await dm.threadInfo(a.accountId, threadId), await dm.messages(a.accountId, threadId)])).toBe(JSON.stringify(JSON.parse(before).slice(3)));
     // the audit log: ids only
     const ev = (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = ANY($1) AND event_type LIKE 'talk.%'`, [[a.accountId, b.accountId]])).rows;
@@ -492,6 +494,54 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await del).toEqual({ ok: true });
     expect((await owner.query(`SELECT 1 FROM operational.dm_edits WHERE message_id = $1`, [id])).rowCount).toBe(0);
     expect(await notices()).toBe(0);
+  });
+
+  it('L836: a conversation carries on both ways while either man\'s deletion is planned; nothing new opens; a block still ends it', async () => {
+    const rights = await import('../../src/lib/server/rights');
+    const a = await account(), b = await account(), fresh = await account();
+    await unlock(a);
+    await reply(a, b); await reply(a, fresh);
+    const threadId = await agree(a, b);
+    const inbox = async (m: { accountId: string }) => (await dm.threads(m.accountId)).filter((t) => t.id === threadId).map((t) => [t.last, t.unread]);
+    for (const [leaver, other] of [[a, b], [b, a]]) {
+      await rights.requestDeletion(leaver.accountId, randomBytes(8).toString('hex'));
+      const first = await dm.send(leaver.accountId, threadId, 'from the man who is leaving');
+      expect(first).toMatchObject({ ok: true });
+      expect(await inbox(other)).toEqual([['from the man who is leaving', true]]);
+      expect(await dm.openThread(other.accountId, leaver.handle)).toMatchObject({ ok: true, threadId });
+      expect(await dm.openThread(leaver.accountId, other.handle)).toMatchObject({ ok: true, threadId });
+      const back = await dm.send(other.accountId, threadId, 'the answer');
+      expect(back).toMatchObject({ ok: true });
+      expect(await dm.editMessage(other.accountId, threadId, (back as { id: string }).id, 'the answer, changed')).toEqual({ ok: true, changed: true });
+      expect(await inbox(leaver)).toEqual([['the answer, changed', true]]);
+      expect((await dm.messages(leaver.accountId, threadId))?.messages.at(-1)).toMatchObject({ body: 'the answer, changed', mine: false });
+      await rights.cancelDeletion(leaver.accountId);
+    }
+    // what the other man is given is the same before, during and after a planned deletion, so nothing tells him; and a cancel changes nothing
+    const his = async () => JSON.stringify([await dm.threads(a.accountId), await dm.messages(a.accountId, threadId), await dm.threadInfo(a.accountId, threadId), await talk.standing(a.accountId, b.handle)]);
+    await his(); // the first look marks them read
+    const before = await his();
+    await rights.requestDeletion(b.accountId, randomBytes(8).toString('hex'));
+    expect(await his()).toBe(before);
+    const mutes = await import('../../src/lib/server/mutes');
+    expect(await mutes.setMute(a.accountId, b.handle, true), 'a mute answers as it does for any man').toEqual({ ok: true, on: true });
+    await dm.send(b.accountId, threadId, 'muted');
+    await new Promise((ok) => setTimeout(ok, 300));
+    expect((await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message' AND ref = $2 AND read_at IS NULL`, [a.accountId, threadId])).rowCount).toBe(0);
+    await mutes.setMute(a.accountId, b.handle, false);
+    await his(); const after = await his();
+    await rights.cancelDeletion(b.accountId);
+    expect(await his()).toBe(after);
+    // nothing new: no first conversation with a man who is leaving, and none that he starts
+    await rights.requestDeletion(fresh.accountId, randomBytes(8).toString('hex'));
+    expect(await dm.openThread(a.accountId, fresh.handle)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await dm.openThread(fresh.accountId, a.handle)).toEqual({ ok: false, reason: 'not_found' });
+    // a block by either man still ends it at once, and the man blocked is not told
+    await rights.requestDeletion(b.accountId, randomBytes(8).toString('hex'));
+    await dm.setBlock(b.accountId, a.handle, true);
+    expect(await dm.send(a.accountId, threadId, 'x')).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await dm.send(b.accountId, threadId, 'x')).toEqual({ ok: false, reason: 'blocked' });
+    expect([await inbox(a), await inbox(b)]).toEqual([[], []]);
   });
 
   it('the module never names the clinical store, and the age rule is checked', async () => {

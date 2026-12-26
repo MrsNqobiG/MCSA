@@ -8258,3 +8258,9 @@ GUARD: `tests/unit/sign-off-edges.test.ts`, `tests/unit/presort-edges.test.ts`
 GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for word, and run with every unit run; a third fails if a test on the tool's list reads the text of the file being measured.
 - **New tests** (`tests/tier1/dm-edges.test.ts`, 5): "earlier messages" shows only when there are some; a broken message id, or another man's, changes nothing; the longest message and one letter more; the last message allowed in an hour and the next; he cannot block himself. Five bugs planted by hand, one for each rule except the message ids, plus a broken place to read from: all five caught.
 - **OPEN:** the alerts to on-call professionals (`alert-outbox`) and the push sender (`staff-push`) are now on the tool's list; neither has a score yet.
+
+## L808 — tests for what the staff alert sender does when a push service fails (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in the sender. The push service is a stand-in: no real phone was used. `staff-push` still has no measured score.
+- **What was untested:** nine bugs planted by hand in `staff-push.ts` all got past `staff-push.test.ts`: a failing service never tried again, a failure count that never clears, a pause that does not start again, "too many requests" not counted, a phone dropped for good on any refusal, a man's reply replacing a waiting "someone needs help", a phone added again still marked dropped, a backup listed as on call, and someone leaving still listed.
+- **New** (`tests/tier1/staff-push-edges.test.ts`, 6 tests): all nine are caught.
+- **OPEN, small:** the admin's list of staff who cannot be reached stops at 100 and puts "on call" last, so with more than 100 unreachable people the on-call ones would be cut first. Not changed here.

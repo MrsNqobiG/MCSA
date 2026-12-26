@@ -69,11 +69,11 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 .lk-ibtn.fill { background: var(--w-ember); color: var(--w-on-ember); }
 .lk-ibtn.flat { background: transparent; box-shadow: none; }
 
-/* buttons: 3px corners, edge = fill, at least 48px */
-.lk-btn { min-height: 52px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: var(--rel-sm); border: 0; border-radius: var(--lk-radius-btn);
+/* buttons: 3px corners, edge = fill, at least 48px; the space above and below shows only when the words need two lines (G118) */
+.lk-btn { min-height: 52px; padding: 10px 22px; display: inline-flex; align-items: center; justify-content: center; gap: var(--rel-sm); border: 0; border-radius: var(--lk-radius-btn);
   background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; }
 .lk-btn.ghost { background: var(--t-wash); color: var(--t-text); }
-.lk-btn.sm { min-height: 48px; padding: 0 16px; }
+.lk-btn.sm { min-height: 48px; padding: 10px 16px; }
 .lk-btn.wide { width: 100%; }
 
 /* cards */

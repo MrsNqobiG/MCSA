@@ -66,4 +66,14 @@ describe.skipIf(!HAVE_DB)('the second step fails', () => {
     expect(await lineFor(lead.accountId, 'supervisionEnded')).toBe(1);
     expect(await count('SELECT 1 FROM operational.sessions WHERE account_id = $1', [lead.accountId])).toBe(0);
   });
+
+  it('a brother asks for a rally on his post: if the line to him is lost, the next ask tells him', async () => {
+    const [posts, rally] = [await import('../../src/lib/server/posts'), await import('../../src/lib/server/rally')], [me, a, b] = [await one(), await one(), await one()];
+    const p = await posts.createPost({ accountId: me.accountId, roomId: 'father', body: 'Lost my job today.' }) as { postId: string };
+    const failed = failOnce('operational', /INTO operational\.notifications/);
+    expect(await press(() => rally.requestRally(a.accountId, p.postId, true))).toEqual({ error: true }); expect(failed()).toBe(1);
+    expect(await count('SELECT 1 FROM operational.rally_requests WHERE post_id = $1', [p.postId])).toBe(0); // told it was not saved, and it was not
+    await rally.requestRally(b.accountId, p.postId, true); await rally.requestRally(a.accountId, p.postId, true);
+    await expect.poll(() => lineFor(me.accountId, 'rally_ask'), { timeout: 2000 }).toBe(1);
+  });
 });

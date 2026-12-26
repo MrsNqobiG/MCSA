@@ -1,7 +1,8 @@
 import rallyCfg from '../../../config/rally.v0.json';
-import { getPool } from './db';
+import type { PoolClient } from 'pg';
+import { getPool, inOne } from './db';
 import { auditEvent } from './audit';
-import { notify, lines } from './notifications';
+import { notify, notifyIn, lines } from './notifications';
 import { countsSeen, trustedSees, notBlocked, notMuted } from './post-access';
 
 /**
@@ -30,12 +31,12 @@ async function visible(accountId: string, postId: string): Promise<boolean> {
 }
 
 /** MJ-16: he is asked once per post, however many brothers ask. After his "not now" a brother's ask changes nothing, and no one is told. */
-async function askHim(postId: string): Promise<void> {
-  const first = await getPool('operational').query(
+async function askHim(c: PoolClient, postId: string): Promise<void> {
+  const first = await c.query(
     `UPDATE operational.posts p SET rally_asked_at = now() WHERE id = $1 AND rally_asked_at IS NULL AND rally_answer IS NULL AND rally_opened_at IS NULL AND rally_declined_at IS NULL
         AND EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id <> p.account_id
                       AND NOT EXISTS (SELECT 1 FROM operational.mutes u WHERE u.muter_id = p.account_id AND u.muted_id = q.account_id)) RETURNING account_id`, [postId]);
-  if (first.rowCount) void notify(first.rows[0].account_id, 'System', lines.rallyAsk(), postId, 'rally_ask');
+  if (first.rowCount) await notifyIn(c, [first.rows[0].account_id], 'System', lines.rallyAsk(), postId, 'rally_ask'); // L847: he is marked as asked only if he is
 }
 
 type Asked = { ok: true; asked: number; mine: boolean } | { ok: false; reason: string };
@@ -50,28 +51,34 @@ export async function requestRally(accountId: string, postId: string, on: boolea
     const had = (await op.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
     const today = (await op.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
     if (!had && today >= rallyCfg.maxRequestsPerDay) return { ok: false, reason: 'daily_cap' };
-    await op.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+    // L847: the ask, and what it brings its author, in one step
+    const said = await inOne(async (c) => {
+      await c.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+      if (post.own) return saveAnswer(c, accountId, postId, true); // asking for his own rally is his yes
+      await askHim(c, postId); return false;
+    });
     if (!had) await auditEvent(accountId, 'rally.requested', { postId });
-    if (post.own) await answerRally(accountId, postId, true); // asking for his own rally is his yes
-    else await askHim(postId);
-  } else {
-    await op.query(`DELETE FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId]);
-    if (post.own) await op.query(`UPDATE operational.posts SET rally_answer = NULL, rally_answered_at = NULL WHERE id = $1 AND rally_opened_at IS NULL AND rally_answer = 'yes'`, [postId]);
-    if (post.own) await askHim(postId); // brothers may still be asking
-  }
+    if (said) await auditEvent(accountId, 'rally.answered', { postId });
+  } else await inOne(async (c) => {
+    await c.query(`DELETE FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId]);
+    if (post.own) await c.query(`UPDATE operational.posts SET rally_answer = NULL, rally_answered_at = NULL WHERE id = $1 AND rally_opened_at IS NULL AND rally_answer = 'yes'`, [postId]);
+    if (post.own) await askHim(c, postId); // brothers may still be asking
+  });
   return { ok: true, asked: on ? 1 : 0, mine: on };
 }
 
+async function saveAnswer(c: PoolClient, accountId: string, postId: string, yes: boolean): Promise<boolean> {
+  const r = await c.query(
+    `UPDATE operational.posts SET rally_answer = $3, rally_answered_at = now() WHERE id = $1 AND account_id = $2 AND parent_id IS NULL AND NOT hidden AND deleted_at IS NULL
+        AND rally_opened_at IS NULL AND rally_declined_at IS NULL AND (rally_asked_at IS NOT NULL OR EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = posts.id))`, [postId, accountId, yes ? 'yes' : 'no']);
+  if (r.rowCount && !yes) await c.query(`DELETE FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId]); // his own ask goes with his yes
+  return !!r.rowCount;
+}
 /** MJ-16: the author's yes or not now, until a moderator has decided; he may change his mind before that. */
 export async function answerRally(accountId: string, postId: string, yes: boolean): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'decided' }> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
-  const op = getPool('operational');
-  const r = await op.query(
-    `UPDATE operational.posts SET rally_answer = $3, rally_answered_at = now() WHERE id = $1 AND account_id = $2 AND parent_id IS NULL AND NOT hidden AND deleted_at IS NULL
-        AND rally_opened_at IS NULL AND rally_declined_at IS NULL AND (rally_asked_at IS NOT NULL OR EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = posts.id))`, [postId, accountId, yes ? 'yes' : 'no']);
-  if (r.rowCount && !yes) await op.query(`DELETE FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId]); // his own ask goes with his yes
-  if (r.rowCount) { await auditEvent(accountId, 'rally.answered', { postId }); return { ok: true }; } // never which way
-  const his = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND account_id = $2 AND NOT hidden AND deleted_at IS NULL AND (rally_opened_at IS NOT NULL OR rally_declined_at IS NOT NULL)`, [postId, accountId])).rowCount;
+  if (await inOne((c) => saveAnswer(c, accountId, postId, yes))) { await auditEvent(accountId, 'rally.answered', { postId }); return { ok: true }; } // never which way
+  const his = (await getPool('operational').query(`SELECT 1 FROM operational.posts WHERE id = $1 AND account_id = $2 AND NOT hidden AND deleted_at IS NULL AND (rally_opened_at IS NOT NULL OR rally_declined_at IS NOT NULL)`, [postId, accountId])).rowCount;
   return { ok: false, reason: his ? 'decided' : 'not_found' };
 }
 

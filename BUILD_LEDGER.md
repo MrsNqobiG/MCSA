@@ -9243,4 +9243,5 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **No. 4, an event called off:** the men who said they are coming were never told if the server lost the database after the event was marked off. Also for a professional's talk.
 - **No. 6, a power cut:** the people on the plan for those hours are told in the same step as the cut is typed in.
 - **No. 9, supervising taken away:** the job, the sessions and the lines to those it touches go in one step.
+- **No. 7, a rally on his post:** he counts as asked only if the line that asks him is there. A brother whose ask could not be put to him is told it was not saved, and it was not.
 GUARD: `tests/tier1/second-step-fails.test.ts`

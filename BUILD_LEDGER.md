@@ -8986,3 +8986,10 @@ GUARD: `tests/tier1/numbers-page.test.ts`, `tests/e2e/numbers.spec.ts`, `scripts
 - **BUILT:** migration 0153, `/admin/power-cuts`: the cuts by province, who is on the plan then, and the hours that are short of one on call and two backups. A short one waits on `/admin`. A cut shows on the shift of the one who works then (`/staff/rota`). The same cut typed twice is one.
 - **OPEN (operator):** who supervises professionals (N48)? The screens list wants a supervisor who can open a flagged thread, scoped and logged. Nobody holds that role, so N48 is not started.
 GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cuts.spec.ts`
+
+### F244 — Demo and hallway-test controls (AD-16, partly) (26 Dec 2026)
+- **Limits first:** a help request made in a demo is not marked as one yet; that is the Crisis builder's (`docs/plan/needs-crisis.md`), and the page tells the presenter. The seven paths are a proposal: the operator has not chosen the screens. A walk is what an admin says happened, not a test.
+- **BUILT:** migration 0154, `/admin/demo`: whether demo is on (the server's own setting, never changed here), what must be signed before real men, the made-up accounts by role (never a passphrase), one path per role plus the help path and a run that fails and comes back, and how each walk went by step number only. No free text, so nothing about a tester can be typed in.
+- **NOT A BUTTON, on purpose:** fresh demo data deletes everything, so it stays a command on the demo computer that refuses any database not named demo.
+- **OPEN (operator):** which screens make each role's path?
+GUARD: `tests/tier1/demo-controls.test.ts`, `tests/unit/demo-paths.test.ts`, `tests/e2e/demo-controls.spec.ts`

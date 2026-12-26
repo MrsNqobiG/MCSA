@@ -1,0 +1,53 @@
+{
+  "version": "v0",
+  "status": "PROPOSED: the operator has not chosen the screens (AD-16, OPEN)",
+  "_about": "F244 (AD-16). One good path per role of about 5 screens, the help path, and one run where things fail and come back (operator, 26 Oct; Δ151). Every `open` is a page of this app: tests/unit/demo-paths.test.ts checks it. COPY-UNREVIEWED.",
+  "paths": {
+    "member": { "name": "A man", "as": "member", "steps": [
+      { "do": "Open Home. The faces for today's check-in come first.", "open": "/?screen=home" },
+      { "do": "Open Firesides and read a room.", "open": "/?screen=rooms" },
+      { "do": "Write a line in the journal. It stays on the phone.", "open": "/journal" },
+      { "do": "Pick a goal and one small step.", "open": "/goals" },
+      { "do": "Show who can see what, and how he takes it back.", "open": "/?screen=privacy" }
+    ] },
+    "grootman": { "name": "A grootman", "as": "grootman", "steps": [
+      { "do": "Open his men, by handle only.", "open": "/grootman" },
+      { "do": "Show the goals his men asked him to sign with them.", "open": "/grootman/requests" },
+      { "do": "Show his rules: he never carries a crisis alone.", "open": "/grootman/rules" },
+      { "do": "Take a break. His men are told who to ask.", "open": "/grootman/break" },
+      { "do": "Ask the team for support.", "open": "/grootman/support" }
+    ] },
+    "expert": { "name": "A professional", "as": "expert", "steps": [
+      { "do": "Open the desk. The most urgent request is first.", "open": "/expert" },
+      { "do": "Show the planned shifts.", "open": "/staff/rota" },
+      { "do": "Answer a question a man asked.", "open": "/expert/questions" },
+      { "do": "Show his own page, as men read it.", "open": "/expert/profile" },
+      { "do": "Pause for a while.", "open": "/expert/pause" }
+    ] },
+    "moderator": { "name": "A moderator", "as": "moderator", "steps": [
+      { "do": "Open the desk and take a report.", "open": "/moderate" },
+      { "do": "Show the edits men asked for.", "open": "/moderate/edits" },
+      { "do": "Show the decisions so far.", "open": "/moderate/decisions" },
+      { "do": "Show his own record: staff are written down too.", "open": "/staff/record" },
+      { "do": "End the shift.", "open": "/staff/shift" }
+    ] },
+    "admin": { "name": "An admin", "as": "admin", "steps": [
+      { "do": "Open the first page: what waits comes first.", "open": "/admin" },
+      { "do": "Show who has access.", "open": "/admin/access" },
+      { "do": "Show what needs two admins.", "open": "/admin/approvals" },
+      { "do": "Check that nobody changed the log.", "open": "/admin/chain" },
+      { "do": "Show what a clinician must still sign.", "open": "/admin/clinical" }
+    ] },
+    "help": { "name": "The help path", "as": "", "steps": [
+      { "do": "Press the help button from any screen.", "open": "/?screen=home" },
+      { "do": "Show the numbers. No account and no sign-in.", "open": "/help" },
+      { "do": "Turn off the phone's data and open it again. The numbers stay.", "open": "/help" }
+    ] },
+    "failure": { "name": "It fails, and comes back", "as": "member", "steps": [
+      { "do": "Turn off the phone's data.", "open": "" },
+      { "do": "Do a check-in. It says it is kept on the phone and not sent.", "open": "/?screen=home&overlay=checkin" },
+      { "do": "Open the numbers. They still show.", "open": "/help" },
+      { "do": "Turn the data on again. The check-in goes by itself.", "open": "/?screen=home" }
+    ] }
+  }
+}

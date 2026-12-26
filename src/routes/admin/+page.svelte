@@ -40,6 +40,7 @@
     { id: 'app', name: 'The app', tools: [
       { href: '/admin/settings', title: 'Numbers the app runs on', what: 'Limits and waiting times, what is still open, and how men earn Man Power.' },
       { href: '/admin/transparency', title: 'Transparency report', what: 'How often staff stepped in, one quarter at a time. Totals only.' },
+      { href: '/admin/demo', title: 'Demo and hallway test', what: 'Made-up accounts, the paths to show, and what must be signed before real men.' },
       { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.' },
       { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports. You give a reason to open it.' }
     ] },

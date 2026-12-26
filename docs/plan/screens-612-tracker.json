@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 200,
-    "partly": 149,
+    "partly": 150,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 171,
+    "not-found": 170,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5698,10 +5698,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/demo — tests/tier1/demo-controls.test.ts, tests/unit/demo-paths.test.ts, tests/e2e/demo-controls.spec.ts",
+      "note": "F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web"
     },
     {
       "code": "CP-01",

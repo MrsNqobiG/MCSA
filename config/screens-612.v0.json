@@ -1618,6 +1618,11 @@
       "status": "partly",
       "evidence": "/admin/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cuts.spec.ts",
       "note": "F243: an admin types in the cuts, sees who is on duty then and where a backup is short; staff see it on their own shift. No schedule source (it may cost money: the operator decides). Not built: saving things ahead on phones, and the note to men (X-10), which needs the area a man picks"
+    },
+    "AD-16": {
+      "status": "partly",
+      "evidence": "/admin/demo — tests/tier1/demo-controls.test.ts, tests/unit/demo-paths.test.ts, tests/e2e/demo-controls.spec.ts",
+      "note": "F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web"
     }
   }
 }

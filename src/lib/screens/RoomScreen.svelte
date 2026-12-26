@@ -3,7 +3,7 @@
 <script>
   import { onMount } from 'svelte';
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
   // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
   const early = typeof document === 'undefined' ? '' : (/** @type {HTMLInputElement | null} */ (document.querySelector('[data-screen-label="A10 Room"] .compose input'))?.value ?? '');

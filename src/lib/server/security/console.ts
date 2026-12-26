@@ -17,7 +17,8 @@ import { explain } from './explain';
  * sessions. Its flags say so.
  */
 const CFG = cfg as unknown as WatchCfg; // the JSON's extra notes (_why, notMeasured) are not part of the watcher's shape
-const RESPONSE_TYPES = ['lockdown.started', 'lockdown.unlock_vote', 'lockdown.ended', 'decrypt.held', 'decrypt.released'];
+const RESPONSE_TYPES = ['lockdown.started', 'lockdown.unlock_vote', 'lockdown.ended', 'decrypt.held', 'decrypt.released', 'staff.refusals_counting'];
+const EVERYONE = 'staff_refused'; // operator, 30 Nov: "Yes, watch member attempts". Everything else is watched for staff only.
 
 let forest: Forest | null = null;
 function syntheticForest(): Forest {
@@ -47,7 +48,7 @@ async function compute(now: number) {
     `SELECT actor, event_type, at FROM audit.log WHERE at > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0) AND event_type = ANY($3) LIMIT $4`,
     [now - 25 * 3600e3, now, [...types, ...RESPONSE_TYPES], MAX_ROWS + 1])).rows;
   const truncated = rows.length > MAX_ROWS;
-  // review fix: STAFF only. A man's own sign-ins or data download are never watched (Amendment 01 §4d)
+  // review fix: STAFF only, but for EVERYONE above. A man's own sign-ins or data download are never watched (Amendment 01 §4d)
   const actors = [...new Set(rows.map((r) => String(r.actor)).filter((a) => /^[0-9a-f-]{36}$/i.test(a)))];
   const staff = new Set<string>();
   for (let i = 0; i < actors.length; i += 5000) {
@@ -59,9 +60,9 @@ async function compute(now: number) {
     const at = (r.at as Date).getTime();
     const actor = String(r.actor);
     const isSystem = actor.startsWith('system');
-    if (RESPONSE_TYPES.includes(r.event_type)) { responses.push({ at, type: r.event_type, ref: isSystem ? null : staffRef(actor), count: 0 }); continue; }
-    if (!staff.has(actor.toLowerCase())) continue;
+    if (RESPONSE_TYPES.includes(r.event_type)) { responses.push({ at, type: r.event_type, ref: isSystem ? (r.event_type === 'staff.refusals_counting' ? 'system' : null) : staffRef(actor), count: 0 }); continue; }
     const kind = kindOf(CFG, r.event_type);
+    if (kind !== EVERYONE && !staff.has(actor.toLowerCase())) continue;
     if (kind) events.push({ at, kind, key: staffRef(actor) });
   }
   const s1: Flag[] = watch(events, CFG, now);

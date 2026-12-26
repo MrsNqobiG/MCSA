@@ -85,9 +85,8 @@ test('a slow staff page (over 6 s) is waited for, and our own answer arrives —
   const hits = answer(gate, '/expert', { delay: 8000 });
   await open(page, '/expert');
   expect(hits()).toBeGreaterThan(0);
-  // signed out, our server answers 403 "verified expert role required": its own page arrived, after the 8 s hold
-  await expect(page).toHaveTitle('Something went wrong');
-  await expect(page.locator('main.err h1')).toHaveText('403');
+  // signed out, our server answers 403 (L822's refusal page): its own page arrived, after the 8 s hold
+  await expect(page).toHaveTitle('This page is for verified experts only');
   // (this proves the wait is longer than 8 s; the 30 s figure itself is not pinned)
 });
 

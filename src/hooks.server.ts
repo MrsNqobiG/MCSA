@@ -2,6 +2,7 @@ import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
+import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -144,7 +145,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  const response = await resolve(event);
+  const response = staffGate(event) ?? await resolve(event); // L822: the staff areas, refused before any page runs
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

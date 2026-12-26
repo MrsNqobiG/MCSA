@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, but each picture he can pick keeps its card (operator, 26 Dec). -->
 <!-- ON-12 Ready-made avatars (Gemini batch 03 part 3, reviewed 19 Dec 2026). The 40 pre-made first-party portraits,
      each with its written description; a numbered placeholder if a picture fails to load; tone and style filters.
      "This is me" saves only the picture's number to his profile through the existing route (POST /api/profile/avatar,
@@ -71,7 +72,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="gallery" data-screen-code="ON-12">
+  <main class="gallery lk-open" data-screen-code="ON-12">
     <p class="lk-label demo-chip" role="note">Placeholder art</p>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
@@ -156,7 +157,7 @@
 <style>
   .gallery { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .tones { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
@@ -169,4 +170,6 @@
   .meta { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
+  .gallery h1, .chip, .lk-btn, .status { overflow-wrap: anywhere; min-width: 0; }
+  .demo-chip { max-width: 100%; overflow-wrap: anywhere; }
 </style>

@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-05 What is MCSA? (Gemini batch 03, reviewed 19 Dec 2026). No account, nothing tracked or stored.
      No recorded clip exists, so there is no audio/video switch: the explainer is text, read aloud by the phone's own
      voice if he wants (nothing leaves the phone). Ends with the not-an-emergency notice. "Take me to majita" -> ON-27. -->
@@ -40,7 +41,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="about" data-screen-code="ON-05">
+  <main class="about lk-open" data-screen-code="ON-05">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
 
@@ -83,8 +84,8 @@
 
 <style>
   .about { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .tx { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

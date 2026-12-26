@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): a welcome card is a card -->
 <!-- N100 Welcome card, "New Bruuuuu!!". F11 (22 Dec 2026): real, /api/welcome. He sees it first; "Share it" and "Not now" weigh the same, and
      nothing shows to anyone without his tap. He can take it back. The share outside the app carries no handle and no tracking. -->
 <script lang="ts">
@@ -51,7 +52,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="wcard" data-screen-code="N100" data-state={got?.state ?? 'loading'} data-shared={unsure ? 'unknown' : card?.shared}>
+  <main class="wcard lk-open" data-screen-code="N100" data-state={got?.state ?? 'loading'} data-shared={unsure ? 'unknown' : card?.shared}>
     <h1>{copy.title}</h1>
     {#if card}
       <p class="lede">{copy.lead}</p>
@@ -95,4 +96,5 @@
   .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .welcome-card img { border-radius: 50%; }
   .err { margin: 0; font-weight: 700; }
+  .meta a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
 </style>

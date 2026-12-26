@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): each step is one slide, so it keeps its card -->
 <!-- ON-30 Show me around (Gemini batch 03, reviewed 19 Dec 2026). Equal-size "Show me around" and "I'll look around
      myself"; five stops he moves through himself (no timers), each with a link to the real screen; ?stop=N shows one
      stop. Not offered to moderators, or after a heavy check-in, on the help path or in a care thread. ?role= only picks
@@ -58,7 +59,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="tour" data-screen-code="ON-30" data-tour-allowed={gate.allowed ? 'true' : 'false'}>
+  <main class="tour lk-open" data-screen-code="ON-30" data-tour-allowed={gate.allowed ? 'true' : 'false'}>
     {#if !gate.allowed}
       <h1>{copy.title}</h1>
       <section class="panel" role="status">
@@ -160,4 +161,5 @@
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row button { flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .tour :is(h1, .lk-label, .lk-btn, .skip) { overflow-wrap: anywhere; min-width: 0; }
 </style>

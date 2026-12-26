@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-03 Getting your phone ready (wording first drafted by Gemini, batch 03; recovered 22 Dec 2026, G34). Reads what the
      service worker has really kept (src/lib/offline-ready.ts). The first-visit banner on Landing is not built. -->
 <script lang="ts">
@@ -27,7 +28,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="ready" data-screen-code="ON-03" data-state={ready?.state ?? 'checking'}>
+  <main class="ready lk-open" data-screen-code="ON-03" data-state={ready?.state ?? 'checking'}>
     <div role="status" aria-live="polite">
       <h1>{ready ? SAY[ready.state][0] : 'Checking this phone…'}</h1>
       {#if ready}<p class="lede">{SAY[ready.state][1]}</p>{/if}
@@ -47,8 +48,8 @@
 
 <style>
   .ready { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { list-style: none; margin: 0; padding: 4px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--t-line); }
+  .panel { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--lk-hair); }
+  li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--lk-hair); }
   li:first-child { border-top: 0; }
   li span { flex: 1; min-width: 0; }
   .small { color: var(--t-muted); margin: 0; }

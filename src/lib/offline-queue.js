@@ -108,10 +108,10 @@ const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => r
  * @param {IDBDatabase} db @param {string} name @param {() => Promise<CryptoKey>} make @returns {Promise<CryptoKey>}
  */
 async function keyNamed(db, name, make) {
-  const existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
+  const was = await openedAt(db), existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
   if (existing) return existing;
-  const k = await make();
-  try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(k, name)); return k; }
+  const k = await make(), tx = db.transaction(KEYS, 'readwrite');
+  try { await unchanged(tx, was); await done(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
   catch { return await done(db.transaction(KEYS).objectStore(KEYS).get(name)); }
 }
 
@@ -153,7 +153,9 @@ export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
   const db = await open();
   try {
-    const was = await openedAt(db), tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
+    const was = await openedAt(db), tag = await tagOf(db, handle);
+    await key(db); // F276: made here on purpose: static/early-help.js can keep "I'm not safe", pressed before the app runs, only with a key that is there
+    const tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
     await unchanged(tx, was);
     await done(tx.objectStore(KEYS).put({ tag }, HINT));
   } finally { db.close(); }

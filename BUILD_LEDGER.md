@@ -9056,3 +9056,8 @@ GUARD: `tests/tier1/grootman-awards.test.ts`, `tests/e2e/grootman-awards.spec.ts
 - **BUILT:** `/expert/registration`: when an admin last looked, what was found and wrote, when the next look is due. `/partners` starts with partners who have a live lesson, A to Z, "Not a health professional", their lessons, and a report that opens Contact with the partner's name in it, so a person reads it.
 - **CHECKED:** five entries the list called "unchecked" now carry what is and isn't built, with the tests (PR-05, N121, N122, BM-16, N5).
 GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/pro-lessons.test.ts`, `tests/e2e/expert-registration.spec.ts`, `tests/e2e/pro-lessons.spec.ts`
+
+### F254 — Search finds lessons, talks and events (A16) (26 Dec 2026)
+- **Limits first:** titles, who it is by and the first 200 letters are searched, not the whole lesson. The help directory is not searched, as nothing in it is verified yet. No voice. With no signal it says the list could not be loaded.
+- **BUILT:** when he opens search his phone gets one short public list (`/api/learn/titles`) and looks through it itself, so his words stay on his phone, and it works without an account. An event that is over or called off is not in it, nor a sensitive lesson.
+GUARD: `tests/tier1/learn-titles.test.ts`, `tests/e2e/search-learn.spec.ts`

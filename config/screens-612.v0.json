@@ -831,8 +831,8 @@
     },
     "A16": {
       "status": "partly",
-      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
-      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. Left: talks and the help directory (nothing verified in them yet) and voice"
+      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026), tests/e2e/search-learn.spec.ts, tests/tier1/learn-titles.test.ts",
+      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. F254: lessons, talks and events too, matched on his phone, without an account. Left: the help directory (nothing verified in it yet) and voice"
     },
     "A5": {
       "status": "partly",
@@ -1557,7 +1557,7 @@
     "N69": {
       "status": "partly",
       "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
-      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser"
+      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are pressed in a real browser by two admins."
     },
     "PR-01": {
       "status": "works",
@@ -1751,7 +1751,7 @@
     },
     "BM-16": {
       "status": "partly",
-      "evidence": "/events/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts",
+      "evidence": "/events/on/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts",
       "note": "F173, F247: what, who, when, \"I'm coming\", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead"
     },
     "N5": {

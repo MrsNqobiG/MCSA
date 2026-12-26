@@ -28,19 +28,48 @@ export function opening(name, req) {
   try { req.addEventListener('success', answered); req.addEventListener('error', answered); } catch { /* a browser that hands back nothing to listen to: it stays unanswered */ }
   return req;
 }
-/** Everything in it goes, in one step; the empty store stays. @param {string} name @returns {Promise<boolean>} */
-const emptyDb = (name) => new Promise((resolve) => {
-  const req = opening(name, indexedDB.open(name));
-  let none = false;
-  req.onupgradeneeded = () => { none = true; req.transaction?.abort(); };
-  req.onerror = () => resolve(none);
-  req.onsuccess = () => {
-    const db = req.result, all = [...db.objectStoreNames], end = (/** @type {boolean} */ ok) => { db.close(); resolve(ok); };
-    if (!all.length) { end(true); return; }
-    const tx = db.transaction(all, 'readwrite');
-    tx.oncomplete = () => end(true); tx.onabort = () => end(false);
-    for (const s of all) tx.objectStore(s).clear();
-  };
+/** Every store keeps its keys in a table of this name. Emptying writes this mark there: another tab may still hold the store open, which a
+ *  delete would have ended, so what it writes is only kept if the mark is the one it opened with (openedAt, unchanged). */
+const KEYS = 'keys', EMPTIED = 'emptied';
+/** @param {IDBTransaction} tx @returns {Promise<unknown>} */
+const markIn = (tx) => new Promise((resolve, reject) => { const r = tx.objectStore(KEYS).get(EMPTIED); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+/** @param {IDBDatabase} db */
+export const openedAt = (db) => markIn(db.transaction(KEYS));
+/** In the same step as the write: throws, and nothing is written, if the store was emptied since. @param {IDBTransaction} tx @param {unknown} was */
+export async function unchanged(tx, was) { if ((await markIn(tx)) !== was) throw new Error('emptied meanwhile'); }
+/** Everything in it goes, in one step; the empty store stays, and one that is not there is not made. One with no tables holds nothing. @param {string} name @returns {Promise<boolean>} */
+async function emptyDb(name) {
+  try { if (typeof indexedDB.databases === 'function' && !(await indexedDB.databases()).some((d) => d.name === name)) return true; } catch { /* it can't list them */ }
+  return new Promise((resolve) => {
+    // whatever happens there is an answer: without one the lock would stay held
+    try {
+      const req = opening(name, indexedDB.open(name));
+      let none = false;
+      req.onupgradeneeded = () => { none = true; req.transaction?.abort(); };
+      req.onerror = () => resolve(none);
+      req.onsuccess = () => {
+        const db = req.result, end = (/** @type {boolean} */ ok) => { db.close(); resolve(ok); };
+        try {
+          const all = [...db.objectStoreNames];
+          if (!all.length) { end(true); return; }
+          const tx = db.transaction(all, 'readwrite');
+          tx.oncomplete = () => end(true); tx.onabort = () => end(false);
+          for (const s of all) tx.objectStore(s).clear();
+          if (all.includes(KEYS)) tx.objectStore(KEYS).put(crypto.randomUUID(), EMPTIED);
+        } catch { end(false); }
+      };
+    } catch { resolve(false); }
+  });
+}
+/** A store with no tables can keep nothing, so it is really deleted, also when it was left open; not waited for longer than `ms`.
+ *  A delete that is done proves that nobody holds it any more. @param {string} name @param {number} ms @returns {Promise<boolean>} */
+export const dropWhole = (name, ms) => new Promise((resolve) => {
+  try {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => { stuck.delete(name); try { sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); } catch { /* storage is blocked */ } resolve(true); };
+    req.onerror = () => resolve(false);
+  } catch { resolve(false); }
+  setTimeout(resolve, ms, false);
 });
 
 /**

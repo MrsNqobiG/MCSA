@@ -190,7 +190,7 @@ const DETECTORS = {
 
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean }} ctx
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, found?: { chainBrokenAt?: string | null } }} ctx
  */
 export async function runDetectors({ q, now, cfg, metrics, only, smsOff, found }) {
   const alerts = [];

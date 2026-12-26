@@ -21,7 +21,7 @@
     {#if !data.signedIn}<section aria-labelledby="s-h"><h2 id="s-h">Studies</h2><p>Sign in to see studies. Help never needs an account.</p><a class="lk-btn wide" href="/signin?next=%2Fprivacy%2Fresearch">Sign in</a></section>
     {:else if !data.list}<p role="alert">Studies could not be loaded. Check your signal and open this page again.</p>
     {:else}
-      {#if inIt.length}<section aria-labelledby="i-h"><h2 id="i-h">Studies you are in</h2><ul>{#each inIt as s (s.id)}<li><a href="/privacy/research/{s.id}">{s.title}</a><span>{s.closed ? 'Closed. You can still leave.' : 'You can leave at any time.'}</span></li>{/each}</ul></section>{/if}
+      {#if inIt.length}<section aria-labelledby="i-h"><h2 id="i-h">Studies you are in</h2><ul>{#each inIt as s (s.id)}<li><a href="/privacy/research/{s.id}">{s.title}</a><span>{s.closed ? 'Closed. You can still leave.' : 'You can leave at any time.'}</span></li>{/each}</ul><a class="back" href="/privacy/research/helped">Your data helped: what studies found</a></section>{/if}
       <section aria-labelledby="o-h"><h2 id="o-h">Studies you can join</h2>
         {#if open.length}<ul>{#each open as s (s.id)}<li><a href="/privacy/research/{s.id}">{s.title}</a><span>{s.tier === 'B' ? 'Questions over some time.' : 'An interview or a group talk.'}</span></li>{/each}</ul>
         {:else}<p>No study is open for you now. An ethics committee must approve each one first.</p>{/if}</section>

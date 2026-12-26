@@ -135,6 +135,7 @@ export const TARGETS: Target[] = [
   { name: '/profile/aims', url: '/profile/aims', group: 'native' }, // F172, N98
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
   { name: '/privacy/research', url: '/privacy/research', group: 'native' }, // F270, ST-10
+  { name: '/privacy/research/helped', url: '/privacy/research/helped', group: 'native' }, // F272, ST-14
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
   { name: '/privacy/details', url: '/privacy/details', group: 'native' }, // F155, ST-18
   { name: '/bookings/details', url: '/bookings/details', group: 'native' }, // F155, N28 (no id)

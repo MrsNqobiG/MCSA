@@ -3,12 +3,13 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
-  import { STATE } from '$lib/study-says';
+  import { quarterName, STATE } from '$lib/study-says';
   import { stateOf } from '$lib/request-says';
   import type { Words } from '$lib/server/studies';
   let { data, form } = $props();
   const s = $derived(data.s), k = $derived((form && 'kept' in form && form.kept ? form.kept : s) as Words | null), typed = $derived((form && 'typed' in form ? form.typed : undefined) as { at: string; format: string; recorded: string } | undefined), ready = $derived(!!(s?.about && s.collects && s.ethicsBy && s.ethicsRef));
-  const DID: Record<string, string> = { saved: 'Saved. Men do not see it.', open: 'It is open. Men can read it and join.', session: 'The session is added.', closed: 'It is closed. Nobody can join.' }, many = (n: number | null) => (n === null ? 'Fewer than 10 men joined.' : `About ${n} men joined.`);
+  const note = $derived((form && 'note' in form ? form.note : undefined) as { quarter: string; found: string; did: string } | undefined);
+  const DID: Record<string, string> = { saved: 'Saved. Men do not see it.', open: 'It is open. Men can read it and join.', session: 'The session is added.', closed: 'It is closed. Nobody can join.', found: 'Saved. A different admin must show it to the men in the study.', shown: 'The men in this study can read it now.', unfound: 'It is deleted. No man sees it.' }, many = (n: number | null) => (n === null ? 'Fewer than 10 men joined.' : `About ${n} men joined.`);
 </script>
 
 <!-- RS-02 One study (F270). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
@@ -41,6 +42,11 @@
       {#if s.tier === 'B'}<h2>Who joined</h2><p>{many(s.joined)} You never see who.</p>
       {:else}<h2>Sessions</h2>{#if s.sessions.length}<ul class="rows">{#each s.sessions as x (x.id)}<li><b>{FMT_DATE_TIME.format(new Date(x.at))}{x.past ? ', passed' : ''}</b><span>{x.format}. Recorded: {x.recorded}. {many(x.joined)}</span></li>{/each}</ul>{:else}<p>None yet.</p>{/if}
         {#if s.status === 'open'}<form method="POST" action="?/session" class="fields"><label>Day and time (South African time)<input type="datetime-local" name="at" required value={typed?.at ?? ''} /></label><label>How it is held<input name="format" required maxlength={data.most.format} value={typed?.format ?? ''} /></label><label>What is recorded<input name="recorded" required maxlength={data.most.recorded} value={typed?.recorded ?? ''} /></label><button class="ghost">Add the session</button></form>{/if}{/if}
+      <h2>What it found</h2><p>For the men in this study, once a quarter. Never a number about fewer than 10 men.</p>
+      {#if data.findings.length}<ul class="rows">{#each data.findings as f (f.id)}<li data-finding={f.shown ? 'shown' : 'waiting'}><b>{quarterName(f.quarter)}</b><span class="msg">{f.found}</span><span class="msg"><b>What changed:</b> {f.did}</span><span>{f.shown ? 'The men in this study can read it.' : f.mine ? 'You wrote this, so a different admin must show it.' : 'No man sees it yet.'}</span>
+        {#if !f.shown && !f.mine}<form method="POST" action="?/show" class="fields"><input type="hidden" name="id" value={f.id} /><label class="tick"><input type="checkbox" name="sure" value="yes" required /> I checked: no number here is about fewer than 10 men.</label><button>Show it to them</button></form>{/if}
+        <form method="POST" action="?/dropFound" class="fields"><input type="hidden" name="id" value={f.id} /><button class="ghost" aria-label="Delete what was found, {quarterName(f.quarter)}">Delete</button></form></li>{/each}</ul>{:else}<p>None yet.</p>{/if}
+      <form method="POST" action="?/found" class="fields"><label>Which quarter<select name="quarter">{#each data.quarters as q (q)}<option value={q} selected={note?.quarter === q}>{quarterName(q)}</option>{/each}</select></label><label>What men told us<textarea name="found" rows="4" required maxlength={data.most.words}>{note?.found ?? ''}</textarea></label><label>What changed because of it<textarea name="did" rows="4" required maxlength={data.most.words}>{note?.did ?? ''}</textarea></label><button class="ghost">Save what was found</button></form>
       <h2>Research requests</h2><p>A researcher sends code and gets back only a checked table. Made-up data only.</p>
       {#if form && 'link' in form && form.link}<div class="box" role="status"><p>Send this link to the researcher. It is shown once, and takes code for 30 days.</p><p class="msg" data-link>{form.link}</p></div>{/if}
       {#if data.requests.length}<ul class="rows">{#each data.requests as r (r.id)}<li data-request={r.state}><a class="back" href="/admin/studies/request/{r.id}">{r.team}</a><span>{stateOf(r)}.</span></li>{/each}</ul>{:else}<p>None yet.</p>{/if}

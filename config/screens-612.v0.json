@@ -1885,6 +1885,11 @@
       "status": "partly",
       "evidence": "/admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
       "note": "F271: two admins for research tables. Not built: one page with every kind of release"
+    },
+    "ST-14": {
+      "status": "works",
+      "evidence": "/privacy/research/helped — tests/tier1/study-findings.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F272: what a study found and what changed, once a quarter, for the men in it; two admins; never under 10 men in it. Nothing is collected for a study yet, and the page says so. Words unsigned"
     }
   }
 }

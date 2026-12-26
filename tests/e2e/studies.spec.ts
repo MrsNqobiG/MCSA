@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import pg from 'pg';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled, signInAsSyntheticAdmin } from './targets';
@@ -32,4 +33,25 @@ test('a study needs two admins; a man joins it by his own press, and leaving is 
     const talk = `Synthetic group talk ${tag}`; await write(talk, 'Interviews or group talks'); const at = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 16); await other.getByLabel(/^Day and time/).fill(at); await other.getByLabel('How it is held').fill('Online, ninety minutes'); await other.getByLabel('What is recorded').fill('Sound only'); await other.getByRole('button', { name: 'Add the session' }).click(); await expect(other.getByRole('status')).toContainText('The session is added.');
     await man.goto('/privacy/research'); await man.getByRole('link', { name: talk }).click(); await man.waitForLoadState('networkidle'); await clean(man); await man.getByRole('button', { name: /^Yes, for this session/ }).click(); await expect(man.getByText('You are in.')).toBeVisible(); await man.getByRole('link', { name: talk }).click(); await expect(man.locator('[data-session="yes"]')).toContainText('You said yes to this session.');
   } finally { await Promise.all([bc.close(), mc.close()]); }
+});
+
+/** F272 (ST-14): what a study found, written by one admin and shown by another; only the men in it read it */
+test('the men in a study read what it found, once a second admin has shown it', async ({ page, browser, baseURL }) => {
+  test.setTimeout(150_000); await page.setViewportSize({ width: 320, height: 640 }); test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = randomBytes(4).toString('hex'), title = `Synthetic findings study ${tag}`, handle = `stf_${tag}`;
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try {
+    const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const other = await bc.newPage(); expect(await signInAsSyntheticAdmin(other)).toBeTruthy();
+    expect((await mc.request.post('/api/auth/signup', { headers: { origin: baseURL! }, data: { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } })).status()).toBe(200);
+    const [w1, w2] = (await db.query(`SELECT id FROM operational.accounts WHERE role = 'admin' LIMIT 2`)).rows, id = (await db.query(`INSERT INTO operational.studies (tier, title, about, collects, ethics_by, ethics_ref, checked_how, status, made_by, opened_by, opened_at) VALUES ('B', $1, 'x', 'x', 'x', 'x', 'x', 'open', $2, $3, now()) RETURNING id`, [title, w1.id, w2.id])).rows[0].id;
+    await db.query(`WITH m AS (INSERT INTO operational.accounts (handle, role, pass_hash) SELECT $2 || n, 'member', 'x' FROM generate_series(1, 9) n RETURNING id) INSERT INTO operational.study_people (study_id, account_id, said, research_id, version) SELECT $1, id, 'yes', gen_random_uuid(), 1 FROM m`, [id, `sfx_${tag}_`]);
+    const man = await mc.newPage(); await man.goto('/privacy/research/helped'); await expect(man.locator('main')).toContainText('You are not in a study now'); await clean(man);
+    await page.goto(`/admin/studies/${id}`); await page.getByLabel('What men told us').fill('Only 4 men slept well.'); await page.getByLabel('What changed because of it').fill('Quiet hours start earlier.'); await page.getByRole('button', { name: 'Save what was found' }).click(); await expect(page.getByRole('alert')).toContainText('Leave out any number under 10'); await expect(page.getByLabel('What changed because of it')).toHaveValue('Quiet hours start earlier.');
+    await page.getByLabel('What men told us').fill('Most men slept badly in winter.'); await page.getByRole('button', { name: 'Save what was found' }).click(); await expect(page.getByRole('status')).toContainText('A different admin must show it'); await expect(page.getByRole('button', { name: 'Show it to them' })).toHaveCount(0); await clean(page);
+    await other.goto(`/admin/studies/${id}`); await other.getByRole('checkbox', { name: /^I checked/ }).check(); await other.getByRole('button', { name: 'Show it to them' }).click(); await expect(other.getByRole('alert')).toContainText('Fewer than 10 men are in this study');
+    await man.goto(`/privacy/research/${id}`); await man.waitForLoadState('networkidle'); await man.getByRole('button', { name: 'Yes, I’ll join' }).click(); await expect(man.getByText('You are in.')).toBeVisible(); await man.getByRole('link', { name: /^Your data helped/ }).click(); await expect(man.locator('main')).toContainText('Nothing to read yet.'); await expect(man.locator('main')).not.toContainText('winter'); await clean(man);
+    await other.getByRole('checkbox', { name: /^I checked/ }).check(); await clean(other); await other.getByRole('button', { name: 'Show it to them' }).click(); await expect(other.getByRole('status')).toContainText('can read it now');
+    await man.reload(); await expect(man.locator('main')).toContainText('Most men slept badly in winter.'); await expect(man.locator('main')).toContainText('Quiet hours start earlier.'); await clean(man);
+    await page.goto(`/admin/studies/${id}`); await page.getByRole('button', { name: /^Delete what was found/ }).click(); await expect(page.getByRole('status')).toContainText('No man sees it'); await man.reload(); await expect(man.locator('main')).toContainText('Nothing to read yet.');
+  } finally { await db.query('DELETE FROM operational.studies WHERE title = $1', [title]); await db.query('DELETE FROM operational.accounts WHERE handle LIKE $1', [`sfx\\_${tag}%`]); await db.end(); await Promise.all([bc.close(), mc.close()]); }
 });

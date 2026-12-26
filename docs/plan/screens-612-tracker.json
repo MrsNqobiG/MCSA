@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 222,
+    "works": 223,
     "partly": 181,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 139,
+    "not-found": 138,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -3223,10 +3223,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/research/helped — tests/tier1/study-findings.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F272: what a study found and what changed, once a quarter, for the men in it; two admins; never under 10 men in it. Nothing is collected for a study yet, and the page says so. Words unsigned"
     },
     {
       "code": "ST-15",

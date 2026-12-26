@@ -33,6 +33,12 @@ describe.skipIf(!HAVE_DB)('the answers to a professional who asked to join', () 
     expect(await ex.submitForReview(e.id)).toEqual({ ok: true }); expect((await inList(e.id))?.before).toMatchObject([{ decision: 'more_info', note: 'council said renew' }]);
   });
 
+  it('F273: more men wait than one page shows: those who waited longest come first, and the count of the rest is true', async () => {
+    for (let i = 0; i < 3; i++) await applied(); const all = await ex.waitingExperts(); expect(all).toBeGreaterThanOrEqual(3);
+    const two = await ex.pendingExperts(null, 2), more = await ex.pendingExperts(null, 1000); expect(two).toHaveLength(2); expect(two.map((x) => x.accountId)).toEqual(more.slice(0, 2).map((x) => x.accountId));
+    const at = more.map((x) => new Date(x.submittedAt).getTime()); expect(at).toEqual([...at].sort((x, y) => x - y));
+  });
+
   it('a no: he reads why and leaves the list; his second look is answered by somebody else, once', async () => {
     const [e, m, other] = [await applied(), await one('moderator'), await one('moderator')];
     expect(await ex.askVerificationLook(e.id, '')).toEqual({ ok: false, reason: 'not_now' }); expect(await ex.decideVerification(m, e.id, 'declined', 'not on the register', '')).toEqual({ ok: false, reason: 'words_required' });

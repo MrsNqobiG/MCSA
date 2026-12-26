@@ -32,6 +32,7 @@
     </form>
   {:else}
     {#if data.items.length === 0}<p class="empty">Nobody waiting.</p>{/if}
+    {#if data.more}<p class="meta" data-more>These are the {data.items.length} who have waited longest. {data.more === 1 ? 'One more waits after them and shows' : `${data.more} more wait after them and show`} here as you answer these.</p>{/if}
     <ul class="items">
     {#each data.items as item (item.accountId)}
       <li class="item">

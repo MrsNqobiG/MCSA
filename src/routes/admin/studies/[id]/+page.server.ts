@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { addSession, closeStudy, dropStudy, MOST, openStudy, register, saveStudy, type Study } from '$lib/server/studies';
-import { DOWN, NO } from '$lib/study-says';
+import { dropFinding, findingsOf, MOST_WORDS, quarters, showFinding, writeFinding, type Finding } from '$lib/server/study-findings';
+import { DOWN, NO, NO_FINDING } from '$lib/study-says';
 import { makeRequest, requestsOf, type Request } from '$lib/server/research-requests';
 import { NO as NO_REQUEST } from '$lib/request-says';
 
@@ -12,10 +13,11 @@ export const csr = false;
 const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin role');
 /** RS-02 (F270): one study. Rounded totals, never who. */
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
-  setHeaders({ 'cache-control': 'private, no-store' }); const me = admin(locals), base = { most: MOST, did: url.searchParams.get('did') }; let s: Study | undefined, requests: Request[]; try { [[s], requests] = await Promise.all([register(me, params.id), requestsOf(me, params.id)]); } catch { return { ...base, s: null, requests: [] }; } if (!s) throw error(404, 'This study is not here any more.'); return { ...base, s, requests: requests.map((r) => ({ id: r.id, team: r.team, state: r.state, late: r.late })) };
+  setHeaders({ 'cache-control': 'private, no-store' }); const me = admin(locals), base = { most: { ...MOST, words: MOST_WORDS }, quarters: quarters(), did: url.searchParams.get('did') }; let s: Study | undefined, requests: Request[], findings: Finding[]; try { [[s], requests, findings] = await Promise.all([register(me, params.id), requestsOf(me, params.id), findingsOf(me, params.id)]); } catch { return { ...base, s: null, requests: [], findings: [] }; } if (!s) throw error(404, 'This study is not here any more.'); return { ...base, s, findings, requests: requests.map((r) => ({ id: r.id, team: r.team, state: r.state, late: r.late })) };
 };
 const text = z.string().max(5000).catch(''), Save = z.object({ version: z.coerce.number().int(), title: text, about: text, collects: text, ethicsBy: text, ethicsRef: text }), Open = z.object({ version: z.coerce.number().int(), how: text });
 const Session = z.object({ at: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/), format: text, recorded: text }), Team = z.object({ team: text }), Sure = z.object({ sure: z.literal('yes') });
+const Found = z.object({ quarter: text, found: text, did: text }), One = z.object({ id: text, sure: text });
 const to = (id: string, did: string) => redirect(303, `/admin/studies/${id}?did=${did}`);
 export const actions: Actions = {
   save: async ({ locals, params, request }) => {
@@ -33,6 +35,17 @@ export const actions: Actions = {
   link: async ({ locals, params, request, url }) => {
     const me = admin(locals), { team } = Team.parse(Object.fromEntries(await request.formData())); let r; try { r = await makeRequest(me, params.id, team); } catch { return fail(503, { message: DOWN, team }); }
     return r.ok ? { link: `${url.origin}/studies/request/${r.code}` } : fail(r.reason === 'moved' ? 409 : 400, { message: NO_REQUEST[r.reason], team });
+  },
+  found: async ({ locals, params, request }) => {
+    const me = admin(locals), note = Found.parse(Object.fromEntries(await request.formData())); let r; try { r = await writeFinding(me, params.id, note); } catch { return fail(503, { message: DOWN, note }); }
+    if (!r.ok) return fail(r.reason === 'gone' || r.reason === 'twice' ? 409 : 400, { message: NO_FINDING[r.reason], note }); throw to(params.id, 'found');
+  },
+  show: async ({ locals, params, request }) => {
+    const me = admin(locals), p = One.parse(Object.fromEntries(await request.formData())); let r; try { r = await showFinding(me, params.id, p.id, p.sure === 'yes'); } catch { return fail(503, { message: DOWN }); }
+    if (!r.ok) return fail(r.reason === 'gone' ? 409 : 400, { message: NO_FINDING[r.reason] }); throw to(params.id, 'shown');
+  },
+  dropFound: async ({ locals, params, request }) => {
+    const me = admin(locals), p = One.parse(Object.fromEntries(await request.formData())); let ok; try { ok = await dropFinding(me, params.id, p.id); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: NO_FINDING.gone }); throw to(params.id, 'unfound');
   },
   close: async ({ locals, params, request }) => {
     const me = admin(locals); if (!Sure.safeParse(Object.fromEntries(await request.formData())).success) return fail(400, { message: 'Tick the box first. Nothing changed.' }); let ok; try { ok = await closeStudy(me, params.id); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: NO.moved }); throw to(params.id, 'closed');

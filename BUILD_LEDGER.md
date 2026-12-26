@@ -9188,3 +9188,13 @@ GUARD: `tests/tier1/studies.test.ts`, `tests/e2e/studies.spec.ts`
 - **Found and fixed on the way:** `static/plain-forms.js` read `form.method`. A field named "method" hides that, so the form skipped the check for signal and what was typed could be lost. It reads the attribute now. The test failed first.
 - **Open, not explained:** in Chromium the press on "Start the draft" hung twice in the first runs of this test (the page waited for an answer until the test ended). It did not come back in about 470 presses in the same order and 24 more runs of the two tests. The cause is not known.
 GUARD: `tests/tier1/research-requests.test.ts`, `tests/e2e/research-requests.spec.ts`
+
+### F272 — "Your data helped": what a study found, for the men in it (26 Dec 2026)
+**Limits first:** nothing is collected for any study yet, so there is nothing true to write here for real men; the page says so. The check for small numbers catches plain ones ("3 men", "seven of the men"), not every way of writing one: the second admin answers for the rest. The words are unsigned (⟦COPY-UNREVIEWED⟧). How long a closed study keeps its findings is not decided. No screen reader and no real phone.
+- ST-14. One admin writes what men told us and what changed, once a quarter; a different admin shows it. It can't be shown while fewer than 10 men are in the study. A man sees only studies he is in now; when he leaves, they leave his page. Nobody is told who reads it. One admin can take it away. Migration 0166.
+GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
+
+### F273 — The verification list says how many more wait (26 Dec 2026)
+**Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
+- DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
+GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`

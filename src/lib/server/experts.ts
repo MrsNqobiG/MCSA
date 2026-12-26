@@ -162,13 +162,14 @@ export async function askVerificationLook(accountId: string, words: string): Pro
 }
 
 /** For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Nothing is decrypted here (L362): the verifier reveals one registration number at a time with revealRegistration(). */
-export async function pendingExperts(me: string | null = null) {
+const WAITS = `a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`; // F195: a man who was told no and sent nothing new does not wait for anybody
+export const waitingExperts = async (): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id WHERE ${WAITS}`)).rows[0].n;
+export async function pendingExperts(me: string | null = null, most = 50) {
   const op = getPool('operational');
   const rows = (await op.query(
     `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at, ${FILE_AS_OF} AS seen
        FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL
-      ORDER BY p.submitted_at LIMIT 50`)).rows; // F195: a man who was told no and sent nothing new does not wait for anybody
+      WHERE ${WAITS} ORDER BY p.submitted_at, a.id LIMIT $1`, [most])).rows; // the page says how many more wait
   const out = [];
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;

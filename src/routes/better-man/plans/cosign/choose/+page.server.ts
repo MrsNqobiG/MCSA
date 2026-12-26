@@ -18,6 +18,7 @@ const NO = {
   empty: 'That Plan has no name or step. Nothing was sent.',
   not_allowed: "You can't ask him right now. Nothing was sent. Pick someone else.",
   already_asked: 'You have already asked someone about this Plan. Nothing more was sent.',
+  leaving: 'You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy.', // L833
   passed: 'He passed on this Plan. Nothing was sent. Pick someone else.',
   too_many: 'You have ten requests waiting. Take one back under Plans to back first. Nothing was sent.'
 } as const;

@@ -118,12 +118,12 @@ for (const next of ['nobody', 'another man']) test(`the question is up when he i
   await logOutIn(other); await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (next !== 'nobody') await signIn(other, b);
   await page.waitForTimeout(1000); await expect(page.locator(NUMBERS).first(), 'the numbers stay').toBeVisible();
-  const answers: { ok?: boolean; ticketId?: string }[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/crisis/tickets')) answers.push(await r.json().catch(() => ({}))); });
+  const refs = watchTickets(page), answers: { ok?: boolean; ticketId?: string }[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/crisis/tickets')) answers.push(await r.json().catch(() => ({}))); });
   await page.locator('[data-action="askNowYes"]').click();
   await expect(page.locator('[data-host="ticket-status"]')).toContainText(next === 'nobody' ? 'without your name' : 'without your name, because someone else is signed in on this phone', { timeout: 20_000 });
-  await page.waitForTimeout(2500); expect(answers.filter((x) => x.ok), 'once').toHaveLength(1);
+  await page.waitForTimeout(2500); expect(answers.filter((x) => x.ok), 'once').toHaveLength(1); expect(answers[0].ticketId, 'no id is given back, by design').toBeUndefined();
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
-  try { expect((await db.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [answers.find((x) => x.ok)?.ticketId])).rows, 'under nobody\'s name, never the man who is here now').toEqual([{ raised_by: null }]); } finally { await db.end(); }
+  try { expect((await db.query('SELECT raised_by FROM clinical.crisis_tickets WHERE client_ref::text = $1', [JSON.parse(refs[0]).clientRef])).rows, 'one request, under nobody\'s name, never the man who is here now').toEqual([{ raised_by: null }]); } finally { await db.end(); }
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await settle(other, '/'); await other.waitForTimeout(1500); await expect(ask(other)).toHaveCount(0); expect(theirs).toEqual([]);
 });

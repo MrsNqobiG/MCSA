@@ -61,3 +61,12 @@ test('the shoutout he got is the strong thing, and the question before he joins 
   await page.goto('/firesides'); await pressInView(page.getByRole('button', { name: 'Join this Fireside' }));
   expect(await page.getByRole('dialog').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('inset');
 });
+
+test('largest text on a small phone: the message box can never widen the Firesides page (G128, Firefox)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => localStorage.setItem('mcsa.access.v1', '{"textScale":2}'));
+  await join(page); await page.goto('/firesides');
+  await pressInView(page.getByRole('button', { name: 'Open the conversation' })); await expect(page.locator('.posts li')).toHaveCount(1);
+  await page.addStyleTag({ content: 'textarea { width: 403px !important; }' }); // the width Firefox counts for it; Chromium squeezes it by itself
+  expect(await page.locator('main ul > li, .thread, main form').evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().right)))).toBeLessThanOrEqual(320);
+});

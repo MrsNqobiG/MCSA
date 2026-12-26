@@ -8110,3 +8110,9 @@ GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `te
 - **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
 - **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
 GUARD: `tests/e2e/targets.ts` (`pressInView`)
+
+### G128 — In Firefox, the message box pushed the Firesides page off a small phone at the largest text (26 Dec 2026)
+- **Limits first:** found by PR 155's Firefox run at 320 px and 200% text. Firefox runs only on GitHub, so its next run is the proof. Here the fault was copied in Chromium by giving the box the width Firefox counts.
+- **DEFECT:** at 200% text the box's own width is 403 px and its column is 276 px. The page's columns grew to fit it, so lines ran off the side. `main` has the same columns, so it probably has the fault too; no test there looked.
+- **FIX:** the columns on this page can no longer grow past the phone, the box takes the column's width, and a long word in a post breaks instead of pushing. My lock-screen page (`/lock/unlock`) was checked: its columns share the space equally.
+GUARD: `tests/e2e/fire-together.spec.ts` (the new test fails on the old page)

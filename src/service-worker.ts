@@ -164,7 +164,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         // 'no-cache': our server is asked every time, so a corrected card is on his phone at the next open; unchanged, it costs a 304
-        const refresh = fetch(new Request(HELP_URL, { cache: 'no-cache' }))
+        const refresh = fetch(HELP_URL, { cache: 'no-cache' })
           .then((res) => {
             if (res.ok) void keep(HELP, HELP_URL, res);
             return res;

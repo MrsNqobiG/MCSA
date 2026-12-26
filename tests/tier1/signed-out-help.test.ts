@@ -79,9 +79,62 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     }
   });
 
-  it('the session check itself failed (a database fault): try again, never "signed out"', async () => {
-    const r = await press(null, {}, { sessionUnknown: true });
-    expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+  // operator, 30 Nov and 1 Dec, "do both": send it at once without his name, and keep trying as his
+  describe('the sign-in check itself failed (a database fault)', () => {
+    const down = { sessionUnknown: true };
+    const claim = (row: { id: string }, who: string) => cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2 WHERE id = $1`, [row.id, who]);
+    it('goes at once, top tier, without a name, and the phone is told to go on trying as his', async () => {
+      const a = await man(), r = await press(null, { pageHandle: a.handle }, down);
+      expect(r.status).toBe(200); expect(r.rows).toEqual([expect.objectContaining({ raised_by: null, severity_tier: 1, status: 'broadcast' })]);
+      expect(r.body).toEqual({ ok: true, tier: 1, named: false, line: 'sentNoReply', again: true, helpUrl: '/help' });
+      const still = await press(null, { clientRef: r.clientRef, pageHandle: a.handle }, down);
+      expect([still.rows.length, still.body.again]).toEqual([1, true]);
+    });
+    it('the check works again: the same request gets his name, once, in its place, and he is told it is his', async () => {
+      const a = await man(), first = await press(null, {}, down);
+      const kept = await press(a, { clientRef: first.clientRef, queuedBy: a.handle });
+      expect(kept.rows).toEqual([expect.objectContaining({ id: first.rows[0].id, raised_by: a.accountId, status: 'broadcast' })]);
+      expect(kept.body).toMatchObject({ ok: true, notice: 'Your request for help from 1 minute ago has reached the on-call team.' }); expect(kept.body.again).toBeUndefined();
+      const live = await press(a, { clientRef: first.clientRef, pageHandle: a.handle });
+      expect(live.rows).toEqual([expect.objectContaining({ raised_by: a.accountId })]); expect(live.body.named).not.toBe(false);
+      const b = await man(), other = await press(b, { clientRef: first.clientRef, pageHandle: a.handle });
+      expect(other.rows[0].raised_by, 'never moved to another man').toBe(a.accountId);
+    });
+    it('somebody has claimed it meanwhile: it still gets his name; one that is his own claim, or closed, does not', async () => {
+      const a = await man(), p = await man();
+      const x = await press(null, {}, down); await claim(x.rows[0], p.accountId);
+      expect((await press(a, { clientRef: x.clientRef })).rows[0].raised_by).toBe(a.accountId);
+      const y = await press(null, {}, down); await claim(y.rows[0], a.accountId);
+      expect((await press(a, { clientRef: y.clientRef })).rows[0].raised_by).toBeNull();
+      const z = await press(null, {}, down); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed', closed_at = now() WHERE id = $1`, [z.rows[0].id]).catch(() => cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [z.rows[0].id]));
+      expect((await press(a, { clientRef: z.clientRef })).rows[0].raised_by).toBeNull();
+    });
+    it('Crisis features is off: it stays with the team without his name, nothing is recorded, and the phone stops', async () => {
+      const a = await man(false), first = await press(null, {}, down);
+      const r = await press(a, { clientRef: first.clientRef });
+      expect([r.status, r.rows[0].raised_by, r.body.line, r.body.again]).toEqual([200, null, 'sentNoReply', undefined]);
+      expect(await onceRecords(a.accountId)).toBe(0);
+    });
+    it('he had said Yes in the moment: that Yes is recorded when his name goes on', async () => {
+      const a = await man(false), first = await press(null, { askedNow: true }, down);
+      expect((await press(a, { clientRef: first.clientRef, askedNow: true })).rows[0].raised_by).toBe(a.accountId);
+      expect(await onceRecords(a.accountId)).toBe(1);
+    });
+    it('another man is signed in on this phone by then, or nobody is: it never gets a name', async () => {
+      const a = await man(), b = await man(), first = await press(null, { pageHandle: a.handle }, down);
+      expect((await press(b, { clientRef: first.clientRef, pageHandle: a.handle })).rows[0].raised_by).toBeNull();
+      expect((await press(b, { clientRef: first.clientRef, queuedBy: a.handle })).status).toBe(409);
+      const out = await press(null, { clientRef: first.clientRef });
+      expect([out.rows[0].raised_by, out.body.again]).toEqual([null, undefined]);
+    });
+    it('DEFECT: a copy kept on the phone was refused as "not yours", so the phone deleted it: now try again, and it stays', async () => {
+      const a = await man(), r = await press(null, { queuedBy: a.handle }, down);
+      expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+    });
+    it('the check: one sent while he was simply signed out never gets his name later', async () => {
+      const a = await man(), first = await press(null);
+      expect((await press(a, { clientRef: first.clientRef })).rows[0].raised_by).toBeNull();
+    });
   });
 
   it('kept from before, and he signs in: raised as his, and he is told how old it is', async () => {

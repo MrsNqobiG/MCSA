@@ -39,5 +39,5 @@ export async function goes(who: string): Promise<Goes> {
   const his = (who || here?.who || '').toLowerCase(); // opened with no signal: the app knows somebody is signed in, not who
   if (!j || !g || !q || !m) return null;
   const waiting = m.filter(({ value: v }) => GOING.has(v.kind) && 'who' in v && v.who.toLowerCase() === his && !('no' in v && v.no)).length;
-  return { asked: !!q['/api/crisis/tickets'], journal: j.entries.length + j.unreadable, goals: g.goals.length + g.unreadable, unsent: waiting + Object.values(q).reduce((a, b) => a + b, 0) };
+  return { asked: !!q['/api/crisis/tickets'], journal: j.entries.length + j.unreadable, goals: g.goals.length + g.unreadable, unsent: waiting + Object.entries(q).reduce((a, [k, b]) => a + (k === 'went' ? 0 : b), 0) };
 }

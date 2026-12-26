@@ -87,10 +87,22 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
   }
 }
 
+const NAME_WAITS = `EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'nameWaits' = 'true')`;
 /** F43: the request this phone has already sent (its own one-time ref), if any. */
-export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null } | null> {
-  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
-  return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; nameWaits: boolean } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, ${NAME_WAITS} AS waits FROM clinical.crisis_tickets t WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.waits } : null;
+}
+/**
+ * F271 ("do both"): his request went without his name because the sign-in check was failing. It gets his name when the same phone sends the
+ * same request again (its one-time ref) and he is known and consents. Only such a request, only while it is open and has no name, and never
+ * one that this same man, as a professional, holds. Its place in the queue, its time and its alerts stay as they are.
+ */
+export async function putNameTo(ref: string, accountId: string): Promise<boolean> {
+  const r = await getPool('clinical').query(
+    `UPDATE clinical.crisis_tickets t SET raised_by = $2 WHERE t.client_ref = $1 AND t.raised_by IS NULL AND t.status <> 'closed' AND t.claimed_by IS DISTINCT FROM $2 AND ${NAME_WAITS} RETURNING t.id`, [ref, accountId]);
+  if (r.rowCount) await auditEvent(accountId, 'ticket.named_late', { ticketId: r.rows[0].id });
+  return (r.rowCount ?? 0) > 0;
 }
 export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
   const r = await insertTicket(getPool('clinical'), opts);

@@ -316,7 +316,8 @@ export async function keptByPath() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
-        out[msg.path] = (out[msg.path] ?? 0) + 1;
+        const kind = msg.body?.went ? 'went' : msg.path; // F271: the team has this one; only his name is still to come
+        out[kind] = (out[kind] ?? 0) + 1;
       } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
     }
     return out;
@@ -344,6 +345,26 @@ export async function removeWhere(pred) {
   } finally {
     db.close();
   }
+}
+
+/** F271: this kept help request has reached the team without his name. It stays, to be sent once more as his. @param {string} ref */
+export async function markWent(ref) {
+  const db = await openExisting();
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
+      if (msg.path !== '/api/crisis/tickets' || msg.body?.clientRef !== ref || msg.body.went) continue;
+      msg.body.went = true;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
+      const store = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
+      if (await done(store.get(it.id))) await done(store.put({ iv, ct, id: it.id })); // gone meanwhile (a log-out, or it was sent): it stays gone
+    }
+  } finally { db.close(); }
 }
 
 /**

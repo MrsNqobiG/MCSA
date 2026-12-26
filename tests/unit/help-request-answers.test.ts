@@ -149,3 +149,29 @@ describe('another tab logs him out and what this phone kept is gone (F261)', () 
     const p = await page(); try { p.r.keptIsGone(); expect(p.states).toEqual([]); p.signal(); await p.r.start(); p.r.keptIsGone(); expect(p.states.at(-1)).toBe('sentNoReply'); expect(p.refs).toHaveLength(1); } finally { p.end(); }
   });
 });
+
+/** "do both" (operator, 30 Nov): it went at once without his name, because the server could not tell who he is; the phone goes on, to put his name to it. */
+describe('sent without his name while the sign-in check was failing', () => {
+  const again = () => json(200, { ok: true, line: 'sentNoReply', again: true });
+  const page = (answers: (() => Response)[]) => {
+    const states: string[] = [], went: string[] = [], removed: number[] = [], refs: string[] = [];
+    vi.useFakeTimers();
+    const r = createHelpRequester({
+      enqueue: async () => {}, removeQueued: async () => { removed.push(1); }, markWent: async (ref: string) => { went.push(ref); }, setState: (s: string) => { states.push(s); }, askNow: () => { states.push('ASKED'); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); return (answers.shift() ?? (() => html(502)))(); }) as never
+    } as never);
+    return { r, states, went, removed, refs };
+  };
+  it('he reads that it went without his name; the kept copy stays; the next try puts his name to the same request', async () => {
+    const p = page([again, () => json(200, { ok: true, ticketId: 't' })]);
+    try {
+      await p.r.start(); expect(p.states.at(-1)).toBe('sentNoReply'); expect(p.removed).toEqual([]); expect(p.went).toEqual([p.refs[0]]);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(p.states.at(-1)).toBe('sent'); expect(new Set(p.refs).size).toBe(1); expect(p.removed).toEqual([1]);
+    } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+  it.each([['no signal', () => html(502)], ['a no', () => json(403, { ok: false, reason: 'consent_required' })]])('then %s: the line never goes back to "not sent", and he is not asked again', async (_n, next) => {
+    const p = page([again, next, next, next, next, next, next]);
+    try { await p.r.start(); await vi.advanceTimersByTimeAsync(400_000); expect(p.states.slice(p.states.indexOf('sentNoReply')).every((s) => s === 'sentNoReply')).toBe(true); } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+});

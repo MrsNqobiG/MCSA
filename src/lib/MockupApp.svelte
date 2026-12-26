@@ -15,7 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
-  import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, markWent, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, leavingMan, tagOf } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
@@ -236,6 +236,7 @@
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
+    markWent,
     pageHandle: () => myHandle, // F41: whose page this is
     setState: (st) => { logic.setState({ x_ticket: st }); holdLogOut(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
@@ -968,7 +969,7 @@
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
-        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
+        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?' && p !== 'went')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now

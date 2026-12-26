@@ -20,6 +20,7 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
+ *   markWent?: (ref: string) => Promise<void>,
  *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
  *   pageHandle?: () => string,
  *   askNow?: () => void,
@@ -28,7 +29,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, went?: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -43,24 +44,33 @@ export function createHelpRequester(deps) {
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
-      if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
+      if (answer === 'sent') { outcome = json.again === true ? 'again' : 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
+    if (outcome === 'again') went(run, line);
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      deps.setState(outcome === 'sent' ? (line ?? 'sent') : '');
-      if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
+      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : ''); // F271: it is with the team, whatever comes after
+      if (outcome === 'ask' && !run.went) deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
     }
     run.attempt++;
-    deps.setState(run.kept ? 'queued' : 'notSaved');
+    if (!run.went) deps.setState(run.kept ? 'queued' : 'notSaved');
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
+  }
+
+  /** F271 (operator, 30 Nov, "do both"): the team has it, without his name, because the server could not tell who he is just now. The page and
+   *  the kept copy go on, to put his name to the same request; from here on nothing says that it has not gone. @param {any} run @param {string | undefined} line */
+  function went(run, line) {
+    if (!run.went) void deps.markWent?.(run.ref).catch(() => {});
+    run.went = true;
+    deps.setState(line ?? 'sentNoReply');
   }
 
   function schedule(run) {
@@ -99,7 +109,7 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref) return false;
       cur.over = true; // answered: never again when signal is back
       finish(cur);
-      deps.setState(sent ? (line ?? 'sent') : '');
+      if (sent || !cur.went) deps.setState(sent ? (line ?? 'sent') : '');
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
@@ -113,7 +123,7 @@ export function createHelpRequester(deps) {
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */
     goNow() {
-      if (!cur || cur.busy) return;
+      if (!cur || cur.busy || cur.went) return;
       deps.setState('sending');
       cur.done = false;
       void attempt(cur);
@@ -128,7 +138,7 @@ export function createHelpRequester(deps) {
       run.kept = false;
       if (!was) return; // not kept yet: start() sees it
       if (run.done) window.addEventListener('online', run.onOnline);
-      if (!run.busy) deps.setState('notSaved');
+      if (!run.busy && !run.went) deps.setState('notSaved');
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

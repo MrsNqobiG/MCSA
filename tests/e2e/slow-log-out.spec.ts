@@ -510,3 +510,14 @@ for (const last of ['nobody', 'another man']) test(`F281: a man whose sign-in na
   await quietJoin(page, b); await context.clearCookies({ name: 'mcsa_named' }); await page.goto('/messages'); await expect.poll(() => isNamed(page, b).catch(() => false), { message: 'it may load again as his' }).toBe(true);
   await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet');
 });
+
+for (const how of ['the page is closed before MCSA answers the log-out', 'MCSA does not answer the log-out again either']) test(`F284: he logged out with no signal, and Messages is opened with signal; ${how}: his inbox is not kept again, and the next person reads nothing of it`, async ({ page, context }) => {
+  const a = name(), WORDS = 'Made up words of a brother'; await quietJoin(page, a); await through(page, a); await expect.poll(() => isNamed(page, a)).toBe(true);
+  await context.route('**/api/dm', async (r) => { const res = await r.fetch(), body = await res.json(); if (body.me) body.threads = [{ id: '11111111-1111-4111-8111-111111111111', handle: 'made_up_brother', state: 'open', last: WORDS, lastAt: new Date().toISOString(), unread: 0, mine: false }]; await r.fulfill({ response: res, json: body }); });
+  await context.route('**/api/auth/signout', (r) => r.abort()); await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect.poll(() => owed(page)).toBe('o'); await expect.poll(() => leftOf(page)).toEqual([]);
+  if (how.startsWith('the page')) { await context.unroute('**/api/auth/signout'); await context.route('**/api/auth/signout', () => { /* on its way */ }); }
+  await page.goto('/messages'); await expect(main(page), 'MCSA still says it is him').toContainText(WORDS); await page.waitForTimeout(700);
+  if (!how.startsWith('the page')) { await page.goto('/messages'); await expect(main(page)).toContainText(WORDS); await page.waitForTimeout(700); }
+  await page.goto('/works-offline.html'); expect.soft(await isNamed(page, a), 'his mark').toBe(false); expect.soft(await leftOf(page), 'nothing of his is on this phone').toEqual([]);
+  await context.unroute('**/api/dm'); await context.route('**/api/**', (r) => r.abort()); await page.goto('/messages'); await expect(main(page)).toContainText("Couldn't get your messages"); await expect(main(page)).not.toContainText(WORDS);
+});

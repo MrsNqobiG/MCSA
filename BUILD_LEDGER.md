@@ -8193,7 +8193,14 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/unit/safety-kept-early.test.ts`
 GUARD: `tests/e2e/slow-log-out.spec.ts`
 
 ### F283 — A sign-in whose next page never came left him signed in and not named (26 Dec 2026)
-**Limits first:** shown by sending the sign-in and not opening the page after it, as when the signal drops. The two passkey routes and `/mfa/enrol` go through the same line but have no test of their own for this.
+**Limits first:** shown by sending the sign-in and not opening the page after it, as when the signal drops. Each route that starts or renews a session is tested for both cookies: sign-in, the code, setting the code up, and both passkey routes.
 - FINDING (the supervisor's reading): his session came with one answer and his name with the next page, `/signin/next`. In between, `/journal` opened by its address showed him **the last man's journal**, in all three browsers.
 - **Now:** `setSessionCookie()` names him in the same answer, so no route can do one without the other. It is only called once a sign-in is complete: a right passphrase alone, or a wrong code, names nobody where a second step is needed. `/signin/next` still names him too.
-GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/tier1/session-life.test.ts`
+GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/tier1/session-life.test.ts`, `tests/e2e/passkeys.spec.ts`
+
+### F284 — After a log-out with no signal, his inbox could be kept on the phone again and read by the next person (26 Dec 2026)
+**Limits first:** until MCSA answers the log-out, his sign-in still stands there. Whoever opens Messages with signal in that moment sees his inbox from MCSA itself; this only stops the phone from keeping it. That moment is told to him when he logs out ("your sign-in here ends when MCSA is next opened with signal").
+- FINDING (while measuring the supervisor's question about the mark): Messages sends the owed log-out and asks for the inbox at the same time. Where the inbox came first, the phone kept it. If the page was then closed, or that log-out failed too, **the next person opened Messages with no signal and read his conversations: the other man's name and the last line.** In all three browsers. The same code is in main, so it is not new.
+- F281 alone did not close it: on a second look at Messages the inbox was still kept.
+- **Now:** while a log-out is owed, the messages store takes nothing in (`add()`, `message-store.ts`, the one place all of it goes through).
+GUARD: `tests/e2e/slow-log-out.spec.ts`

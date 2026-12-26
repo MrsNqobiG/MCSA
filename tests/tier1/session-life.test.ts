@@ -45,9 +45,9 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
 
   it('F283: whoever a sign-in lets in is named on the phone in the same answer, and never before his second step is done', async () => {
     const jar = () => { const set: Record<string, string> = {}; return { set: (n: string, v: string) => { set[n] = v; }, get: (n: string) => set[n], delete: (n: string) => { delete set[n]; }, names: () => Object.keys(set).sort(), all: set }; };
-    const post = async (action: unknown, cookies: ReturnType<typeof jar>, fields: Record<string, string>) => {
+    const post = async (action: unknown, cookies: ReturnType<typeof jar>, fields: Record<string, string>, locals: unknown = {}) => {
       const body = new FormData(); for (const [k, v] of Object.entries(fields)) body.set(k, v);
-      return (action as (e: unknown) => Promise<unknown>)({ request: new Request('https://x/', { method: 'POST', body }), cookies }).catch((e) => e);
+      return (action as (e: unknown) => Promise<unknown>)({ request: new Request('https://x/', { method: 'POST', body }), cookies, locals }).catch((e) => e);
     };
     const signin = (await import('../../src/routes/signin/+page.server')).actions.default, second = (await import('../../src/routes/mfa/+page.server')).actions.default, mfa = await import('../../src/lib/server/mfa');
     const tag = (h: string) => createHash('sha256').update('mcsa-whose|' + h.toLowerCase()).digest('hex').slice(0, 16);
@@ -61,6 +61,13 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
     const his = jar(); await post(signin, his, { handle: he.handle, passphrase: PASS }); expect(his.names(), 'the passphrase alone names nobody').toEqual(['mcsa_mfa']);
     const code = await generate({ secret }); await post(second, his, { code: code === '000000' ? '000001' : '000000' }); expect(his.names(), 'nor does a wrong code').toEqual(['mcsa_mfa']);
     await post(second, his, { code }); expect(his.names()).toEqual(['mcsa_named', 'mcsa_session']); expect(his.all.mcsa_named).toBe(tag(he.handle));
+
+    // setting up the code renews his session: he is named there too, and a wrong code changes nothing
+    const enrol = (await import('../../src/routes/mfa/enrol/+page.server')).actions.default, she = await join(), key = mfa.beginEnrolment(she.handle).secret, hers = jar();
+    hers.set('mcsa_mfa_enrol', mfa.sealPending({ accountId: she.accountId, secret: key }));
+    const locals = { session: { accountId: she.accountId, handle: she.handle, role: 'moderator', verificationState: 'verified' } }, right = await generate({ secret: key });
+    await post(enrol, hers, { code: right === '000000' ? '000001' : '000000' }, locals); expect(hers.names()).toEqual(['mcsa_mfa_enrol']);
+    await post(enrol, hers, { code: right }, locals); expect(hers.names()).toEqual(['mcsa_named', 'mcsa_session']); expect(hers.all.mcsa_named).toBe(tag(she.handle));
   });
 
   it('a session past its time is nobody', async () => {

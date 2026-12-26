@@ -28,7 +28,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -38,8 +38,9 @@ export function createHelpRequester(deps) {
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line;
+    const asHim = !run.notHim;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
@@ -49,12 +50,13 @@ export function createHelpRequester(deps) {
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
+    if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
       deps.setState(outcome === 'sent' ? (line ?? 'sent') : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
-      await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
+      await unkeep(run).catch(() => {});
       return;
     }
     run.attempt++;
@@ -75,12 +77,43 @@ export function createHelpRequester(deps) {
     if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
   }
 
+  /** the copy on the phone */
+  const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt });
+  const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
+
   return {
+    /** the one-time reference of the request on this page */
+    ref: () => cur?.ref,
+    /** still going: another press is this same request */
+    open: () => Boolean(cur && !cur.done),
+    /**
+     * N20: "I'm not <handle>", said after it went, or was kept, under that name. The same request (same reference), marked.
+     * The copy on the phone is swapped for a marked one first, so it can never go later under that name.
+     */
+    async notHim() {
+      const run = cur;
+      if (!run || run.notHim) return;
+      run.notHim = true;
+      run.askedNow = false;
+      run.over = false; // open again, so a log-out in another tab (F261) and signal coming back are heard for it
+      run.gone = false;
+      window.addEventListener('online', run.onOnline);
+      if (!run.busy) deps.setState('sending');
+      try {
+        await unkeep(run);
+        if (!run.gone) await keep(run);
+        if (run.gone) await unkeep(run); // he was logged out in another tab meanwhile: nothing of it is left on this phone
+        run.kept = !run.gone;
+      } catch { run.kept = false; }
+      if (run !== cur || run.busy) return; // the copy on its way sees the mark when it lands
+      run.done = false;
+      await attempt(run);
+    },
     /** Called right after the numbers are on screen. */
-    /** @param {{ askedNow?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch) */
+    /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true, onOnline: () => {} };
+      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
       run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
       if (cur) window.removeEventListener('online', cur.onOnline);
       cur = run;
@@ -88,7 +121,7 @@ export function createHelpRequester(deps) {
       deps.setState('sending');
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
-        await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt });
+        await keep(run);
         run.kept = !run.gone;
       } catch { run.kept = false; }
       await attempt(run);

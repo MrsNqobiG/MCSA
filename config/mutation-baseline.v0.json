@@ -73,14 +73,14 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "consent-wording": {
-      "score": 62.5,
+      "score": 95.8,
       "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "crisis-consent": {
-      "score": 75,
+      "score": 100,
       "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "care": {
       "score": 82.1,

@@ -197,6 +197,8 @@ export async function leavingMan(handle) {
   } catch { return false; }
 }
 const MARK = 'mcsa.journal.mark.v1'; // private-store.js: which stores were made under this phone's present life
+/** the marker as it is now: none is made. null: none, or storage is blocked */
+export const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
 /** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
 export function makeRoom() {
   try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }

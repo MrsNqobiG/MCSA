@@ -12,7 +12,7 @@
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
-import { NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
+import { markNow, NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
 export { inTurn };
 
 const OPEN_MS = 2500;
@@ -26,8 +26,6 @@ const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => re
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
-/** the marker as it is now: none is made. null: none, or storage is blocked */
-const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
 /** this phone's marker (localStorage); null when storage is blocked */
 function phoneMark() {
   try {

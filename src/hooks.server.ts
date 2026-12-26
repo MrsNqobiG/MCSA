@@ -7,6 +7,7 @@ import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
+import { squeeze } from './lib/server/squeeze';
 import { ensureRooms } from './lib/server/posts';
 import { sweepTalk } from './lib/server/talk';
 import { sweepShoutouts } from './lib/server/shoutouts';
@@ -150,5 +151,5 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
   if (NO_STORE.test(event.url.pathname)) response.headers.set('Cache-Control', 'private, no-store');
-  return secure(response);
+  return secure(await squeeze(event, event.locals, response)); // L841
 };

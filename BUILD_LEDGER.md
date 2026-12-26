@@ -8062,3 +8062,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### G118 — A two-line button keeps space above and below its words (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. Only `.lk-btn`, the shared button, changes. The older `.primary` and `.ghost` buttons without it are as they were.
+- **DEFECT:** at large text the words of a button need two lines, and the letters touched its top and bottom edge. Found by review on the Pass it down picture (PR 141); the button is shared, so it showed on every page that has one.
+- **FIX:** 10 px above and below. A button already has a least height, so a one-line button is exactly as high as it was, on the triage screen too. The help button and the crisis card do not use this style.
+GUARD: `tests/e2e/button-room.spec.ts` (the large-text test failed before the fix; the other holds the one-line heights)

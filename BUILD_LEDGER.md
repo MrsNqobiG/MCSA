@@ -8069,3 +8069,11 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 - **DEFECT:** above 1 second of delay, POST `/api/posts`, POST `/api/checkin`, `/signin`, `/mfa` and passkey sign-in got "busy". His words or his mood can be the first sign that he is in danger, and nobody can take a request who can't sign in. The word on check-ins never being shed stood only on a branch that never merged.
 - **Now:** never turned away, by exact path. Reading and reacting to posts, setting up a passkey and look-alike paths still are. Sign-in keeps its own limit on tries.
 - GUARD: `tests/unit/load-shed.test.ts`
+
+## L832 — An overloaded server sends moderators and admins to the distress queue, and never turns that queue away (26 Dec 2026)
+**Limits first:** no load run was made and no browser test: the measured delay is set by hand in the tests. The delay is read when he signs in, on the server that answers him; if the strain starts or ends a moment later he may still meet "busy", or land on the queue on a normal day. The queue has no menu to his own desk that works while the server is strained. A member whose deletion is planned is still sent to `/settings/keep-account`, which can be turned away. AD2 also names the staff status strip as never turned away; not checked here.
+- **Operator, 21 Dec, word for word as recorded on `kb/vault`:** "Send to review queue" (asked: when the server is overloaded, where should moderators land after signing in?). The record adds that admins go there too. **AD2** (`operator/OPERATOR_RESILIENCE_v1.md`): "Never shed, under any load: ... the distress review queue."
+- **DEFECT (on main):** above 1 second of delay both `/moderate` and `/review` got "busy", so a moderator could sign in (L818) and reach nothing, and nobody could read the distress queue.
+- **Now:** `/review` is never turned away, and a config that names it is refused at start. `/signin/next` asks the same rule the server uses, so the two can't differ. Professionals and members go where they always go.
+- Built on `gemini/never-shed-posts-signin` (`ec257524`, L818): that one goes in first.
+- GUARD: `tests/unit/signin-next-strain.test.ts`, `tests/unit/load-shed.test.ts`

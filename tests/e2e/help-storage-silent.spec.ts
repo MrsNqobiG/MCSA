@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 
 /**
- * F275: a browser may never answer when a page opens its storage (Safari has done this). "I'm not safe" waited for that, so it was never sent.
+ * F285: a browser may never answer when a page opens its storage (Safari has done this). "I'm not safe" waited for that, so it was never sent.
  * Here the page's own queue does not answer, or answers late; the server and its database are real.
  */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000 });

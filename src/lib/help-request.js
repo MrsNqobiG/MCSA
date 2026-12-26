@@ -54,7 +54,7 @@ export function createHelpRequester(deps) {
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'refused' ? 'refused' : ''); // F272: a no is said; 'ask' has its own question. F271: it is with the team, whatever comes after
+      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'refused' ? 'refused' : ''); // F282: a no is said; 'ask' has its own question. F281: it is with the team, whatever comes after
       if (outcome === 'ask' && !run.went) deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
@@ -65,7 +65,7 @@ export function createHelpRequester(deps) {
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
-  /** F271 (operator, 30 Nov, "do both"): the team has it, without his name, because the server could not tell who he is just now. The page and
+  /** F281 (operator, 30 Nov, "do both"): the team has it, without his name, because the server could not tell who he is just now. The page and
    *  the kept copy go on, to put his name to the same request; from here on nothing says that it has not gone. @param {any} run @param {string | undefined} line */
   function went(run, line) {
     if (!run.went) void deps.markWent?.(run.ref).catch(() => {});
@@ -79,7 +79,7 @@ export function createHelpRequester(deps) {
     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
   }
 
-  /** F275: the phone kept it after all, when the request was already on its way. It counts as kept, unless it is settled or no longer his:
+  /** F285: the phone kept it after all, when the request was already on its way. It counts as kept, unless it is settled or no longer his:
    *  then the copy goes again, so one press never becomes two requests. @param {any} run */
   async function keptLate(run) {
     if (run !== cur || run.over || run.gone) return deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
@@ -106,7 +106,7 @@ export function createHelpRequester(deps) {
       cur = run;
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
-      // B first, so the request is safe on the phone before the first network attempt can fail or the app close. F275: never for long. A
+      // B first, so the request is safe on the phone before the first network attempt can fail or the app close. F285: never for long. A
       // browser may never answer when it is asked for its storage (Safari has), and his request must not wait for that.
       let late = false, timer;
       const keeping = deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt })

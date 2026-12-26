@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 
 /**
- * F272: MCSA says no to a request for a person. He used to be told nothing. The operator: 1 Dec, a plain line under the numbers and he can ask
+ * F282: MCSA says no to a request for a person. He used to be told nothing. The operator: 1 Dec, a plain line under the numbers and he can ask
  * again; 28 Nov, "Take him to help" for a kept one that is refused because his Crisis features is off.
  */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000 });

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 
 /**
- * F271, the page's half of "do both" (operator, 30 Nov): the server could not tell who he is, so his request went without his name. The page says
+ * F281, the page's half of "do both" (operator, 30 Nov): the server could not tell who he is, so his request went without his name. The page says
  * so, goes on, and puts his name to the same request. The server's half is in tests/tier1/signed-out-help.test.ts; here its answer is played.
  */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000 });

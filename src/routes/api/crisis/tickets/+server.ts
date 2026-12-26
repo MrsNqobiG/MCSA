@@ -50,7 +50,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   if (!storeConfigured('clinical')) {
     return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   }
-  // F271: nobody can tell whose copy this is just now. "Not yours" would make the phone delete it, so: try again
+  // F281: nobody can tell whose copy this is just now. "Not yours" would make the phone delete it, so: try again
   const unknown = !locals.session && locals.sessionUnknown === true;
   if (unknown && parsed.data.queuedBy !== undefined) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   if (parsed.data.queuedBy !== undefined && queuedByMismatch(parsed.data.queuedBy, locals.session?.handle)) {
@@ -62,7 +62,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // second man's consent is neither read nor written. No ticket id in the answer: this is his session.
   const shared = !!parsed.data.pageHandle && !!locals.session && queuedByMismatch(parsed.data.pageHandle, locals.session.handle);
   // F43 (operator, 23 Dec: "Yes, send it"): his session has ended. The same: at once, without a name, nothing recorded as
-  // his consent. A session lookup that FAILED is not "signed out" (L93). F271 (operator, 30 Nov, "do both"): it goes at once without his
+  // his consent. A session lookup that FAILED is not "signed out" (L93). F281 (operator, 30 Nov, "do both"): it goes at once without his
   // name, and the phone is told to go on (`again`) with the same request, which gets his name as soon as the server knows him.
   const asked = parsed.data.consented === true || parsed.data.askedNow === true;
   const nameless = shared || (asked && !locals.session);
@@ -82,7 +82,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
     const prior = asked && ref ? await ticketByRef(ref) : null;
-    // F271: it went without his name only because the server could not tell who he was. Now it can: the rule every request follows decides
+    // F281: it went without his name only because the server could not tell who he was. Now it can: the rule every request follows decides
     const nameNow = !!prior && !nameless && prior.raisedBy === null && prior.nameWaits;
     if (prior && !nameNow && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null, unknown && prior.nameWaits);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;

@@ -94,7 +94,7 @@ export async function ticketByRef(ref: string): Promise<{ raisedBy: string | nul
   return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.waits } : null;
 }
 /**
- * F271 ("do both"): his request went without his name because the sign-in check was failing. It gets his name when the same phone sends the
+ * F281 ("do both"): his request went without his name because the sign-in check was failing. It gets his name when the same phone sends the
  * same request again (its one-time ref) and he is known and consents. Only such a request, only while it is open and has no name, and never
  * one that this same man, as a professional, holds. Its place in the queue, its time and its alerts stay as they are.
  */

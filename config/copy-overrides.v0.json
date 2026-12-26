@@ -92,11 +92,11 @@
     },
     "ticketRefused": {
       "value": "Your request did not reach the on-call team. Please call a number above now, or try again.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F272; the operator chose it on 1 Dec: \"option 1 + or try again\"): the line under the numbers when our server refused his request for a person. Plain crisis voice. Never promises contact."
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F282; the operator chose it on 1 Dec: \"option 1 + or try again\"): the line under the numbers when our server refused his request for a person. Plain crisis voice. Never promises contact."
     },
     "ticketRefusedOff": {
       "value": "Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F272; the operator approved the words \"as written\" on 28 Nov): the line under the numbers, above the question, when a request kept on this phone was refused because his Crisis features switch is off. Never promises contact."
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F282; the operator approved the words \"as written\" on 28 Nov): the line under the numbers, above the question, when a request kept on this phone was refused because his Crisis features switch is off. Never promises contact."
     },
     "ticketNotSaved": {
       "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",

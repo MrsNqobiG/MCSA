@@ -8027,7 +8027,7 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
-### F270 — One more try for "I'm not safe" before a log-out (26 Dec 2026)
+### F280 — One more try for "I'm not safe" before a log-out (26 Dec 2026)
 **Limits first:** the words are ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Only this phone's own requests are known here: a request that waits in another open tab and could not be kept on the phone is not seen. Whether a professional's answer can reach a man who has logged out is still open. If the page that asks cannot be loaded, the browser's own question says that the request will be deleted, without the extra try.
 - **DEFECT:** the operator decided on 29 and 30 Nov ("Let it complete", "One more try first") and 1 Dec ("wait and date them") that a log-out does not simply delete a help request that has not gone. That was built on a branch that was never merged; here a log-out deleted it.
 - **Now:** if one waits when he presses Log out, also one from an earlier opening of the app, the phone tries once more, for 13 seconds at most, with three numbers to call and "Stay signed in" on the screen all the while. It went: he is told, and logs out with one more tap, because a reply can only reach him while he is signed in. It went without his name: he is told that nobody can write back. It did not go: "Stay signed in", or "Log out: my request will not be sent". The phone cannot say what it holds: "Did you ask for help in the last few minutes?" With nothing waiting, one press logs him out as before.
@@ -8039,7 +8039,7 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/unit/log-out-one-more-try.test.ts`
 
-### F271 — "I'm not safe" goes at once when the sign-in check itself fails, and gets his name after (26 Dec 2026)
+### F281 — "I'm not safe" goes at once when the sign-in check itself fails, and gets his name after (26 Dec 2026)
 **Limits first:** if the clinical store is down as well, nothing can be raised and the phone keeps trying, as before. If he never opens the app on this phone again, the request stays without his name. The browser tests play the server's answer; the server's half is tested on the real route and database.
 - **DEFECT:** the operator decided on 30 Nov to "do both": send it at once without his name, and keep trying as his. Here the server said "try again", so nobody was told until the check worked.
 - **Now:** it goes at once, top tier, without a name, and he reads that. The page and the kept copy go on with the same request, and it gets his name when the server knows him and his consent stands: one request, in its place, never two. Never for another man, a closed request, or one he holds himself as a professional. The audit log records it (`ticket.named_late`).
@@ -8050,7 +8050,7 @@ GUARD: `tests/tier1/signed-out-help.test.ts`
 GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/e2e/help-do-both.spec.ts`
 
-### F272 — A refused request for a person is never passed over in silence (26 Dec 2026)
+### F282 — A refused request for a person is never passed over in silence (26 Dec 2026)
 **Limits first:** both lines are ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧, and in English only. While he is logging out or his recovery codes are on the screen he is not moved; the log-out panel says it there.
 - **DEFECT:** when MCSA refused "I'm not safe", the line under the numbers went blank.
 - **Now** (operator, 1 Dec): "Your request did not reach the on-call team. Please call a number above now, or try again.", and the button is there. A request kept on the phone that is refused later takes him to the numbers (operator, 28 Nov: "Take him to help"); if his Crisis features is off, the line says so and he is asked, and Yes sends it. A kept request of another man is dropped without a word to the man who is here.

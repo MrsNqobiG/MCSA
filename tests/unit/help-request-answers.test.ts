@@ -57,7 +57,7 @@ describe('the in-app attempts: only our own server settles a help request', () =
     const out = await run(() => json(400, { ok: false, helpUrl: '/help' }));
     expect(out.removed).toBe(1);
     expect(out.states).not.toContain('sent');
-    expect(out.states.at(-1), 'he is told, under the numbers (F272)').toBe('refused');
+    expect(out.states.at(-1), 'he is told, under the numbers (F282)').toBe('refused');
   });
   it('his switch was off on the server (403 consent_required): he is asked in the moment (L133)', async () => {
     const out = await run(() => json(403, { ok: false, reason: 'consent_required', helpUrl: '/help' }));
@@ -186,7 +186,7 @@ describe('sent without his name while the sign-in check was failing', () => {
   });
 });
 
-describe('F272: a refused request is never passed over in silence', () => {
+describe('F282: a refused request is never passed over in silence', () => {
   it('the kept copy is refused: the page says so; when it had already gone without his name, it does not', async () => {
     for (const [first, want] of [[() => html(502), 'refused'], [() => json(200, { ok: true, line: 'sentNoReply', again: true }), 'sentNoReply']] as const) {
       const states: string[] = [], refs: string[] = [];

@@ -8119,3 +8119,10 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
+
+### F276 — Firefox: a phone that was cleared got a new, unused key (26 Dec 2026)
+**Limits first:** shown in the test browsers, not on a real phone. In Firefox an emptied store can still stand there after a log-out, with a random mark in it and nothing of his (L795: a delete would wait for a page that is already gone).
+- DEFECT: two tests failed in CI on Firefox: after the log-out the queue was still listed. Repeated under load until it was seen (1 in 25, and 1 in 70). Both times the same: no items, the mark, and one key. The store was emptied by design. The key was new: a signed-out page that only looks for things waiting to be sent made one. It opened nothing of his.
+- **Now:** whoever only reads the queue takes the key that is there and never makes one. Without a key nothing can be opened, which is what a new key gave too.
+- The tests ask more, not less: a store must be gone; in Firefox alone it may stand emptied, with no items and nothing beside them but the mark.
+GUARD: `tests/e2e/slow-log-out.spec.ts`

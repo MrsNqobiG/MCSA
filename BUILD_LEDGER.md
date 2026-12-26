@@ -8308,6 +8308,11 @@ GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against pag
 - **CAUSE:** the test took the button's place before the press and again while it was held down. The press itself moves it 1.55 px (the comment said under 1), so half a pixel was left. The page is steady: at the test's width the link moves 0.00 px in all five states.
 - **FIX:** the test takes the press out of the sum. Same limit of 2 px; the largest move in 25 runs is now 0.16. With the old fault put back (the list missing until the check ends) all five still fail, by about 1,330 px.
 GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way when the check ends")
+### G124 — An avatar change needs three yes votes in 7 days, not five (26 Dec 2026)
+- **Limits first:** words on two demo pages, the tracker note and the decisions file. No request or vote exists on the server, and the pages still say so.
+- **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
+- **FIX:** "Do-over" and "Do-over vote" now say three.
+GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
 
 ### G103 — Five more demo pages: a live talk, a recorded talk, sharing a story, session messages, research codes (26 Dec 2026)
 - **Limits first:** these are demos. Nothing plays, nothing is sent or kept, no consent is recorded, and the content is made up. Not tried on a real phone. The words are COPY-UNREVIEWED; those on sharing a story ("Leave out how anyone was hurt") are also CLINICIAN-UNSIGNED.

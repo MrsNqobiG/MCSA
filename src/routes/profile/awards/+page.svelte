@@ -50,6 +50,7 @@
     <!-- F78: not drawn while his awards load. They sat under the "loading" line and jumped down when the list came, so a tap aimed at one landed on plain text. -->
     {#if got !== 'loading'}
       <a class="quiet" href="/profile/awards/vote">Course awards: vote and results</a>
+      <a class="quiet" href="/grootman/awards">Grootman awards</a>
       <a class="quiet" href="/profile/milestones">My milestones</a>
       <a class="quiet" href="/?screen=profile" data-sveltekit-reload>Back to my profile</a>
     {/if}

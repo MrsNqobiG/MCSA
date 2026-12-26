@@ -1,5 +1,5 @@
 <!-- MJ-35 Suggest an award. F8 (22 Dec 2026): real, POST /api/crews/[id]/awards. Private; he sees only his own. Grootman awards
-     (GM-28) will use the same method once grootman rules are approved. -->
+     (GM-28) work the same way: /grootman/awards. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';

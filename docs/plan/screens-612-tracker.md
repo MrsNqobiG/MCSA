@@ -8,12 +8,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 204 |
+| works (checked) | 205 |
 | partly works | 163 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 19 |
+| named in code, no test (unchecked) | 18 |
 | named in a test only | 9 |
 | not found in code | 149 |
 | skeleton only: hidden, not built (still to do) | 3 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
+| §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 12 | 24 | 0 | 2 | 0 | 5 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
@@ -155,7 +155,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-33 | Crew goal | [D] NEW | works (checked) | set by hand | /crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — the list of goals is a stand-in |
 | N90 | Crew huddle | [D] changed | works (checked) | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins |
 | MJ-34 | Huddle awards | [D] NEW | works (checked) | set by hand | /crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — starts only when a moderator has approved three award names |
-| MJ-35 | Suggest an award (private) | [D] NEW | works (checked) | set by hand | /crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — grootman awards (GM-28) not built |
+| MJ-35 | Suggest an award (private) | [D] NEW | works (checked) | set by hand | /crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — F252: grootman awards (GM-28) work the same way, on their own page |
 | MJ-20 | Crew merge offer | [D] keep | works (checked) | set by hand | /crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) |
 | MJ-21 | Leave or move crew | [D] keep | works (checked) | set by hand | /crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
 
@@ -423,7 +423,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |
 | GM-26 | After a hand-off: support offer | [P] changed | partly works | set by hand | /grootman/heavy — tests/tier1/grootman-heavy.test.ts, tests/e2e/grootman-heavy.spec.ts — F241: an offer, one press asks the team, "Not now" the same size and never written down. He opens it himself from the man's page or his support page: the hand-off pages that should lead to it (GM-24, GM-25) are the Crisis builder's. The outside line is not set up, and it says so. Needs signal |
 | GM-27 | Grootman rules | [P] changed | partly works | set by hand | /grootman/rules — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/unit/grootman-rules.test.ts — F158: the decided rules, what is not settled, and a versioned "I've read them"; the rest of the rules is OPEN for the operator; needs signal |
-| GM-28 | Grootman awards ("most likely to") | [P] changed | named in code, no test (unchecked) | text search | src/routes/crews/[id]/awards/suggest/+page.svelte |
+| GM-28 | Grootman awards ("most likely to") | [P] changed | works (checked) | set by hand | /grootman/awards — tests/tier1/grootman-awards.test.ts, tests/e2e/grootman-awards.spec.ts — F252: one a month for every grootman, from what his men and other grootmen suggest in private; only he sees it, and he may share it. Where else it may show is open |
 | GM-29 | My pay | [P] keep | not found in code | text search |  |
 | GM-30 | My support | [P] changed | partly works | set by hand | /grootman/support — tests/e2e/grootman-goodbye.spec.ts — F161: write to the team (seen first), help, a professional, a break; the grootmen's huddle (F203); the outside line is not set up and the page says so; hours for messages wait on the operator |
 | GM-48 | Grootman huddle | [D] NEW | partly works | set by hand | /grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |

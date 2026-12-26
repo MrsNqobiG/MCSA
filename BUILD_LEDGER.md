@@ -9044,3 +9044,9 @@ GUARD: `tests/unit/pro-practice.test.ts`, `tests/e2e/pro-practice.spec.ts`
 - **BUILT:** `/admin/lessons/partner` and one page for each, on the lesson path of F245: a professional who is checked must say yes to those very words, then an admin publishes. Any admin can change it or take it off, and changed words need a new yes. Men see the partner's name and "Not a health professional" in the list and on the lesson. A lesson that came back counts as waiting on the admin's home page.
 - **CHANGED:** the men's list is now called "Lessons", because not all are by professionals. The writing form is one shared part (`LessonForm.svelte`). Migration 0158.
 GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
+- **CAUGHT BY THE FULL RUN (F251):** the shared lesson form carried its own `<form>`, so `tests/unit/form-sends.test.ts` could not see the guard for no signal. The forms are back on their pages and only the fields are shared; the test is unchanged.
+
+### F252 — The "most likely to" award for every grootman (GM-28) (26 Dec 2026)
+- **Limits first:** it runs only after a person has approved at least three names (the same list crews use). Once a month is a stand-in, as in a crew. With fewer than four people who could suggest for him, what they picked is not used and the app chooses, so nobody can work out who did: with few grootmen that will be most of them. Where his award may show beyond his own view is open, so only he sees it. No notification.
+- **BUILT:** `/grootman/awards`: his own awards, share by his tap, and a private suggestion from the men he walks with and from other grootmen. Every grootman gets exactly one a month; a paused one gets his when it opens again. No count, no place, no winner. No AI, and nothing he did or wrote is read. In his download; gone with his account. Migration 0159.
+GUARD: `tests/tier1/grootman-awards.test.ts`, `tests/e2e/grootman-awards.spec.ts`

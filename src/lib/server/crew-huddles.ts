@@ -100,7 +100,7 @@ export async function here(accountId: string, id: string, now = new Date()): Pro
 }
 
 /* ---- monthly awards ---- */
-const monthOf = (now: Date, add = 0) => { const l = new Date(now.getTime() + SA); return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + add, 1)).toISOString().slice(0, 10); };
+export const monthOf = (now: Date, add = 0) => { const l = new Date(now.getTime() + SA); return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + add, 1)).toISOString().slice(0, 10); };
 export async function approvedNames(): Promise<string[]> {
   const { rows } = await getPool('operational').query(`SELECT name FROM operational.crew_award_names WHERE ok`);
   const ok = new Set(rows.map((r) => r.name));

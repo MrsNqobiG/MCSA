@@ -322,7 +322,7 @@
     "MJ-35": {
       "status": "works",
       "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
-      "note": "grootman awards (GM-28) not built"
+      "note": "F252: grootman awards (GM-28) work the same way, on their own page"
     },
     "MJ-20": {
       "status": "works",
@@ -1728,6 +1728,11 @@
       "status": "partly",
       "evidence": "/admin/lessons, /admin/talks, /admin/events — tests/e2e/pro-lessons.spec.ts, tests/e2e/pro-talks.spec.ts",
       "note": "Lessons, live talks and events each have their own page. Not built: men's own stories (a consent record and a clinician's look are needed first), directory entries (a person must verify them), one page for all"
+    },
+    "GM-28": {
+      "status": "works",
+      "evidence": "/grootman/awards — tests/tier1/grootman-awards.test.ts, tests/e2e/grootman-awards.spec.ts",
+      "note": "F252: one a month for every grootman, from what his men and other grootmen suggest in private; only he sees it, and he may share it. Where else it may show is open"
     }
   }
 }

@@ -1,12 +1,12 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 204,
+    "works": 205,
     "partly": 163,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
-    "code-only": 19,
+    "code-only": 18,
     "test-only": 9,
     "not-found": 149,
     "stub": 3,
@@ -1191,7 +1191,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
-      "note": "grootman awards (GM-28) not built"
+      "note": "F252: grootman awards (GM-28) work the same way, on their own page"
     },
     {
       "code": "MJ-20",
@@ -3861,10 +3861,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/crews/[id]/awards/suggest/+page.svelte",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/awards — tests/tier1/grootman-awards.test.ts, tests/e2e/grootman-awards.spec.ts",
+      "note": "F252: one a month for every grootman, from what his men and other grootmen suggest in private; only he sees it, and he may share it. Where else it may show is open"
     },
     {
       "code": "GM-29",

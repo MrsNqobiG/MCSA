@@ -44,6 +44,7 @@ import { checkInsExport } from './grootman-check-in';
 import { rulesRead } from './grootman-rules';
 import { tasksExport } from './grootman-task';
 import { breaksExport } from './grootman-break';
+import { grootAwardsExport } from './grootman-awards';
 import { supportExport } from './grootman-support';
 import { incidentExport } from './incidents';
 import { rotaExport } from './rota';
@@ -203,7 +204,7 @@ export async function exportData(accountId: string) {
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
   const staffNotice = await noticeRead(accountId), proNotice = await noticeRead(accountId, 'pro'); // MD-01, PR-01: when he read what is written down about him
-  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
+  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {

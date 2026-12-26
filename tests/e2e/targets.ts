@@ -164,6 +164,7 @@ export const TARGETS: Target[] = [
   { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
   { name: '/grootman/huddle', url: '/grootman/huddle', group: 'native' }, // F203: GM-48, shut to him here
+  { name: '/grootman/awards', url: '/grootman/awards', group: 'native' }, // F252: GM-28
   { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // F201: GM-15
   { name: '/grootman/heavy', url: '/grootman/heavy', group: 'native' }, // F241: GM-26
   { name: '/grootman/break', url: '/grootman/break', group: 'native' }, // F148: GM-34

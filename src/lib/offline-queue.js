@@ -21,7 +21,7 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-import { QUEUE as DB, settled } from './private-wipe.js';
+import { QUEUE as DB, opening, settled } from './private-wipe.js';
 
 const ITEMS = 'items';
 const KEYS = 'keys';
@@ -60,7 +60,7 @@ const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames
 async function open(version) {
   if (!version) await cleanSlate();
   return new Promise((resolve, reject) => {
-    const req = version ? indexedDB.open(DB, version) : indexedDB.open(DB);
+    const req = opening(DB, version ? indexedDB.open(DB, version) : indexedDB.open(DB));
     // another tab is holding the store: his request must not wait for it (help-request.js sends only after this)
     let late = false;
     const timer = version ? setTimeout(() => { late = true; reject(new Error('could not mend the queue')); }, MEND_MS) : undefined;
@@ -91,7 +91,7 @@ async function openExisting() {
   const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
   if (list && !list.some((d) => d.name === DB)) throw new Error(NONE);
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB);
+    const req = opening(DB, indexedDB.open(DB));
     req.onupgradeneeded = () => { req.transaction?.abort(); };
     req.onsuccess = () => { if (whole(req.result)) { resolve(req.result); return; } req.result.close(); reject(new Error(NONE)); };
     req.onerror = () => reject(req.error);

@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-25 Pick your area (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Kept on this
      phone only; /events reads it. The town box is gone: nothing uses a town. No GPS, nothing sent. -->
 <script lang="ts">
@@ -30,7 +31,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="area" data-screen-code="ST-25" data-area={saved}>
+  <main class="area lk-open" data-screen-code="ST-25" data-area={saved}>
     <h1>Pick your area</h1>
     <p class="lede">Pick a province and Events shows what's near you first. It's optional. No GPS and no location tracking.</p>
     <p class="origin">{saved ? `Your area is ${saved}. You picked it.` : 'No area picked. Events show the whole country.'} It stays on this phone.</p>
@@ -57,7 +58,7 @@
 <style>
   .area { display: flex; flex-direction: column; gap: var(--rel-md); }
   .origin { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

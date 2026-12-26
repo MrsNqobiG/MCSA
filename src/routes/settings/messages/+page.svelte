@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-06 Messages and privacy. F19 (22 Dec 2026): GET and PATCH /api/mutes for the counts switch, the men he muted, and links
      to the read receipts (MS-09) and the blocked list (N37). Who sees his mood ring (ST-08) has no setting yet: nobody does. -->
 <script lang="ts">
@@ -44,7 +45,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="priv" data-screen-code="ST-06" data-state={got?.state ?? 'loading'}>
+<main class="priv lk-open" data-screen-code="ST-06" data-state={got?.state ?? 'loading'}>
   <h1>Messages and privacy</h1>
   <p role="status" class="said">{said}</p>
   {#if got?.state === 'ok'}
@@ -64,11 +65,11 @@
 
 <style>
   .priv { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 6px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
   p, h2 { margin: 0; }
   section { display: flex; flex-direction: column; gap: 8px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
   .who { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
   .said { font-weight: 700; }
   .said:empty { position: absolute; }

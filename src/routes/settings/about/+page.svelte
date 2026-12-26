@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N41 About and legal [B]. Reviewed 19 Dec 2026 from a Gemini draft (batch 11): plain words, no kasi voice (a legal
      surface). Every fact comes from config/settings-account.v0.json, where unsourced facts are marked NEEDS-SOURCE.
      Links go only to screens that exist: the help numbers, the privacy notice (A2) and the privacy centre (S2). -->
@@ -13,7 +14,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="about-legal" data-screen-code="N41">
+  <main class="about-legal lk-open" data-screen-code="N41">
     <h1>{copy.title}</h1>
     <p class="meta">{copy.appVersion}</p>
 
@@ -49,8 +50,8 @@
 
 <style>
   .about-legal { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .links { display: flex; flex-direction: column; gap: 4px; }

@@ -8098,3 +8098,9 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G117 — "Pull up to the fire": Settings, his receipts, mute and block (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** nineteen pages without cards. The language or phone mode he chose keeps its ring and the word "chosen", so it never depends on colour. A single receipt is not touched, because it shows the exact consent words. A help request in "Not sent yet" keeps its frame. Words, order and every switch are as they were.
+- **DEFECT (already there):** "block him" on Mute was 20 px high and told apart by colour alone; a long handle made Mute and Block wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-settings.spec.ts` (all five failed on the old pages), `tests/e2e/mutes.spec.ts` and `tests/e2e/waiting.spec.ts` (unchanged)

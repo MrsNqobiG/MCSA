@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F44 (ST-02) Fine-tune my mode. Each switch applies at once and says what it costs. Celebrations are not a switch: there are none to
      turn off yet. Nothing here can touch the help card, a request for a person, a block or a report. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
@@ -35,7 +36,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="mix" data-screen-code="ST-02">
+  <main class="mix lk-open" data-screen-code="ST-02">
     <h1>Fine-tune my mode</h1>
     <p data-now>{mixed() ? `Your mix, built on ${base}.` : `Now: ${base}, as it comes.`}</p>
     <ul>
@@ -56,8 +57,8 @@
 <style>
   .mix { display: flex; flex-direction: column; gap: var(--rel-md); }
   p { margin: 0; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  li button { width: 100%; min-height: 64px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font: inherit; text-align: left; cursor: pointer; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+  li button { width: 100%; min-height: 64px; padding: 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: inherit; text-align: left; cursor: pointer; }
   .tx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   small { font-size: calc(14px * var(--lk-a)); line-height: 1.4; color: var(--t-muted); }
   .state { flex: none; min-width: 44px; padding: 6px 8px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-btn); text-align: center; font-weight: 700; box-sizing: border-box; }

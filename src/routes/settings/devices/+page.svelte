@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F41 (N39) Devices and sessions. By sign-in time only: a session holds no device name (docs/plan/needs-crisis.md, F41). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -32,7 +33,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="devices" data-screen-code="N39" data-state={view}>
+  <main class="devices lk-open" data-screen-code="N39" data-state={view}>
     <h1 tabindex="-1" bind:this={top}>Where you are signed in</h1>
     {#if view !== 'ok'}<PageState state={view} what="where you are signed in" retry={() => { view = 'loading'; void load(); }} />
     {:else}
@@ -60,7 +61,7 @@
   .devices { display: flex; flex-direction: column; gap: var(--rel-md); }
   p, h2 { margin: 0; overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 4px; }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 4px; }
   .said:focus, h1:focus { outline: none; }
   .said.bad { font-weight: 700; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; font-weight: 700; }

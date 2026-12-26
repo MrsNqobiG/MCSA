@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N10 Block confirm (Batch 08, reviewed 19 Dec 2026). F30: the real block (POST /api/dm, src/lib/server/dm.ts setBlock)
      through message-store.ts: kept on this phone first, so with no signal it waits and goes by itself. "Blocked" is said only
      when the server said so. Words state only what the server does today: no messages and no posts, both ways. -->
@@ -46,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="block-page" data-screen-code={crews.length ? 'MS-13' : 'N10'} data-block-state={result?.state ?? 'ask'}>
+  <main class="block-page lk-open" data-screen-code={crews.length ? 'MS-13' : 'N10'} data-block-state={result?.state ?? 'ask'}>
     {#if !handle}
       <h1>Block someone</h1>
       <p class="lede">Open Block from a brother's profile or a conversation, so we know who you mean.</p>
@@ -105,7 +106,8 @@
 <ConfirmDialog bind:open {...confirmProps}/>
 
 <style>
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .lk-btn { overflow-wrap: anywhere; min-width: 0; }
   .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
   .body { margin: 0; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }

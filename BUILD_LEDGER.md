@@ -9198,3 +9198,9 @@ GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
 **Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
 - DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
 GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
+### L844 — The burst test waits until the app knows its new room (26 Dec 2026)
+Operator, 26 Dec 2026, "Fix the test". Test only: the app and its limit are not changed.
+- **DEFECT (in the test):** it adds a room straight into the database and posts there at once. The app looks for new rooms at most every 5 seconds, so right after `room-pins.spec.ts`, which causes such a look, the post was refused as `bad_room`. Run in that order, it failed both times (26 Dec).
+- **FIX:** only that answer to the first post is asked again, once a second, for up to 8 seconds. Any other refusal still fails at once.
+GUARD: `tests/e2e/spam-burst.spec.ts`

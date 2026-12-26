@@ -8531,3 +8531,11 @@ GUARD: `tests/tier1/alert-outbox-edges.test.ts`
 - **What the older tests let through:** a closed request could be claimed again; a claim below the top tier could have run out; "a professional was alerted" could rest on an alert from an earlier round; a held expert could not give a request back if he had made contact on an earlier claim; "held out" could be said of a claim that simply ran out.
 - **New tests** (7 in the L799 file) catch those five, and the nine about the sweep and the returned list as well.
 GUARD: `tests/tier1/triage-edges.test.ts`
+
+## L821 — Sign-up can be closed while only made-up data is allowed, and the Render file is prepared (26 Dec 2026)
+**Limits first:** nothing has been created on Render, and the file has never been tried there. The free plan sleeps after 15 minutes without a visitor: nobody on call is alerted and no request moves on while it sleeps, so it is not fit for real men. Per-address limits see one address for everyone. Marked in the file: whether Render's internal database address accepts an encrypted connection. The operator has not seen the words "Joining is closed on this demo. The help button still works."
+- **Operator, 8 Dec:** `DATA_MODE=synthetic` "Add it"; "Confirm Frankfurt"; "the free one"; "Basic 'alive' check"; "Prepare the setup first".
+- **DATA_MODE:** unset or `live`, joining works as before. Any other value, a typing mistake included, closes it, at the page's request and again where the account is made. Help, requests and signing in never read it.
+- **`tools/start.mjs`:** the free plan has no step before a deploy and our image has no shell, so one script runs the migrations and store logins, then the server in the same process. The server is not given the owner's login, which can read every store.
+- **Changed from the earlier branch's file:** its start command needed a shell, which main's image no longer has. It also named an address header. Tried here with that header missing: joining answered an error (500), while the help page and "I'm not safe" still worked. Undoing a deletion and the phone's failure reports read the address the same way. So none is named until Render's own is known.
+- GUARD: `tests/tier1/data-mode.test.ts`, `tests/unit/render-blueprint.test.ts`

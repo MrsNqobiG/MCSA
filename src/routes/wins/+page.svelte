@@ -1,6 +1,7 @@
 <!-- N96 Wins wall. F2 (22 Dec 2026): real, from GET /api/wins. Newest first, never ranked; counts are the author's alone
      (Δ133). "Try this too" is there only when the author ticked it (Δ163) and starts a Plan on this phone. The shoutouts
-     shown here are the ones the man who got them chose to show (N103). -->
+     shown here are the ones the man who got them chose to show (N103).
+     G105 (docs/design/fire-2026-12-25): the newest win is large, the rest are open rows. Only the look; words, order and buttons are as they were. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -80,7 +81,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="wins" data-screen-code="N96" data-state={got?.state ?? 'loading'}>
+  <main class="wins lk-open" data-screen-code="N96" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <HeavyOffer/>
     <p class="lede">{copy.lead}</p>
@@ -97,7 +98,7 @@
           <h2 id="n96-sh">Shoutouts</h2>
           <ul class="list">
             {#each got.shoutouts as s (s.id)}
-              <li class="panel" data-shoutout={s.id}>
+              <li class="item" data-shoutout={s.id}>
                 <p class="who">{s.from} to {s.mine ? 'you' : s.to}{#if s.reason}{' · ' + s.reason}{/if}</p>
                 <p class="body">“{s.line}”</p>
                 {#if s.mine}<a class="quiet" href="/shoutouts">Change where it shows</a>
@@ -109,14 +110,14 @@
       {/if}
       {#if got.items.length}
         <ul class="list" aria-label="Wins">
-          {#each got.items as w (w.id)}
-            <li class="panel win" data-win={w.id}>
+          {#each got.items as w, i (w.id)}
+            <li class="item" class:first={i === 0 && w.body.length <= 140} data-win={w.id}>
               <p class="who">{w.mine ? 'You' : w.handle} · {w.theme} · <time datetime={w.at}>{ago(w.at)}</time>{#if w.edited}{' · Edited'}{/if}</p>
               <p class="body">{w.body}</p>
-              <div class="chips">
-                <button type="button" class="chip" data-action="n96.respect" aria-pressed={w.myRespect} onclick={() => toggle(w, 'respect')}><Icon name={w.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
-                <button type="button" class="chip" data-action="n96.solidarity" aria-pressed={w.mySolidarity} onclick={() => toggle(w, 'solidarity')}><Icon name={w.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> Solidarity</button>
-                {#if w.othersCanTry && !w.mine}<button type="button" class="chip" data-action="n96.try" disabled={busy === w.id + 'try'} onclick={() => tryToo(w)}><Icon name={w.tried ? 'check' : 'arrow-right'} size={16}/> {w.tried ? 'Try it again' : 'Try this too'}</button>{/if}
+              <div class="acts">
+                <button type="button" class="lk-act" data-action="n96.respect" aria-pressed={w.myRespect} onclick={() => toggle(w, 'respect')}><Icon name="flame" size={18}/> {copy.respectLabel}</button>
+                <button type="button" class="lk-act" data-action="n96.solidarity" aria-pressed={w.mySolidarity} onclick={() => toggle(w, 'solidarity')}><Icon name="heart-handshake" size={18}/> Solidarity</button>
+                {#if w.othersCanTry && !w.mine}<button type="button" class="lk-act" data-action="n96.try" disabled={busy === w.id + 'try'} onclick={() => tryToo(w)}><Icon name={w.tried ? 'check' : 'arrow-right'} size={16}/> {w.tried ? 'Try it again' : 'Try this too'}</button>{/if}
               </div>
               {#if w.counts}<p class="who" data-counts={w.own ? 'own' : 'shown'}>{w.counts.respectN} Respect · {w.counts.solidarityN} Solidarity{#if w.own}{w.own.showCounts ? '. You show these to everyone.' : '. Only you see this.'}{/if}</p>{/if}
               {#if w.own && w.othersCanTry}<p class="who" data-tried>{w.own.triedN === 1 ? '1 man is' : `${w.own.triedN} men are`} trying it. Only you see this.</p>{/if}
@@ -145,11 +146,15 @@
   .wins h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row { justify-content: space-between; }
-  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip { min-height: 48px; min-width: 48px; justify-content: center; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lk-hair); }
+  .item { padding: 20px 0 8px; border-bottom: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  section .item:last-child { border-bottom: 0; }
+  .first { padding-top: 28px; }
+  .first .body { font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); text-wrap: balance; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
-  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .quiet { min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
+  .body { margin: 0; font-size: calc(17.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .quiet { min-height: 48px; min-width: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
 </style>

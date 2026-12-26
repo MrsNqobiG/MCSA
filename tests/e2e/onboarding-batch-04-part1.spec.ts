@@ -169,12 +169,14 @@ test('ON-30: Back from a real screen brings him to the same stop of the tour', a
   await page.goBack(); await expect(page.locator('[data-tour-stop="2"]')).toBeVisible();
 });
 
-test('ON-07: under 18, one tap from the landing to the help numbers; no account, nothing kept', async ({ page }) => {
-  await page.goto('/'); const before = await page.evaluate(() => Object.keys(localStorage).sort());
+for (const slow of [false, true]) test(`ON-07: under 18, one tap from the landing to the help numbers; no account, nothing kept${slow ? ', though the app is still asking who is here' : ''}`, async ({ page }) => {
+  let asked = false; await page.route('**/api/me', async (r) => { asked = true; if (slow) await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); });
+  await page.goto('/'); if (slow) await expect.poll(() => asked).toBe(true);
   await page.getByRole('link', { name: "I'm under 18" }).click();
   await expect(page.locator('main[data-screen-code="ON-07"]')).toBeVisible();
-  // F24: every phone notes, whoever holds it, that the help card is saved on it; nothing else may appear
-  expect((await page.evaluate(() => Object.keys(localStorage).sort())).filter((k) => k !== 'mcsa.kept.v1')).toEqual(before.filter((k) => k !== 'mcsa.kept.v1'));
+  // F24: every phone notes, whoever holds it, that the help card is saved on it; nothing else may stay. G94: the app marks the phone
+  // while it asks who is here, and takes the mark away with the answer or with the page.
+  await expect.poll(async () => (await page.evaluate(() => Object.keys(localStorage))).filter((k) => k !== 'mcsa.kept.v1')).toEqual([]);
   await expect(page.locator('main')).not.toContainText('⟦');
   await page.locator('main a[href="/help"]').first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
 });

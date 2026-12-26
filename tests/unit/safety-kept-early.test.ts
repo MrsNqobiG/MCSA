@@ -49,16 +49,15 @@ describe('what keeps him safe, in the first moments', () => {
     expect(safeOnes()).toHaveLength(1);
   });
 
-  for (const i of [0, 1, 2]) it(`${his('me')[i].kind}: the phone never finds out: he hears the honest "we can't say" within 3 seconds, and nothing is kept`, async () => {
+  // G94: this used to expect "we can't say" after a wait. The server has named him, so there is nothing to wait for.
+  for (const i of [0, 1, 2]) it(`${his('me')[i].kind}: sorting his other stores never ends: it is kept at once all the same`, async () => {
     const m = await import('../../src/lib/message-store');
     naming = () => new Promise(() => {});
     void m.onlyFor('me', m.mark());
     let said = ''; void m.actSafe(offline, his('me')[i]).then((r) => { said = r.state; });
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(said).toBe('');
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(said).toBe('unkept');
-    expect(safeOnes()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(said).toBe('waits');
+    expect(safeOnes()).toHaveLength(1);
   });
 
   for (const i of [0, 1, 2]) it(`${his('me')[i].kind}: the server names another man: nothing is kept for the first, during the wait or after it`, async () => {
@@ -95,7 +94,7 @@ describe('what keeps him safe, in the first moments', () => {
     expect((await r).state).toBe('waits');
   });
 
-  for (const [what, name, ms, state, left] of [['kept once the phone knows whose it is', 'me', 1500, 'waits', 1], ['not kept when that takes too long', 'me', 9000, 'unkept', 0], ['never kept for him when the server names another man', 'other', 1500, 'unkept', 0]] as const) it(`a message: ${what}`, async () => {
+  for (const [what, name, ms, state, left] of [['kept once the phone knows whose it is', 'me', 1500, 'waits', 1], ['kept when that takes too long to wait for', 'me', 9000, 'waits', 1], ['never kept for him when the server names another man', 'other', 1500, 'unkept', 0]] as const) it(`a message: ${what}`, async () => {
     const m = await import('../../src/lib/message-store');
     naming = () => new Promise((ok) => { setTimeout(ok, ms); });
     void m.onlyFor(name, m.mark());
@@ -103,5 +102,23 @@ describe('what keeps him safe, in the first moments', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(said).toBe(state);
     expect(kept.filter((r) => r.value.kind === 'send')).toHaveLength(left);
+  });
+
+  it('this page starts after a log-out in another tab, with an answer asked for before it: nothing is kept', async () => {
+    localStorage.setItem(MARK, 'the next man’s');
+    const m = await import('../../src/lib/message-store');
+    await m.onlyFor('me', 'a mark from before the log-out');
+    expect((await m.actSafe(offline, his('me')[0])).state).toBe('unkept');
+    expect(safeOnes()).toHaveLength(0);
+  });
+
+  it('named again while another man is being named: nothing is kept for the first', async () => {
+    const m = await import('../../src/lib/message-store');
+    const at = m.mark(); await m.onlyFor('me', at);
+    naming = () => new Promise(() => {}); void m.onlyFor('other', at);
+    const done = m.actSafe(offline, his('me')[0]);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await done).state).toBe('unkept');
+    expect(safeOnes()).toHaveLength(0);
   });
 });

@@ -1,4 +1,5 @@
 <script>
+  import { under } from './phone-mark';
   import { play } from '$lib/look/sound.svelte.js'; // U7: the send tone plays only once the server has taken the message
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
   // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
@@ -643,8 +644,12 @@
     if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); owe(o + (await wiped)); }
     await settleOut();
     if (owes('o')) throw new Error('log-out owed');
-    return api('/api/me');
+    const [me, at] = await under(() => api('/api/me'), (m) => m?.signedIn); // G94: his name comes with the life it was asked in, so nothing has to ask for it again
+    if (me && typeof me === 'object') me.at = at;
+    return me;
   }
+  /** the server named him: from this moment the phone may keep what he does, whatever the signal does next */
+  const keepFor = (/** @type {string | null} */ at) => { import('./message-store').then((m) => m.onlyFor(myHandle, at)).catch(() => {}); };
   function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
 
   /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
@@ -941,6 +946,7 @@
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
+      if (myHandle && 'at' in me) keepFor(me.at);
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
@@ -982,11 +988,11 @@
     if (!held) { held = true; history.replaceState(history.state, '', '/'); hold(); }
     try {
       await settleOut(); // F42: never ends the sign-in made here
-      const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
+      const [res, at] = await under(() => api('/api/auth/signup', { handle: handle.trim(), passphrase, .../** @type {any} */ (join).payload }), (r) => r?.ok);
       if (res?.ok) {
         signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
-        myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
+        myHandle = handle.trim(); keepFor(at); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
         owe(''); // F42: this sign-in is new; no log-out is owed

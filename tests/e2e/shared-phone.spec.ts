@@ -184,3 +184,33 @@ test('leftovers of a whole-phone clear that did not finish are never the next ma
   await write(page, 'Words of the next man');
   await expect(page.locator('main')).not.toContainText('Words of the first man');
 });
+
+// G94 (found by the supervisor's review of PR 108): the app's "who is here?" is slow, and he joins before it is answered. Its late
+// "nobody" took this phone's marker away again: what he had kept under it could no longer be proved his.
+for (const when of ['after he has joined', 'while his sign-up is still on its way'] as const) test(`the first "who is here?" says "nobody" ${when}: what he keeps from then on is still there`, async ({ page }) => {
+  test.setTimeout(90_000);
+  const mark = () => page.evaluate(() => localStorage.getItem('mcsa.journal.mark.v1')), hold = () => { let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); return { go, held }; };
+  const me = hold(), up = hold(); let asked = 0, late = 0, joining = false;
+  await page.route('**/api/me', async (r) => { if (joining) return r.continue(); asked++; const got = await r.fetch(); await me.held; await r.fulfill({ response: got }); late++; });
+  await page.route('**/api/auth/signup', async (r) => { const got = await r.fetch(); if (when !== 'after he has joined') await up.held; await r.fulfill({ response: got }); });
+  await page.goto('/');
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.locator('[data-action="goRole"]').click(); await page.locator('[data-action="goPopiaMember"]').click(); await page.locator('[data-action="on28.skip"]').click();
+  for (let i = 0; i < 3; i++) await page.locator('[data-action="pc.toggle"]').nth(i).click();
+  await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', name()); await page.fill('input[name="passphrase"]', 'correct horse battery');
+  joining = true; const sent = page.waitForRequest('**/api/auth/signup');
+  await page.locator('[data-host-screen="join"] button.primary').click(); await sent;
+  const codes = page.locator('[data-host-screen="codes"] .codes li');
+  if (when === 'after he has joined') await expect(codes).toHaveCount(5);
+  const his = await mark(); expect(his).toBeTruthy();
+  me.go(); await expect.poll(() => late).toBe(asked); await page.waitForTimeout(300); // the page has read it
+  up.go(); await expect(codes).toHaveCount(5);
+  expect(await mark()).toBe(his);
+  await write(page, 'Kept just after I joined');
+  await page.reload();
+  await expect(page.locator('main')).toContainText('Kept just after I joined');
+  await home(page, 1, 0); await page.goto('/journal');
+  await expect(page.locator('main')).toContainText('Kept just after I joined');
+  expect(await mark()).toBe(his);
+});

@@ -68,7 +68,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
   let id: number | undefined;
   try {
     if (!by) throw new Error('nobody known');
-    await mayKeep(by);
+    mayKeep(by);
     id = await change(async () => {
       await put((v) => v.kind === 'post' && v.post.clientRef === post.clientRef, { kind: 'post', who: by, at: Date.now(), post, room });
       if (restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays

@@ -1,0 +1,113 @@
+import { test, expect, type BrowserContext, type Page, type Response } from '@playwright/test';
+import { goTrulyOffline } from './offline';
+import { NUMBERS } from './lines';
+
+/**
+ * O6 (supervisor's offline list: "Queue health for staff: an alert when queued help requests stop draining; counts and
+ * ages only, never content"). A help request kept on his phone that is still unsent after a flush tells the server so in
+ * ONE content-free beacon per age bucket (event, bucket, device class). With no signal nothing reaches the server and
+ * nothing breaks; the numbers stay on his screen. The server half (endpoint and detector) is tests/tier1/help-queue-stuck.
+ * The worker is off: these are the page's own requests. The clock is fixed so "five minutes later" needs no waiting.
+ */
+test.use({ serviceWorkers: 'block' });
+const TICKET = '/api/crisis/tickets';
+const signalBack = async (c: BrowserContext, browserName: string) => { await c.unroute('**/*'); if (browserName !== 'firefox') await c.setOffline(false); };
+const BEACON = '/api/telemetry/net';
+const PROXY_503 = { status: 503, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Unavailable</title><p>Try later.</p>' };
+
+async function joinWithCrisisConsent(page: Page) {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/help');
+  const ok = await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'hq_' + Math.random().toString(36).slice(2, 9), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status);
+  expect(ok).toBe(200);
+}
+/** the class each project's browser should report (written out, not computed with the app's own function) */
+const CLASS: Record<string, string> = { 'mobile-chrome': 'android', 'mobile-safari': 'ios' };
+const flushNow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+test('a help request that will not drain: one beacon per age bucket, content-free; none while there is no signal', async ({ page, context, browserName }, testInfo) => {
+  const device = CLASS[testInfo.project.name] ?? 'desktop';
+  const base = Date.now();
+  await page.clock.setFixedTime(base);
+  await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  /** beacons the server answered, and their bodies. L327: the answer, not "finished": the beacon's answer is no-store
+   *  and never read, so Chromium never reports it finished (it did while the browser read it into its cache) */
+  const reached: Record<string, unknown>[] = [];
+  page.on('response', (r: Response) => { if (new URL(r.url()).pathname === BEACON && r.request().method() === 'POST') reached.push(r.request().postDataJSON()); });
+  /** gate 5: every beacon the page TRIED to send, answered or not (with the network cut nothing is answered, so `reached`
+   *  alone could not fail there) */
+  const tried: number[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === BEACON && r.method() === 'POST') tried.push(Date.now()); });
+
+  await goTrulyOffline(context, page, browserName);
+  await page.locator('[data-action="crisisNotSafe"]').click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  // six minutes on, still no signal. The two synthetic 'online' events are fired on purpose while the network is still
+  // cut: two flushes with no signal. Nothing reaches the server, nothing throws, the numbers stay, and the page tries at
+  // most one beacon per flush (not a stream).
+  // gate 6 (#10): counted after each flush on its own, so two beacons from one flush cannot hide behind none from the next
+  await page.clock.setFixedTime(base + 6 * 60_000);
+  for (const flush of ['first', 'second']) {
+    const before = tried.length;
+    await flushNow(page);
+    await page.waitForTimeout(800);
+    expect(tried.length - before, `no signal: at most one beacon tried on the ${flush} flush`).toBeLessThanOrEqual(1);
+  }
+  expect(reached, 'no signal: no beacon reached the server (this checks the cut)').toEqual([]);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  // signal back, but the help request still cannot be delivered: exactly one beacon for the 5-minute bucket
+  await page.route('**' + TICKET, (route) => route.fulfill(PROXY_503));
+  await signalBack(context, browserName);
+  await expect.poll(() => reached.length, { timeout: 10_000 }).toBe(1);
+  expect(reached[0]).toEqual({ event: 'help_queue_stuck', deviceClass: device, ageBucket: '5m' });
+  await flushNow(page);
+  await flushNow(page);
+  await page.waitForTimeout(1500);
+  expect(reached, 'the same bucket is said once: a flush per backoff tick is not a stream').toHaveLength(1);
+
+  // two hours on, still stuck: one more, for the next bucket that has passed
+  await page.clock.setFixedTime(base + 2 * 3600_000 + 60_000);
+  await flushNow(page);
+  await expect.poll(() => reached.length, { timeout: 10_000 }).toBe(2);
+  expect(reached[1]).toEqual({ event: 'help_queue_stuck', deviceClass: device, ageBucket: '2h' });
+  expect(errors).toEqual([]);
+});
+
+test('a help request that drains says nothing', async ({ page, context, browserName }) => {
+  const base = Date.now();
+  await page.clock.setFixedTime(base);
+  await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  const beacons: string[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === BEACON) beacons.push(r.postData() ?? ''); });
+  await goTrulyOffline(context, page, browserName);
+  await page.locator('[data-action="crisisNotSafe"]').click();
+  await page.clock.setFixedTime(base + 6 * 60_000);
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.request().method() === 'POST' && r.status() === 200, { timeout: 30_000 });
+  await signalBack(context, browserName);
+  await landed;
+  await page.waitForTimeout(1500);
+  expect(beacons.filter((b) => b.includes('help_queue_stuck'))).toEqual([]);
+});
+
+// The likeliest one to be stuck: his sign-in ended, so the request cannot go until he signs in again.
+test('his sign-in has ended and a request is still kept: staff are told that one waits, and not whose it is', async ({ page }) => {
+  const base = Date.now();
+  await page.clock.setFixedTime(base);
+  await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator('[data-action="crisisNotSafe"]').click();
+  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'))).toBe(true);
+  await page.context().clearCookies({ name: 'mcsa_session' });
+  await page.clock.setFixedTime(base + 6 * 60_000);
+  const said = page.waitForRequest((r) => new URL(r.url()).pathname === BEACON && (r.postData() ?? '').includes('help_queue_stuck'));
+  await page.goto('/?screen=home');
+  expect(Object.keys((await said).postDataJSON()).sort()).toEqual(['ageBucket', 'deviceClass', 'event']);
+});

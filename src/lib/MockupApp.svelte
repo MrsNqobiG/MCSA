@@ -15,6 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
+  import { reportStuck } from './help-stuck.js';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
@@ -271,6 +272,7 @@
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
+        if (r.left) void reportStuck(); // after the flush, never awaited, never in its way
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -942,6 +944,7 @@
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
         else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
+        void reportStuck(); // his sign-in has ended, so a request kept here cannot go: staff are told that one waits, not whose
         return;
       }
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now

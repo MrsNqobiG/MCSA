@@ -9,6 +9,7 @@ import { version } from '$app/env';
 import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
+import { deviceClassOf } from '$lib/device-class.js';
 import { palette } from '$lib/generated/tokens';
 import savedFiles from 'virtual:saved-files';
 
@@ -53,8 +54,7 @@ function avatarPlaceholder(): Response {
 
 /** Content-free net-health beacon (Block M): event name + coarse device class. Never awaited. */
 function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
-  const ua = self.navigator.userAgent;
-  const deviceClass = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Windows|Macintosh|Linux/i.test(ua) ? 'desktop' : 'other';
+  const deviceClass = deviceClassOf(self.navigator.userAgent);
   fetch('/api/telemetry/net', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, deviceClass }), keepalive: true }).catch(() => {});
 }
 

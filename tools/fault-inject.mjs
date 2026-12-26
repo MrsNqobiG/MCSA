@@ -116,6 +116,9 @@ await run('fallback fired (what the sweeper does to that stalled ticket)', 'fall
 await run('help-card cache-install failure reported by a phone', 'help_path_client_failure',
   () => db.analytics.query(`INSERT INTO analytics.events (at, event, props, source) VALUES ($1, 'sw_install_failed', '{"deviceClass":"android"}', 'fault-inject')`, [at(clock + 1000)]));
 
+await run('a help request kept on a phone and not going out', 'help_queue_stuck',
+  () => db.analytics.query(`INSERT INTO analytics.events (at, event, props, source) VALUES ($1, 'help_queue_stuck', '{"deviceClass":"android","ageBucket":"30m"}', 'fault-inject')`, [at(clock + 1000)]));
+
 await run('bulk-decryption burst (40 decryptions in minutes, one reused excuse)', 'decrypt_volume',
   async () => { for (let i = 0; i < 40; i++) await decryptEvent(clock + 1000 + i * 500, 'checking', 'synthetic-expert-2'); });
 

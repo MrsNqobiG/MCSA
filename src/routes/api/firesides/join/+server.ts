@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { joinFireside, heldFiresides, discover, ACCESSIBILITY_READY } from '$lib/server/firesides';
+import { leavingNo } from '$lib/server/leaving';
 import { env } from '$lib/server/env';
 
 // L407: joining a private Fireside needs his explicit yes in the same request (special personal information).
@@ -11,6 +12,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'consent' }, { status: 400 });
+  const no = await leavingNo(locals.session.accountId); // L837
+  if (no) return no;
   const adult = env().AGE_POLICY === '18_PLUS';
   // only a Fireside he can see in discovery can be joined: held by a moderator, open to his age, past its access gate
   const open = discover({ adult, accessibilityReady: ACCESSIBILITY_READY, held: await heldFiresides() }).some((f) => f.id === parsed.data.roomId);

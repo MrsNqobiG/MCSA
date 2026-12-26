@@ -104,6 +104,48 @@ describe.skipIf(!HAVE_DB)('no community actions while his deletion is planned (L
     ] as Try[]) expect((await call(man, t)).body.reason, `${t[0]} ${JSON.stringify(t[2])}`).not.toBe('leaving');
   });
 
+  // L837: what L834 left out
+  it('joining a room or a private Fireside, asking for one, trying a win and "here" at a huddle are refused; he keeps reading and may leave', async () => {
+    const man = await join(), other = await join();
+    await (await import('../../src/lib/server/firesides')).heldFiresides(); // puts the rooms in the database
+    const own = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await own.connect();
+    const f = (await own.query(`SELECT id, held_by FROM operational.rooms WHERE tier = 'private' ORDER BY (held_by IS NULL), id LIMIT 1`)).rows[0] as { id: string; held_by: string | null };
+    try {
+      if (!f.held_by) await own.query(`UPDATE operational.rooms SET held_by = $2 WHERE id = $1`, [f.id, other.accountId]);
+      const win = await posts.createPost({ accountId: other.accountId, roomId: 'wins', body: 'I walked every day' }) as { postId?: string };
+      const ask = { name: 'New dads evening', purpose: 'to talk after work', language: 'English' };
+      expect((await call(man, ['rooms/join', 'POST', { roomId: 'father' }])).body.ok).toBe(true);
+      const tries: Try[] = [
+        ['rooms/join', 'POST', { roomId: 'money' }],
+        ['firesides/join', 'POST', { roomId: f.id, consented: true }],
+        ['firesides/requests', 'POST', ask],
+        ['wins/[id]/try', 'POST', undefined, { id: win.postId ?? any }],
+        ['crews/[id]/huddle', 'POST', { act: 'here' }, { id: crew }]
+      ];
+      await rights.requestDeletion(man.accountId);
+      for (const t of tries) expect(await call(man, t), t[0]).toEqual({ status: 409, body: { ok: false, reason: 'leaving', helpUrl: '/help' } });
+      expect(await n(`SELECT count(*) n FROM operational.room_members WHERE account_id = $1`, [man.accountId])).toBe(1);
+      expect(await n(`SELECT count(*) n FROM operational.fireside_requests WHERE account_id = $1`, [man.accountId])).toBe(0);
+      expect(await n(`SELECT count(*) n FROM operational.consent_records WHERE account_id = $1 AND purpose = 'fireside_private'`, [man.accountId]), 'no yes is recorded for a join that was refused').toBe(0);
+      // the page's own form for asking, which does not go through the address above
+      const form = new FormData(); for (const [k, v] of Object.entries(ask)) form.set(k, v);
+      const page = await import('../../src/routes/firesides/request/+page.server');
+      const r = (await page.actions.default({ locals: { session: man }, request: new Request('https://x.test/', { method: 'POST', body: form }) } as never)) as unknown as { status: number; data: { message: string } };
+      expect(r.status).toBe(409);
+      expect(r.data.message).toMatch(/^If you need help now, it is open to you as always\. .*delete your account.*Privacy/);
+      expect(await n(`SELECT count(*) n FROM operational.fireside_requests WHERE account_id = $1`, [man.accountId])).toBe(0);
+      // the room he is in stays open to read, and he can leave it
+      expect((await call(man, ['rooms/[id]/posts', 'GET', undefined, { id: 'father' }])).body.ok).toBe(true);
+      for (const t of [['crews/[id]/huddle', 'POST', { act: 'cant_open' }, { id: crew }], ['crews/[id]/huddle', 'GET', undefined, { id: crew }], ['firesides/leave', 'POST', { roomId: f.id }]] as Try[]) expect((await call(man, t)).body.reason, t[0]).not.toBe('leaving');
+      expect((await call(man, ['rooms/leave', 'POST', { roomId: 'father' }])).body.ok).toBe(true);
+      await rights.cancelDeletion(man.accountId);
+      for (const t of tries) expect((await call(man, t)).body.reason, t[0]).not.toBe('leaving');
+    } finally {
+      if (!f.held_by) await own.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = $1`, [f.id]);
+      await own.end();
+    }
+  });
+
   it('his private messages still go; a block still ends it', async () => {
     const man = await join(), other = await join();
     const thread = (await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) RETURNING id`, [man.accountId, other.accountId])).rows[0].id as string;

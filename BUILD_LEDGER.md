@@ -8195,3 +8195,10 @@ GUARD: `tests/tier1/audit-queue-edges.test.ts`
 - **Measured again, clean:** `audit` **100%** (18 of 18) and `chain-check` **100%** (62 of 62), with the tests L778 added; `checkin` **93.2%** (55 of 59); `audit-queue` **93.9%** (153 of 163), not 94.5%: the tenth bug that gets through changes nothing on reading. `consent-wording` **95.8%** (46 of 48) and `crisis-consent` **100%** (48 of 48). On 26 Dec: `mutes` **100%** (39 of 39), `crypto` **90.6%** (96 of 106, unchanged), `moderation-assist` **99.1%** (111 of 112, with L763's tests) and `talk` **70.9%** (217 of 306, its first score; 89 got through).
 - **Not valid until measured again:** `reports` 98.4%. **Not measured again yet:** `triage`, `auth`, `identity`, `care`. **No score yet:** `dm`.
 GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one before left; no copy, no score; the weekly job names a test database)
+
+## L796 — tests for what "Can we talk?" says, word for word (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The baseline stays at the number measured before these tests (**70.9%**, L789): the whole file has not been measured again with them. The 89 bugs that got through were planted again one by one, against the new file alone.
+- **DEFECT (tests):** bugs like these passed every test: a blocked man told something other than a man who asks for a name nobody has; a notice marked read by the man who sent it; a yes that fails half-way and says nothing; the wrong man named, or no id kept, in the audit log; his own copy (s23) coming back empty.
+- **Fix:** one new file, 13 tests, on the real database. It catches 79 of the 89.
+- **Still not caught:** 10, all harmless on reading: a default name for an account that is always there, a word that is only compared with "id", and checks that a later line makes again.
+GUARD: `tests/tier1/talk-edges.test.ts`

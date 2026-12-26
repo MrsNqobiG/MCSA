@@ -42,7 +42,7 @@ export const MODULES = {
   identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz'), T('consent-integrity'), T('consent-receipts'), T('crisis-ask-now'), T('session-life'), T('consent-trail'), T('recovery-trail')] },
   'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation'), T('ai-suggestion-record')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm'), T('mutes'), T('walls'), T('own-post'), T('firesides'), T('post-visibility')] }, // F17, F18; L789: the others that use it
-  talk: { file: 'src/lib/server/talk.ts', tests: [T('dm'), T('mutes'), T('firesides')] },
+  talk: { file: 'src/lib/server/talk.ts', tests: [T('dm'), T('talk-edges'), T('mutes'), T('firesides')] },
   mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes'), T('today')] }, // F19
   // L778
   audit: { file: 'src/lib/server/audit.ts', tests: [T('audit-failopen'), T('audit-queue'), T('identity-consent'), T('access-log'), T('audit-unwritten')] },

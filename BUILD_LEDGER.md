@@ -8062,3 +8062,8 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L812 — a professional could not see the request he had just taken (26 Dec 2026)
+**Limits first:** found by reading the code, not reported by anyone; tested on the server with synthetic requests. The list now has no limit, so it grows until requests can be closed: main has no way to close one yet (`gemini/crisis-review-fixes` adds it).
+- DEFECT: the desk listed the 20 requests he took first. Nothing closes a request, so after 20 the next one he took never showed, a Tier 1 included. He could not read the man's words or press "Still with him", so a Tier 1 went back to the queue after its waiting time.
+GUARD: `tests/tier1/taken-requests.test.ts` — with 25 others taken, the Tier 1 he takes now is on his desk, first, and none of the others is missing.

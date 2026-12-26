@@ -434,8 +434,8 @@ test('a store with no tables that was left open once: it is made whole, and he c
 test('a store that can\'t be emptied: the log-out still ends, no lock is left held, and it is still written down', async ({ page, browserName }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await leftOpen(page, 'mcsa-journal', 'mcsa-week');
   await page.addInitScript(() => { const real = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...x: Parameters<typeof real>) { if (this.name === 'mcsa-journal' && Array.isArray(x[0]) && x[1] === 'readwrite') throw new Error('refused'); return real.apply(this, x); }; });
-  await slowOut(page); await page.waitForTimeout(1500);
-  expect(await page.evaluate(async () => (await navigator.locks.query()).held!.filter((l) => l.name!.startsWith('mcsa-left:')).length)).toBe(0); expect(await owed(page)).toBe(browserName === 'firefox' ? 'w' : null); expect(await stores(page), 'nothing is made by emptying what was not there').not.toContain('mcsa-week');
+  await slowOut(page); await page.waitForTimeout(1500); // that store stays owed, so a later look takes its lock again for a moment: wait until none is held. One that is never let go fails here
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held!.filter((l) => l.name!.startsWith('mcsa-left:')).map((l) => l.name)), { timeout: 10_000 }).toEqual([]); expect(await owed(page)).toBe(browserName === 'firefox' ? 'w' : null); expect(await stores(page), 'nothing is made by emptying what was not there').not.toContain('mcsa-week');
 });
 
 test('the phone\'s storage is full, so nothing can be written down: his log-out still clears the phone there and then', async ({ page }) => {
@@ -447,4 +447,39 @@ test('the phone\'s storage is full, so nothing can be written down: his log-out 
   await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.') || k === 'mcsa.whose.v1'))).toEqual([]);
+});
+
+const isNamed = (page: Page, handle: string) => page.evaluate((t) => (localStorage.getItem('mcsa.whose.v1') ?? '').includes(t), tag(handle));
+const INBOX = 'Made up words of a brother';
+/** MCSA's own answer, with one made-up conversation in it while it says somebody is signed in */
+const withWords = (context: BrowserContext) => context.route('**/api/dm', async (r) => { const res = await r.fetch(), body = await res.json(); if (body.me) body.threads = [{ id: '11111111-1111-4111-8111-111111111111', handle: 'made_up_brother', state: 'open', last: INBOX, lastAt: new Date().toISOString(), unread: 0, mine: false }]; await r.fulfill({ response: res, json: body }); });
+/** the phone has no signal now, and somebody opens Messages */
+const noSignal = async (page: Page, context: BrowserContext) => { await page.goto('/works-offline.html'); await context.unroute('**/api/dm'); await context.route('**/api/**', (r) => r.abort()); await page.goto('/messages'); };
+const outWithNoSignal = async (page: Page, context: BrowserContext) => { await context.route('**/api/auth/signout', (r) => r.abort()); await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect.poll(() => owed(page)).toBe('o'); };
+
+for (const how of ['the page is closed before MCSA answers the log-out', 'MCSA does not answer the log-out again either']) test(`F284: he logged out with no signal, and Messages is opened with signal; ${how}: his inbox is not kept again, and the next person reads nothing of it`, async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await expect.poll(() => isNamed(page, a)).toBe(true);
+  await withWords(context); await outWithNoSignal(page, context); await expect.poll(() => leftOf(page)).toEqual([]);
+  if (how.startsWith('the page')) { await context.unroute('**/api/auth/signout'); await context.route('**/api/auth/signout', () => { /* on its way */ }); }
+  await page.goto('/messages'); await expect(main(page), 'MCSA still says it is him').toContainText(INBOX); await page.waitForTimeout(700);
+  if (!how.startsWith('the page')) { await page.goto('/messages'); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700); }
+  await page.goto('/works-offline.html'); expect.soft(await leftOf(page), 'nothing of his is on this phone').toEqual([]);
+  await noSignal(page, context); await expect(main(page)).toContainText("Couldn't get your messages"); await expect(main(page)).not.toContainText(INBOX);
+});
+
+test('F284: a man who is signed in, with no log-out owed, still has his inbox when the signal goes', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await withWords(context); await page.goto('/messages'); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700);
+  await noSignal(page, context); await expect(main(page)).toContainText(INBOX);
+});
+test('F284: the last man\'s log-out is still owed when another man signs in: he stays signed in and has his own inbox when the signal goes', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await outWithNoSignal(page, context);
+  await context.unroute('**/api/auth/signout'); let ended = 0; page.on('request', (r) => { if (r.url().endsWith('/api/auth/signout')) ended++; });
+  await context.clearCookies({ name: 'mcsa_session' }); await through(page, b); ended = 0; await withWords(context); await page.goto('/messages'); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700);
+  expect([ended, await owed(page)], 'the last man\'s log-out is not his').toEqual([0, null]); await noSignal(page, context); await expect(main(page)).toContainText(INBOX);
+});
+test('F284: records of the last man are still here while his log-out is owed, and MCSA says nobody is signed in: with no signal nothing of his is shown', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await withWords(context); await page.goto('/messages'); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700);
+  await context.route('**/api/auth/signout', (r) => r.abort()); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.setItem('mcsa.out.v1', 'o')); await context.clearCookies(); // as an earlier version could leave a phone
+  await page.goto('/messages'); await expect(main(page)).toContainText('Sign in'); await page.waitForTimeout(700); expect(await owed(page), 'still owed').toBe('o');
+  await noSignal(page, context); await expect(main(page)).toContainText("Couldn't get your messages"); await expect(main(page)).not.toContainText(INBOX);
 });

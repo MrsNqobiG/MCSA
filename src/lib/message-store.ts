@@ -11,6 +11,7 @@
  * Nothing comes back after log-out: log-out clears this phone's marker (private-store.js), and a page that started before it
  * may not write any more until the server has named a man again to a request made after it.
  */
+import { owes } from './log-out-owed.js';
 import { belongsTo, inTurn, nobodyYet, privateStore } from './private-store.js';
 import { read, send, type Sent } from './recovered-client';
 import { deleteMessage, removeThread, sendMessage, setReceipts, type Row } from './talk-client';
@@ -61,7 +62,9 @@ let life = marked(); // the signed-in life this page may write in; a real answer
 const offWaits = () => local(() => localStorage.getItem(OFF) !== null, true);
 const setOff = (on: boolean) => local(() => { if (on) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); }, undefined);
 const add = async (value: Any) => {
-  if (marked() !== life) throw new Error('logged out');
+  // F284: a log-out is still owed (he had no signal): MCSA still says it is him, and this phone was cleared for whoever is next. Only the seal that
+  // hides what is here goes in ('out': no name, no words)
+  if (marked() !== life || (value.kind !== 'out' && owes('o'))) throw new Error('logged out');
   await store.add(value);
   if (marked() !== life) { await store.wipe(); throw new Error('logged out'); } // it happened while this was written
 };

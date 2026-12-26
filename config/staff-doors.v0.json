@@ -311,6 +311,7 @@
     "admin/power-cuts",
     "admin/demo",
     "admin/talks",
+    "admin/thanks",
     "admin/lessons",
     "admin/lessons/[id]",
     "admin/transparency",
@@ -322,6 +323,7 @@
   "ownAccount": [
     "expert/agreement",
     "expert/talks",
+    "expert/thanks",
     "expert/tour",
     "expert/alerts",
     "expert/breaks",

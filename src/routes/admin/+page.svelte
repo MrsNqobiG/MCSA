@@ -35,6 +35,7 @@
       { href: '/admin/goodbyes', title: 'What men said when they left', what: 'No names.', waits: [['goodbyes', (n) => `${n} to read.`]] },
       { href: '/admin/lessons', title: 'Lessons to publish', what: 'Lessons by professionals, after a second one said yes.', waits: [['lessons', (n) => `${n} waiting for you.`]] },
       { href: '/admin/talks', title: 'Live talks to plan', what: 'Talks professionals offer. You give each one a time and a link.', waits: [['talks', (n) => `${n} waiting for you.`]] },
+      { href: '/admin/thanks', title: 'Thank a professional', what: 'A thank-you or an award from the team. Men never see it.' },
       { href: '/admin/events', title: 'Events', what: 'Post an event, call one off, and see how many are coming.' },
       { href: '/admin/awards', title: 'Course awards', what: 'Open or close the vote. Counts stay here.' },
       { href: '/admin/sponsors', title: 'Sponsors', what: 'Add a sponsor, give out codes, count sessions left.' }

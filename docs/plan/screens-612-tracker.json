@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 202,
-    "partly": 156,
+    "partly": 157,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 161,
+    "not-found": 160,
     "stub": 3,
     "not-started": 7,
     "blocked": 1,
@@ -4851,10 +4851,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts",
+      "note": "F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided)"
     },
     {
       "code": "N50",

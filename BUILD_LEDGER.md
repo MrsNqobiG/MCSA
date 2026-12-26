@@ -9009,3 +9009,10 @@ GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
 - **RECORDS:** X-04, X-06 and X-09 now say what works and what does not; MD-28 is marked blocked.
 - **CAUGHT BY THE FULL RUN:** a message key named like Android's screen reader tripped the check that such preferences stay on the phone. The key was renamed; the check was not touched.
 GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `scripts/audit/prefs-local.mjs`
+
+### F247 — Thanks from the team, and a professional's own numbers (PR-44) (26 Dec 2026)
+- **Limits first:** nobody has decided the rating below which a professional can't go on, so there is no quality check-in and no lead to PR-47 from here. "Fullest month" is my stand-in for "personal best"; the page says more is not better and points to taking a break. The words are unreviewed, and nothing but the admin's own care stops him from writing about a rating.
+- **BUILT:** migration 0157. An admin writes a thank-you, with an award name if it is one. The professional is told, and reads it at `/expert/thanks` with who wrote it. The same page shows his sessions this month and his fullest month.
+- **RULES HELD BY THE SERVER:** only a checked professional can be thanked; the same form sent twice thanks him once; only he and the admins read it, never men; it is in his download and goes with his account.
+- **OPEN (operator):** is "sessions in his fullest month" the right personal best?
+GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`

@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 202 |
-| partly works | 156 |
+| partly works | 157 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 161 |
+| not found in code | 160 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | blocked on a decision | 1 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 12 | 21 | 0 | 2 | 0 | 5 | 0 | 32 | 0 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 12 | 22 | 0 | 2 | 0 | 5 | 0 | 31 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 18 | 0 | 0 | 1 | 1 | 0 | 24 | 0 | 4 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 16 | 0 | 4 | 0 | 1 | 0 | 14 | 0 | 1 | 0 | 0 | 1 |
@@ -518,7 +518,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
 | PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
 | PR-43 | Exposure and breaks | [D] keep | partly works | set by hand | /expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts — F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead) |
-| PR-44 | Awards and ratings (professional view) | [P] changed | not found in code | text search |  |
+| PR-44 | Awards and ratings (professional view) | [P] changed | partly works | set by hand | /expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts — F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided) |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
 | PR-45 | Pause or step back | [P] changed | partly works | set by hand | /expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts — F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's) |
 | PR-46 | Hand over open work | [P] keep | partly works | set by hand | /expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts — F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked |

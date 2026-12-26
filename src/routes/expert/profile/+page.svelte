@@ -39,6 +39,7 @@
   {/if}
   <a class="back" href="/expert/lessons">My lessons</a>
   <a class="back" href="/expert/talks">Live talks</a>
+  <a class="back" href="/expert/thanks">Thanks and your numbers</a>
   <a class="back" href="/expert/edits">Earlier versions you asked for</a>
   <a class="back" href="/expert/reports">Reports about you</a>
   <a class="back" href="/expert">Back to the on-call desk</a>

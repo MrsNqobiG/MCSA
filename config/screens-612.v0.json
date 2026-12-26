@@ -1668,6 +1668,11 @@
       "status": "blocked",
       "evidence": "",
       "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"
+    },
+    "PR-44": {
+      "status": "partly",
+      "evidence": "/expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts",
+      "note": "F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided)"
     }
   }
 }

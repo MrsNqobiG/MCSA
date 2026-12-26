@@ -5,7 +5,7 @@ import { sessionsWaiting } from './booking-followups';
 import { breakGlassWaiting } from './break-glass';
 import { fundWaiting } from './brothers-fund';
 import { contactWaiting } from './contact';
-import { problemsWaiting } from './directory-problems';
+import { problemsToFix, problemsWaiting } from './directory-problems';
 import { goodbyes } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
@@ -39,6 +39,7 @@ const COUNTS = {
   lessons: lessonsWaiting,
   partners: partnersWaiting,
   directory: problemsWaiting,
+  directoryToFix: problemsToFix,
   talks: talksWaiting,
   sessions: sessionsWaiting,
   contact: contactWaiting,

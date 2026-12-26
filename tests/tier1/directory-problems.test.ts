@@ -30,7 +30,7 @@ describe.skipIf(!HAVE_DB)('a problem with a directory entry', () => {
   it('a man with no account reports it: kept with the entry and what is wrong, and nothing else', async () => {
     expect(await press(`${tag}-one`, { what: 'number', name: 'x', note: 'I need help' })).toMatchObject({ status: 303, location: '?reported' });
     const [r] = await rows(); expect(r).toMatchObject({ entry_id: `${tag}-one`, entry_name: 'Made-up place one', what: 'number', times: 1, outcome: null });
-    expect(Object.keys(r).sort()).toEqual(['captured_at', 'checked_at', 'checked_by', 'checked_how', 'derived_from', 'entry_id', 'entry_name', 'id', 'last_at', 'outcome', 'pipeline_version', 'source', 'times', 'what']);
+    expect(Object.keys(r).sort()).toEqual(['captured_at', 'checked_at', 'checked_by', 'checked_how', 'corrected_at', 'corrected_by', 'derived_from', 'entry_id', 'entry_name', 'id', 'last_at', 'outcome', 'pipeline_version', 'source', 'times', 'what']);
     expect(JSON.stringify(r)).not.toMatch(/192\.0\.2|I need help/);
   });
 
@@ -58,9 +58,22 @@ describe.skipIf(!HAVE_DB)('a problem with a directory entry', () => {
     for (const x of [mod, pro, man, fake]) { await expect(D.problemsFor(x)).rejects.toThrow('forbidden'); expect(await D.closeProblem(x, p.id, 1, 'right', 'x')).toBe('forbidden'); }
     expect(await D.closeProblem(a, p.id, 1, 'fix', '  ')).toBe('no_how'); await press(`${tag}-one`, { what: 'number' }); expect(await D.closeProblem(a, p.id, 1, 'fix', 'I called them.')).toBe('moved');
     expect(await admin.actions.default({ locals: { session: { ...a, mfaEnrolled: true } }, request: form({ id: p.id, times: '2', outcome: 'fix', how: 'I called them.' }) }).catch((e: any) => e)).toMatchObject({ status: 303 });
-    expect(await open()).toEqual([]); expect((await D.problemsFor(a)).done.find((d) => d.id === p.id)).toMatchObject({ outcome: 'fix', how: 'I called them.' });
+    expect(await open()).toEqual([]); expect((await D.problemsFor(a)).toFix.find((d) => d.id === p.id)).toMatchObject({ outcome: 'fix', how: 'I called them.' });
     expect((await db.query(`SELECT meta FROM audit.log WHERE event_type = 'directory.problem_checked' AND actor = $1`, [a.accountId])).rows.map((r) => r.meta)).toEqual([{ problem: p.id, outcome: 'fix' }]);
     await press(`${tag}-one`, { what: 'number' }); expect(await open(), 'a new report after the check is a new line').toHaveLength(1);
+  });
+
+  it('one that must be corrected stays on a list of its own, and is counted, until an admin says the correction is in', async () => {
+    const send = (m: Me, f: Record<string, string>) => admin.actions.default({ locals: { session: { ...m, mfaEnrolled: true } }, request: form(f) }).catch((e: any) => e);
+    const mine = (l: { entryId: string }[]) => l.filter((p) => p.entryId.startsWith(tag)), all = () => D.problemsFor(a), before = await D.problemsToFix();
+    await press(`${tag}-one`, { what: 'number' }); await press(`${tag}-two`, { what: 'closed' }); const [x, y] = await open();
+    expect(await D.closeProblem(a, x.id, 1, 'fix', 'I called them.')).toBe('ok'); expect(await D.closeProblem(a, y.id, 1, 'right', 'I went there.')).toBe('ok');
+    let l = await all(); expect(mine(l.toFix)).toMatchObject([{ id: x.id, how: 'I called them.' }]); expect(mine(l.done)).toMatchObject([{ id: y.id }]); expect(await D.problemsToFix()).toBe(before + 1);
+    const { waits } = await import('../../src/lib/server/admin-cockpit'); expect((await waits(async () => 0)).directoryToFix).toBe(before + 1);
+    expect(await D.markCorrected(await one('moderator'), x.id)).toBe(false); expect(await D.markCorrected(a, y.id), 'the entry was right').toBe(false); expect(await D.problemsToFix()).toBe(before + 1);
+    const b = await one('admin'); expect(await send(b, { corrected: x.id })).toMatchObject({ status: 303 }); expect(await send(a, { corrected: x.id }), 'a second press').toMatchObject({ status: 409 });
+    l = await all(); expect(mine(l.toFix)).toEqual([]); expect(mine(l.done)).toHaveLength(2); expect(await D.problemsToFix()).toBe(before);
+    expect((await db.query(`SELECT meta FROM audit.log WHERE event_type = 'directory.corrected' AND actor = $1`, [b.accountId])).rows.map((r) => r.meta)).toEqual([{ problem: x.id }]);
   });
 
   it('a report changes nothing about the entry: it stays as it was', async () => {

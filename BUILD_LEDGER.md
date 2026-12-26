@@ -9195,5 +9195,6 @@ Asked for by the supervisor session; the screen is a proposal in the screens lis
 - **BUILT:** on the entry's page: the number doesn't work, it has closed, the details are wrong, or something else. No account and no scripts needed. The page says that nobody answers there, with "I need help now" beside it. There is no box to write in, so nobody can ask for help where nobody answers.
 - **Kept:** the entry, what is wrong, how often and when. Never who: no account, no address. The limit keeps a scrambled key of the address until its hour is over, as every limit here does.
 - **The check:** `/admin/directory`, admins only. He picks what he found and writes how he checked. A new report that came in while he checked keeps it open. Nothing in the directory changes by itself: a correction goes in through `tools/directory-verify.mjs`, as before.
-- Migration 0183.
+- **After the supervisor's read:** a wrong entry left the list the moment it was checked, while men could still see it. It now waits under "To be corrected", counted on the admin page, until an admin says the correction is in. That is the admin's word: the app does not compare it with the directory.
+- Migrations 0183 and 0185 (0184 is L839's).
 GUARD: `tests/tier1/directory-problems.test.ts`

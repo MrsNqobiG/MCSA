@@ -172,6 +172,63 @@ test('G81: the same on a slow phone that is still finding out whose it is: it is
   await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
 });
 
+// G94: the first time on a phone, Home knows his name, but the signal goes before the app has asked for it once more.
+for (const what of ['report', 'block', 'mute'] as const) test(`G94: ${what} on a phone he is new on, and the signal goes just after Home shows: it is kept, and goes`, async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pn_'), bro = name('po_'), words = 'just now ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  await send(b, '/api/posts', { roomId: 'father', body: words }); await c.close();
+  await signup(page, me);
+  await page.route('**/api/dm/receipts', (r) => r.abort());
+  await page.goto('/?screen=home');
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible(); await page.waitForLoadState('networkidle');
+  await page.route('**/api/**', (r) => r.abort());
+  if (what === 'report') {
+    await post.getByRole('button', { name: 'Report', exact: true }).click();
+    await page.getByRole('button', { name: 'Send report' }).click();
+    await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  } else {
+    await page.goto(`/safety/${what}?handle=${bro}`);
+    if (what === 'mute') { await page.getByRole('button', { name: `Mute ${bro}` }).click(); await expect(page.getByText(`${bro} will be muted then.`)).toBeVisible(); } else {
+      await page.locator('[data-action="n10.block"]').click(); await page.getByRole('button', { name: 'Block', exact: true }).click();
+      await expect(page.locator('main')).toHaveAttribute('data-block-state', 'waits');
+    }
+  }
+  await page.unroute('**/api/**'); await page.unroute('**/api/dm/receipts');
+  await page.goto('/goals');
+  const landed = async () => what === 'report' ? (await reports(me)).length : what === 'block' ? blocks(me, bro)
+    : (await sql.query(`SELECT 1 FROM operational.mutes m JOIN operational.accounts x ON x.id = m.muter_id JOIN operational.accounts y ON y.id = m.muted_id WHERE x.handle = $1 AND y.handle = $2`, [me, bro])).rowCount;
+  await expect.poll(landed).toBe(1);
+});
+
+test('G94: the phone is logged out in another tab while Home is still asking who he is: nothing is kept on that late answer', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pq_'), bro = name('pr_'), words = 'too late ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  await send(b, '/api/posts', { roomId: 'father', body: words }); await c.close();
+  await signup(page, me);
+  await page.route('**/api/dm/receipts', (r) => r.abort());
+  let answer = () => {}; const held = new Promise<void>((ok) => { answer = ok; });
+  let asked = false; await page.route('**/api/me', async (r) => { const got = await r.fetch(); asked = true; await held; await r.fulfill({ response: got }); });
+  await page.goto('/?screen=home'); await expect.poll(() => asked).toBe(true);
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mcsa.journal.mark.v1', 'made for the next man'); }); // what the log-out and the next sign-in leave
+  answer();
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible();
+  await page.route('**/api/**', (r) => r.abort());
+  await post.getByRole('button', { name: 'Report', exact: true }).click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText("we can't say if it was sent");
+});
+
+test('G94: a phone nobody is signed in on keeps no mark of any kind, not even while the server is slow or gone', async ({ page }) => {
+  const kept = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'mcsa.kept.v1'));
+  let asked = 0; await page.route('**/api/me', async (r) => { asked++; await new Promise((ok) => setTimeout(ok, 400)); if (asked === 1) await r.continue(); else await r.abort(); });
+  await page.goto('/'); await expect.poll(() => asked).toBe(1); await expect.poll(kept).toEqual([]); // answered: nobody
+  await page.goto('/'); await expect.poll(() => asked).toBeGreaterThan(1); await expect.poll(kept).toEqual([]); // never answered
+});
+
 test('the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   test.setTimeout(90_000);

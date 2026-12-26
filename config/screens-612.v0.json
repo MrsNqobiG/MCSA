@@ -1690,9 +1690,9 @@
       "note": "F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in"
     },
     "X-30": {
-      "status": "partly",
-      "evidence": "/staff/practice — tests/unit/moderator-guide.test.ts",
-      "note": "F170: the moderators' practice page says PRACTICE. The professionals' practice shift (PR-19) is not built"
+      "status": "works",
+      "evidence": "/staff/practice, /expert/practice — tests/e2e/pro-practice.spec.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170, F250: both practice pages say PRACTICE, not a real person, on every step, as text a screen reader reads"
     },
     "GM-17": {
       "status": "blocked",
@@ -1708,6 +1708,11 @@
       "status": "blocked",
       "evidence": "",
       "note": "The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question"
+    },
+    "PR-19": {
+      "status": "partly",
+      "evidence": "/expert/practice — tests/unit/pro-practice.test.ts, tests/e2e/pro-practice.spec.ts",
+      "note": "F250: receive, claim, say why, first contact, still with him, and a claim that goes back. Made up, nothing kept. Not built: a practice log (who may see it is open), closing a ticket (the real page has no button for it), and practice for a professional who is not checked yet"
     }
   }
 }

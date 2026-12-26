@@ -316,6 +316,7 @@
     "admin/lessons/[id]",
     "admin/transparency",
     "staff/guide",
+    "expert/practice",
     "staff/practice",
     "staff/comfort",
     "staff/status"

@@ -9031,3 +9031,8 @@ GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cut-note.spec.ts`
 - **CAUGHT BY ITS OWN TEST:** one endless line made the heading patterns take 36 seconds, long enough to freeze the server. Lines over 200 letters are now skipped before any pattern runs, and page numbers are cut off without a pattern (a long row of dots was slow too). The test holds seven such papers to two seconds together.
 - **RECORDS:** SP-03 and X-30 say what already works. GM-17, SP-06 and N78 are blocked, each with its reason.
 GUARD: `tests/unit/paper-outline.test.ts`, `tests/e2e/paper-outline.spec.ts`
+
+### F250 — A practice shift for professionals (PR-19, partly; X-30) (26 Dec 2026)
+- **Limits first:** it is a walk of five picks, not a copy of the queue. The best picks are my draft from what the app does; the clinical lead has not confirmed them. There are no practice words from a man in distress: a clinician must write those. No practice log: who may see how a professional did is not decided. The real page has no button to close a ticket, and the practice says so.
+- **BUILT:** `/expert/practice`, linked from the queue: which ticket first, why you read, first contact, still with him, a claim that went back. The times and the line for a returned ticket come from the same settings and code the real queue uses, so they can't drift apart. Works with no JavaScript. Stores nothing, reads no ticket.
+GUARD: `tests/unit/pro-practice.test.ts`, `tests/e2e/pro-practice.spec.ts`

@@ -3,7 +3,7 @@ import { submitForm } from './targets';
 import { NUMBERS } from './lines';
 
 /**
- * L804: "I'm not safe right now" pressed before the app's code is running (F63), while the last man's queue is still being deleted (L795).
+ * L805: "I'm not safe right now" pressed before the app's code is running (F63), while the last man's queue is still being deleted (L795).
  * The numbers open as always; the note goes beside that queue, and only the man who pressed is asked. The delete is held open on purpose
  * by another page, so nothing depends on timing.
  */

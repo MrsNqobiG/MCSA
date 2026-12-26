@@ -40,7 +40,7 @@ const LEFT = 'mcsa.left.', OUT = 'mcsa.out.v1';
 /** this clearing has begun: localStorage is done, and only the stores written down are left */
 const BEGUN = 'mcsa.begun.v1';
 export const QUEUE = 'mcsa-queue';
-/** L804: where static/early-help.js keeps its note while the last man's queue is still being deleted. The name says nothing about what it is for. */
+/** L805: where static/early-help.js keeps its note while the last man's queue is still being deleted. The name says nothing about what it is for. */
 export const SPARE = 'mcsa-queue~1';
 const MESSAGES = 'mcsa-messages';
 /** one man's own stores @param {number} slot */

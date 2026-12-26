@@ -220,8 +220,8 @@ describe('mood never by colour alone', () => {
     const s = read('src/lib/look/look.css');
     for (const m of ['heavy', 'low', 'okay', 'good', 'strong']) expect(s).toContain(`.lk-face.${m} i {`);
   });
-  it('every face is shown beside its word', () => {
-    expect(read(path.join(SCREENS_DIR, 'CheckinSheet.svelte'))).toMatch(/<Face [^>]*\/>\{m\.label\}/);
+  it('every man and every face is shown beside its word', () => {
+    expect(read(path.join(SCREENS_DIR, 'CheckinSheet.svelte'))).toMatch(/<Man [^>]*\/>\{m\.label\}/); // 25 Dec: men in poses, no longer faces
     expect(read(path.join(SCREENS_DIR, 'HomeScreen.svelte'))).toMatch(/<Face [^>]*\/>\{v\.mood\.label\}/);
   });
 });

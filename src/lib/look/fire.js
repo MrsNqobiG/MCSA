@@ -13,7 +13,7 @@ float d=body-abs(x)*1.02+(s-.5)*.34*smoothstep(0.,.45,y),c=smoothstep(0.,.34,d),
 vec3 k=mix(mix(vec3(.80,.20,.05),vec3(1.,.50,.12),c),vec3(1.,.86,.50),hot);float a=c*(1.-smoothstep(.8,1.05,y));gl_FragColor=vec4(k*a,a*.96);}`;
 const FRAME = 33; // about 30 a second
 const SLOW = 75; // a frame that took this long is one the phone struggled with
-const LEVEL = 0.8;
+const LEVEL = 0.8, LOWEST = 0.7;
 
 /** @param {HTMLCanvasElement} canvas */
 function flame(canvas) {
@@ -47,12 +47,12 @@ function flame(canvas) {
  */
 export function light(canvas, sky, onState) {
   const fire = flame(canvas);
-  if (!fire) { onState(false); return { spark() {}, out() {} }; }
+  if (!fire) { onState(false); return { spark() {}, level() {}, out() {} }; }
   const pen = sky?.getContext('2d') ?? null;
   const glow = getComputedStyle(canvas), hot = glow.getPropertyValue('--z-paper'), warm = glow.getPropertyValue('--z-glow');
   /** @type {{ x: number, y: number, vx: number, vy: number, left: number, r: number }[]} */
   let bits = [];
-  let frame = 0, last = 0, kick = 0, inView = true, over = false, slow = 0, shown = false;
+  let level = LEVEL, frame = 0, last = 0, kick = 0, inView = true, over = false, slow = 0, shown = false;
   const stop = () => { cancelAnimationFrame(frame); frame = 0; last = 0; };
   const go = () => { if (!frame && !over && inView && !document.hidden) frame = requestAnimationFrame(tick); };
   function out() {
@@ -70,7 +70,7 @@ export function light(canvas, sky, onState) {
     last = now;
     if (slow > 12) { if (canvas.width <= 64) { lost(); return; } canvas.width >>= 1; canvas.height >>= 1; slow = 0; }
     kick *= 0.93;
-    fire?.draw(now / 1000, LEVEL + kick);
+    fire?.draw(now / 1000, level + kick);
     if (!shown) { shown = true; onState(true); }
     if (pen && sky && bits.length) {
       if (sky.width !== sky.clientWidth || sky.height !== sky.clientHeight) { sky.width = sky.clientWidth; sky.height = sky.clientHeight; }
@@ -96,6 +96,8 @@ export function light(canvas, sky, onState) {
       const f = canvas.getBoundingClientRect(), s = sky.getBoundingClientRect(), x = f.left - s.left + f.width / 2, y = f.top - s.top + f.height * 0.86;
       for (let i = 0; i < 46; i++) bits.push({ x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 2.4, vy: -2 - Math.random() * 4.4, left: 1, r: 1.1 + Math.random() * 2.2 });
     },
+    /** How high it burns. Never so low that it looks like going out: no man's pick may do that. @param {number} to */
+    level(to) { level = Math.max(LOWEST, to); },
     out
   };
 }

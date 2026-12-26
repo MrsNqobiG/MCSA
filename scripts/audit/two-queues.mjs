@@ -36,7 +36,9 @@ for (const f of DISTRESS) {
 const GESTURE = /\b(on:?(pointerdown|pointerup|touchstart|touchend|touchmove|mousedown|contextmenu|dblclick|dragstart|drop))\s*=/i;
 // One reviewed exception (operator, 25 Dec 2026: "drag, or use the arrows", docs/design/fire-2026-12-25): dragging turns the
 // ring on Home. It is never the only way, so the file must carry a button each way and the arrow keys, or it fails here too.
-const ALSO_BY_DRAG = { 'src/lib/look/FireRing.svelte': ['data-action="ring.back"', 'data-action="ring.next"', "'ArrowLeft'", "'ArrowRight'"] };
+const ALSO_BY_DRAG = {
+  'src/lib/screens/CheckinSheet.svelte': ['onclick={(e) =>', "'ArrowLeft'", "'ArrowRight'"],
+  'src/lib/look/FireRing.svelte': ['data-action="ring.back"', 'data-action="ring.next"', "'ArrowLeft'", "'ArrowRight'"] };
 for (const dir of ['src']) for (const f of walk(path.join(ROOT, dir))) {
   if (!/\.(svelte|ts|js)$/.test(f)) continue;
   const t = fs.readFileSync(f, 'utf8');

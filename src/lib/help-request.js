@@ -79,6 +79,16 @@ export function createHelpRequester(deps) {
     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
   }
 
+  /** F275: the phone kept it after all, when the request was already on its way. It counts as kept, unless it is settled or no longer his:
+   *  then the copy goes again, so one press never becomes two requests. @param {any} run */
+  async function keptLate(run) {
+    if (run !== cur || run.over || run.gone) return deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
+    run.kept = true;
+    if (run.done) window.removeEventListener('online', run.onOnline); // the kept copy goes when there is signal
+    if (run.went) return deps.markWent?.(run.ref);
+    if (!run.busy) deps.setState('queued');
+  }
+
   function finish(run) {
     run.done = true;
     clearTimeout(run.timer);
@@ -96,11 +106,14 @@ export function createHelpRequester(deps) {
       cur = run;
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
-      // B first, so the request is safe on the phone before the first network attempt can fail or the app close
-      try {
-        await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt });
-        run.kept = !run.gone;
-      } catch { run.kept = false; }
+      // B first, so the request is safe on the phone before the first network attempt can fail or the app close. F275: never for long. A
+      // browser may never answer when it is asked for its storage (Safari has), and his request must not wait for that.
+      let late = false, timer;
+      const keeping = deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt })
+        .then(() => (late ? keptLate(run) : void (run.kept = !run.gone))).catch(() => {});
+      await Promise.race([keeping, new Promise((ok) => { timer = setTimeout(ok, cfg.keepWaitMs); })]);
+      clearTimeout(timer);
+      late = true;
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */

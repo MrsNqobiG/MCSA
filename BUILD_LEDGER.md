@@ -8054,6 +8054,13 @@ GUARD: `tests/e2e/help-do-both.spec.ts`
 GUARD: `tests/e2e/help-refused.spec.ts`
 GUARD: `tests/unit/help-request-answers.test.ts`
 
+### F275 — "I'm not safe" is sent even when the phone's storage does not answer (26 Dec 2026)
+**Limits first:** found by reading (the parent session, through the supervisor); nobody has seen it happen here. An early press before the page is ready keeps its own copy in another way; that part is the full build's. When the storage is slow his request leaves up to a second later than it could.
+- **DEFECT:** the page kept a copy on the phone before it sent the request, and waited for that without an end. Safari has sometimes never answered a page that asks for its storage. Then his request would never have gone, with "sending" under the numbers.
+- **Now:** it waits one second for the copy (`keepWaitMs` in `config/crisis-retry.v0.json`), and then sends anyway. If the copy lands later, it counts as kept; if the request has gone, been refused, or he has logged out, it is taken away again. The reference is the same, so it is never two requests.
+GUARD: `tests/unit/help-request-answers.test.ts`
+GUARD: `tests/e2e/help-storage-silent.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

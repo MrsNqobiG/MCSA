@@ -186,3 +186,57 @@ describe('F272: a refused request is never passed over in silence', () => {
     }
   });
 });
+
+/** F275 (supervisor, 26 Dec): Safari has sometimes never answered when a page asks for its storage. His request must not wait for that. */
+describe('the phone’s storage does not answer', () => {
+  const page = (answers: (() => Response | Promise<Response>)[]) => {
+    const states: string[] = [], refs: string[] = [], went: string[] = [], kept: string[] = [], removed: string[] = [];
+    let land = () => {}, give = () => {};
+    vi.useFakeTimers();
+    const r = createHelpRequester({
+      enqueue: (_p: string, b: { clientRef: string }) => new Promise<void>((ok, no) => { land = () => { kept.push(b.clientRef); ok(); }; give = () => no(new Error('no')); }),
+      removeQueued: async (pred: (p: string, b: unknown) => boolean) => { for (const k of [...kept]) if (pred('/api/crisis/tickets', { clientRef: k })) { removed.push(k); kept.splice(kept.indexOf(k), 1); } },
+      markWent: async (x: string) => { went.push(x); }, setState: (s: string) => { states.push(s); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); return (answers.shift() ?? (() => html(502)))(); }) as never
+    } as never);
+    return { r, states, refs, went, kept, removed, land: async () => { land(); await vi.advanceTimersByTimeAsync(0); }, give: async () => { give(); await vi.advanceTimersByTimeAsync(0); } };
+  };
+  const ok = () => json(200, { ok: true, ticketId: 't' });
+  const after = async (f: (p: ReturnType<typeof page>) => Promise<void>, answers: Parameters<typeof page>[0]) => { const p = page(answers); try { await f(p); } finally { p.r.cancel(); vi.useRealTimers(); } };
+
+  it('it never answers: his request goes within about a second, once', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100);
+    expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');
+    await vi.advanceTimersByTimeAsync(400_000); expect(p.refs).toHaveLength(1);
+  }, [ok]));
+  it('it never answers and there is no signal: he is told it is not kept, and it goes when signal is back', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); expect(p.states.at(-1)).toBe('notSaved');
+    await vi.advanceTimersByTimeAsync(6500); expect(p.states.at(-1)).toBe('sent'); expect(new Set(p.refs).size).toBe(1);
+  }, [() => html(502), ok]));
+  it('it answers late, after the request went: the copy is taken away again, and nothing goes twice', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); await p.land();
+    expect(p.kept).toEqual([]); expect(p.removed).toEqual([p.refs[0]]); expect(p.states.at(-1)).toBe('sent');
+  }, [ok]));
+  it('it answers late and the request has not gone: it is kept, and he is told so', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); expect(p.states.at(-1)).toBe('notSaved'); await p.land();
+    expect(p.states.at(-1)).toBe('queued'); expect(p.kept).toEqual([p.refs[0]]);
+  }, []));
+  it('it answers while the request is on its way: kept, and taken away when the answer comes', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1500); await p.land(); expect(p.states.at(-1)).toBe('sending'); expect(p.kept).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(2000); expect(p.states.at(-1)).toBe('sent'); expect(p.kept).toEqual([]);
+  }, [() => new Promise<Response>((r) => setTimeout(() => r(ok()), 2000))]));
+  it('it answers late, after it went without his name: the copy stays, marked as gone', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); p.went.length = 0; await p.land();
+    expect(p.kept).toHaveLength(1); expect(p.went).toEqual([p.refs[0]]); expect(p.states.at(-1)).toBe('sentNoReply');
+  }, [() => json(200, { ok: true, line: 'sentNoReply', again: true })]));
+  it('it answers late, after he logged out or asked anew: that copy is taken away, so one press is never two requests', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); p.r.cancel(); await p.land();
+    expect(p.kept).toEqual([]);
+  }, []));
+  it('it says no late: nothing changes', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1100); await p.give(); expect(p.states.at(-1)).toBe('notSaved');
+  }, []));
+  it('the check: when it answers at once, he waits for nothing', () => after(async (p) => {
+    void p.r.start(); await p.land(); expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');
+  }, [ok]));
+});

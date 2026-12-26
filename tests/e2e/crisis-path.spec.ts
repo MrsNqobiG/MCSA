@@ -36,8 +36,15 @@ async function tapTowardHelp(page: Page): Promise<string | null> {
   for (const [name, loc] of candidates) {
     const el = loc.first();
     if ((await el.count()) && (await el.isVisible())) {
+      const screen = () => page.locator('.phone').getAttribute('data-screen', { timeout: 100 }).catch(() => null);
+      const before = await screen();
       await el.click();
-      await page.waitForTimeout(120);
+      // L813: wait for what the tap leads to (the numbers, or the app's next screen), never a fixed pause; a tap that leads nowhere fails
+      await expect.poll(async () => {
+        if (await numbersVisible(page)) return true;
+        const now = await screen();
+        return now !== null && now !== before;
+      }, { message: `tapping ${name} on "${before}" led nowhere`, timeout: 15_000, intervals: [50] }).toBe(true);
       return name;
     }
   }

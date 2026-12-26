@@ -8062,3 +8062,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L813 — the three-taps test looked for the numbers before the page was drawn (26 Dec 2026)
+**Limits first:** the test only; the app is unchanged. Run in Chromium only.
+- DEFECT: after each tap on the way to the numbers the test paused 120 ms and looked. On a very busy machine the help page had opened but was not drawn yet, and the test said there was no way to the numbers from Search, while its own saved copy of the page showed all of them. It failed once in a whole Chromium run.
+GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbers or for the app's next screen, and a tap that leads nowhere fails by name. Three taps is still the most allowed.
+- **Proof:** with a help page drawn half a second late, the old pause gave the same error from Search and the new wait passes. All 37 screens pass.

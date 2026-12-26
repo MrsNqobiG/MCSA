@@ -2,16 +2,39 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
-## 00. Update, 26 Dec 2026, later the same day (wins over section 0 where they differ)
-**The pause is lifted for building only. No merges** until the log-out fault (L795) is fixed, reviewed and the operator has said yes to it.
+## 00. Update, 26 Dec 2026, 11:35 UTC (wins over section 0 where they differ)
+**Building goes on. No merges** until the log-out fault (L795) is fixed, reviewed and the operator has said yes to it. Limits first: "read" below means the supervisor read the code; test results are the builders' own reports unless GitHub CI is named. Nothing has been tried on a real cheap phone.
 
-- **Operator, word for word:** "Resume only the log-out fix. Give it to the full build, and keep all merges on hold until it's fixed, reviewed and I've said yes." Then, about the other builders: "Let them keep going". Then: "Always continue with other things while waiting."
-- **The one log-out fix** is `build/own-logout-only` (reviewed at `a1290934`: right design, not finished). `claude/earlier-logout` is NOT to be merged. Still open: (1) `beginClearing()` removes the marker before the other man's `marks` are written, so an app killed half-way can cost him his journal; (2) deletes of stores that aren't there are slow in Firefox (`log-out.spec.ts:104`). Both with the full build.
-- **Its second part** is `gemini/log-out-help-kept` (F261, Crisis builder, on top of the first): "I'm not safe" kept during a log-out was deleted when the app was closed on HELP. Read by the supervisor at `41320263`, nothing blocking found; its full test runs are not finished.
-- PR 138 holds only the first version of the fix (`a1290934`). Not to be merged as it is.
-- PRs 102, 126, 130, 131 and 134 are red in Firefox because of this fault, not their own changes. PR 134 also hit the test server's sign-up limit in mobile Chrome.
-- PR 128 (`0a571573`) reviewed: nothing blocking. The full build says the operator approved it there; confirm the yes before merging.
-- Migration numbers 0160 to 0179 belong to the full build session.
+- **Operator, word for word:** "Resume only the log-out fix. Give it to the full build, and keep all merges on hold until it's fixed, reviewed and I've said yes." "Let them keep going" (the other builders). "Always continue with other things while waiting FOR ANYTHING". The supervisor also supports the full build and Screens sessions while idle. None of these is a merge yes.
+
+### The log-out fix: three parts, one pull request
+1. `build/own-logout-only` (full build, draft PR 138), `7499ec40`: NOT final. Two home page gaps still to be pushed: Home stays open after the man's session ends in another tab, and `still()` in `private-store.js` can keep the old man's place while the `mcsa_named` cookie is there. It was also asked to merge `gemini/signup-room` `8660f560` first: CI's one failure on `7499ec40` (mobile Safari, `slow-log-out.spec.ts:106`) was the tests' own sign-up limit (429). That test must pass on mobile Safari on the final commit.
+2. `gemini/log-out-help-kept` (F261, Crisis builder) `39e0c270`: read, nothing blocking. Firefox, WebKit and phone runs open.
+3. `claude/early-press-kept` (L805, screen generator) `479196e2`: joins after the final commit.
+- **Then:** the supervisor names the final commit; the builders join and test all three; the parent session gives a second read; one question to the operator. Recommended: ONE pull request, merged before the queue. The queued ones then need updating (ledger clashes) and the operator's yes again, because their commits change.
+- **Tell the operator plainly:** a help request that hasn't been sent is lost if he closes the app or leaves Help before signal is back after a log-out (he is told). `claude/earlier-logout` is not to be merged.
+
+### After the log-out fix
+- The approved queue in section 0, same order and commits. In PR 102's clash in `MockupApp.svelte` keep BOTH halves (the request watch and `holdLogOut()`).
+- Recommended next: the crisis pieces, before the full build's newer branches (32 files clash). Stack: crisis-worried-screens, crisis-desk, crisis-follow-ups, crisis-number-checks, crisis-grootman-handoff, crisis-net, `gemini/crisis-review-fixes` (`4a7697d5`). All read. They need main merged in once, and the operator's yes.
+
+### Finished or nearly, each needs the operator's own yes
+- `gemini/crisis-first-install` `30e643cc` (F239): read; Tier 1 938 passed, five browser setups passed; the 27 audits still to re-run on that commit, then ask.
+- `gemini/taken-requests` `13b52ecb` (L812, the expert desk showed only the first 20 requests held): read; Tier 1 926 passed; browser files next.
+- `gemini/booking-lists` `dbc7118b`, `gemini/rally-newest` `68871f57`, `gemini/write-limits` `e3780ff6`, `gemini/help-path-wait` `5a3f0a4e`, `gemini/deletion-guard` `372cf7f2`: read, nothing blocking; some runs open.
+- `gemini/export-complete` `d4e7bbcd`: latency being compared with main; goes in after the full build's branches.
+- PR 142 (expert queue): one fix asked for. PR 140 (email clean-up): the operator approved preparing it, not merging. PRs 141 and 143 (design, on top of 136, 109, 116, 119): read, two small fixes asked for.
+- Full build's 21 newer branches: all read. Seven need fixes it has begun (pro-lessons, pro-talks, power-cut-note, partner-lessons, unchecked-entries, grootman-awards, breach-steps), and pro-practice F250 goes (duplicate of Crisis F160).
+
+### Deleting an account with a help request open
+- **Decided 29 Nov to 8 Dec, never built on the live line.** The entries are in `operator/OPERATOR_ANSWERS_2026-11-08.md` at `03d4d844` (`wip/delete-keeps-ticket`), not on main. main still holds the whole account while a request is open, and nothing can close one.
+- The Crisis builder ports it on a new branch on top of `crisis-review-fixes`. Don't merge the old branch. Two more answers on 26 Dec are in `status/operator-answers.md`.
+- Until then the Screens builder corrects the "Gone in 30 days" wording. The CI builder is listing other operator answers that never reached main.
+
+### Before launch
+- Name the clinical lead (N48). Clinician: closing a request (`closeOn` is off), alert waits, the outcome word. Lawyer: how long kept words stay, ids in the audit log, whether an export shows how urgent his request was judged.
+- Known gaps: a request from the only professional on call alerts nobody; the waiting-worries list stops at 200.
+- Migration numbers: 0123 to 0125 are Crisis, 0160 to 0179 the full build.
 
 ## 0. PAUSED 26 Dec 2026 (00:07 UTC): read this first
 **Limits first:** main has a proven fault, written below. Nothing is deployed and no real man uses the app. Sections 1 to 6 below date from 8 to 17 Dec and are history where they differ from this one.

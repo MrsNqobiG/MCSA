@@ -704,8 +704,10 @@
   $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
   $effect(() => {
     const went = () => { void showWaiting(); void loadFeed(); };
-    addEventListener('mcsa:posted', went);
-    return () => removeEventListener('mcsa:posted', went);
+    // L795: he logged out in another tab, so what is his goes from this one too; never his recovery codes, the numbers, or a request on its way
+    const gone = async () => { await offHelpNow(); if (!codes && !asking()) location.replace('/'); };
+    addEventListener('mcsa:posted', went); addEventListener('mcsa:logged-out', gone);
+    return () => { removeEventListener('mcsa:posted', went); removeEventListener('mcsa:logged-out', gone); };
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {

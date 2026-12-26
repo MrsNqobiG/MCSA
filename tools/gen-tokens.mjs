@@ -36,8 +36,13 @@ function themeCss() {
   // dark the [data-theme="dark"] option. Both are complete palettes; neither inherits from the other.
   // R2: the photo zone (the website's .dark-zone) — type on a photograph is light on a dark scrim in BOTH themes, so
   // these take the website's dark column and never change with the switch.
+  // G123 (operator, 26 Dec): the screen behind the page takes the page's own colour, so it goes all the way round the help link, and past the
+  // top when he pulls the page down. Not behind a help or crisis screen, nor for a layer over one: those keep their plain background.
+  const page = theme.map.find((m) => m.name === 'page');
+  const has = ':has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"]))';
+  const root = `html${has} {\n  background: ${page.light};\n}\nhtml[data-theme="dark"]${has} {\n  background: ${page.dark};\n}\n`;
   const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
-  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${root}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
   // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
   //   never theme-switched (emitted last, after the dark block).
 }

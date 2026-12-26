@@ -8132,3 +8132,11 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - To find the rest at once, the tests that log out or delete were run in Firefox on a throwaway build in which every store counts as left open. Ten files had the weakness, L842's four checks among them: the messages store can also hold this phone's random number, written by a later look.
 - **Now:** `tests/e2e/left.ts` holds L842's check, for all of them. In Firefox only, a store is let off if it has the mark, nothing in any other table, and no key but a new unused one and, in the private stores, that number. The same sweep then found none.
 GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/dm.spec.ts`
+
+## L881 — a "nothing is left on this phone" check says what stayed (26 Dec 2026)
+**Limits first:** run in Chromium only; Firefox and Safari run it in CI. Tests only, no app code.
+- `leftOf()` now gives how many records and which key names are in each store it finds, not only the store's name. The checks that compared names were changed with it, so none passes just because the text is longer.
+- FINDING: `log-out-help-closed.spec.ts` asked that no journal was left, but nobody had written one, so it could not fail. He now writes an entry first.
+- `shared-phone.spec.ts` now asks that the other man's journal still holds an entry, not only that a store with its name is there.
+- With the journal's delete switched off both tests fail, and name what stayed ("mcsa-journal: entries 1, keys 2 (k, mark)").
+GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/shared-phone.spec.ts`

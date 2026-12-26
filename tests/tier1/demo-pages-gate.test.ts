@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { load as admin } from '../../src/routes/admin/demo/[[page]]/+page.server';
+import { load as admin } from '../../src/routes/admin/demos/[[page]]/+page.server';
 import { load as moderate } from '../../src/routes/moderate/demo/[[page]]/+page.server';
 
 /** G65: the admin and moderator demos are held by the server, list included (the professional one: expert-sessions.test.ts). */

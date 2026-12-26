@@ -8315,3 +8315,9 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way wh
 - **DEFECT (on the demo pages already built):** beside a long answer the short word on the left broke in half at 320 px: "You" into "Yo" and "u" on `/grootman/demo/talk`. A word there now stays whole, at 200% text too.
 - **Tracker rows still "not found" (57):** help, care, worried flags, the Net, the helpline list and USSD help (the Crisis builder's, some waiting for the operator on keeping a phone number); SMS reminders (ST-09), for the same reason; and X-21 (short messages after a tap), which is a behaviour and not a page. Rows marked "stub" or "test-only" have not been checked again here.
 GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spec.ts` (no word broken in two)
+
+### G104 — The admin demo pages move to /admin/demos (26 Dec 2026)
+- **Limits first:** the other builder's branches are not merged here; this was seen by putting a page of theirs beside mine and building.
+- **DEFECT (near-miss):** `build/demo-controls` puts the real demo switch (AD-16) at `/admin/demo`, where this list of demo pages was. The files have different names, so git reports no clash, and the app builds without a word. The switch would have taken the address and "Pages to try" would have opened it.
+- **FIX:** the list and its pages are at `/admin/demos`. Older entries above still say `/admin/demo/…`.
+GUARD: `tests/unit/demo-pages.test.ts` (G104)

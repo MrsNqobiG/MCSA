@@ -3973,7 +3973,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -3984,7 +3984,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-applications — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-applications — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -3995,7 +3995,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-applicant — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-applicant — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4006,7 +4006,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4017,7 +4017,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-match — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-match — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4028,7 +4028,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-places — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-places — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4039,7 +4039,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-another — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-another — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4050,7 +4050,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-support — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-support — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4061,7 +4061,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4072,7 +4072,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -4083,7 +4083,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/grootman-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/grootman-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5381,7 +5381,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/staff — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/staff — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5392,7 +5392,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/who-sees-what — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/who-sees-what — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5403,7 +5403,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/two-people — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/two-people — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5414,7 +5414,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/access-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/access-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5425,7 +5425,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sealed-account — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sealed-account — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5447,7 +5447,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/registration-checks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/registration-checks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5458,7 +5458,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5513,7 +5513,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/incident — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/incident — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5524,7 +5524,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5535,7 +5535,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5546,7 +5546,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5579,7 +5579,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5590,7 +5590,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5601,7 +5601,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5612,7 +5612,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sign-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sign-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5645,7 +5645,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/man-power-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/man-power-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5656,7 +5656,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5667,7 +5667,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/health — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/health — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5678,7 +5678,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/roster — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/roster — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5689,7 +5689,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/power-cuts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/power-cuts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5700,7 +5700,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5711,7 +5711,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5722,7 +5722,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5733,7 +5733,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026"
     },
     {
@@ -5744,7 +5744,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026"
     },
     {
@@ -5755,7 +5755,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5766,7 +5766,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; the \"I'm worried about him\" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026"
     },
     {
@@ -5777,7 +5777,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5788,7 +5788,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5799,7 +5799,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5810,7 +5810,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5821,7 +5821,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-sessions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-sessions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5832,7 +5832,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/sponsor-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/sponsor-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5843,7 +5843,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/general-pool — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/general-pool — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5865,7 +5865,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/research-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/research-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5876,7 +5876,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/studies — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/studies — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5887,7 +5887,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/made-up-data — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/made-up-data — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5909,7 +5909,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/check-output — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/check-output — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5920,7 +5920,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/releases — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/releases — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5964,7 +5964,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5975,7 +5975,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; no research IDs exist, and a separate custodian role does not either"
     },
     {
@@ -5986,7 +5986,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -5997,7 +5997,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026"
     },
     {
@@ -6525,7 +6525,7 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/system-status, /admin/demo/health — tests/e2e/demo-pages.spec.ts",
+      "evidence": "/expert/demo/system-status, /admin/demos/health — tests/e2e/demo-pages.spec.ts",
       "note": "made-up answers; no live strip"
     },
     {
@@ -6569,7 +6569,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6580,7 +6580,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6602,7 +6602,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6613,7 +6613,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6679,7 +6679,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6690,7 +6690,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6701,7 +6701,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6712,7 +6712,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6734,7 +6734,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
@@ -6745,7 +6745,7 @@
       "section": "§12 Channels outside the app: WhatsApp and USSD",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/admin/demo/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "evidence": "/admin/demos/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; nothing is sent or kept"
     }
   ]

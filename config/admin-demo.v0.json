@@ -2,7 +2,7 @@
   "version": "0.1.0",
   "status": "⟦COPY-UNREVIEWED⟧ demo words for admins, sponsors, partners, the grootman coordinator and research. Lawyer to check: information requests, leaks, background checks. ⟦CLINICIAN-UNSIGNED⟧: grootman training and any health study. Every person, group and figure is made up.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
-  "base": "/admin/demo",
+  "base": "/admin/demos",
   "home": [
     "/admin",
     "Admin"

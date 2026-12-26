@@ -228,7 +228,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
-  { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // G65
+  { name: '/admin/demos (signed in)', url: '/admin/demos', group: 'staff' }, // G65
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
 /**

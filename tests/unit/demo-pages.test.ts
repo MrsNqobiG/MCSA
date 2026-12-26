@@ -37,7 +37,7 @@ describe('G65: demo screens', () => {
   });
   it('the page that draws them sends nothing and keeps nothing', () => {
     expect(fs.readFileSync('src/lib/demo/DemoScreen.svelte', 'utf8')).not.toMatch(/fetch\(|localStorage|sessionStorage|indexedDB|<form|action=|\{@html/);
-    const routes = fs.globSync('src/routes/**/demo/**/+page*').concat(fs.globSync('src/routes/demo/**/+page*'));
+    const routes = fs.globSync('src/routes/**/demo{,s}/**/+page*').concat(fs.globSync('src/routes/demo/**/+page*'));
     expect(new Set(routes).size).toBe(ROLES.length * 2);
     for (const f of routes) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/actions|getPool|fetch\(/);
   });
@@ -46,13 +46,18 @@ describe('G65: demo screens', () => {
     const at = new Map(every.map((e) => [e.at, e.p.code])); // two entries may share a page (X-36 and MD-02)
     let seen = 0;
     for (const [code, r] of Object.entries(rows)) {
-      const url = r.status === 'demo' && /^(\/(?:\w+\/)?demo\/[\w-]+)/.exec(r.evidence ?? '')?.[1];
+      const url = r.status === 'demo' && /^(\/(?:\w+\/)?demos?\/[\w-]+)/.exec(r.evidence ?? '')?.[1];
       if (!url) continue;
       seen++;
       expect(at.has(url), `${code} → ${url}`).toBe(true);
     }
     expect(seen).toBeGreaterThan(150);
     for (const code of ['BM-17', 'BM-18', 'BM-43', 'MS-23', 'RS-06']) { expect(rows[code]?.status, code).toBe('demo'); expect([...at.values()], code).toContain(code); }
+  });
+  it('G104: the admin demos leave /admin/demo free: the real demo switch (AD-16) lives there, and the app builds with both without a word', () => {
+    expect(sets.map((s) => s.base)).not.toContain('/admin/demo');
+    for (const s of sets) expect(fs.existsSync(`src/routes${s.base}/[[page]]/+page.svelte`), s.base).toBe(true);
+    expect(fs.readFileSync('src/routes/admin/+page.svelte', 'utf8')).toContain("href: '/admin/demos', title: 'Pages to try'");
   });
   it('with no page named it lists them all, and an unknown name is not found', () => {
     for (const s of sets) {

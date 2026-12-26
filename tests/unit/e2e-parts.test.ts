@@ -6,7 +6,7 @@ import { checkParts, ENGINES } from '../../scripts/audit/e2e-parts.mjs';
 
 /** L736: the browser suites run in parts. Each way a test could go unrun must turn the count red. */
 const FILES: Record<string, string[]> = { chromium: ['a', 'b'], firefox: ['a', 'b', 'c'], webkit: ['a', 'b'], 'mobile-chrome': ['a', 'b'], 'mobile-safari': ['a', 'b'] };
-const PARTS: Record<string, number> = { chromium: 1, firefox: 3, webkit: 2, 'mobile-chrome': 1, 'mobile-safari': 2 };
+const PARTS: Record<string, number> = { chromium: 2, firefox: 3, webkit: 2, 'mobile-chrome': 2, 'mobile-safari': 2 };
 const report = (engine: string, files: string[]) => JSON.stringify({ suites: files.map((f) => ({ file: `${f}.spec.ts`, specs: [], suites: [{ specs: [1, 2].map((n) => ({ id: `${engine}-${f}-${n}`, file: `${f}.spec.ts`, title: `test ${n}`, tests: [{ projectName: engine, status: 'expected' }] })) }] })) });
 
 function whole() {
@@ -25,7 +25,7 @@ const put = (dir: string, part: string, file: string, engine: string, files: str
 describe('the browser parts add up to the whole suite', () => {
   it('passes when every listed test ran in exactly one part', () => { expect(after(() => {})).toBe(''); });
   it('fails when a part is missing', () => { expect(after((d) => fs.rmSync(path.join(d, 'ci-firefox-2-of-3'), { recursive: true }))).toMatch(/firefox: part 2 of 3 is missing[\s\S]*2 listed test\(s\) ran in no part/); });
-  it('fails when a whole engine is missing', () => { expect(after((d) => fs.rmSync(path.join(d, 'ci-mobile-chrome-1-of-1'), { recursive: true }))).toContain('mobile-chrome: no part reported'); });
+  it('fails when a whole engine is missing', () => { expect(after((d) => [1, 2].forEach((n) => fs.rmSync(path.join(d, `ci-mobile-chrome-${n}-of-2`), { recursive: true })))).toContain('mobile-chrome: no part reported'); });
   it('fails when there is nothing at all', () => { expect(checkParts('/nowhere-at-all').fails).toHaveLength(ENGINES.length); });
   it('fails when a part ran nothing', () => { expect(after((d) => put(d, 'ci-webkit-1-of-2', 'e2e-report.json', 'webkit', []))).toContain('webkit: part 1 ran no tests'); });
   it('fails when the full list is empty, even if nothing ran either', () => { expect(after((d) => { for (const n of [1, 2]) for (const f of ['expected-tests.json', 'e2e-report.json']) put(d, `ci-webkit-${n}-of-2`, f, 'webkit', []); })).toContain("part 1's full list is empty"); });
@@ -34,5 +34,13 @@ describe('the browser parts add up to the whole suite', () => {
   it('fails when a test ran in two parts, or was not listed', () => {
     expect(after((d) => put(d, 'ci-firefox-1-of-3', 'e2e-report.json', 'firefox', ['a', 'b']))).toContain('in two parts: b.spec.ts');
     expect(after((d) => put(d, 'ci-firefox-1-of-3', 'e2e-report.json', 'firefox', ['a', 'z']))).toContain('the full list does not name');
+  });
+
+  it('the report reads every part the workflow runs, and finds the latency figures in whichever Chromium part has them', () => {
+    const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
+    const run = [...ci.matchAll(/- \{ project: ([a-z-]+), part: (\d+), parts: (\d+) \}/g)].map((m) => `${m[1]}-${m[2]}-of-${m[3]}`);
+    expect(ci.match(/for p in (chromium-1[^;]+); do/)![1].split(' ').sort()).toEqual(run.sort());
+    expect(ci).toContain('ls ci-chromium-*/interaction-latency.json');
+    expect(ci).not.toMatch(/ci-chromium-\d/);
   });
 });

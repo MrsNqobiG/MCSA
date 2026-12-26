@@ -9090,3 +9090,10 @@ GUARD: `tests/e2e/stuck-connection.spec.ts`
 - **FOUND AND FIXED:** F257's layout broke `tests/e2e/verify-reveal.spec.ts`: it asked for one part of the page's data by its place, and the place moved. It asks for all of it now, which checks more. The page never showed a number.
 - **THE LIST:** fifteen entries had code and tests but no verdict. Three work, twelve are partly built, each with what is missing.
 GUARD: `tests/e2e/front-door.spec.ts`, `tests/e2e/verify-reveal.spec.ts`
+
+### F260 — Edited on two phones (X-11), and the map after a check-in (ON-18) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. Two versions of a post or a message are not mixed into one: he sees both and picks. "Changed after you opened this page, maybe on your other phone" is all the app can honestly say; it does not know which phone. His journal, goals and plans stay on one phone by decision, so nothing merges there. A page opened before this change still saves over, once.
+- **DEFECT:** the second phone to save wrote over the first in silence: his post, his private message, and his province and languages, where an older page could put back on his profile a province he had just taken off.
+- **BUILT:** the page sends what it showed him before he changed it. If something else stands there by then, nothing is written: `/posts/[id]/edit`, `/posts/held` and the thread show those words and keep his in the box, and Save again sends his. His picks are merged (`src/lib/picks-merge.ts`): what each phone added stays, what either took off stays off, and only two different provinces are his to choose. Picks kept on the phone with no signal remember what they started from. No migration and no new library.
+- **BUILT:** "See the map" under "More" after a check-in.
+GUARD: `tests/tier1/two-phones.test.ts`, `tests/unit/picks-merge.test.ts`, `tests/e2e/two-phones.spec.ts`, `tests/e2e/after-checkin.spec.ts`

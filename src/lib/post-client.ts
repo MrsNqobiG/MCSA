@@ -14,7 +14,7 @@ export async function loadPost(fetchFn: typeof fetch, id: string, after?: string
   return post && typeof post.id === 'string' && Array.isArray(post.items) ? { state: 'ok', post } : { state: 'error' };
 }
 export const reply = (f: typeof fetch, post: Pick<OnePost, 'id' | 'roomId'>, body: string, clientRef?: string): Promise<Sent> => send(f, 'POST', '/api/posts', { roomId: post.roomId, body, parentId: post.id, clientRef });
-export const editWords = (f: typeof fetch, id: string, body: string): Promise<Sent> => send(f, 'PATCH', url(id), { body });
+export const editWords = (f: typeof fetch, id: string, body: string, was: string): Promise<Sent> => send(f, 'PATCH', url(id), { body, was });
 export const switchReplies = (f: typeof fetch, id: string, replies: 'open' | 'closed'): Promise<Sent> => send(f, 'PATCH', url(id), { replies });
 export const showCounts = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'PATCH', url(id), { showCounts: on });
 export const removePost = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', url(id));

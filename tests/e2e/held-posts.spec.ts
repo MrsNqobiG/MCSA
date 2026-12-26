@@ -39,10 +39,16 @@ test('a room rule makes a link wait; the man is told and can mend it; the modera
     await expect(mine.locator('[data-held]')).toHaveCount(2); await expect(mine).toContainText('It has a web link'); await expect(mine).toContainText('scam phrases'); await clean(his);
     await mine.locator('[data-held="link"] summary').click(); await mine.locator('[data-held="link"] textarea').fill(`second www.example.com ${tag}`);
     await mine.locator('[data-held="link"]').getByRole('button', { name: 'Save my words' }).click(); await expect(mine.getByRole('status')).toContainText('still waits for a person');
+    // F260 (X-11): his other phone changed it while this page was open. He is shown those words, and his own stay in the box
+    const held = mine.locator('[data-held="link"]'), other = await c.request.patch(`/api/posts/${one.postId}`, { headers, data: { body: `other phone www.example.com ${tag}` } }); expect(other.ok()).toBeTruthy();
+    if (!(await held.locator('textarea').isVisible())) await held.locator('summary').click();
+    await held.locator('textarea').fill(`third www.example.com ${tag}`); await held.getByRole('button', { name: 'Save my words' }).click();
+    await expect(mine.getByRole('alert')).toContainText('maybe on your other phone'); await expect(held.locator('blockquote')).toContainText('other phone'); await expect(held.locator('textarea')).toHaveValue(`third www.example.com ${tag}`);
+    await held.getByRole('button', { name: 'Save my words' }).click(); await expect(mine.getByRole('status')).toContainText('still waits for a person'); await expect(held.locator('blockquote')).toContainText('third');
     await his.goto(`/firesides/rules?room=${room}`); await expect(his.locator('main')).toContainText('wait for a person'); await clean(his);
 
     await page.goto('/moderate/held?why=e2e'); const link = page.locator('[data-held="link"]', { hasText: tag }), scam = page.locator('[data-held="scam_word"]', { hasText: tag });
-    await expect(link).toContainText(`second www.example.com ${tag}`); await clean(page);
+    await expect(link).toContainText(`third www.example.com ${tag}`); await clean(page);
     await link.getByRole('button', { name: /Let it through/ }).click(); await expect(page.getByRole('status')).toContainText('The other men can see it now');
     await scam.locator('summary').click(); await scam.getByRole('button', { name: /Remove it/ }).click(); await expect(page.getByRole('alert')).toContainText('pick a rule');
     await scam.getByLabel('The rule he broke').selectOption('other'); await scam.getByLabel('A line to him').fill('This is an advert.'); await scam.getByRole('button', { name: /Remove it/ }).click();

@@ -49,6 +49,7 @@
     <ul>
       <li><button onclick={rooms}>Go to a Fireside</button></li>
       <li><button onclick={write}>Say it to the majita</button></li>
+      <li><a href="/?screen=map">See the map</a></li>
     </ul>
   </details>
   <button class="lk-btn ghost" onclick={(e) => { open = false; e.currentTarget.closest('details')?.querySelector('summary')?.focus(); }}>Not now</button>

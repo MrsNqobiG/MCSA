@@ -233,7 +233,8 @@ async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | '
 }
 
 /** MS-07: change his own message, for a short time after he sent it. It is then marked Edited; the words before are kept (dm_edits). */
-export async function editMessage(meId: string, threadId: string, messageId: string, body: string): Promise<{ ok: true; changed: boolean } | { ok: false; reason: string }> {
+/** `seen`: the words his page showed (F260). Changed on another phone since: nothing is written over, and `now` is what stands. */
+export async function editMessage(meId: string, threadId: string, messageId: string, body: string, seen?: string): Promise<{ ok: true; changed: boolean } | { ok: false; reason: string; now?: string }> {
   const text = body.replace(/\u0000/g, '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
@@ -243,10 +244,11 @@ export async function editMessage(meId: string, threadId: string, messageId: str
   if (no) return { ok: false, reason: no };
   const r = (await getPool('operational').query( // one statement: the old words are kept or nothing changes
     `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL FOR UPDATE),
-          kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 RETURNING message_id),
+          kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 AND ($6::text IS NULL OR body = $6) RETURNING message_id),
           done AS (UPDATE operational.dm_messages m SET body = $4, edited_at = now() FROM kept WHERE m.id = kept.message_id RETURNING m.id)
-     SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes])).rows[0];
+     SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed, was.body FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes, seen ?? null])).rows[0];
   if (!r) return { ok: false, reason: 'not_found' };
+  if (r.open && !r.changed && r.body !== text) return { ok: false, reason: 'changed_elsewhere', now: r.body };
   // the same words again after a lost answer: yes, they are there
   return r.open ? { ok: true, changed: r.changed } : { ok: false, reason: 'window_closed' };
 }

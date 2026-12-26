@@ -6,7 +6,7 @@ import { limited } from '$lib/server/ratelimit';
 
 const signedOut = () => json({ ok: false, reason: 'signed_out' }, { status: 401 });
 const tooMany = () => json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
-const Change = z.union([z.strictObject({ body: z.string().max(MAX_BODY) }), z.strictObject({ replies: z.enum(['open', 'closed']) }), z.strictObject({ showCounts: z.boolean() })]);
+const Change = z.union([z.strictObject({ body: z.string().max(MAX_BODY), was: z.string().max(MAX_BODY).optional() }), z.strictObject({ replies: z.enum(['open', 'closed']) }), z.strictObject({ showCounts: z.boolean() })]);
 
 /** N8 — one post and a page of its replies (?after=<cursor>), only for a man who may see it. */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
@@ -24,7 +24,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
   if (await limited(`post-edit:${me}`, 60, 10 * 60 * 1000)) return tooMany();
   const parsed = Change.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
-  const res = 'body' in parsed.data ? await editPost(me, params.id, parsed.data.body)
+  const res = 'body' in parsed.data ? await editPost(me, params.id, parsed.data.body, parsed.data.was)
     : 'showCounts' in parsed.data ? await setShowCounts(me, params.id, parsed.data.showCounts) : await setRepliesClosed(me, params.id, parsed.data.replies === 'closed');
   return json(res, { status: res.ok ? 200 : res.reason === 'not_found' ? 404 : res.reason === 'empty' || res.reason === 'too_long' ? 400 : 409 });
 };

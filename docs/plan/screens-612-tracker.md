@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 210 |
-| partly works | 177 |
+| works (checked) | 212 |
+| partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 6 |
 | named in code and tests (unchecked) | 7 |
@@ -17,7 +17,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | named in a test only | 8 |
 | not found in code | 147 |
 | skeleton only: hidden, not built (still to do) | 3 |
-| not started (set by hand) | 7 |
+| not started (set by hand) | 6 |
 | blocked on a decision | 4 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 15 | 15 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 5 | 0 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 23 | 4 | 0 | 0 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 16 | 7 | 0 | 0 | 2 | 1 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 13 | 28 | 0 | 2 | 0 | 2 | 0 | 27 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 7 | 22 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 19 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -79,7 +79,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |
-| ON-18 | You're one of N majita (first map reveal) | [D] changed | partly works | set by hand | after a check-in — tests/e2e/after-checkin.spec.ts — F259: "You're one of N majita" from real numbers, rounded to five, with what he can do next under it. No link to the map there, and no national-only wording on a quiet day |
+| ON-18 | You're one of N majita (first map reveal) | [D] changed | works (checked) | set by hand | after a check-in — tests/e2e/after-checkin.spec.ts — F259, F260: "You're one of N majita" from real numbers, rounded to five; what he can do next; the map one tap away, which shows a province only from ten men. After the heaviest face the help card comes first |
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
@@ -653,7 +653,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N81 | Busy page (server under strain) | [B] changed | partly works | set by hand | the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts — F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no "Try again" button, only the words |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
-| X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
+| X-11 | Edited on two phones | [R] keep | works (checked) | set by hand | /posts/[id]/edit, /posts/held, /messages/[id], /profile/edit — tests/e2e/two-phones.spec.ts, tests/tier1/two-phones.test.ts — F260: his post, his private message, his province and languages: what does not clash is kept from both phones, what does is his choice. His journal, goals and plans stay on one phone by decision, so there is nothing to merge there. No new library (the list says CRDTs) |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says "if you were signed in", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |

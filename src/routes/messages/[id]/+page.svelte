@@ -169,13 +169,17 @@
     const words = changing?.text.trim();
     if (!changing || !words || busy) return;
     busy = true; said = '';
-    const forId = id, r = await editMessage(fetch, forId, changing.id, words);
+    const forId = id, r = await editMessage(fetch, forId, changing.id, words, changing.was);
     if (forId !== id) return;
     busy = false;
     if (r.ok) {
       const changed = r.body.changed === true;
       put(changing.id, changed ? { body: words, edited: true } : { body: words });
       await stopEdit(); await load(); await say(changed ? 'Changed. It now says Edited.' : 'Your message has these words now.'); return;
+    }
+    if (r.reason === 'changed_elsewhere' && typeof r.now === 'string') { // X-11: his other phone was first. He sees both, and chooses
+      changing.was = r.now; put(changing.id, { body: r.now, edited: true });
+      await say('Not changed. This message has other words now, maybe from your other phone. They are in the messages above. Save again to use the words here instead.'); return;
     }
     if (r.reason === 'window_closed') { // his words are kept, ready to go as a new message
       text = [text.trim(), words].filter(Boolean).join('\n'); keep(); changing = null; // too long is said when he sends it, never cut

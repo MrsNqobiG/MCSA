@@ -100,9 +100,10 @@ async function safetyItem(postId: string, openOnly: boolean): Promise<boolean> {
 }
 const REPORT_OPEN = `EXISTS (SELECT 1 FROM operational.reports q WHERE q.target_kind = 'post' AND q.target_ref = p.id::text AND q.status = 'open')`;
 
-export type EditResult = { ok: true; changed: boolean; /** F196: a room rule makes it wait for a person now */ held?: HoldKind } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' };
+export type EditResult = { ok: true; changed: boolean; /** F196: a room rule makes it wait for a person now */ held?: HoldKind } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' } | { ok: false; reason: 'changed_elsewhere'; now: string };
 
-export async function editPost(accountId: string, postId: string, raw: string): Promise<EditResult> {
+/** `was`: the words the page showed him (F260). If others stand there by now, from his other phone, nothing is written over: he is shown them. */
+export async function editPost(accountId: string, postId: string, raw: string, was?: string): Promise<EditResult> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
   const body = raw.trim();
   if (!body) return { ok: false, reason: 'empty' };
@@ -120,6 +121,7 @@ export async function editPost(accountId: string, postId: string, raw: string): 
     else if (p.rally_opened_at) result = { ok: false, reason: 'rally_open' }; // a moderator opened the rally on the words as they stood
     else if (body.length > maxLength(p.room_id, p.parent_id)) result = { ok: false, reason: 'too_long' };
     else if (p.body === body) result = { ok: true, changed: false };
+    else if (was !== undefined && p.body !== was) result = { ok: false, reason: 'changed_elsewhere', now: p.body };
     else {
       await client.query(`INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, $3)`, [postId, accountId, p.body]);
       // a rally word a moderator already showed was shown for its old words: it waits for a person again

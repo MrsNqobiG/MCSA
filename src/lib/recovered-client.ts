@@ -31,7 +31,7 @@ export async function read(fetchFn: typeof fetch, url: string): Promise<{ state:
 }
 
 /** A change sent to the server: ok only when it says ok; 'offline' when it never answered, so nothing is known to have changed. */
-export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string; message?: string };
+export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string; message?: string; /** F260: what stands on the server, when he changed it on another phone */ now?: unknown };
 export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<Sent> {
   try {
     const r = await asked(fetchFn(url, {
@@ -41,7 +41,7 @@ export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DE
     }));
     const j = (await r.json().catch(() => null)) as Record<string, unknown> | null;
     if (r.ok && j?.ok === true) return { ok: true, body: j };
-    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error', ...(typeof j?.message === 'string' ? { message: j.message } : {}) };
+    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error', ...(typeof j?.message === 'string' ? { message: j.message } : {}), ...(j?.now === undefined ? {} : { now: j.now }) };
   } catch {
     return { ok: false, reason: 'offline' };
   }

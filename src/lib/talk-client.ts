@@ -34,7 +34,7 @@ export const sendMessage = (f: typeof fetch, id: string, body: string, clientRef
 const hour = async (s: Promise<Sent>): Promise<Sent> => { const r = await s; return !r.ok && r.reason === 'rate_limited' ? { ...r, reason: 'this_hour' } : r; };
 const gone = async (s: Promise<Sent>): Promise<Sent> => { const r = await hour(s); return !r.ok && r.reason === 'not_found' ? { ...r, reason: 'message_gone' } : r; };
 const one = (id: string, m: string) => `/api/dm/${e(id)}/messages/${e(m)}`;
-export const editMessage = (f: typeof fetch, id: string, m: string, body: string): Promise<Sent> => gone(send(f, 'PATCH', one(id, m), { body }));
+export const editMessage = (f: typeof fetch, id: string, m: string, body: string, was: string): Promise<Sent> => gone(send(f, 'PATCH', one(id, m), { body, was }));
 export const deleteMessage = (f: typeof fetch, id: string, m: string, as: string): Promise<Sent> => gone(send(f, 'DELETE', one(id, m) + '?as=' + e(as)));
 export const removeThread = (f: typeof fetch, id: string): Promise<Sent> => hour(send(f, 'DELETE', `/api/dm/${e(id)}`));
 export async function loadReceipts(f: typeof fetch): Promise<{ state: 'ok'; me: string; on: boolean } | Failed> {

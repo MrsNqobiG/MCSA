@@ -27,8 +27,11 @@
     const words = String(new FormData(e.currentTarget as HTMLFormElement).get('words') ?? '');
     if (!words.trim()) { error = `Your ${what(p)} needs some words. To take it down, delete it.`; return; }
     busy = true; error = said = '';
-    const r = await editWords(fetch, p.postId, words);
+    const r = await editWords(fetch, p.postId, words, p.words);
     busy = false;
+    if (!r.ok && r.reason === 'changed_elsewhere') { // X-11: what stands is shown above his box, and what he typed stays in it
+      await load(true); error = 'Not saved. These words were changed after you opened this page, maybe on your other phone. What they say now is above the box. Save again to use the words in the box instead.'; return;
+    }
     if (!r.ok) { error = whyNot('Not saved.', r.reason); return; }
     said = r.body.changed === true ? `Saved. Your ${what(p)} still waits for a person, with your new words.` : 'Nothing changed: those are the words you already had.';
     await load(true);

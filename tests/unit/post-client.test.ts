@@ -8,7 +8,7 @@ describe('F1: the phone never says done before the server did', () => {
   it('each action goes to its own address with its own words, with a timeout', async () => {
     const m = answer(200, { ok: true });
     await reply(f(m), { id: 'p', roomId: 'father' }, 'hi');
-    await editWords(f(m), 'p', 'new');
+    await editWords(f(m), 'p', 'new', 'old');
     await switchReplies(f(m), 'p', 'closed');
     await showCounts(f(m), 'p', true);
     await removePost(f(m), 'p');
@@ -17,7 +17,7 @@ describe('F1: the phone never says done before the server did', () => {
     await askRally(f(m), 'p');
     expect(m.mock.calls.map(([u, i]) => [i!.method, u, i!.body ? JSON.parse(String(i!.body)) : null])).toEqual([
       ['POST', '/api/posts', { roomId: 'father', body: 'hi', parentId: 'p' }],
-      ['PATCH', '/api/posts/p', { body: 'new' }],
+      ['PATCH', '/api/posts/p', { body: 'new', was: 'old' }],
       ['PATCH', '/api/posts/p', { replies: 'closed' }],
       ['PATCH', '/api/posts/p', { showCounts: true }],
       ['DELETE', '/api/posts/p', null],

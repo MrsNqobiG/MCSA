@@ -36,8 +36,9 @@
       "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
     },
     "X-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+      "status": "works",
+      "evidence": "/posts/[id]/edit, /posts/held, /messages/[id], /profile/edit — tests/e2e/two-phones.spec.ts, tests/tier1/two-phones.test.ts",
+      "note": "F260: his post, his private message, his province and languages: what does not clash is kept from both phones, what does is his choice. His journal, goals and plans stay on one phone by decision, so there is nothing to merge there. No new library (the list says CRDTs)"
     },
     "ON-27": {
       "status": "works",
@@ -1820,9 +1821,9 @@
       "note": "F259: the real count, gone when read. No quiet hours; how often it is batched is open"
     },
     "ON-18": {
-      "status": "partly",
+      "status": "works",
       "evidence": "after a check-in — tests/e2e/after-checkin.spec.ts",
-      "note": "F259: \"You're one of N majita\" from real numbers, rounded to five, with what he can do next under it. No link to the map there, and no national-only wording on a quiet day"
+      "note": "F259, F260: \"You're one of N majita\" from real numbers, rounded to five; what he can do next; the map one tap away, which shows a province only from ten men. After the heaviest face the help card comes first"
     },
     "N45": {
       "status": "partly",

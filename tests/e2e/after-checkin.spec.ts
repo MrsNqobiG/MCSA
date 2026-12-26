@@ -22,6 +22,12 @@ const clean = async (page: Page) => {
 };
 const row = (page: Page) => page.locator('[data-screen-code="MJ-22"]'), asked = (page: Page) => row(page).getByRole('link', { name: 'Write it in my journal' });
 
+test('ON-18: from his check-in to the map, on a day too quiet to show any province', async ({ page }) => {
+  await join(page); await tap(page, 2); await expect(asked(page)).toBeVisible();
+  await row(page).getByText('More', { exact: true }).click(); await row(page).getByRole('link', { name: 'See the map' }).click();
+  const map = page.locator('.phone[data-screen="map"]'); await expect(map).toBeVisible(); await expect(map.locator('a[href="/help"], .help-badge, [data-action="goHelp"]').first()).toBeAttached();
+});
+
 test('an ordinary face: how many men, then his journal with a start he can use or clear; nothing is kept or sent by itself', async ({ page }) => {
   const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
   for (let i = 0; i < 12; i++) await sql.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source, at) VALUES ($1, '\\x00', 'app', date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')`, [randomUUID()]);
@@ -36,6 +42,7 @@ test('an ordinary face: how many men, then his journal with a start he can use o
   await expect(row(page).locator('[data-grootman-link]')).toHaveCount(0); // F103: he has no grootman, so none is offered
   await row(page).getByText('More', { exact: true }).click();
   await expect(row(page).getByRole('button', { name: 'Go to a Fireside' })).toBeVisible();
+  await expect(row(page).getByRole('link', { name: 'See the map' })).toHaveAttribute('href', '/?screen=map'); // ON-18
   await clean(page);
   await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await clean(page);
   await asked(page).click();

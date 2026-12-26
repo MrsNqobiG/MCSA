@@ -8283,3 +8283,9 @@ GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty differe
 **Limits first:** tests only; the app is unchanged and no fault was found. The key is a pretend device in software; no real phone or security key was used. The new strength score for `passkeys` is not measured yet.
 - **New tests** (4, added to the L802 file): a second key keeps the day someone first had a second step, and a key that has already counted starts from there; a refused sign-in opens no session and does not mark the key as used; a question asked for enrolling cannot be used to sign in, and asking again replaces only one's own question of the same kind; a question that ran out is refused for enrolling too, and is cleared at the next ask.
 GUARD: `tests/tier1/passkeys-ceremony.test.ts`
+
+## L826 — tests for the on-call alerts when something goes wrong (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in it. The push and SMS services are stand-ins; no real phone was alerted. `alert-outbox` still has no measured score.
+- **What was untested:** 17 bugs planted by hand in `alert-outbox.ts`; `alert-outbox.test.ts` caught 1. Among the 16 it let through: one person's failing push stopping everyone's alerts, alerts never cancelled after a claim (the test with that name never had one waiting), an SMS that got through ticking off a push that did not, and a reminder hiding how long an alert has been stuck.
+- **New tests** (`tests/tier1/alert-outbox-edges.test.ts`, 10) catch all 17.
+GUARD: `tests/tier1/alert-outbox-edges.test.ts`

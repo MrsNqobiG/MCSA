@@ -215,7 +215,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44
   { name: '/admin/thanks (signed in)', url: '/admin/thanks', group: 'staff' }, // F247, PR-44
   { name: '/expert/registration (signed in)', url: '/expert/registration', group: 'staff' }, // F253, PR-05
-  { name: '/expert/practice (signed in)', url: '/expert/practice', group: 'staff' }, // F250, PR-19
   { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38
   { name: '/admin/lessons/partner (signed in)', url: '/admin/lessons/partner', group: 'staff' }, // F251, CP-04
   { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10

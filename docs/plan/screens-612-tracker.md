@@ -8,7 +8,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 216 |
+| works (checked) | 215 |
 | partly works | 174 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
@@ -17,7 +17,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | named in a test only | 8 |
 | not found in code | 147 |
 | skeleton only: hidden, not built (still to do) | 3 |
-| not started (set by hand) | 6 |
+| not started (set by hand) | 7 |
 | blocked on a decision | 3 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
@@ -34,10 +34,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 14 | 28 | 0 | 1 | 0 | 2 | 0 | 27 | 0 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 14 | 27 | 0 | 1 | 0 | 2 | 0 | 27 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 1 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 21 | 16 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -483,7 +483,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-17 | Next-morning follow-ups | [D] keep | not found in code | text search |  |
 | PR-18 | Close or hand over | [D] changed | not found in code | text search |  |
 | PR-51 | Shift summary | [D] NEW | not found in code | text search |  |
-| PR-19 | Practice shift | [D] keep | partly works | set by hand | /expert/practice — tests/unit/pro-practice.test.ts, tests/e2e/pro-practice.spec.ts — F250: receive, claim, say why, first contact, still with him, and a claim that goes back. Made up, nothing kept. Not built: a practice log (who may see it is open), closing a ticket (the real page has no button for it), and practice for a professional who is not checked yet |
+| PR-19 | Practice shift | [D] keep | not started (set by hand) | set by hand | F266: this session's page (F250) is out. The Crisis builder's keeps the records the operator asked for on 25 Dec (who, when, how far, finished or not; never what he typed). It is on gemini/crisis-number-checks and not in this branch yet |
 | PR-20 | Ask an expert inbox | [D] changed | works (checked) | set by hand | /expert/questions — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: when each was asked, no words, nothing about the man |
 | PR-21 | Answer a question | [D] keep | works (checked) | set by hand | /expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician) |
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap |
@@ -683,7 +683,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/who-runs-it.spec.ts — F210: a (Pty) Ltd, name and number left out until known, "NPC" nowhere |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
-| X-30 | Practice marker (staff) | [P] keep | works (checked) | set by hand | /staff/practice, /expert/practice — tests/e2e/pro-practice.spec.ts, tests/unit/moderator-guide.test.ts — F170, F250: both practice pages say PRACTICE, not a real person, on every step, as text a screen reader reads |
+| X-30 | Practice marker (staff) | [P] keep | partly works | set by hand | /staff/practice — tests/unit/moderator-guide.test.ts — F170: the moderators' practice page says PRACTICE, not a real person, on every step. The professionals' page comes with the Crisis builder's branch (F266) |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-24 | Staff status strip | [P] keep | works (checked) | set by hand | every page under /admin, /expert, /moderate, /staff and /verify — tests/e2e/staff-strip.spec.ts, tests/tier1/staff-line.test.ts, tests/tier1/staff-status.test.ts — F220, F257: right after the help link, one sentence that leads to PR-06. Not on the distress queue, which is the Crisis builder's page |
 | X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |

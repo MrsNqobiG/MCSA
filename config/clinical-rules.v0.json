@@ -156,12 +156,6 @@
       "name": "What we tell men after a data breach",
       "what": "A frightened man reads it. A lawyer must sign it too.",
       "group": "help"
-    },
-    {
-      "file": "pro-practice",
-      "name": "The practice shift for professionals",
-      "what": "Which steps the practice calls right: which ticket first, when to read, and what to do when a claim goes back.",
-      "group": "staff"
     }
   ],
   "signed": [],

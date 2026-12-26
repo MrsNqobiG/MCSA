@@ -1,7 +1,7 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 216,
+    "works": 215,
     "partly": 174,
     "demo": 5,
     "listed-built": 5,
@@ -10,7 +10,7 @@
     "test-only": 8,
     "not-found": 147,
     "stub": 3,
-    "not-started": 6,
+    "not-started": 7,
     "blocked": 3,
     "roadmap": 4,
     "closed": 27
@@ -4466,10 +4466,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "not-started",
       "how": "set by hand",
-      "evidence": "/expert/practice — tests/unit/pro-practice.test.ts, tests/e2e/pro-practice.spec.ts",
-      "note": "F250: receive, claim, say why, first contact, still with him, and a claim that goes back. Made up, nothing kept. Not built: a practice log (who may see it is open), closing a ticket (the real page has no button for it), and practice for a professional who is not checked yet"
+      "evidence": "",
+      "note": "F266: this session's page (F250) is out. The Crisis builder's keeps the records the operator asked for on 25 Dec (who, when, how far, finished or not; never what he typed). It is on gemini/crisis-number-checks and not in this branch yet"
     },
     {
       "code": "PR-20",
@@ -6501,10 +6501,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "works",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/staff/practice, /expert/practice — tests/e2e/pro-practice.spec.ts, tests/unit/moderator-guide.test.ts",
-      "note": "F170, F250: both practice pages say PRACTICE, not a real person, on every step, as text a screen reader reads"
+      "evidence": "/staff/practice — tests/unit/moderator-guide.test.ts",
+      "note": "F170: the moderators' practice page says PRACTICE, not a real person, on every step. The professionals' page comes with the Crisis builder's branch (F266)"
     },
     {
       "code": "X-23",

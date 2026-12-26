@@ -9035,7 +9035,7 @@ GUARD: `tests/unit/paper-outline.test.ts`, `tests/e2e/paper-outline.spec.ts`
 ### F250 — A practice shift for professionals (PR-19, partly; X-30) (26 Dec 2026)
 - **Limits first:** it is a walk of five picks, not a copy of the queue. The best picks are my draft from what the app does; the clinical lead has not confirmed them. There are no practice words from a man in distress: a clinician must write those. No practice log: who may see how a professional did is not decided. The real page has no button to close a ticket, and the practice says so.
 - **BUILT:** `/expert/practice`, linked from the queue: which ticket first, why you read, first contact, still with him, a claim that went back. The times and the line for a returned ticket come from the same settings and code the real queue uses, so they can't drift apart. Works with no JavaScript. Stores nothing, reads no ticket.
-GUARD: `tests/unit/pro-practice.test.ts`, `tests/e2e/pro-practice.spec.ts`
+GUARD: none possible — the page and its tests were taken out in F266; the one that stays has its own tests on the Crisis builder's branch
 - **CAUGHT BY THE FULL RUN:** I had left the practice answers off the admin page that lists what a clinician must sign (N71). They are on it now; `tests/unit/clinical-status.test.ts` is the guard.
 - **RECORD:** X-35 works: the false "numbers were re-checked" line is taken out before a man sees it (`tests/e2e/honest-copy.spec.ts`).
 
@@ -9143,3 +9143,9 @@ From the supervisor's read of F240, F252 and F253.
 - **Fixed, privacy:** the "at least four could have suggested" rule counted grootmen who were paused, blocked or leaving, and men who came after the picks closed. He could then work out who picked. It counts only men who could.
 - **Fixed:** a mistyped time for telling the Regulator or the men could never be corrected. It can now, and the time before stays on the incident's steps.
 GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/grootman-awards.test.ts`, `tests/tier1/breach.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F266 — the professionals' practice shift from this branch is taken out (PR-19, X-30) (26 Dec 2026)
+- **Limits first:** until the Crisis builder's branch is merged, this branch has no practice shift for professionals.
+- **Why:** two were built at `/expert/practice`. The operator's answer of 25 Dec was to keep records: who, when, how far, and finished or not, seen by him and the admins, never what he typed. The Crisis builder's does that (`gemini/crisis-number-checks`); mine (F250) kept nothing. So mine goes, with its config, tests and list entries. X-30 goes back to "partly".
+- One test of F264 now asks the browser if the service worker is there, not which browser it is.
+GUARD: `tests/unit/no-browser-skips.test.ts`

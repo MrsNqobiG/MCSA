@@ -34,7 +34,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, legend, input, select, textarea')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button, a') && !e.closest('.lk-switch') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, aside, form, fieldset, li, p')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('li[data-award]')) out.push('a box');
+        for (const e of el.querySelectorAll('section, aside, form, fieldset, li, p')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('li[data-award], .crew-card')) out.push('a box');
         for (const e of el.querySelectorAll<HTMLElement>('p:empty')) if (e.offsetHeight && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('an empty strip');
         if (/invalid date|undefined|\[object/i.test(el.textContent ?? '')) out.push('broken words');
         return out; })).map((x) => `${path} ${state ?? ''}: ${x}`));

@@ -1,5 +1,6 @@
 <!-- PF-02 My avatar. F3 (22 Dec 2026): his own saved picture at the three sizes the app uses. F26: his scene behind it. A generated picture and
-     do-overs are not built (they need the picture service, a §12.2 stop). -->
+     do-overs are not built (they need the picture service, a §12.2 stop).
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -19,7 +20,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="PF-02" data-state={got?.state ?? 'loading'}>
+  <main class="lk-open" data-screen-code="PF-02" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
@@ -40,8 +41,8 @@
 
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel:not([data-backdrop]) { background: var(--t-surface); }
+  .panel { padding: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel[data-backdrop] { padding-inline: 16px; border-radius: var(--lk-radius-card); } /* his own scene is a picture, so it keeps its edges */
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
   .sizes { flex-direction: row; align-items: flex-end; justify-content: space-around; }

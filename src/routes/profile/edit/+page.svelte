@@ -1,6 +1,7 @@
 <!-- N14 Edit profile (first drafted by Gemini, batch 09; recovered 22 Dec 2026, G36). Real today: his avatar and which rooms
      other men see. F23: province and languages too. A bio waits for the
-     operator: the data rules say a profile holds fixed choices only, never free text. -->
+     operator: the data rules say a profile holds fixed choices only, never free text.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -25,7 +26,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="edit" data-screen-code="N14" data-state={view}>
+  <main class="edit lk-open" data-screen-code="N14" data-state={view}>
     <h1>Edit profile</h1>
     {#if handle}
       <section class="panel" aria-label="Your handle and avatar">
@@ -59,12 +60,12 @@
 <style>
   .edit { display: flex; flex-direction: column; gap: var(--rel-md); }
   section { display: flex; flex-direction: column; gap: 10px; }
-  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
   .me { display: flex; align-items: center; gap: 14px; }
   .me img { flex: none; border-radius: 50%; }
-  .who { min-width: 0; overflow-wrap: anywhere; font-weight: 700; font-size: calc(18px * var(--lk-a)); }
-  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
+  .who { min-width: 0; overflow-wrap: anywhere; font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .small { color: var(--t-muted); margin: 0; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

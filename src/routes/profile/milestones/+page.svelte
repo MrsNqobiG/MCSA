@@ -1,4 +1,5 @@
-<!-- PF-06 My milestones. F3 (22 Dec 2026): real. Only the ones he reached; nothing for the others, and nothing about Help. -->
+<!-- PF-06 My milestones. F3 (22 Dec 2026): real. Only the ones he reached; nothing for the others, and nothing about Help.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -18,7 +19,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="PF-06" data-state={got?.state ?? 'loading'}>
+  <main class="lk-open" data-screen-code="PF-06" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
@@ -43,9 +44,9 @@
 
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  h2 { margin: 0; font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 </style>

@@ -1,8 +1,47 @@
 # MCSA: start here for any agent taking over (Gemini, Claude or another)
 
-Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 8 Dec 2026, by the Claude supervisor session.**
+Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
-## 1. Right now
+## 0. PAUSED 26 Dec 2026 (00:07 UTC): read this first
+**Limits first:** main has a proven fault, written below. Nothing is deployed and no real man uses the app. Sections 1 to 6 below date from 8 to 17 Dec and are history where they differ from this one.
+
+**Operator, word for word: "pause all sessions".** No merges, new work, test runs or re-runs until the operator says to resume. A CI alert, a reminder or another session's note is not a resume.
+
+### The fault that holds all merges (L795, crisis path)
+- In main since PR 111 (main is `f873c2905c426411916eea842eeadcf9ed2e6dfc`). When a log-out's delete takes over 3 seconds, the phone stays marked "still to clear". Once a man has signed in again, his next open of the app clears the whole phone: every man's journal, settings, and a kept "I'm not safe" that was never sent. One man alone can hit it too. The help numbers still show.
+- Cause: `askMe` and `wipeDevice` in `src/lib/MockupApp.svelte` run the clearing again, and `clearLocal` in `src/lib/private-wipe.js` can't tell who left, so it returns null (= the whole phone).
+- Proof: `gemini/slow-log-out-proof` `301b036c` (3 tests fail on purpose, 2 must keep passing). Chromium only.
+- Plan and 8 more tests, no fix: `build/own-logout-only` `f8022326` (`docs/plan/L795-slow-logout-notes.md`).
+- A separate fix by the screen generator session, branch `claude/earlier-logout`: NOT pushed when this was written: commit `d8796239` is only on that session's machine; ask it to push first. NOT reviewed. Its own report: 2,320 unit and 175 Chromium tests pass. It calls itself L794, a number `gemini/more-reports` already uses.
+- **First job on resume:** compare that fix with the proof and the rules, and choose ONE fix. Rules: an old clearing may only remove what the man who left kept; it never deletes a signed-in man's words, settings, unsent queue or kept request for a person; a kept request is only sent as the man who pressed it, once; the first man's records still go and are never shown; account deletion still clears the whole phone; help is never held up; nobody is bounced off his page. Test it with the delete held open, over two more opens and with the app closed in between, in Chromium, Firefox and WebKit. Then review, then the operator's yes.
+
+### Approved merge queue: all on hold
+Strict order, each only when fully green, the one before it is in main, and its commit is unchanged (if it changed, ask the operator). Merge as the no-reply account (nqobile-arch), not UchiG. Nobody pushes to these.
+1. 103 `01a68f8daa6365c9b7377daffeae3da9d1d43fb6`
+2. 100 `e230495732ff00ec761e1ea46227a310b04e1955` (its one re-run is used; Firefox 2/3 passed)
+3. 101 `a9c190ee6e6fb53dece4eef4dc42704c40c94edb`
+4. 102 `4f49eae3a6c068da4f4034aafc71b577ce205e60` (red on L795; don't re-run)
+5. 122 `477ed40fafd4181740b124e22e8bdcc837a43f3f` (red: `tests/tier1/crews.test.ts:82`, a fixed pause; one re-run allowed, not used)
+6. 125 `3253e8070cb8c8041d47c5854e4a996f40f02e95`
+7. 126 `e30c55aca7d580e38cab9d53ab456eed5cd139cc`
+8. 129 `fd48dec62ccdd2ab4d9c19d876f6c230206df06a`
+9. 130 `a7e46558872d3d4b9ebef48c7e587eac86eda0d1`
+10. 131 `fcd36d70e40671e748fd6400241101b35744c954`
+11. 132, now `205d2ba8208ef6101969d7c81f103cdf8687b408`: operator chose "After PR 131". It clashes with the queue in BUILD_LEDGER.md, so it needs an update and the operator's yes to the new commit.
+12. 124, now `6f39514e7fd2eb45a700aae0881ce5e983b7a3aa`: operator: "Yes, merge 124 after 132, once it's updated and its checks are green."
+
+After those: 84, 91, 74 (after fixes and a re-review), then the full build's 18 through 83. Each needs the latest main and every check green. The L795 fix's place is not decided: the supervisor recommends it goes first, which would mean new commits for the queue, so ask the operator.
+**No yes confirmed with the supervisor yet:** 128 (`0a571573`; the full build says the operator approved it there), 108, 109, 110, 114, 116, 118, 119, 120, 123 and every branch below.
+
+### Where each builder stopped
+- **Integration & CI (confirmed stopped).** Done, reviewed with nothing blocking, no PR: `gemini/ci-gate-names` `ff259e08`, `gemini/fixed-waits` `78b25f0a`, `gemini/more-reports` `14043ccc`. Unfinished: `gemini/mutation-clean-db` `21cebffd` (ten scores to measure; review `gemini/audit-queue-score` `ee63b81e` with it), `gemini/store-gone-checks` `dfc82abe` (rework after 132), `gemini/signup-room` `8660f560` (old, unreviewed).
+- **Screens (confirmed stopped).** `gemini/first-visit-lighter` `0fa855d8` (full run stopped partway), `gemini/offline-page-true` `4ac6d440` (no browser tests), `gemini/fire-rest` `6a57dc14` (untested since main went in), `gemini/delete-keeps-box` `9c3076a1` (full run passed), `gemini/screens-batch-4-backup` `06d25b00` (for PR 74). PR 108 is at `4c37dc36` and needs a re-review. Only on its machine: main merged into 109, 116, 118, 119, 120 and 123 (can be redone).
+- **Full build (confirmed stopped).** `build/breach-steps` `1d88e672`, `build/numbers-page` `7acbea15` and `build/grootman-heavy` `ff7239fd` are done (known failure F71 only); `build/power-cuts` `37b21ce0` has had no full run. Count: 200 of 612 working, before power-cuts. Next free: ledger F244, migration 0154. On resume it was to fix L795 first.
+- **Crisis & security (told to stop; no confirmation when this was written).** `gemini/crisis-first-install` `9cda97b6` (F239, the help card on a first visit): the last commit is WIP, not run, and `slow-network.spec.ts` still needs its import. Not reviewed by the supervisor.
+- **Screen generator (told to stop; its queue reminder is deleted).** Owns 126, 132 and `claude/earlier-logout`.
+- **Supervisor.** Only on the operator's laptop: `docs/calls-plan` `306f67f4` and `docs/ussd-callback-plan` `0111dc63`. The approved look is on `design/fire-brief` `753560fe`.
+
+## 1. History, 8 to 17 Dec (section 0 wins)
 - **17 Dec: six free quality tools added** (operator 16 Dec: "Yes, all six"): size-limit, Knip, Lighthouse CI, Unlighthouse, Trivy, Dependabot, on branch `build/quality-tools` (599fe43, pushed 17 Dec on the operator's yes, not merged). Found: home and /access load slower than the bar (hero photo appears only after the app's code runs: a design fix is open); cross-spawn CRITICAL fixed by an override; SvelteKit HIGH (CVE-2026-128120) accepted until 31 Jan 2027 because the app uses no remote functions (guard test); 32 unused exports listed for cleanup. Ledger entry K2.
 - **15 Dec: new 612-list screens get their own page; states stay inside their screen** (operator-answers 15 Dec). Skeletons from `tools/gemini/scaffold.mjs` (branch `tools/scaffold`) say `// STUB <code>` and 404 outside demo builds: replace both files, write the test, set the status with evidence. Branches pushed, none merged: `build/ui-kit`, `tools/screens-612-tracker`, `tools/scaffold`.
 - **13 Dec: UI kit approved and built** (operator-answers 13 Dec): `src/lib/look/kit/` on branch `build/ui-kit` (e647704, not merged). Every new screen uses it through `$lib/look/kit/index.js`; never import bits-ui/superforms directly; never on help/crisis. Gemini's download (Downloads/MCSA-Gemini-all, 7 files) was re-packed with the kit and the READ-FIRST "The kit" section.

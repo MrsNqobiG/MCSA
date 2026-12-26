@@ -2,6 +2,7 @@ import { test, expect, type Page, type CDPSession } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { workerReady } from './offline';
 
 /**
  * Slow and bad networks (operator brief, 1 Oct 2026; ledger L71). MCSA's men are mostly on slow,

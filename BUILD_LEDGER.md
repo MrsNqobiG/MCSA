@@ -8372,6 +8372,13 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G115 — "Pull up to the fire": shoutouts, Firesides, events, new majita, his week of check-ins, posting a win (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. The five events pages are still demos. Goes in after G91 (`gemini/fire-rest`). The map (PR 71) is not touched.
+- **WHAT:** fourteen pages without cards. The strong thing is the shoutout he got, the name of the Fireside, the day of the link-up. The question before he joins a private Fireside keeps its frame, and so do the plain help offers. Words, order and who sees what are as they were.
+- **DEFECT (already there):** "Back to Events", "Back to event detail" were 20 px high; "Delete", "Report" and "All" were under 48 px wide; Events and Crew link-ups were wider than a 320 px phone at 200% text. All fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a shoutout he was given, and his place at an event. Firesides, lists and forms stay open.
+GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `tests/e2e/firesides.spec.ts` and `tests/e2e/walls.spec.ts` (unchanged)
+
 ### G114 — "Pull up to the fire": his goals, journal, awards, milestones, pros and profile (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`). The room switches are shared, so Settings → Notifications shows open rows too, inside a page that still has its old look.
 - **WHAT:** eight pages without cards. The strong thing is his goal, his award, the milestone, his handle. His own scene keeps its edges, because it is a picture. The heavy-words help card in the journal is untouched: the phone's own font, a 2px frame. Words, order and what stays on the phone are as they were.

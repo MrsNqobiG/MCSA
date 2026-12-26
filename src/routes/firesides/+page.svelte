@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { fileReport } from '$lib/report-client';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -81,7 +82,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="fs">
+<main class="fs lk-open">
   <h1>Private Firesides</h1>
   <p class="lede">Talk freely with men who share something with you. No other member outside a private Fireside can see that you are in it, and it never shows on your profile.</p>
   <p class="sr" role="status" aria-live="polite">{said}</p>
@@ -154,10 +155,10 @@
 <style>
   /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  ul > li { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; }
-  ul > li h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  ul > li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: grid; gap: 10px; }
+  ul > li h2 { margin: 0; font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .rules { list-style: disc; padding-left: 20px; gap: 4px; }
-  .rules li { padding: 0; background: none; box-shadow: none; }
+  .rules li { padding: 0; border: 0; }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--t-text); }
   button:not(.primary) { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; }
   .ask { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 0 0 2px var(--t-text); }
@@ -167,7 +168,7 @@
   .thread { display: grid; gap: 10px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--lk-hair); }
   h3 { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
   .posts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .posts li { padding: 10px 12px; border-radius: var(--lk-radius-card); background: var(--t-page); box-shadow: none; }
+  .posts li { padding: 10px 0; border-top: 1px solid var(--lk-hair); }
   .who { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
   .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: break-word; }
   form { display: grid; gap: 8px; }

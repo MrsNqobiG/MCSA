@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- Batch 05 · N7 Start a Fireside (request) [B as button; flow P].
      Built with LookPage and the kit (kitForm, Field, Picker, SubmitButton, Toaster, toast, Icon).
      Drops "Who would hold it?" (Δ077: staff assign a room moderator). Enforces life-and-interest names (Δ138).
@@ -45,7 +46,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="req" data-screen-code="N7">
+  <main class="req lk-open" data-screen-code="N7">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
 
@@ -108,9 +109,9 @@
   .req { display: flex; flex-direction: column; gap: var(--rel-md); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .mine { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; }

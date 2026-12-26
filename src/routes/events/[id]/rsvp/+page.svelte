@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): the one card on the page is his place at the event (operator, 26 Dec). -->
 <!-- Batch 14 · N12 Events and conferences: "I'm coming" (private) [P] (Gemini labelled it BM-18, a talk code in the spec).
      Built with LookPage and the kit (Toaster, toast).
      Private RSVP (zero public attendee list), neutral .ics download (Δ147), silent cancel, Brother's fund link.
@@ -31,7 +32,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="evt-rsvp" data-screen-code="N12" data-rsvped={rsvped ? 'true' : 'false'}>
+  <main class="evt-rsvp lk-open" data-screen-code="N12" data-rsvped={rsvped ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA · PRIVATE RSVP</p>
     <h1>{rsvped ? 'Marked: I’m coming (demo, not saved)' : `RSVP for ${ev.title}`}</h1>
     <p class="meta">{ev.date} · {ev.area} · {ev.cost}</p>
@@ -68,4 +69,5 @@
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .small a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

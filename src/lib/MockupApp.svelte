@@ -1,4 +1,5 @@
 <script>
+  import { LEAVING } from './leaving-words';
   import { play } from '$lib/look/sound.svelte.js'; // U7: the send tone plays only once the server has taken the message
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
   // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
@@ -411,7 +412,7 @@
           infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.stickerSent.value; // L623: an honest success state (Feaster audit point 4, 7 Nov)
           return;
         }
-        infoTitle = 'Stickers'; infoNotice = r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
+        infoTitle = r?.reason === 'leaving' ? 'Help is open' : 'Stickers'; infoNotice = r?.reason === 'leaving' ? LEAVING : r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
       } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
@@ -555,7 +556,7 @@
         else if (x && on) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
-    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); if (r?.reason === 'leaving') { infoTitle = 'Help is open'; infoNotice = LEAVING; } return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       let res = null;
       try {

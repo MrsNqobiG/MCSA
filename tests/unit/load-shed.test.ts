@@ -78,6 +78,11 @@ describe('load shedding (AD2)', () => {
         for (const m of ['GET', 'POST']) expect(decide(p, m, lag, c), `${m} ${p} at ${lag} ms`).toBeNull();
     }
   });
+  // L832 (operator, AD2: "Never shed, under any load: ... the distress review queue"; 21 Dec: "Send to review queue")
+  it('the distress review queue is never shed, at any lag; the moderator desk and look-alike paths are', () => {
+    for (const lag of [0, 500, 1500, Number.MAX_SAFE_INTEGER]) for (const m of ['GET', 'POST']) for (const p of ['/review', '/review/__data.json']) expect(decide(p, m, lag, c), `${m} ${p} at ${lag} ms`).toBeNull();
+    for (const p of ['/reviewers', '/moderate', '/admin']) expect(decide(p, 'GET', 1500, c), p).toBe('everything_else');
+  });
   it('only that: reading or reacting to posts, other passkey work and look-alike paths still shed', () => {
     const lag = Number.MAX_SAFE_INTEGER;
     expect(decide('/api/posts/abc/react', 'POST', lag, c)).toBe('feed_reactions');
@@ -92,7 +97,7 @@ describe('load shedding (AD2)', () => {
     expect(bad((x) => x.tiers[1].prefixes.push('/api'))).toThrow(/man's path/); // would cover /api/crisis
     expect(bad((x) => x.tiers[1].prefixes.push('/expert'))).toThrow(/man's path/); // L137
     expect(bad((x) => x.tiers[1].prefixes.push('/api/me'))).toThrow(/man's path/); // L137
-    for (const p of ['/signin', '/mfa', '/api/posts', '/api/checkin', '/api/passkeys/signin']) expect(bad((x) => x.tiers[1].prefixes.push(p)), p).toThrow(/man's path/); // L818
+    for (const p of ['/review', '/signin', '/mfa', '/api/posts', '/api/checkin', '/api/passkeys/signin']) expect(bad((x) => x.tiers[1].prefixes.push(p)), p).toThrow(/man's path/); // L818
     expect(bad((x) => x.tiers.reverse())).toThrow(/order is fixed/);
     expect(bad((x) => { x.tiers[1].aboveLagMs = 100; })).toThrow(/greater than/);
     expect(NEVER_SHED).toContain('/help');

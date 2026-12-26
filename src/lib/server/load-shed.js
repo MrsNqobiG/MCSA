@@ -23,6 +23,7 @@ export const NEVER_SHED = Object.freeze(['/help', '/help-card.html', '/api/crisi
  * (claiming is a POST to /expert, so every method).
  */
 const NEVER_SHED_PAGES = Object.freeze(['/expert', '/care',
+  '/review', // L832 (operator, AD2: "the distress review queue"): the other end of the crisis path
   '/signin', '/mfa', '/api/passkeys/signin']); // L818 (operator, 20 Dec: "Exempt sign-in routes"): each has its own limit on tries, and nobody can claim a request who can't sign in
 /** L137: exact paths exempt for GET only. GET /api/me is the phone's "is he signed in?" check, which decides whether his
  * "I'm not safe" raises a ticket at all (L67). /api/me/export and any write still shed. */

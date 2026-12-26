@@ -23,6 +23,9 @@
       let typed = false;
       addEventListener('input', () => { typed = true; }, { once: true });
       void settleOut().then(() => { if (!app && !help && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
+    } else if (!app && !signing && !help && owes('s')) {
+      // a log-out that was stopped, and MCSA may have ended his sign-in all the same: then the first page finishes it
+      void fetch('/api/me', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((me) => { if (me?.signedIn === false) location.replace('/'); }).catch(() => {});
     }
   }
 

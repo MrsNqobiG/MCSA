@@ -169,6 +169,27 @@ test('"Stay signed in" while it is still looking: he stays', async ({ page }) =>
   expect(await signedIn(page)).toBe(true); expect(page.url()).toContain('screen=settings');
 });
 
+test('his log-out was stopped because he asked for a person, and he closed the app: when he logs out again his request goes first', async ({ page, context }) => {
+  const handle = name(), owed = (p: Page) => p.evaluate(() => localStorage.getItem('mcsa.out.v1'));
+  await page.goto('/help');
+  expect(await post(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBeLessThan(300);
+  expect(await post(page, '/api/consent', { purpose: 'crisis_features', granted: true })).toBe(200);
+  await open(page, 'settings'); await context.route(TICKETS, (r) => r.abort());
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
+  const over = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/auth/signout'));
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.locator('.help-badge').click();
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1); go(); await over; await page.waitForTimeout(500);
+  expect(await owed(page)).toBe('s');
+  const next = await context.newPage(); await page.close(); await context.unroute('**/api/auth/signout');
+  await open(next, 'settings'); await expect(next.locator('body')).toContainText('We stopped the log-out'); expect(await waiting(next)).toBe(1); expect(await signedIn(next)).toBe(true);
+  await context.unroute(TICKETS);
+  await next.locator('[data-action="logOut"]').click(); await next.locator('[data-action="logOutNow"]').click();
+  await expect(panel(next)).toContainText('Your request reached the on-call team', { timeout: 20_000 });
+  expect(await tickets(handle)).toBe(1); expect(await waiting(next)).toBe(0);
+  await next.locator('[data-action="logOutNow"]').click(); await next.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await signedIn(next)).toBe(false); await expect.poll(() => owed(next)).toBeNull();
+});
+
 test('the check: nothing is waiting, and one press logs him out as before', async ({ page }) => {
   await page.goto('/help');
   expect(await post(page, '/api/auth/signup', { handle: name(), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBeLessThan(300);

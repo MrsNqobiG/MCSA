@@ -13,11 +13,11 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { owe, owes, settleOut } from './log-out-owed.js';
+  import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, leavingMan, tagOf } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, finishClearing, leavingMan, makeRoom, notCleared, tagOf } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -619,7 +619,7 @@
    * Only this log-out's own note is changed: another tab may have finished it, and somebody else be here (L795).
    * @type {'' | 'ow' | 'w'} what this page's log-out still has to do */
   let leavingNow = '';
-  const stopped = () => owes(/** @type {any} */ ('s'));
+  const stopped = () => owes('s');
   function holdLogOut() {
     if (!leavingNow) return;
     if (asking()) { if (owes('w')) owe('s'); } else if (stopped()) owe(leavingNow);
@@ -633,27 +633,47 @@
   let oneMore = async () => /** @type {any} */ ('none');
   const helpAgain = async () => { if (asking() || logic.state.x_ticket === 'notSaved') helpRequester.goNow(); await flushQueue(); };
   const tryHelp = () => oneMore();
+  /** The phone is cleared; only his sign-in is still to be ended. Never the clearing again: what is here now is another man's. */
+  async function endSignIn() {
+    let noted = true;
+    try { void localStorage.length; } catch { noted = false; } // storage is blocked: no note could be kept, so MCSA is asked from here
+    await settleOut();
+    if (noted ? owes('o') : !someoneNew() && !(await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false))) return;
+    await offHelpNow();
+    window.location.href = '/';
+  }
+  let goingOut = $state(false); // this page's own log-out is under way: what another tab clears meanwhile does not send this page off (outElsewhere)
   async function logOut() {
+    if (half) return endSignIn();
+    goingOut = true;
     const before = asking();
     const listed = await leavingMan(myHandle); // F135, L795: whose records go is written down first, so the clearing never has to guess
     owe('ow'); // before anything else: closing the app now does not undo it
     if (!before) { leavingNow = 'ow'; holdLogOut(); }
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
     const left = owes('w') || stopped(); // L795: another tab may have cleared the phone by now, and somebody else be here: then nothing is cleared again
-    owe((out ? '' : 'o') + (left ? 'w' : ''));
+    owe((out || someoneNew() ? '' : 'o') + (left ? 'w' : '')); // somebody has signed in since: his sign-in is not the one to end
     if (leavingNow) { leavingNow = out ? 'w' : 'ow'; holdLogOut(); }
     if (out) { signedIn = hinted = false; dropTicket(); }
     await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
-    const off = !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
+    const gone = !!listed && !notCleared(); // another tab has finished the clearing
+    const off = !gone && !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
     leavingNow = '';
-    if (!out && !before && (asking() || off)) { // he asked for a person there, and it has not gone: that comes before any log-out
-      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = asking() ? 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.' : 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.';
+    if (gone && !out && asking()) { // the page keeps trying, then leaves (outElsewhere)
+      infoTitle = 'Log out'; infoNotice = 'This phone is cleared. Your request for a person has not gone yet. Please use a number now.'; outElsewhere = true; goingOut = false; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
       return;
     }
-    await wipeDevice({ keepCrisisCard: true, listed });
-    if (!listed && !out) owe('o'); // there is room to write it now
+    if (!out && !before && (asking() || off)) { // he asked for a person there, and it has not gone: that comes before any log-out
+      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = asking() ? 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.' : 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.';
+      goingOut = false;
+      return;
+    }
+    let able = listed;
+    if (!able && makeRoom() && (able = await leavingMan(myHandle))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
+    await wipeDevice({ keepCrisisCard: true, listed: able });
+    if (!able && !out) owe('o'); // there is room to write it now
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
-    signedIn = hinted = false; half = true; myHandle = '';
+    signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();
   }
@@ -743,7 +763,7 @@
   const LAST_TRY_MS = (/** @type {number} */ (retryCfg.attemptsAtSeconds.at(-1)) * (1 + retryCfg.jitterFraction)) * 1000 + retryCfg.attemptTimeoutMs;
   let outElsewhere = $state(false), askedThen = false, tellBy = 0;
   $effect(() => {
-    if (!outElsewhere || codes) return;
+    if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
     if (asking()) { askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
     tellBy = 0; // F261: settled. One he makes later gets its own time
@@ -960,7 +980,11 @@
       const wasHinted = hinted;
       hinted = false;
       if (!signedIn) {
-        forgetSignedIn().catch(() => {}); if (stopped() && !leavingNow) owe('');
+        forgetSignedIn().catch(() => {});
+        // he had confirmed a log-out, MCSA ended his sign-in and the reply was lost, and a request for a person stopped the rest: it is finished
+        // now. Only that request stays, for him alone. Nothing says whose it was: anybody may be holding the phone
+        const over = stopped() && !leavingNow, tidy = over ? removeWhere((p) => p !== '/api/crisis/tickets').catch(() => {}) : Promise.resolve();
+        if (over) { beginClearing(false, true); void finishClearing(); }
         import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
         import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
@@ -969,9 +993,10 @@
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
-        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
+        else tidy.then(keptByPath).then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }
+      if (half) { half = false; if (del === 'logout') del = null; } // somebody has signed in since: that log-out is over
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
@@ -1020,10 +1045,11 @@
       beginClearing(); // L795: a log-out in another tab clears what was there before he is here, never after
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = signedOutHere = hinted = half = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         await tagOf(myHandle).then((t) => { document.cookie = `mcsa_named=${t}; path=/; max-age=2592000; secure; samesite=strict`; }).catch(() => {}); // L795: named at once, as /signin/next does: no page may still show the last man's journal
+        beginClearing(); // a log-out that was stopped is another man's now
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
         owe(owes('w') ? 'w' : ''); // F42: this sign-in is new; no log-out is owed. Stores the last man left are still being deleted, by name (L795)

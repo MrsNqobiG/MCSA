@@ -69,11 +69,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
   const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
-  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const mine = (await getPool('clinical').query(
     `SELECT id, created_at, severity_tier, lease_until, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
     mark,

@@ -73,10 +73,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
   const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
-  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const mine = (await getPool('clinical').query(
     `SELECT id, created_at, severity_tier, lease_until, ${THREAD_SQL} AS care FROM clinical.crisis_tickets t
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   // PR-11: how many worries wait. Never in the way of the queue: null = not known
   const worries = await Promise.all([waitingWorries(me.accountId), myClaimedWorries(me.accountId)])

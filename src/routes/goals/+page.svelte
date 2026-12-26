@@ -13,6 +13,7 @@
   import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
+  import { endedForOwner } from '$lib/share-ended';
   import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
   import type { SubmitFunction } from './$types';
@@ -225,7 +226,8 @@
                 </div>
               {/if}
               <p class="more"><a href="/better-man/plans/{r.id}">Guided journal and co-signers<span class="sr">{' for '}{r.goal.title}</span></a></p>
-              {#if sharedByTitle.has(r.goal.title)}
+              {#if sharedByTitle.get(r.goal.title)?.ended}<p class="more">{endedForOwner('goal')}</p>{/if}
+              {#if sharedByTitle.get(r.goal.title)?.ended === false}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
                   <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>

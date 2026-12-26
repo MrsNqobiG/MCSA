@@ -151,7 +151,7 @@ describe.skipIf(!HAVE_DB)('goal sharing once a deletion is planned (L830)', () =
     await rights.requestDeletion(groot.id);
     await rights.cancelDeletion(groot.id);
     expect(await gm.sharedForGrootman(groot.id)).toEqual([]);
-    expect(await gm.mySharedGoals(man.id), 'his own page no longer says it is shared, so he can share it again').toEqual([]);
+    expect((await gm.mySharedGoals(man.id)).map((x) => [x.title, x.ended]), 'his own page says it is no longer shared, and he can share it again').toEqual([['Walk daily', true]]);
     expect((await gm.shareGoal(man.id, GOAL)).ok).toBe(true);
     expect((await gm.sharedForGrootman(groot.id)).map((s) => s.title)).toEqual(['Walk daily']);
   });

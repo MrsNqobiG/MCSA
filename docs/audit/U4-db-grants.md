@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 84 relations
+### `mcsa_op` (store: operational) — 85 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -51,6 +51,7 @@
 | `operational.dm_messages` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_removed` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.ended_shares` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_challenges` | table | SELECT, INSERT, UPDATE, DELETE |

@@ -223,6 +223,12 @@
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
         else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
+        // F272 (operator, 28 Nov: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again
+        if (outcome === 'refused' && res.status !== 409 && !body?.went) {
+          const off = json?.reason === 'consent_required';
+          if (!onHelp() && !del && !codes) v.goHelp();
+          logic.setState({ x_ticket: off ? 'refusedOff' : 'refused', ...(off ? { consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' } : {}) });
+        }
       }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';

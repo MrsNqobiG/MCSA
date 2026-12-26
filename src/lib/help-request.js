@@ -21,7 +21,7 @@ const TICKET = '/api/crisis/tickets';
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
  *   markWent?: (ref: string) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'refused' | '') => void,
  *   pageHandle?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
@@ -54,7 +54,7 @@ export function createHelpRequester(deps) {
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : ''); // F271: it is with the team, whatever comes after
+      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'refused' ? 'refused' : ''); // F272: a no is said; 'ask' has its own question. F271: it is with the team, whatever comes after
       if (outcome === 'ask' && !run.went) deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
@@ -109,7 +109,7 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref) return false;
       cur.over = true; // answered: never again when signal is back
       finish(cur);
-      if (sent || !cur.went) deps.setState(sent ? (line ?? 'sent') : '');
+      if (sent || !cur.went) deps.setState(sent ? (line ?? 'sent') : 'refused');
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without

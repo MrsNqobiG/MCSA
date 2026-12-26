@@ -2,6 +2,26 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 0000. Update, 26 Dec 2026, 12:58 UTC (wins over 000, 00 and 0 where they differ)
+**Still no merges.** Limits first: "read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
+
+### The log-out fix: d4ef4565 is NOT final
+- `claude/early-press-kept` `d4ef4565` joins all the parts, but the parent session's second read found a blocker the supervisor had missed. Confirmed by reading, not yet run in a browser: after an unanswered log-out, "Try again" runs the whole log-out with no name, and every man's journal on that phone is deleted. Main does not do this.
+- Two smaller ones, fixed with it: a second tab finishes the clearing and the first says "nothing was deleted" and forgets the sign-in still owed; and a confirmed log-out dropped when he asked for a person and closed the app, so his journal stays readable (finish the log-out at the next open, keep only his request).
+- The full build fixes all three on `build/own-logout-only` (PR 138) on top of d4ef4565, tests first. Not pushed at the time of writing.
+- Then, on the new hash: helper 1's full runs, the CI builder's trial join, the parent's second read, the supervisor's review, CI on PR 138, and one yes from the operator.
+- PR 102's join: `gemini/join-102-help-request` `f8aba42f` (read, nothing blocking), to be redone on the new hash. PR 102 itself is unchanged; the new commit needs the operator's yes.
+- Waiting for that hash, not pushed (Crisis builder): F270 one more try before a log-out, F271, F272, F275.
+
+### New operator answer, word for word
+- "Yes, let him reply" (to "May the other man reply to someone whose account deletion is planned?"). Until the account is gone. A yes to build, not to merge. Helper 2 builds it.
+
+### Other work
+- Draft PR 146 `1968e6e2` (every verified expert is listed): the operator asked for another builder's review; the CI builder has it. Do not merge.
+- Helper 2, read, nothing blocking, browser tests not run: `helper/no-community-writes-while-leaving` `e398161e` (on 2061f0c8); `helper/share-ended-line` `36a050a5`, which replaces share-stops-on-deletion and brother-plans-stop-on-deletion in the merge order.
+- Helper 2 next: replies to a leaving man; the community actions L834 left out; HP-32; PR-22; a hold on a report while a moderator reads it (MD-07, MD-08, MD-18).
+- Full build `build/pro-supervision` `5a68aea5`: its review fixes (`e7b2fd0c`) are read, nothing blocking. F268, F270 and F271 there are not read yet.
+
 ## 000. Update, 26 Dec 2026, 12:35 UTC (wins over 00 and 0 where they differ)
 **Still no merges.** Limits first: "read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
 

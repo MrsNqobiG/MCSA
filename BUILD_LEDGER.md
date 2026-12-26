@@ -8126,3 +8126,9 @@ GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/a
 - **B.** A recovery code did not name the man on the phone, as signing in does. After a log-out that had been stopped, another man who came back with a code ended the first man's clearing: his things stayed. He is named now, by the same code as sign-in (`src/lib/server/named.ts`). If the first man comes back himself, his log-out stays stopped and his request goes once.
 - **C.** Deleting an account took away the note "a deletion was asked for" before "this phone still needs clearing" was written. An app killed between the two forgot both. The note stays until the other is there, also on a full phone, where everything else that goes anyway makes the room (the reviewer's second look: my first fix skipped that, and there both were forgotten).
 GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/unit/deletion-remembered.test.ts`
+
+## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
+**Limits first:** Firefox itself was not run here. The cause was shown in Chromium with Firefox's name, which turns on the same code in the app; that CI's two failures were this is read from that.
+- FINDING: on `a430b16e` two tests in `slow-log-out.spec.ts` found `mcsa-queue` on the phone after a log-out. A page left while that store was still opening makes the app empty it instead of deleting it (L795). The tests leave the home page that early. 4 of 24 runs here, and 3 of 24 on `14b7c091`, so it is not new. In all 7 the store held no item, only the "emptied" mark and sometimes a new unused key.
+- **FIX (test only):** four checks now let off a store only if it has that mark, nothing in any other table and no other key. A store with an item, a note, a hint, no mark, or nothing at all still fails (each tried).
+GUARD: `tests/e2e/slow-log-out.spec.ts`

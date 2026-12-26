@@ -21,7 +21,8 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-const DB = 'mcsa-queue';
+import { QUEUE as DB, settled } from './private-wipe.js';
+
 const ITEMS = 'items';
 const KEYS = 'keys';
 export const QUEUEABLE = Object.freeze(['/api/crisis/tickets', '/api/consent', '/api/checkin']);
@@ -45,6 +46,8 @@ export function orderForFlush(items) {
 
 const NONE = 'no queue on this phone';
 const MEND_MS = 1000;
+/** L795: what a log-out left here goes before anything is read or kept. Not for long: his request is sent without a kept copy sooner than held up. */
+const cleanSlate = async () => { if (!(await settled(DB, MEND_MS))) throw new Error('could not clear the old queue'); };
 /** @param {IDBDatabase} db */
 const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames.contains(KEYS);
 
@@ -54,7 +57,8 @@ const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames
  * That is why nothing here names a version: a mended queue has a higher one.
  * @param {number} [version] only to mend @returns {Promise<IDBDatabase>}
  */
-function open(version) {
+async function open(version) {
+  if (!version) await cleanSlate();
   return new Promise((resolve, reject) => {
     const req = version ? indexedDB.open(DB, version) : indexedDB.open(DB);
     // another tab is holding the store: his request must not wait for it (help-request.js sends only after this)
@@ -82,6 +86,7 @@ function open(version) {
  * F163: one with no tables holds nothing, so it is the same as none; the next write mends it.
  * @returns {Promise<IDBDatabase>} */
 async function openExisting() {
+  await cleanSlate();
   // where the browser can list its databases, never even touch one that is not there (test review, L309)
   const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
   if (list && !list.some((d) => d.name === DB)) throw new Error(NONE);
@@ -361,14 +366,4 @@ export async function takeEarlyTap(owner, hinted, minutes) {
     await done(box.delete(EARLY));
     return Boolean(still) && fresh && typeof mine === 'string' && msg.tag === mine;
   } catch { return false; } finally { db.close(); }
-}
-
-/** Log-out and deletion: the queue and its key go with everything else user-linked. */
-export function wipe() {
-  return new Promise((resolve) => {
-    try {
-      const req = indexedDB.deleteDatabase(DB);
-      req.onsuccess = req.onerror = req.onblocked = () => resolve(undefined);
-    } catch { resolve(undefined); }
-  });
 }

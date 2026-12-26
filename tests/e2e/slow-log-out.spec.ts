@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
 
@@ -13,20 +14,21 @@ test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — th
 const PASS = 'correct horse battery', name = () => 'sl_' + Math.random().toString(36).slice(2, 10);
 const owed = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
 const stores = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+const tag = (handle: string) => createHash('sha256').update('mcsa-whose|' + handle.toLowerCase()).digest('hex').slice(0, 16);
 /** opens the app, and waits until it has asked who is here and written down whose records these are */
-async function open(page: Page, screen = 'home') {
+async function open(page: Page, screen = 'home', handle = '') {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
-  await expect.poll(() => page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return !!w.men[w.now]; }), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return String(w.men[w.now] ?? ''); }), { timeout: 20_000 }).toMatch(handle ? tag(handle) : /./); // the man who has just come, not the one before him
 }
 async function join(page: Page, handle: string) {
   await page.goto('/help');
   expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [handle, PASS])).toBe(200);
-  await open(page);
+  await open(page, 'home', handle);
 }
 async function signIn(page: Page, handle: string) {
   await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
   await submitForm(page, page.locator('form button'));
-  await open(page);
+  await open(page, 'home', handle);
 }
 async function write(page: Page, words: string) {
   await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words);
@@ -115,4 +117,134 @@ test('nothing owed: "I\'m not safe" is kept, and still there at the next open (t
   await notSafeKept(page);
   await open(page);
   expect(await waiting(page)).toBe(1);
+});
+
+// ---- the fix (F244): each store that must go is written down by name and deleted once, before anybody opens it again ----
+
+const quietJoin = async (page: Page, handle: string) => { await page.goto('/help'); expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, [handle, PASS])).toBe(200); };
+/** through the real sign-in page; it ends on Home */
+const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
+const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+const keep = async (page: Page, words: string) => { if (new URL(page.url()).pathname !== '/journal') await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.'); };
+const main = (page: Page) => page.locator('main');
+/** another tab keeps these stores open and does not let go, as a slow phone would. Each has the shape the app gives it. */
+async function hold(context: BrowserContext, names: string[]) {
+  const tab = await context.newPage(); await tab.goto('/works-offline.html');
+  await tab.evaluate(async (all) => { const g = globalThis as { held?: IDBDatabase[] }; g.held = [];
+    for (const n of all) g.held.push(await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(n); r.onupgradeneeded = () => { r.result.createObjectStore(n === 'mcsa-queue' ? 'items' : 'entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }, names);
+  return () => tab.close();
+}
+const slowOut = async (page: Page) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
+const over = (page: Page) => expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
+const theme = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.theme.v1'));
+
+test('A logs out and the delete is slow; B signs in, writes and sets the app: the next open takes nothing of his', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await page.evaluate(() => localStorage.setItem('mcsa.old.scrap', 'his'));
+  const go = await hold(context, ['mcsa-messages']); await slowOut(page); expect(await owed(page)).toBe('w');
+  await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); expect(new URL(page.url()).pathname, 'not bounced to the start').toBe('/journal');
+  await keep(page, 'Words of the second man'); await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
+  await page.goto('/?screen=home'); await page.waitForTimeout(3500); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the second man'); expect(new URL(page.url()).pathname).toBe('/journal');
+  await go(); await over(page); await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal');
+  await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man'); expect(await theme(page)).toBe('dark'); expect(await page.evaluate(() => localStorage.getItem('mcsa.old.scrap'))).toBeNull();
+});
+
+test('one man: he logs out slowly, signs back in and writes; his new words stay and the old ones are gone', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Old words'); const go = await hold(context, ['mcsa-messages']); await slowOut(page); expect(await owed(page)).toBe('w');
+  await through(page, a); await keep(page, 'New words'); await page.goto('/?screen=home'); await page.waitForTimeout(3500); await go(); await over(page);
+  await page.goto('/journal'); await expect(main(page)).toContainText('New words'); await expect(main(page)).not.toContainText('Old words');
+});
+
+test('the journal itself is what is slow: the next man is told it can\'t open, never shown the other\'s; then it is his', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
+  const go = await hold(context, ['mcsa-journal']); await slowOut(page); await through(page, b); await page.goto('/journal'); await page.waitForTimeout(4000); await expect(main(page)).not.toContainText('Words of the first man');
+  await go(); await over(page); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await keep(page, 'Words of the second man'); await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man');
+});
+
+test('two men keep things here; one leaves slowly and a third takes his place: the other keeps his, and nobody sees the leaver\'s', async ({ page, context }) => {
+  const a = name(), b = name(), c = name(); for (const h of [b, c]) { await quietJoin(page, h); await context.clearCookies(); } await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await context.clearCookies();
+  await through(page, b); await keep(page, 'Words of the second man'); const go = await hold(context, ['mcsa-messages', 'mcsa-goals~1']); await slowOut(page);
+  await through(page, c); await page.goto('/journal'); await page.waitForTimeout(3500); await expect(main(page)).not.toContainText('Words of the'); await go(); await over(page); await page.goto('/?screen=home'); await page.goto('/journal'); await keep(page, 'Words of the third man'); await page.goto('/?screen=home'); await page.goto('/journal');
+  await expect(main(page)).toContainText('Words of the third man'); await expect(main(page)).not.toContainText('Words of the second man'); await context.clearCookies();
+  await through(page, a); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the first man');
+});
+
+test('what waits to be sent, and the inbox: the leaver\'s go before the next man\'s are kept, and the next man\'s stay', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a);
+  const stop = async () => page.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue())), flip = async () => { await page.goto('/?screen=privacy'); await page.locator('[data-action="c.toggle"]').nth(2).click(); await expect(page.locator('[data-host-screen="queued"]')).toBeVisible(); };
+  const items = () => page.evaluate(() => new Promise<number>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) { db.close(); ok(0); return; } const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { db.close(); ok(c.result); }; }; }));
+  await stop(); await flip(); expect(await items()).toBe(1); const go = await hold(context, ['mcsa-messages']); await slowOut(page); await through(page, b); await flip(); expect(await items(), 'his own, and only his').toBe(1);
+  await page.goto('/?screen=home'); await page.waitForTimeout(3500); await go(); await over(page); await page.goto('/?screen=home'); await page.waitForTimeout(800); expect(await items(), 'still there after the clearing is over').toBe(1);
+});
+
+test('the app is closed before anything is cleared, and the next man signs in: only what was there goes', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await page.evaluate(() => localStorage.setItem('mcsa.old.scrap', 'his')); await settings(page);
+  await page.route('**/api/auth/signout', () => {}); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect.poll(() => owed(page)).toBe('ow'); await page.goto('about:blank'); await page.unroute('**/api/auth/signout');
+  await through(page, b); await keep(page, 'Words of the second man'); await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await over(page); await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal');
+  await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man'); expect([await theme(page), await page.evaluate(() => localStorage.getItem('mcsa.old.scrap'))]).toEqual(['dark', null]);
+});
+
+test('it can\'t be told whose clearing is owed: the man who is here keeps his words and his settings', async ({ page }) => {
+  const b = name(); await quietJoin(page, b); await through(page, b); await keep(page, 'Words of the second man'); await page.evaluate(() => { localStorage.setItem('mcsa.theme.v1', 'dark'); localStorage.setItem('mcsa.out.v1', 'w'); });
+  await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the second man'); expect(await theme(page)).toBe('dark'); await over(page);
+});
+
+test('HELP and the app open while a clearing is stuck', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); const go = await hold(context, ['mcsa-messages', 'mcsa-queue', 'mcsa-journal']); await slowOut(page);
+  const t = Date.now(); await page.goto('/?screen=help'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible({ timeout: 2500 }); expect(Date.now() - t).toBeLessThan(5000); await page.goto('/help'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible({ timeout: 2500 }); await go();
+});
+
+/** the app is closed and opened again: a new page, nothing left in memory */
+const reopen = async (page: Page, context: BrowserContext) => { const next = await context.newPage(); await page.close(); await next.goto('/?screen=home'); await next.waitForTimeout(700); return next; };
+for (const same of [false, true]) test(`still owed across two more opens, the app closed in between: ${same ? 'the same man, back again,' : 'the next man'} loses nothing`, async ({ page, context }) => {
+  const a = name(), b = same ? a : name(); if (!same) { await quietJoin(page, b); await context.clearCookies(); } await quietJoin(page, a); await through(page, a); await keep(page, 'Old words'); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
+  await through(page, b); await keep(page, 'New words'); await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
+  let now = page; for (let i = 0; i < 2; i++) { now = await reopen(now, context); expect(await owed(now)).toBe('w'); await now.goto('/journal'); await expect(main(now)).toContainText('New words'); expect(await theme(now)).toBe('dark'); }
+  await go(); await over(now); now = await reopen(now, context); await now.goto('/journal'); await expect(main(now)).toContainText('New words'); await expect(main(now)).not.toContainText('Old words'); expect(await theme(now)).toBe('dark');
+});
+
+for (const same of [false, true]) test(`signal is back at the next open, the old clearing still owed: ${same ? 'the same man, back again:' : 'the next man\'s'} request for a person arrives once, as him`, async ({ page, context }) => {
+  const a = name(), b = same ? a : name(); await join(page, a); await keep(page, 'Old words'); if (!same) { await context.clearCookies(); await join(page, b); await context.clearCookies(); await signIn(page, a); } const holder = await slowLogOut(page, context);
+  await signIn(page, b); await notSafeKept(page); const sent: string[] = []; let answered = false, goNow = () => {}; const held = new Promise<void>((ok) => { goNow = ok; });
+  await page.unroute('**/api/crisis/tickets'); page.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/crisis/tickets') sent.push(String(JSON.parse(r.postData() ?? '{}').clientRef)); });
+  await page.route('**/api/crisis/tickets', async (r) => { await held; await r.continue(); }); page.on('response', (r) => { if (new URL(r.url()).pathname === '/api/crisis/tickets') answered = r.status() === 200; });
+  await page.goto('/?screen=home'); await expect.poll(() => sent.length).toBe(1); expect(await owed(page)).toBe('w'); await page.waitForTimeout(500);
+  await expect(page.locator('.phone')).not.toContainText(/has reached the on-call team|Sent to the on-call team/); expect(answered).toBe(false); goNow();
+  await expect(page.locator('.phone')).toContainText('has reached the on-call team'); await expect(page.locator('.phone')).not.toContainText('without your name'); await expect.poll(() => waiting(page)).toBe(0);
+  await page.goto('/?screen=home'); await page.waitForTimeout(800); expect(new Set(sent).size).toBe(1); expect(sent.length, 'sent once').toBe(1);
+  const { default: pg } = await import('pg'), db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { const id = (await db.query('SELECT id::text FROM operational.accounts WHERE handle = $1', [b])).rows[0].id; expect((await db.query('SELECT raised_by::text AS who FROM clinical.crisis_tickets WHERE client_ref::text = $1', [sent[0]])).rows).toEqual([{ who: id }]); } finally { await db.end(); }
+  await letGo(page, holder);
+});
+
+test('the last man\'s own kept "I\'m not safe" is never sent by the next man', async ({ page, context }) => {
+  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
+  await page.unroute('**/api/crisis/tickets'); let posts = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) posts++; });
+  await signIn(page, b); await page.goto('/?screen=home'); await page.waitForTimeout(1000); expect([posts, await waiting(page)]).toEqual([0, 0]); await go(); await over(page);
+});
+
+test('a man who has just joined in the app is named at once: his journal never shows the last man\'s words, even when the rest of the app did not load', async ({ page, context }) => {
+  await join(page, name()); await write(page, 'Words of the first man'); await context.clearCookies();
+  let lost = 0; // the part of the app that sorts out whose things are here never arrives (a weak link)
+  await page.route(/\.js(\?|$)/, async (r) => { const got = await r.fetch(); if ((await got.text()).includes('another man')) { lost++; await r.abort(); } else await r.fulfill({ response: got }); });
+  await page.goto('/');
+  for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await page.locator(`[data-action="${a}"]`).click();
+  await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible();
+  for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
+  for (const a of ['popiaContinue', 'goAvatar']) await page.locator(`[data-action="${a}"]`).click();
+  await page.fill('input[name="handle"]', name()); await page.fill('input[name="passphrase"]', PASS);
+  await page.locator('[data-host-screen="join"] button.primary').click(); await expect(page.locator('[data-host-screen="codes"]')).toBeVisible();
+  expect(lost).toBeGreaterThan(0); await page.unrouteAll();
+  await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(page.locator('main')).toContainText('Nothing written yet');
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+});
+
+test('the phone\'s storage is full, so nothing can be written down: his log-out still clears the phone there and then', async ({ page }) => {
+  await join(page, name()); await write(page, 'Words of the first man');
+  await open(page, 'settings');
+  await page.locator('[data-action="logOut"]').click();
+  await page.evaluate(() => { for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(`fill.${n}.${i}`, 'x'.repeat(n)); } catch { break; } });
+  expect(await page.evaluate(() => { try { localStorage.setItem('one.more.key', 'x'); return true; } catch { return false; } }), 'it is really full').toBe(false);
+  await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect((await stores(page)).filter((n) => n?.startsWith('mcsa-journal'))).toEqual([]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.') || k === 'mcsa.whose.v1'))).toEqual([]);
 });

@@ -128,8 +128,10 @@ export function beginClearing(everything = false) {
       if (men.some(Boolean)) {
         // the marker is renewed at every log-out, so the other men's sets are proved theirs by the markers they were made under
         const mark = localStorage.getItem('mcsa.journal.mark.v1');
-        const marks = men.map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
-        back = JSON.stringify({ now, men, used: w.used, marks }); names = placeOf(now); keep.push(KEEPS_WEEK);
+        const marks = w.men.slice(0, SLOTS).map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
+        // written down before the marker goes (the loop below): done again from the start, this step still knows the other men's sets as theirs
+        localStorage.setItem(WHOSE, JSON.stringify({ ...w, marks }));
+        back = JSON.stringify({ now, men, used: w.used, marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten

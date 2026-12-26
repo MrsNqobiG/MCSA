@@ -120,6 +120,20 @@ describe.skipIf(!HAVE_DB)('the follow-ups', () => {
       await age(t, 13);
       expect(await fu.sendGentle(t, p.id)).toEqual({ ok: true });
     });
+    it('he writes at the very moment it is sent: his message wins, and no gentle message goes (review finding 2)', async () => {
+      const { him, p, t } = await talking();
+      await age(t, 13);
+      const his = await cl.connect();
+      try {
+        await his.query('BEGIN');
+        await his.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES (gen_random_uuid(), $1, 'member', $2, '\\x00')`, [t, him.id]);
+        const going = fu.sendGentle(t, p.id); // it can't see his message yet
+        await new Promise((r) => setTimeout(r, 400));
+        await his.query('COMMIT');
+        expect(await going).toEqual({ ok: false, reason: 'he_waits' });
+      } finally { his.release(); }
+      expect((await kinds(t)).includes('gentle')).toBe(false);
+    });
     it('another professional who takes over does not send a second one', async () => {
       const { p, t } = await talking(), q = await pro();
       await age(t, 13);

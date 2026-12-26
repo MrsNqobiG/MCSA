@@ -160,6 +160,44 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
     });
   });
 
+  describe('giving him back (review finding 11)', () => {
+    it('any request he holds, whatever its kind, also after contact: it waits again, others are told, and he may take it again', async () => {
+      const { him, p, t } = await held(), q = await pro(), off = await pro(false);
+      await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = 2, lease_until = NULL WHERE id = $1`, [t]);
+      expect((await triage.recordProgress(t, p.id, 'contact')).ok).toBe(true);
+      const round = (await ticket(t)).alert_round as number;
+      expect(await desk.offerHandover({ id: t, expertId: p.id, to: q.id, note: NOTE }, tell)).toEqual({ ok: true }); told.length = 0;
+      expect(await desk.giveBack(t, q.id, tell), 'not his to give').toBe(false);
+      expect(await desk.giveBack(t, p.id, tell)).toBe(true);
+      expect(await ticket(t)).toMatchObject({ status: 'open', claimed_by: null, claimed_at: null, lease_until: null, alert_round: round + 1 });
+      expect(told).toEqual([{ who: q.id, line: worriedCfg.alertText }]);
+      expect([off.id, him.id].some((x) => told.some((y) => y.who === x))).toBe(false);
+      expect((await desk.handoversFor(q.id)).offers, 'the offer is over').toEqual([]);
+      expect(await triage.returnedFor(p.id), 'he gave it back: it did not run out on him').toEqual([]);
+      expect(await desk.giveBack(t, p.id, tell)).toBe(false);
+      expect(await triage.claimTicket(t, p.id)).toBe(true);
+      expect((await desk.handoversFor(q.id)).offers, 'an old offer does not come back with a new claim').toEqual([]);
+    });
+    it('Tier 1 goes to the alert ladder at once, and he sees the stronger prompt', async () => {
+      const { p, t } = await held();
+      await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = 1 WHERE id = $1`, [t]);
+      expect(await desk.giveBack(t, p.id, tell)).toBe(true);
+      const now = await ticket(t);
+      expect(now.status).toBe('fallback'); expect(+now.timeout_at).toBeLessThanOrEqual(Date.now() + 1000);
+      expect(await kinds(t)).toContain('fallback');
+    });
+    it('given back with nobody else on call: whoever goes on call next is told', async () => {
+      const { p, t } = await held(), late = await pro(false);
+      await cl.query(`UPDATE clinical.crisis_tickets SET severity_tier = 2 WHERE id = $1`, [t]);
+      await op.query(`UPDATE operational.on_call SET active = false WHERE account_id = $1`, [p.id]);
+      expect(await desk.giveBack(t, p.id, tell)).toBe(true);
+      expect(told).toEqual([]);
+      const { setOnCall } = await import('../../src/lib/server/bookings');
+      await setOnCall(late.id, true, tell);
+      expect(told.map((x) => x.who)).toEqual([late.id]);
+    });
+  });
+
   describe('closing', () => {
     it('ships switched off, and off closes nothing', async () => {
       const fs = await import('node:fs');
@@ -373,6 +411,19 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       expect(c).toHaveLength(1); expect(c[0].sent_as).toBe('staff');
       expect(await w.worriesSentBy(reviewer.id)).toEqual([]); // work, not something he sent as a brother
       expect(await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1`, [him.id])).toMatchObject({ rowCount: 0 });
+    });
+    it('"Invite him to talk": if the worry can not be stored, the item stays open; nothing is lost (review finding 3)', async () => {
+      worriedCfg.askOn = true;
+      const reviewer = await pro(), him = await man(), i = await item(him);
+      const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+      try {
+        await owner.query(`ALTER TABLE clinical.worry_reports ADD CONSTRAINT synthetic_break CHECK (sent_as <> 'staff') NOT VALID`);
+        await expect(decide(i, 'invite', { reason: NOTE }, reviewer)).rejects.toThrow();
+      } finally { await owner.query(`ALTER TABLE clinical.worry_reports DROP CONSTRAINT IF EXISTS synthetic_break`); await owner.end(); }
+      expect((await cl.query(`SELECT status, outcome FROM clinical.review_items WHERE id = $1`, [i])).rows[0]).toEqual({ status: 'open', outcome: null });
+      expect((await cl.query(`SELECT 1 FROM clinical.worries WHERE about_ref = $1`, [him.id])).rowCount).toBe(0);
+      expect(await decide(i, 'invite', { reason: NOTE }, reviewer)).toEqual({ ok: true });
+      expect((await cl.query(`SELECT 1 FROM clinical.worries WHERE about_ref = $1`, [him.id])).rowCount).toBe(1);
     });
     it('"Waiting" comes back when it is time, and only 1 to 72 hours', async () => {
       const i = await item(await man());

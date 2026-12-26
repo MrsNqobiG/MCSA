@@ -95,6 +95,20 @@ describe.skipIf(!HAVE_DB)('his Net', () => {
       await dm.setBlock(d.id, e.handle, true); await dm.setBlock(d.id, e.handle, false);
       for (const w of [d, e]) expect(await net.mine(w.id)).toMatchObject({ members: [], nets: [] });
     });
+    it('blocking and unblocking wipes neither his "no" nor the day\'s limit (review finding 5)', async () => {
+      const a = await man(), b = await man(), c = await man();
+      expect(await net.invite(a.id, b.handle)).toEqual({ ok: true }); expect(await net.answer(b.id, a.handle, false)).toBe(true);
+      expect(await net.invite(a.id, c.handle)).toEqual({ ok: true });
+      const askedToday = async () => (await op.query(`SELECT count(*)::int n FROM operational.net_members WHERE owner_id = $1 AND asked_at > now() - interval '1 day'`, [a.id])).rows[0].n;
+      for (const x of [b, c]) { await dm.setBlock(a.id, x.handle, true); await dm.setBlock(a.id, x.handle, false); }
+      expect(await askedToday()).toBe(2);
+      expect((await net.mine(a.id)).members).toEqual([]);
+      const before = (await lines(b)).length;
+      await net.invite(a.id, b.handle); await net.invite(a.id, c.handle);
+      expect(await lines(b), 'the man who said no is not asked again').toHaveLength(before);
+      expect(await net.answer(b.id, a.handle, true), 'and there is nothing for him to answer').toBe(false);
+      expect((await lines(c)).filter((l) => l.why === 'net_ask')).toHaveLength(1);
+    });
     it('a yes opens direct messages between the two, once, and leaving does not take the conversation away', async () => {
       const a = await man(), b = await man();
       const acc = (await dm.account('handle', b.handle))!;

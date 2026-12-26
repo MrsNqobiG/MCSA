@@ -8104,3 +8104,9 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
 - **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
 GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+
+### G113 — "Pull up to the fire": inside a crew, and joining or starting one (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up men. The brief does not name these screens; its rules are used. Built on G108 (`gemini/fire-crews`), because both use the crew card; goes in after it.
+- **WHAT:** nine pages have no cards: a crew's page, its goal, huddle, awards, suggesting awards, leaving, the merge offer, joining and starting. The goal and the award names are large. A chat message is an open row; his own still says "You", now also in the accent colour. Words, order and rules are as they were: no counts of men, no ranks.
+- **DEFECT (already there):** the "Back" link on all nine pages was 20 px high, under the 48 px every control must have. They are 48 now.
+GUARD: `tests/e2e/fire-crew-pages.spec.ts` (all five failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)

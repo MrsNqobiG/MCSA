@@ -1,4 +1,5 @@
-<!-- MJ-20 Crew merge offer. F8 (22 Dec 2026): real, /api/crews/[id]/merge. His yes moves him alone; any size may keep running. -->
+<!-- MJ-20 Crew merge offer. F8 (22 Dec 2026): real, /api/crews/[id]/merge. His yes moves him alone; any size may keep running.
+     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -32,7 +33,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="merge" data-screen-code="MJ-20" data-state={stayed ? 'stayed' : got?.state ?? 'loading'}>
+  <main class="merge lk-open" data-screen-code="MJ-20" data-state={stayed ? 'stayed' : got?.state ?? 'loading'}>
     <h1>Join another crew?</h1>
     {#if stayed}<section class="panel" role="status"><h2>You stay as you are</h2><p>A crew of any size can carry on.</p><a class="lk-btn wide" href="/crews/{id}">Back to the crew</a></section>
     {:else if offer}
@@ -55,9 +56,10 @@
 
 <style>
   .merge { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

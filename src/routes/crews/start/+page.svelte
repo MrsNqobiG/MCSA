@@ -1,5 +1,6 @@
 <!-- N88 Start a crew. F7 (22 Dec 2026): real, POST /api/crews. A moderator must agree to hold it. Choosing a grootman or a
-     rotating trained member as guide waits for the grootman approval (CLAUDE.md section 12.6), so no choice is offered yet. -->
+     rotating trained member as guide waits for the grootman approval (CLAUDE.md section 12.6), so no choice is offered yet.
+     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -36,7 +37,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="start-crew" data-screen-code="N88" data-sent={sent}>
+  <main class="start-crew lk-open" data-screen-code="N88" data-sent={sent}>
     <h1>Start a crew</h1>
     <p class="lede">A moderator reads this first. If he agrees to hold the crew, it opens and you are in it.</p>
     {#if sent}
@@ -59,9 +60,10 @@
 
 <style>
   .start-crew { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

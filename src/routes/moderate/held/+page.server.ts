@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { MODERATORS } from '$lib/server/reports';
 import { decideHeld, heldPosts } from '$lib/server/post-holds';
+import { giveBack, take } from '$lib/server/moderation-holds';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -16,22 +17,35 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, MODS, 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
   if (!why) throw redirect(303, '/moderate');
-  const back = `/moderate?why=${encodeURIComponent(why)}`, none = { why, back, down: true, items: [], more: 0, own: 0 };
+  const back = `/moderate?why=${encodeURIComponent(why)}`, none = { why, back, down: true, items: [], more: 0, own: 0, taken: [] };
   // written down before anything is shown: no record, no page
   try {
     const got = await heldPosts(me);
     await auditEvent(me.accountId, 'moderate.held_viewed', { reason: why });
     await recordStaffRead(me, got.items.map((i) => i.author), 'report_review');
-    return { why, back, down: false, items: got.items.map(({ author: _a, postId: _p, ...i }) => i), more: got.more, own: got.own };
+    return { why, back, down: false, items: got.items.map(({ author: _a, postId: _p, ...i }) => i), more: got.more, own: got.own, taken: got.taken };
   } catch { return none; }
 };
 const SAY = {
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is your own post, so a different moderator decides. Nothing changed.',
   gone: 'This post is not waiting any more. Someone decided it, or he deleted it. Nothing changed.', changed: 'He changed his words since you opened this page. Read them again below. Nothing changed.',
+  taken: 'Another moderator is reading this one now. Nothing changed.',
   bad_request: 'To remove it, pick a rule. "Another rule" also needs a line to him. Nothing changed.'
 };
+const Id = z.object({ id: z.string().uuid() });
 const Pick = z.object({ id: z.string().uuid(), seen: z.string().max(60), decision: z.enum(['approved', 'removed']), rule: z.string().max(40), toHim: z.string().max(300) });
 export const actions: Actions = {
+  /** L839: he has it while he reads; the others see no words and can't decide it */
+  take: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role'), p = Id.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(409, { message: SAY.gone });
+    let r; try { r = await take(me, 'post', p.data.id); } catch { return fail(503, { message: 'MCSA could not save that. Press it again in a moment.' }); }
+    return !r ? fail(409, { message: SAY.gone }) : r.mine ? { took: p.data.id } : fail(409, { message: SAY.taken });
+  },
+  giveBack: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role'), p = Id.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(409, { message: SAY.gone });
+    try { await giveBack(me.accountId, 'post', p.data.id); } catch { return fail(503, { message: 'MCSA could not save that. It goes back by itself when the time runs out.' }); }
+    return { done: 'You gave it back. Another moderator can take it.' };
+  },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role'), f = await request.formData();
     const kept = Object.fromEntries(['id', 'seen', 'decision', 'rule', 'toHim'].map((k) => [k, String(f.get(k) ?? '').slice(0, 400)])), p = Pick.safeParse(kept);

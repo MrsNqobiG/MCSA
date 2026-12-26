@@ -6,6 +6,7 @@ import { MODERATORS, decideReport } from '$lib/server/reports';
 import { askBan } from '$lib/server/bans';
 import { manOfReport, reportDetail } from '$lib/server/report-detail';
 import { WHAT_MOST, askHisSide, hisSide } from '$lib/server/report-account';
+import { giveBack, take, takenByOther } from '$lib/server/moderation-holds';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -19,19 +20,26 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
   if (!why) throw redirect(303, '/moderate');
   const back = `/moderate?why=${encodeURIComponent(why)}`;
-  let got; try { got = await reportDetail(me, params.id); } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null }; }
-  if (!got) return { why, back, down: false, report: null, whatMost: WHAT_MOST, side: null };
+  let got; try { got = await reportDetail(me, params.id); } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
+  if (!got) return { why, back, down: false, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null };
+  // L839: he has it while he reads. One that is about him he can't keep from the others
+  let until: string | null = null;
+  if (!got.report.mine) {
+    let t; try { t = await take(me, 'report', got.report.id); } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
+    if (!t?.mine) return { why, back, down: false, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: t?.until ?? null };
+    until = t.until;
+  }
   // written down before anything is shown: no record, no page
   try {
     await auditEvent(me.accountId, 'moderate.report_opened', { reportId: got.report.id, reason: why });
     await recordStaffRead(me, got.subjects, 'report_review');
     if (got.reporter && got.report.reason) await recordStaffRead(me, [got.reporter], 'report_filed');
-  } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null }; }
-  try { return { why, back, down: false, report: got.report, whatMost: WHAT_MOST, side: got.report.pro ? await hisSide(got.report.id) : null }; } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null }; }
+  } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
+  try { return { why, back, down: false, report: got.report, whatMost: WHAT_MOST, side: got.report.pro ? await hisSide(got.report.id) : null, until, taken: null }; } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
 };
 const SAY = {
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is about you, so a different moderator decides. Nothing changed.',
-  not_found: 'Somebody decided this report already. Nothing changed.',
+  not_found: 'Somebody decided this report already. Nothing changed.', taken: 'Another moderator is reading this one now. Nothing changed.',
   bad_request: 'Pick what happens and the rule, and write your note. "Another rule" also needs a line to him. Nothing changed.'
 };
 const Step = z.object({ step: z.string().regex(/^(warn|[1-9]\d{0,3})$/), rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
@@ -46,10 +54,16 @@ const NO_SIDE = {
   names_him: 'Your words name the man who reported it. Take the name out. Nothing was sent.', already: 'He was asked already. Nothing new was sent.'
 };
 export const actions: Actions = {
+  /** L839 */
+  giveBack: async ({ locals, params, url }) => {
+    const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
+    try { await giveBack(me.accountId, 'report', params.id); } catch { return fail(503, { message: 'MCSA could not save that. It goes back by itself when the time runs out.' }); }
+    throw redirect(303, why ? `/moderate?why=${encodeURIComponent(why)}` : '/moderate');
+  },
   /** PR-54 (F218): asks a professional for his side, in the moderator's own words. The report stays open. */
   side: async ({ locals, params, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), what = String(f.get('what') ?? '').slice(0, 400), kept = { what };
-    let r; try { r = await askHisSide(me, params.id, what); } catch { return fail(503, { kept, message: 'MCSA could not save that. Open this report again to see if he was asked.' }); }
+    let r; try { if (await takenByOther(me.accountId, 'report', params.id)) return fail(409, { kept, message: SAY.taken }); r = await askHisSide(me, params.id, what); } catch { return fail(503, { kept, message: 'MCSA could not save that. Open this report again to see if he was asked.' }); }
     return r.ok ? { asked: 'Asked. He gets a notice. This report is still open.' } : fail(r.reason === 'forbidden' ? 403 : r.reason === 'bad_request' ? 400 : 409, { kept, message: NO_SIDE[r.reason] });
   },
   /** MD-10 (F200): asks one admin for a ban. The report stays open: keep or remove is a decision of its own. */
@@ -57,7 +71,7 @@ export const actions: Actions = {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').slice(0, 400);
     const kept = { ban: 'on', rule: s('rule'), toHim: s('toHim'), note: s('note') }, p = Ban.safeParse(kept);
     if (!p.success) return fail(400, { kept, message: SAY.bad_request });
-    let r; try { const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'MCSA could not save that. Look at "Bans" to see if it went through.' }); }
+    let r; try { if (await takenByOther(me.accountId, 'report', params.id)) return fail(409, { kept, message: SAY.taken }); const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'MCSA could not save that. Look at "Bans" to see if it went through.' }); }
     return r.ok ? { asked: 'Asked. One admin decides. Nothing has changed for him yet, and this report is still open.' } : fail(r.reason === 'forbidden' ? 403 : 409, { kept, message: NO_BAN[r.reason] });
   },
   step: async ({ locals, params, request }) => {

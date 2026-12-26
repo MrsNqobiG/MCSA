@@ -9188,3 +9188,13 @@ GUARD: `tests/tier1/studies.test.ts`, `tests/e2e/studies.spec.ts`
 - **Found and fixed on the way:** `static/plain-forms.js` read `form.method`. A field named "method" hides that, so the form skipped the check for signal and what was typed could be lost. It reads the attribute now. The test failed first.
 - **Open, not explained:** in Chromium the press on "Start the draft" hung twice in the first runs of this test (the page waited for an answer until the test ended). It did not come back in about 470 presses in the same order and 24 more runs of the two tests. The cause is not known.
 GUARD: `tests/tier1/research-requests.test.ts`, `tests/e2e/research-requests.spec.ts`
+
+### L839 — one moderator has a report while he reads it (MD-07, MD-08, MD-18, /moderate) (26 Dec 2026)
+Asked for by the supervisor session; the lock is in the screens list as decided (MD-07, MD-08). ⟦COPY-UNREVIEWED⟧
+- **Limits first:** 15 minutes is a stand-in for the moderation lead. The reports page still shows the words of every report nobody has opened, and one of those can still be decided there without opening it first, as before; so two moderators can still read the same one on that page. Two reports about the same post are held one by one. The page of a burst still shows the words of a post somebody else has taken, but he can't decide it there.
+- **BUILT:** opening a report takes it. Others read only that a moderator has one, what kind it is, and when it comes back at the latest: never who, never why, and none of its words. They can't decide it, ask his side or ask for a ban, and nothing says they read it. For a post that waits (`/moderate/held`, one page for all of them) he presses "Take this one".
+- **It goes back** when he gives it back, decides it, ends his shift, or the time runs out. Opening it again starts the time again. If his time ran out while he wrote, his decision still counts, unless somebody else took it.
+- A report about a moderator is not taken when he opens it himself, so he can't keep it from the others.
+- **Never the distress queue:** the table can only point to a report or a held post, and no help request reads it.
+- Migration 0184.
+GUARD: `tests/tier1/moderation-holds.test.ts`

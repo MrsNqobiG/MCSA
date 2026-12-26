@@ -5,6 +5,7 @@ import { auditEvent } from './audit';
 import { lines, notify, roomForLine } from './notifications';
 import { notifyAllowed } from './room-prefs';
 import { MODERATORS } from './reports';
+import { drop, takenByOther } from './moderation-holds';
 import { readRuling, writeNotices } from './notices';
 
 /**
@@ -75,22 +76,24 @@ export async function myHeld(accountId: string): Promise<MyHeld[]> {
   return rows.map((r) => ({ postId: r.id, kind: r.kind, room: r.room, reply: r.reply, words: r.body, at: r.held_at.toISOString(), canEdit: r.can_edit }));
 }
 
-export interface HeldPost { id: string; postId: string; author: string; handle: string; room: string; kind: HoldKind; reply: boolean; words: string; answers: string | null; at: string; seen: string }
+export interface HeldPost { id: string; postId: string; author: string; handle: string; room: string; kind: HoldKind; reply: boolean; words: string; answers: string | null; at: string; seen: string; until: string | null }
 const WAITS = `h.state = 'waiting' AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL`;
 const HELD_FROM = `operational.post_holds h JOIN operational.posts p ON p.id = h.post_id JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id`;
+const TAKEN = `LEFT JOIN operational.moderation_holds k ON k.hold_id = h.id AND k.until_at > now()`;
 const SEEN = `COALESCE(p.edited_at::text, '')`;
 /** MD-07: the ones this moderator may decide, longest waiting first, and how many of his own wait for somebody else. */
-export async function heldPosts(me: Staff): Promise<{ items: HeldPost[]; more: number; own: number }> {
+export async function heldPosts(me: Staff): Promise<{ items: HeldPost[]; more: number; own: number; taken: { id: string; until: string }[] }> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT h.id, h.post_id, h.kind, h.held_at, p.account_id, a.handle, r.name AS room, p.body, p.parent_id IS NOT NULL AS reply, ${SEEN} AS seen,
-            (SELECT t.body FROM operational.posts t WHERE t.id = p.parent_id AND NOT t.hidden AND t.deleted_at IS NULL) AS answers
-       FROM ${HELD_FROM} WHERE ${WAITS} AND p.account_id <> $1 ORDER BY h.held_at LIMIT 50`, [me.accountId]);
+            (SELECT t.body FROM operational.posts t WHERE t.id = p.parent_id AND NOT t.hidden AND t.deleted_at IS NULL) AS answers, k.until_at
+       FROM ${HELD_FROM} ${TAKEN} WHERE ${WAITS} AND p.account_id <> $1 AND (k.account_id IS NULL OR k.account_id = $1) ORDER BY h.held_at LIMIT 50`, [me.accountId]);
+  const taken = (await op.query(`SELECT h.id, k.until_at FROM ${HELD_FROM} ${TAKEN} WHERE ${WAITS} AND p.account_id <> $1 AND k.account_id <> $1 ORDER BY h.held_at`, [me.accountId])).rows.map((r) => ({ id: r.id, until: r.until_at.toISOString() })); // L839: that it is taken, never by whom
   const n = (await op.query(`SELECT count(*) FILTER (WHERE p.account_id <> $1)::int AS others, count(*) FILTER (WHERE p.account_id = $1)::int AS own FROM ${HELD_FROM} WHERE ${WAITS}`, [me.accountId])).rows[0];
   return {
-    items: rows.map((r) => ({ id: r.id, postId: r.post_id, author: r.account_id, handle: r.handle, room: r.room, kind: r.kind, reply: r.reply, words: r.body, answers: r.answers, at: r.held_at.toISOString(), seen: r.seen })),
-    more: Math.max(0, n.others - rows.length), own: n.own
+    items: rows.map((r) => ({ id: r.id, postId: r.post_id, author: r.account_id, handle: r.handle, room: r.room, kind: r.kind, reply: r.reply, words: r.body, answers: r.answers, at: r.held_at.toISOString(), seen: r.seen, until: r.until_at?.toISOString() ?? null })),
+    more: Math.max(0, n.others - rows.length - taken.length), own: n.own, taken
   };
 }
 
@@ -98,13 +101,13 @@ export const waitingCount = async (): Promise<number> => (await getPool('operati
 
 /** A person lets it through, or removes it with a rule. `seen`: the version he read; words changed since then are read again first. `already`: men told in this same go. */
 export async function decideHeld(me: Staff, holdId: string, decision: 'approved' | 'removed', seen: string, ruling: { rule: string; toHim?: string } = { rule: '' }, already = new Set<string>()):
-  Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_request' | 'gone' | 'own' | 'changed' }> {
+  Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_request' | 'gone' | 'own' | 'changed' | 'taken' }> {
   if (!MODERATORS.has(me.role)) return { ok: false, reason: 'forbidden' };
   const told = decision === 'removed' ? readRuling({ rule: ruling.rule, toHim: ruling.toHim }) : null;
   if (!UUID.test(holdId) || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
   const client = await getPool('operational').connect();
   let man = '', postId = '';
-  const no = async (reason: 'gone' | 'own' | 'changed') => { await client.query('ROLLBACK'); return { ok: false as const, reason }; };
+  const no = async (reason: 'gone' | 'own' | 'changed' | 'taken') => { await client.query('ROLLBACK'); return { ok: false as const, reason }; };
   try {
     await client.query('BEGIN');
     // the post is locked first, as an edit and a report's decision do, so none of them can pass each other
@@ -112,7 +115,9 @@ export async function decideHeld(me: Staff, holdId: string, decision: 'approved'
     const p = (await client.query(`SELECT p.id, p.account_id, p.room_id, ${SEEN} AS seen FROM ${HELD_FROM} WHERE h.id = $1 AND ${WAITS}`, [holdId])).rows[0];
     if (!p) return await no('gone');
     if (p.account_id === me.accountId) return await no('own');
+    if (await takenByOther(me.accountId, 'post', holdId, client)) return await no('taken'); // L839
     if (p.seen !== seen) return await no('changed');
+    await drop('post', holdId, client);
     [man, postId] = [p.account_id, p.id];
     await client.query(`UPDATE operational.post_holds SET state = $2, decided_by = $3, decided_at = now() WHERE id = $1`, [holdId, decision, me.accountId]);
     if (told) await writeNotices(client, { moderatorId: me.accountId, reportId: holdId, accountId: man, targetKind: 'post', targetRef: postId, roomId: p.room_id, removed: true, ruling: told });

@@ -102,13 +102,14 @@ export async function heldBursts(me: Staff): Promise<HeldBurst[]> {
 
 /** Removes the ones he read, each as one held post is removed: its own notice and its own second look. Words changed since are left waiting. */
 export async function removeBurst(me: Staff, picked: { holdId: string; seen: string }[], ruling: { rule: string; toHim?: string }):
-  Promise<{ ok: true; removed: number; changed: number; gone: number } | { ok: false; reason: 'forbidden' | 'bad_request' }> {
-  const n = { removed: 0, changed: 0, gone: 0 }, told = new Set<string>();
+  Promise<{ ok: true; removed: number; changed: number; gone: number; taken?: number } | { ok: false; reason: 'forbidden' | 'bad_request' }> {
+  const n: { removed: number; changed: number; gone: number; taken?: number } = { removed: 0, changed: 0, gone: 0 }, told = new Set<string>();
   for (const p of picked) {
     const r = await decideHeld(me, p.holdId, 'removed', p.seen, ruling, told);
     if (r.ok) n.removed++;
     else if (r.reason === 'forbidden' || r.reason === 'bad_request') return { ok: false, reason: r.reason };
     else if (r.reason === 'changed') n.changed++;
+    else if (r.reason === 'taken') n.taken = (n.taken ?? 0) + 1; // L839
     else n.gone++;
   }
   return picked.length ? { ok: true, ...n } : { ok: false, reason: 'bad_request' };

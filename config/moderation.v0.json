@@ -10,5 +10,7 @@
     { "id": "other", "label": "Another rule (write it to him)", "words": "It broke a house rule." }
   ],
   "timeoutHours": [24, 72, 168],
+  "holdMinutes": 15,
+  "holdMinutesNote": "L839. How long one moderator has a report after he opens it. A stand-in: the moderation lead sets it.",
   "secondLookAnswers": ["My words were misunderstood", "The rule doesn't match what I wrote", "I fixed or removed the part that crossed the line"]
 }

@@ -28,7 +28,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -60,7 +60,7 @@ export function createHelpRequester(deps) {
     run.attempt++;
     deps.setState(run.kept ? 'queued' : 'notSaved');
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
-    else finish(run); // A is spent; B (the kept copy) still goes when there is signal
+    else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
   function schedule(run) {
@@ -72,7 +72,7 @@ export function createHelpRequester(deps) {
   function finish(run) {
     run.done = true;
     clearTimeout(run.timer);
-    window.removeEventListener('online', run.onOnline);
+    if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
   }
 
   return {
@@ -80,15 +80,16 @@ export function createHelpRequester(deps) {
     /** @param {{ askedNow?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch) */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
-      run.onOnline = () => attempt(run);
+      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true, onOnline: () => {} };
+      run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
+      if (cur) window.removeEventListener('online', cur.onOnline);
       cur = run;
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
         await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt });
-        run.kept = true;
+        run.kept = !run.gone;
       } catch { run.kept = false; }
       await attempt(run);
     },
@@ -116,10 +117,23 @@ export function createHelpRequester(deps) {
       cur.done = false;
       void attempt(cur);
     },
+    /** F261: another tab logged him out, and what this phone kept is gone with it. He is told so, never "saved"; this open page still
+     *  tries, and again when signal is back. */
+    keptIsGone() {
+      const run = cur;
+      if (!run || run.over) return;
+      const was = run.kept;
+      run.gone = true;
+      run.kept = false;
+      if (!was) return; // not kept yet: start() sees it
+      if (run.done) window.addEventListener('online', run.onOnline);
+      if (!run.busy) deps.setState('notSaved');
+    },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {
-      if (cur) finish(cur);
-      cur = null;
+      const was = cur;
+      cur = null; // nothing of it listens for signal any more
+      if (was) { finish(was); }
       deps.setState('');
     },
   };

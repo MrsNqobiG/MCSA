@@ -242,6 +242,9 @@
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
 
+  // F261: another tab's log-out has written down that the queue goes (private-wipe.js)
+  onMount(() => { const f = (/** @type {StorageEvent} */ e) => { if (e.key === 'mcsa.left.mcsa-queue' && e.newValue) helpRequester.keptIsGone(); }; addEventListener('storage', f); return () => removeEventListener('storage', f); });
+
   // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere. F44: the panel
   // itself (DescribePanel.svelte) is fetched when he gets there; this stays, so his words are still here after a look at Help
   let describe = $state(/** @type {{ text: string, result: { matched: boolean, picks: { n: number, src: string, alt: string }[] } | null, choice: number | null }} */ ({ text: '', result: null, choice: null }));

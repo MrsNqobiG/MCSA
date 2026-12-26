@@ -247,6 +247,16 @@
   let describe = $state(/** @type {{ text: string, result: { matched: boolean, picks: { n: number, src: string, alt: string }[] } | null, choice: number | null }} */ ({ text: '', result: null, choice: null }));
   const describePanel = () => import('./DescribePanel.svelte').then((m) => m.default);
   let describeLoad = $state.raw(/** @type {ReturnType<typeof describePanel> | null} */ (null));
+  // A22: verified experts are public (handle, profession, languages). L829: fetched when he opens "Find an expert" or Search, once
+  // it has come not again: opening the app costs no data for it. A failed one is asked for again at his next visit, or by "Try again".
+  async function loadExperts() {
+    if (logic.state.x_expertsAt === 'loading' || logic.state.x_expertsAt === 'ok') return;
+    logic.setState({ x_expertsAt: 'loading' });
+    const r = await api('/api/experts').catch(() => null);
+    logic.setState(r?.ok ? { x_experts: r.experts ?? [], x_expertsAt: 'ok' } : { x_expertsAt: 'error' });
+  }
+  const wantsExperts = $derived(['experts', 'search'].includes(v.screenId) ? v.screenId : ''); // once per visit: `v` is rebuilt at every change, a failed answer included
+  $effect(() => { if (wantsExperts) untrack(() => void loadExperts()); });
   $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
   $effect(() => { if (v.screenId === 'avatar') untrack(() => { describeLoad ??= describePanel(); }); });
   function chooseAvatar() {
@@ -538,6 +548,7 @@
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
+    loadExperts: () => { void loadExperts(); },
     openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
@@ -885,8 +896,6 @@
     const man = /[?&]man=(\w{3,24})(&|$)/.exec(location.search)?.[1]; // F23: and to a man's profile; anything but a handle is ignored
     if (man && wanted === 'member') logic.setState({ memberId: 'u:' + man });
     if (linked && wanted === 'room') logic.setState({ roomId: linked });
-    // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
-    api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is

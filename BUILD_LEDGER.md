@@ -8068,3 +8068,15 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 - **DEFECT:** the list stopped at the first 100 names in alphabetical order. The experts page and search have only that list, so a verified expert after the 100th was on no page and in no search, and nothing said so. Found when the onboarding test failed in a test database holding more than 100.
 - **FIX (`src/lib/server/experts.ts`):** no cut-off. Each expert is let in by a person's decision, so the list grows slowly.
 - GUARD: `tests/tier1/experts.test.ts` (101 more experts: 92 were listed before, 101 now)
+
+## L829 — the expert list and search: nothing cut without a word, buttons that work, no data spent before he looks (26 Dec 2026)
+**Limits first:** the experts in the new tests are made up; the new lines on the two pages are ⟦COPY-UNREVIEWED⟧ and English only. The list is still sent whole: 60 KB for 546 experts, as the app does not compress it. **Owed before about 200 experts: pages for the list.** Still by name, so the same people always come first; a fairer order is the operator's choice.
+- DEFECT: search showed the first 30 results and dropped the rest without a word, so an expert past them could be found by name but not by profession or language. It now says "Showing 30 of 75." and shows more when he asks.
+GUARD: `tests/e2e/experts-list.spec.ts`
+- DEFECT: the buttons on "Find an expert" did nothing with real experts: pressing "isiZulu" still showed everybody. They now go by the languages in the profiles, and only a language somebody speaks has a button.
+GUARD: `tests/unit/expert-filters.test.ts`
+- DEFECT: when the list could not load, the page showed the design's sample people. It now shows nobody, says it could not load, and offers "Try again"; search says the experts are missing from its results.
+GUARD: `tests/e2e/experts-list.spec.ts`
+- **Data:** the list was fetched at every opening of the app, on every screen. Now only when he opens one of the two pages, once.
+- **Order:** capitals came before small letters ("Zed" before "adam"); now they sort together (`tests/tier1/experts.test.ts`).
+- **"Mental health", "Money" and "Family" are not shown with real experts:** a profile holds a profession, years and languages, nothing about what someone helps with, and a topic is never guessed from a profession. **What a profile would need:** what the expert helps with, ticked by the expert from a fixed list (the operator to choose it; a clinician to read the mental-health wording), and checked by the person who verifies them, like the registration.

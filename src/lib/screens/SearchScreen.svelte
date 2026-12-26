@@ -3,6 +3,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import { tick } from 'svelte';
   import { send } from '$lib/recovered-client';
   let { v } = $props();
 
@@ -10,6 +11,15 @@
   let asked = $state(''), view = $state(''), found = $state(/** @type {{ id: string, handle: string, roomName: string, body: string, mine: boolean }[]} */ ([]));
   const here = $derived(v.searchQ && asked === v.searchQ); // the answer is for the words in the box now
   const wanted = $derived(v.searchTabs.some((/** @type {{ label: string, bg: string }} */ t) => t.bg === 'var(--t-text)' && /^(All|Posts)$/.test(t.label)));
+  // L829: thirty at a time. His place moves to the first new one, so he goes on from where he was.
+  let list = $state(/** @type {HTMLElement | undefined} */ (undefined));
+  const everything = $derived(v.searchTabs.some((/** @type {{ label: string, bg: string }} */ t) => t.bg === 'var(--t-text)' && t.label === 'All')); // the only tab with experts in it
+  async function more() {
+    const from = v.searchResults.length;
+    v.searchMore();
+    await tick();
+    /** @type {HTMLElement | undefined} */ (list?.children[from])?.focus();
+  }
   async function everywhere() {
     const words = v.searchQ;
     if (here && view === 'busy') return;
@@ -32,7 +42,7 @@
     <div class="lk-sec"><div class="lk-label recent" role="heading" aria-level="1">{v.recentSearches.length ? 'Recent searches' : 'Search'}</div></div>
     {#if v.recentSearches.length}<div class="lk-chips">{#each v.recentSearches as q}{#if v.searchAgain}<button class="lk-chip" data-action="searchAgain" onclick={() => v.searchAgain(q)}>{q}</button>{:else}<span class="lk-chip quiet">{q}</span>{/if}{/each}
       {#if v.clearSearches}<button class="lk-chip quiet" data-action="clearSearches" onclick={(e) => { v.clearSearches(); e.currentTarget.closest('.lk')?.querySelector('input')?.focus(); }}>Clear recent searches</button>{/if}</div>{/if}
-    <div class="lk-card lk-rows results">
+    <div class="lk-card lk-rows results" bind:this={list}>
       {#each v.searchResults as r}
         <button class="lk-row" data-action="r.open" onclick={r.open}>
           <span class="pic" style:border-radius={r.radius}><img src={r.av} alt="" width="44" height="44" /></span>
@@ -41,6 +51,10 @@
         </button>
       {/each}
     </div>
+    {#if v.searchCount}<div class="all"><p class="lk-note" role="status" data-host="search-count">Showing {v.searchCount.shown} of {v.searchCount.total}.</p>
+      {#if v.searchMore}<button class="lk-btn ghost" data-action="searchMore" onclick={more}>Show more results</button>{/if}</div>{/if}
+    {#if v.expertsSay && v.searchQ && everything}<div class="all" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Still loading the experts…' : 'We could not load the experts, so none are in these results.'}</p>
+      {#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{/if}</div>{/if}
     {#if v.searchQ?.length > 1 && wanted}
       <section class="all" aria-label="All posts">
         <button class="lk-btn ghost" data-action="searchAll" aria-disabled={here && view === 'busy'} onclick={everywhere}>Look through all posts</button>

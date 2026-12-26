@@ -66,7 +66,8 @@ import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
-import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+import { searchResults, SEARCH_HIDDEN_ROOMS, PAGE } from './search.js';
+import { expertFilters } from './expert-filters.js';
 import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
@@ -274,6 +275,12 @@ export function wire(logic, host) {
     }
     // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
     // members may see: handle, profession, languages, the outlined badge — never a name or registration.
+    // L829: the list is fetched when he opens this page or Search. Until it is here nobody is shown, the design's sample people least of all.
+    if (host && (s.screen === 'experts' || s.screen === 'search') && s.x_expertsAt !== 'ok') {
+      v.expertsSay = s.x_expertsAt === 'error' ? 'error' : 'loading';
+      v.expertsAgain = () => host.loadExperts();
+      v.expertList = []; v.expertFilters = [];
+    }
     if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
       const demo = v.expertList[0] ?? {};
       const real = s.x_experts.map((e) => ({
@@ -282,7 +289,9 @@ export function wire(logic, host) {
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
         how: copyOverrides.additions.expertRealHow.value, real: true
       }));
-      v.expertList = real.map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
+      const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((e) => 'real:' + e.handle));
+      v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));
+      v.expertList = real.filter((e) => shown.has(e.id)).map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
       if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) v.expert = real.find((e) => e.id === s.expertId) ?? v.expert;
     }
     // A26 (M5.1): the man's real notifications replace the demo list once signed in; the design's
@@ -399,6 +408,12 @@ export function wire(logic, host) {
         v.openPost = (/** @type {string} */ id) => host.openPost(id);
         v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
         v.clearSearches = () => logic.setState({ x_searches: [] });
+        // L829: thirty at a time, and never a silent cut. New words, or another tab, start at the top again.
+        const forWhat = (s.searchTab ?? 'All') + '|' + words, total = v.searchResults.length, more = s.x_searchMore;
+        const upTo = more?.for === forWhat ? more.upTo : PAGE;
+        if (total > PAGE) v.searchCount = { shown: Math.min(upTo, total), total };
+        if (total > upTo) v.searchMore = () => logic.setState({ x_searchMore: { for: forWhat, upTo: upTo + PAGE } });
+        v.searchResults = v.searchResults.slice(0, upTo);
         if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
       } else if (q.trim()) {
         const n = q.trim().toLowerCase();

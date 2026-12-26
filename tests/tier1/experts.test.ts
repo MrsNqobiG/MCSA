@@ -79,6 +79,9 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
         INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages) SELECT id, 'Counsellor', '3–5', '{English}' FROM a`, [run]);
       const mine = (await ex.listVerifiedExperts()).filter((x) => x.handle.startsWith(run));
       expect(mine.length).toBe(101);
+      const names = (await ex.listVerifiedExperts()).map((x) => x.handle), low = names.map((n) => n.toLowerCase()); // L829: small and capital letters together
+      expect(low).toEqual([...low].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+      expect(names.some((n) => /^[A-Z]/.test(n)) && names.some((n) => /^[a-z]/.test(n))).toBe(true);
     } finally {
       await owner.query(`DELETE FROM operational.expert_profiles WHERE account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE $1 || '%')`, [run]);
       await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE $1 || '%'`, [run]);

@@ -11,8 +11,9 @@
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Find an expert</div><p class="lk-sub">Verified by hand. Free sessions, funded by MCSA.</p></div>
   </div>
-  <div class="lk-seg filters">{#each v.expertFilters as f}<button aria-pressed={f.bg === 'var(--t-text)'} data-action="f.pick" onclick={f.pick}>{f.label}</button>{/each}</div>
+  {#if v.expertFilters.length > 1}<div class="lk-seg filters">{#each v.expertFilters as f}<button aria-pressed={f.bg === 'var(--t-text)'} data-action="f.pick" onclick={f.pick}>{f.label}</button>{/each}</div>{/if}
   <div class="lk-scroll" tabindex="0">
+    {#if v.expertsSay}<div class="say" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Loading the experts…' : 'We could not load the experts. Check your signal and try again.'}</p>{#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{/if}</div>{/if}
     {#each v.expertList as ex}
       <button class="lk-card ex" data-action="ex.open" onclick={ex.open}>
         <img class="lk-av big" src={ex.av} alt="" width="56" height="56" />
@@ -29,6 +30,7 @@
 </div>
 
 <style>
+  .say { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rel-sm); padding: 0 20px; }
   .filters { padding: 14px 20px 14px; }
   .filters button { font-family: "DM Sans", system-ui, sans-serif; letter-spacing: 0; font-size: calc(13px * var(--lk-a)); font-weight: 600; padding: 0 14px; white-space: nowrap; }
   .ex { display: flex; gap: var(--rel-md); align-items: flex-start; width: calc(100% - 32px); padding: 18px; border: 0; }

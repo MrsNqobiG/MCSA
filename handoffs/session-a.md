@@ -1,6 +1,6 @@
 # Session A handoff: crisis path (workstream 1), 28 Nov 2026
 
-Worktree `.claude/worktrees/v2-next`, now on `wip/l322-gate-fixes`. DB `mcsa_sa1_test`. Take the lock with `scripts/dev/heavy-lock.sh` (exact token). Commit as MrsNqobiG <mmope.nsl15@gmail.com>, no co-author line. Push nothing. Running log: `C:\Users\nqobi\Projects\mcsa-sA-status.txt`.
+Worktree `.claude/worktrees/v2-next`, now on `wip/l322-gate-fixes`. DB `mcsa_sa1_test`. Take the lock with `scripts/dev/heavy-lock.sh` (exact token). Commit as MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>, no co-author line. Push nothing. Running log: `C:\Users\nqobi\Projects\mcsa-sA-status.txt`.
 
 ## Branches (tips)
 - `build/v2-next` **ec6afb7** (L321 ledger: L320 gate BLOCK and its correction). Last code here: 2a20507 (L320).

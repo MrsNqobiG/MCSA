@@ -1,6 +1,6 @@
 # Crisis and security workstream: handoff (28 Nov 2026, ~20:15 SAST)
 
-Worktree `.claude/worktrees/v2-next`, branch **`wip/ff-sw-proxy`** (off build/v2-next ec6afb7), tip **0416af1**. Commit as MrsNqobiG <mmope.nsl15@gmail.com>, no co-author line. Nothing pushed (Integration pushes). DB `mcsa_sa1_test`. `.claude/launch.json` and `docs/audit/U4-db-grants.md` stay uncommitted (not ours). Manual: `Projects/mcsa-workflow-v2.md`. Wider notes: shared notes folder `crisis-sec-FF1-firefox-worker-routing.md`.
+Worktree `.claude/worktrees/v2-next`, branch **`wip/ff-sw-proxy`** (off build/v2-next ec6afb7), tip **0416af1**. Commit as MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>, no co-author line. Nothing pushed (Integration pushes). DB `mcsa_sa1_test`. `.claude/launch.json` and `docs/audit/U4-db-grants.md` stay uncommitted (not ours). Manual: `Projects/mcsa-workflow-v2.md`. Wider notes: shared notes folder `crisis-sec-FF1-firefox-worker-routing.md`.
 
 ## RUNNING NOW (holds the heavy lock)
 `scripts/dev/e2e-mutants.mjs` for plans l323 -> l326 -> l324 (`scripts/dev/mutants/*.json`), started 20:06 at HEAD 0416af1, ~2 h. It works in a throwaway worktree (`%TEMP%\mcsa-mut-*`), releases the lock and removes the worktree itself.

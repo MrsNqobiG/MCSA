@@ -1,6 +1,7 @@
 <!-- MJ-12 Change your words. F1 (22 Dec 2026): real, PATCH /api/posts/[id]. For a short time after posting; the post is
      then marked Edited, and the earlier words are kept for him and staff moderators only (src/lib/server/one-post.ts).
-     His typing is never lost to an error. -->
+     His typing is never lost to an error.
+     G111 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -47,7 +48,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="edit-post" data-screen-code="MJ-12" data-state={done ? 'done' : (got?.state ?? 'loading')}>
+  <main class="edit-post lk-open" data-screen-code="MJ-12" data-state={done ? 'done' : (got?.state ?? 'loading')}>
     <h1>Edit your {word}</h1>
     {#if done}
       <HeavyOffer text={value} verb={null}/>
@@ -76,5 +77,5 @@
 
 <style>
   .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel {  display: flex; flex-direction: column; gap: 12px; }
 </style>

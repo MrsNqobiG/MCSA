@@ -8372,6 +8372,11 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G111 — "Pull up to the fire": edit, delete and held posts, Saved and Search (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The held page is still a demo, and says so. The report page, a single post and the composer are not touched: other open branches change them.
+- **WHAT:** no cards. On the delete page his own words are the strong thing, larger, between two thin lines. Saved shows what was said, larger; Search shows the names large. The search field keeps its box, because he types in it. Words, order and rules are as they were.
+GUARD: `tests/e2e/fire-posts.spec.ts` (all five failed on the old pages), `tests/e2e/saved.spec.ts` and `tests/e2e/own-post.spec.ts` (unchanged)
+
 ### G110 — "Pull up to the fire": the inbox and the small pages round it (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up men and messages. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The conversation itself is not touched: other open branches change it.
 - **WHAT:** the inbox, conversation info, staff notices, read receipts and "Why am I seeing this?" have no cards; the men's names are large. A new staff notice says "New" in a word, as before, without the brown frame. "What a lock screen would show" keeps its one card: it is a picture of another screen. Words, order and rules are as they were.

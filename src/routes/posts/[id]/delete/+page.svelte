@@ -1,6 +1,7 @@
 <!-- MJ-13 Delete your post. F1 (22 Dec 2026): real, DELETE /api/posts/[id]. It says deleted only once the server did it.
      The rule about a copy held for a review is told to every man BEFORE he deletes, never "yours was held": that would tell
-     him he has been reported. ⟦LAWYER: the hold and its wording⟧ -->
+     him he has been reported. ⟦LAWYER: the hold and its wording⟧
+     G111 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -40,7 +41,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="del-post" data-screen-code="MJ-13" data-state={done ? 'done' : (got?.state ?? 'loading')}>
+  <main class="del-post lk-open" data-screen-code="MJ-13" data-state={done ? 'done' : (got?.state ?? 'loading')}>
     {#if done}
       <h1>Deleted</h1>
       <div role="status">
@@ -72,7 +73,7 @@
 
 <style>
   .del-post { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  blockquote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .panel {  display: flex; flex-direction: column; gap: 12px; }
+  blockquote { margin: 0; padding: 20px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; font-size: calc(19px * var(--lk-a)); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
 </style>

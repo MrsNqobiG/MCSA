@@ -69,8 +69,10 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   return { ok: true, id: rows[0].id, expertHandle: ex.handle };
 }
 
-/** L809: still to come, or begun within the last hour. The lists are cut to a length, so these always come first: what is over never pushes them off. */
+/** L809: still to come, or begun within the last hour. The lists are cut to a length: these come first and are never cut, however many there are. */
 const ahead = (b: string) => `(${b}.starts_at IS NULL OR ${b}.starts_at > now() - interval '1 hour')`;
+const atLeast = (n: number, whose: 'member_account_id' | 'expert_account_id') =>
+  `(SELECT greatest(${n}, count(*)) FROM operational.bookings l WHERE l.${whose} = $1 AND l.status IN ('requested', 'confirmed') AND ${ahead('l')})`;
 
 export async function myBookings(memberId: string) {
   const { rows } = await getPool('operational').query(
@@ -79,7 +81,7 @@ export async function myBookings(memberId: string) {
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
       WHERE b.id IN (SELECT m.id FROM operational.bookings m WHERE m.member_account_id = $1
-                      ORDER BY (m.status IN ('requested', 'confirmed') AND ${ahead('m')}) DESC, m.created_at DESC LIMIT 20)
+                      ORDER BY (m.status IN ('requested', 'confirmed') AND ${ahead('m')}) DESC, m.created_at DESC LIMIT ${atLeast(20, 'member_account_id')})
       ORDER BY b.created_at DESC`, [memberId]);
   return rows;
 }
@@ -96,7 +98,7 @@ export async function expertBookingsWithMembers(expertId: string): Promise<DeskB
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
       WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed')
-      ORDER BY ${ahead('b')} DESC, CASE WHEN ${ahead('b')} THEN b.status END DESC, CASE WHEN ${ahead('b')} THEN b.starts_at END, b.starts_at DESC, b.created_at LIMIT 50`, [expertId]);
+      ORDER BY ${ahead('b')} DESC, CASE WHEN ${ahead('b')} THEN b.status END DESC, CASE WHEN ${ahead('b')} THEN b.starts_at END, b.starts_at DESC, b.created_at LIMIT ${atLeast(50, 'expert_account_id')}`, [expertId]);
   return rows;
 }
 

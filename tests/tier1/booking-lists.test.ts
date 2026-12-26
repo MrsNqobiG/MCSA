@@ -35,6 +35,17 @@ describe.skipIf(!HAVE_DB)('booking lists and the limit on open requests (Tier 1)
     expect(list.slice(0, 4)).toEqual([...latest, ...later]);
   });
 
+  it('nothing still to come is ever cut: sixty requests to answer do not hide the confirmed session, on the desk or on his own list', async () => {
+    const m = await account('member'), x = await account('expert');
+    await book(m.id, x.id, 'confirmed', 5, -500, 30);
+    const [sure] = await book(m.id, x.id, 'confirmed', 1, 200, 9);
+    const asked = await book(m.id, x.id, 'requested', 60, 2);
+    expect((await bk.expertBookings(x.id)).map((b) => b.id)).toEqual([...asked, sure]);
+    const mine = (await bk.myBookings(m.id)).map((b) => b.id);
+    expect(mine).toHaveLength(61);
+    expect(mine).toContain(sure);
+  });
+
   it('a session that has just begun still counts as ahead for an hour; after that the newest one that is over comes first', async () => {
     const m = await account('member'), x = await account('expert');
     const [old, over] = await book(m.id, x.id, 'confirmed', 2, -4);

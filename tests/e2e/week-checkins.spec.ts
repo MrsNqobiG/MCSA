@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
+import { storeGone } from './store-gone';
 
 /** F46 (MJ-24): his own taps, only if he turned it on, on this phone only. */
 test.use({ viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' });
@@ -107,8 +108,10 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await expect(main(page)).toHaveAttribute('data-state', 'off');
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
-  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForLoadState('networkidle');
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-week')).length).catch(() => -1)).toBe(0);
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  // both men's (F37: the second man on a phone has the "~1" one)
+  expect([await storeGone(page, 'mcsa-week'), await storeGone(page, 'mcsa-week~1')]).toEqual(['gone', 'gone']);
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

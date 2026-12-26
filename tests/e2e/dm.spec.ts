@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { settled } from './targets';
 import { openGate } from './gate';
+import { storeGone } from './store-gone';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
@@ -442,16 +443,8 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  // F206: his messages are gone. A browser lists a store until its delete has finished, and an open waits for that delete, then makes a
-  // new empty one: that was the "version 1, no stores" Firefox showed in CI (shown on purpose, in Firefox and Chromium). So the open itself
-  // is asked: it had to make the store (the old one is gone), or it found one (left behind: that fails, empty or not).
-  const found = await page.evaluate(() => new Promise<string>((done) => {
-    let made = false; const r = indexedDB.open('mcsa-messages');
-    r.onupgradeneeded = (e) => { made = e.oldVersion === 0; if (made) r.transaction!.abort(); };
-    r.onerror = () => done(made ? 'gone' : 'could not be opened');
-    r.onsuccess = () => { const names = [...r.result.objectStoreNames]; r.result.close(); done(`left behind: version ${r.result.version}, ${names.join() || 'no stores'}`); };
-  }));
-  expect(found).toBe('gone');
+  // F206: his messages are gone (the browser's list can still name them while the delete runs, so the open is asked)
+  expect(await storeGone(page, 'mcsa-messages')).toBe('gone');
   await ctx.close();
 });
 

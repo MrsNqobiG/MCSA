@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import { signInAsSyntheticAdmin } from './targets';
@@ -56,10 +56,16 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await a.goto(FUND);
     await a.getByRole('radio', { name: 'A conference or event ticket' }).check();
     await a.getByLabel('Why, in a line or two (optional)').fill('Payday is far.');
+    const offer = (of: Locator) => of.getByRole('complementary', { name: 'Help is available' }); // F237
+    await expect(offer(a.locator('main'))).toHaveCount(0);
+    await a.getByLabel('Why, in a line or two (optional)').fill('Payday is far. Synthetic. I want to kill myself.');
+    await expect(offer(a.locator('main'))).toContainText('You can still send them');
     await clean(a);
     await a.getByRole('button', { name: 'Ask privately' }).click();
     await expect(a.locator('#fund-said')).toHaveText('Sent. Only staff can see it.');
     await expect(a.locator('#fund-said')).toBeFocused();
+    await expect(offer(a.getByRole('region', { name: 'Ask for yourself' }))).toContainText('A real person is one tap away'); // it stays, though the box is gone
+    await clean(a);
     await a.reload();
     await expect(a.getByRole('region', { name: 'For you', exact: true })).toContainText('With staff');
 
@@ -109,11 +115,14 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await a.unroute('**/_app/immutable/**/*.js');
     await expect(nom.getByLabel('Which brother?')).toHaveValue(hb);
     await expect(nom.getByLabel('Why, in a line or two (optional)')).toHaveValue('He carries his crew.');
+    await nom.getByLabel('Why, in a line or two (optional)').fill('He carries his crew. Synthetic. I want to kill myself.');
+    await expect(offer(nom)).toContainText('You can still send them');
     await clean(a);
     // two quick taps: sent once, and it says so
     await nom.getByRole('button', { name: 'Nominate privately' }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
     await expect(a.locator('#fund-said')).toHaveText('Sent. Only staff can see it.');
     await expect(a.getByRole('region', { name: 'Brothers you named' })).toContainText(hb);
+    await expect(offer(nom)).toContainText('A real person is one tap away');
     await a.getByRole('button', { name: `Take it back: your request for ${hb}` }).click();
     await expect(a.locator('#fund-said')).toHaveText('Taken back. The request is deleted.');
     await expect(a.getByRole('region', { name: 'Brothers you named' })).toHaveCount(0);

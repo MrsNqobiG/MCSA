@@ -8105,6 +8105,14 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
+### F237 — Help beside nine more boxes (26 Dec 2026)
+Limits first: the word list is still clinician-unsigned and only chooses what HE sees; nothing is sent, held or kept because of it. Without JavaScript there is no offer, only the help link every page has. Not covered: the note on a report (it is about another man; "I'm worried about him" is on that page), and "Ask an expert", which is not connected and is being rebuilt on `build/men-ask-expert`; that page should get the offer there.
+
+**DEFECT:** nine places let a man write in his own words and showed him no help when they sounded heavy, as the ordinary journal, posts and messages do: the guided journal of a Plan, the note after a tool, the brother's fund (for himself, and naming a brother), asking for a Fireside, starting a crew, sharing how it went, a new Plan, a new goal, and changing either one's step (a Plan from a lesson already had it).
+**FIX:** the Plan journal does what the ordinary journal does: once saved, the same card from `src/lib/journal.js`, worked out on his phone and kept nowhere; all ten answers count. The others use the one offer (`src/lib/look/HeavyOffer.svelte`): it never stops him sending, and it is still there after his words have gone and the form with them.
+- OPEN, found while mending the midnight tests: a crew huddle whose hour runs past midnight would show as next week's (`huddleAt` in `src/lib/server/crew-huddles.ts`). None on offer does (08:00, 16:00, 19:00, an hour each). This has to change before any late time is offered.
+GUARD: `tests/e2e/more-offers.spec.ts`, `tests/e2e/brothers-fund.spec.ts` (each failed on the code before it).
+
 ### F165 — Help is offered at every box whose words reach the human queue: rooms, rallies, private Firesides, awards (25 Dec 2026)
 Limits first: the offer goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list (F164) and misses what the list misses. Its wording is the one other reply boxes already use, ⟦COPY-UNREVIEWED⟧. It is kept in memory only: leaving the screen takes it away. The extra room under the thread needs a browser that knows `:has`; an older one shows the offer but may cover the last message until he scrolls or clears the box. Not checked on a real phone or with TalkBack.
 

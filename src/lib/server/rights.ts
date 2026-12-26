@@ -281,7 +281,7 @@ async function purgeClinical(id: string): Promise<void> {
     await c.query('BEGIN');
     const his = (await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY id FOR UPDATE`, [id])).rows.map((r) => r.id as string);
     await c.query(`UPDATE clinical.care_messages SET sender_ref = $2 WHERE sender_ref = $1 AND sender_role = 'member'`, [id, NIL_REF]);
-    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
+    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL, owner_gone_at = now(), phones_again_at = NULL WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
     await c.query(`DELETE FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND raised_by IS NOT NULL`, [his]); // their events, messages and notes cascade
     await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);

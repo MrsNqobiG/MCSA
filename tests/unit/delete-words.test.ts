@@ -31,7 +31,7 @@ describe('what he is told about deleting', () => {
     expect(care).toContain('He deleted his account');
     expect(care).not.toMatch(/\?\/reply|\?\/gentle|you may write first/);
     expect(care).toContain('?/read');
-    const t = { id: 'x', tier: 1, since: new Date(), claimedAt: new Date(), renewBy: null, contact: false, route: 'deleted', heEnded: false, offered: null, handedNote: null };
+    const t = { id: 'x', tier: 1, since: new Date(), claimedAt: new Date(), renewBy: null, contact: false, route: 'deleted', heEnded: false, written: true, offered: null, handedNote: null };
     const ticket = render(Ticket, { props: { data: { t, now: Date.now() }, form: null } as never }).body;
     expect(ticket).toContain('He deleted his account');
     expect(ticket).toContain('/expert/care/x');

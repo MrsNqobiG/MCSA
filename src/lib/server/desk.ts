@@ -35,14 +35,14 @@ const badNote = (n: string): NoteProblem | null => (!n ? 'note_required' : n.len
 export type Desk = {
   id: string; tier: number | null; since: Date; claimedAt: Date; renewBy: Date | null; contact: boolean;
   /** how he can be reached: his own messages, or not from here (he never asked himself, or sent it without his name) */
-  route: 'messages' | 'did_not_ask' | 'no_name' | 'deleted'; heEnded: boolean;
+  route: 'messages' | 'did_not_ask' | 'no_name' | 'deleted'; heEnded: boolean; written: boolean;
   offered: { id: string; at: Date } | null; handedNote: { id: string; at: Date } | null;
 };
 /** N43: the request he holds. Routing facts only: nothing is decrypted. null = not his now. */
 export async function deskTicket(id: string, expertId: string): Promise<Desk | null> {
   if (!UUID.test(id)) return null;
   const r = (await getPool('clinical').query(
-    `SELECT t.id, t.severity_tier, t.created_at, t.claimed_at, t.lease_until, t.raised_by IS NOT NULL AS named, ${THREAD_SQL} AS thread, ${CUT_SQL} AS cut,
+    `SELECT t.id, t.severity_tier, t.created_at, t.claimed_at, t.lease_until, t.raised_by IS NOT NULL AS named, ${THREAD_SQL} AS thread, ${CUT_SQL} AS written, t.owner_gone_at IS NOT NULL AS gone,
             EXISTS (SELECT 1 FROM clinical.ticket_events p WHERE p.ticket_id = t.id AND p.kind = 'progress') AS contact,
             (SELECT x.kind FROM clinical.ticket_events x WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1) AS last,
             (SELECT json_build_object('id', n.id, 'at', n.at) FROM clinical.ticket_notes n WHERE n.ticket_id = t.id AND n.kind = 'handover' AND n.answer IS NULL AND n.by_ref = $2) AS offered,
@@ -51,7 +51,7 @@ export async function deskTicket(id: string, expertId: string): Promise<Desk | n
   if (!r) return null;
   const dated = (x: { id: string; at: string } | null) => (x ? { id: x.id, at: new Date(x.at) } : null);
   return { id: r.id, tier: r.severity_tier, since: r.created_at, claimedAt: r.claimed_at, renewBy: r.lease_until, contact: r.contact,
-    route: r.thread ? 'messages' : r.named ? 'did_not_ask' : r.cut ? 'deleted' : 'no_name', heEnded: r.last === 'thread_closed', offered: dated(r.offered), handedNote: dated(r.handed) };
+    route: r.thread ? 'messages' : r.named ? 'did_not_ask' : r.gone ? 'deleted' : 'no_name', heEnded: r.last === 'thread_closed', written: r.written, offered: dated(r.offered), handedNote: dated(r.handed) };
 }
 
 /** L368: a request handed back from him because his reads are held is not his to claim again while they are. A failed check never blocks. */

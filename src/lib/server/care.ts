@@ -53,13 +53,14 @@ type TicketRow = {
   created_meta: { source?: string; hint?: string } | null;
   derived_from: string | null;
   written: boolean;
+  owner_gone_at: Date | null;
 };
 
 /** The ticket and its 'created' event's routing facts (source, hint), or null for a malformed or unknown id. */
 async function loadTicket(ticketId: string): Promise<TicketRow | null> {
   if (!UUID.test(String(ticketId ?? ''))) return null;
   const { rows } = await getPool('clinical').query(
-    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, t.derived_from, e.meta AS created_meta,
+    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, t.derived_from, t.owner_gone_at, e.meta AS created_meta,
             EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id) AS written
        FROM clinical.crisis_tickets t
        LEFT JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created'
@@ -89,10 +90,9 @@ function participantRole(t: TicketRow, who: string): 'member' | 'expert' | null 
 export const THREAD_SQL = `(t.raised_by IS NOT NULL AND (t.derived_from = '${CHECK_IN}' OR (t.severity_tier = 1
         AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe'))))`;
 
-/** He deleted his account and the request stayed without his name (rights.ts): messages, and nobody they belong to. Read only. A name that
- *  came off for another reason (takeNameOff) never leaves messages behind. */
-const isCut = (t: TicketRow | null): t is TicketRow => !!t && t.raised_by === null && t.written;
-export const CUT_SQL = `(t.raised_by IS NULL AND EXISTS (SELECT 1 FROM clinical.care_messages cm WHERE cm.ticket_id = t.id))`;
+/** He deleted his account and the request stayed without his name (rights.ts), with messages in it. Read only. */
+const isCut = (t: TicketRow | null): t is TicketRow => !!t && t.owner_gone_at !== null && t.written;
+export const CUT_SQL = `(t.owner_gone_at IS NOT NULL AND EXISTS (SELECT 1 FROM clinical.care_messages cm WHERE cm.ticket_id = t.id))`;
 
 type ThreadEvent = { kind: string } | undefined;
 const LAST = `SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind IN ('thread_closed', 'thread_reopened') ORDER BY at DESC, id DESC LIMIT 1`;

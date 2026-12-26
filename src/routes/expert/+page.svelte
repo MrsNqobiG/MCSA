@@ -147,6 +147,7 @@
         <span class="src">{t.source}</span>
         <span class="status">{t.status}</span>
       </div>
+      {#if t.gone}<p>He deleted his account. No message can reach him here.</p>{/if}
       <div class="row meta">
         <span>{new Date(t.created_at).toLocaleTimeString()}</span>
         {#if t.timeout_at}<span>fallback at {new Date(t.timeout_at).toLocaleTimeString()}</span>{/if}

@@ -9,7 +9,7 @@
     messages: 'He can be reached by messages in MCSA. You may write first.',
     did_not_ask: 'He did not ask for this himself, so there are no messages with him here. Do not write to him without his yes.',
     no_name: 'He sent this without his name. You cannot reach him from here.',
-    deleted: 'He deleted his account. His request stayed with the team without his name. You can read what was written, but no message can reach him here.'
+    deleted: 'He deleted his account. His request stayed with the team without his name. No message can reach him here.'
   };
 </script>
 
@@ -39,7 +39,7 @@
   {#if t.route === 'messages'}
     {#if t.heEnded}<p class="box">He closed the conversation. If he writes again, you can answer.</p>{/if}
     <a class="back" href="/expert/care/{t.id}">Open the messages with him</a>
-  {:else if t.route === 'deleted'}<a class="back" href="/expert/care/{t.id}">Read what was written</a>
+  {:else if t.route === 'deleted' && t.written}<a class="back" href="/expert/care/{t.id}">Read what was written</a>
   {/if}
 
   {#if t.handedNote}

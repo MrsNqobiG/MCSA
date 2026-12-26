@@ -8076,7 +8076,10 @@ GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/
 - The decisions of 29 Nov to 8 Dec are copied word for word into the operator's answers, with the three of 26 Dec.
 - Changed test: the old one checked that an open request holds a deletion back. It now checks that it does not.
 - Checks: the new tests fail on the old code. 228 tests in 18 files pass on a fresh database; 27 of 27 audits pass.
+- **DEFECT, second part:** a kept urgent request reminded everybody on call, the backups and the admins every ten minutes for ever, and each claim that ran out started a new round of alerts, about a man nobody can reach. **Now:** it gets its own round and the backups' once, then no reminder and no new round. A kept yes to a check-in stops repeating. The request stays on the list, which says he deleted his account, and the admin's page counts them. `owner_gone_at` (migration 0126) holds only when, never who.
+- **A man's yes to a check-in** (operator, 26 Dec) is told again every hour until somebody claims it, also after a phone took the alert. It stays out of the urgent alarm, and it never goes to the man himself. The hour is a proposal, ⟦CLINICIAN-UNSIGNED⟧, `config/worried.v0.json`.
 GUARD: `tests/tier1/delete-keeps-help.test.ts`
+GUARD: `tests/tier1/crisis-desk.test.ts`
 GUARD: `tests/unit/delete-words.test.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

@@ -249,7 +249,7 @@ export function beginClearing(everything = false, ended = false) {
         const marks = w.men.slice(0, SLOTS).map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
         // written down before the marker goes (the loop below): done again from the start, this step still knows the other men's sets as theirs
         localStorage.setItem(WHOSE, JSON.stringify({ ...w, marks }));
-        back = JSON.stringify({ now, men, used: w.used, marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
+        back = JSON.stringify({ now, men, used: w.used.map((/** @type {number} */ at, /** @type {number} */ i) => (men[i] ? at : 0)), marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten

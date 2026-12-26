@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 type Row = { id: number; value: Record<string, unknown> };
 const MARK = 'mcsa.journal.mark.v1'; // the real store makes it too, on its first write
-let kept: Row[], next: number, naming: () => Promise<void>;
+let kept: Row[], next: number, naming: (stands?: () => boolean) => Promise<void>;
 vi.mock('../../src/lib/private-store.js', () => ({
-  belongsTo: () => naming(),
+  belongsTo: (_who: string, stands: () => boolean) => naming(stands),
   nobodyYet: () => false,
   inTurn: (() => { const line = new Map<string, Promise<unknown>>(); return (name: string, job: () => Promise<unknown>) => { const now = (line.get(name) ?? Promise.resolve()).then(job); line.set(name, now.catch(() => {})); return now; }; })(),
   privateStore: () => ({
@@ -85,11 +85,23 @@ describe('what keeps him safe, in the first moments', () => {
     expect(safeOnes()).toHaveLength(0);
   });
 
+  it('F281: an answer from before a log-out names nobody and takes nothing away from the man who is here now', async () => {
+    const m = await import('../../src/lib/message-store'), named: (() => boolean)[] = [];
+    naming = async (stands) => { named.push(stands!); };
+    const before = m.mark(); localStorage.removeItem(MARK); m.mark(); // he left; somebody else is here
+    kept = [{ id: 1, value: his('the next man')[1] as unknown as Row['value'] }];
+    await m.onlyFor('me', before);
+    expect(named.map((stands) => stands())).toEqual([false]); expect(safeOnes()).toHaveLength(1);
+    await m.onlyFor('the next man', m.mark());
+    expect(named.at(-1)!()).toBe(true); expect(safeOnes()).toHaveLength(1);
+    localStorage.setItem('mcsa.out.v1', 'o'); expect(named.at(-1)!(), 'MCSA has not ended his sign-in: it still says his name').toBe(false);
+  });
+
   it('a phone that knows him already keeps it at once', async () => {
     const m = await import('../../src/lib/message-store');
     await m.onlyFor('me', m.mark());
     naming = () => new Promise(() => {});
-    void m.onlyFor('Me');
+    void m.onlyFor('Me', m.mark());
     const r = m.actSafe(offline, his('me')[0]);
     await vi.advanceTimersByTimeAsync(0);
     expect((await r).state).toBe('waits');

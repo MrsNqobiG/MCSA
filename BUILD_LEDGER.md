@@ -8177,3 +8177,23 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - A sign-up on Home still keeps its five codes on the screen and goes on as the new man: with nobody there before, after a man who kept a Plan, and on a phone with no marker.
 - What a man writes before he has ever signed in on the phone still becomes his when he does.
 GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
+
+### F281 — His handle's mark came back on the phone after a log-out (26 Dec 2026)
+**Limits first:** a phone with no marker that is also too full to make one can't tell an answer from before a log-out from one after it. No real phone was tried; how often a real one is slow enough is not known.
+- FINDING (`named()`, the supervisor's reading): a store was still finding out whose it was when he logged out in another tab. The clearing does not wait for that, so his mark was written back afterwards, also where another man is written down.
+- FINDING (`belongsTo()`, helper 1): a page asked MCSA who is here, he logged out, and the answer came after it: `onlyFor()` named him again. The same happened **with no bad timing** where MCSA had not answered the log-out: his sign-in still stood there, and the next page he opened named him.
+- **Now:** both ask, when their turn comes, if he is still the man to name: `named()` that his name cookie is still there (a log-out takes it away first); `onlyFor()` that the phone's number is the one from before MCSA was asked, and that no log-out is still owed. Otherwise nobody is named, and a late answer takes nothing away from a man who is here by now. Every caller gives the number; the type check refuses one that does not.
+- Not refused too much: a man who is signed in and not named is still named by MCSA's first answer, on a new phone and after another man.
+GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/unit/safety-kept-early.test.ts`
+
+### F282 — The phone's old number could land in a store that a log-out had emptied (26 Dec 2026)
+**Limits first:** the number is random and never leaves the phone. By itself it named nobody.
+- FINDING (the supervisor's question; helper 1 showed it in real Firefox): a page read the number, he logged out, and the page wrote the old number into the emptied store. It is written in the same step as the "emptied" check now, so it can't.
+- The time he was last here stayed in the list of places, without a name. It goes with him now.
+GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F283 — A sign-in whose next page never came left him signed in and not named (26 Dec 2026)
+**Limits first:** shown by sending the sign-in and not opening the page after it, as when the signal drops. The two passkey routes and `/mfa/enrol` go through the same line but have no test of their own for this.
+- FINDING (the supervisor's reading): his session came with one answer and his name with the next page, `/signin/next`. In between, `/journal` opened by its address showed him **the last man's journal**, in all three browsers.
+- **Now:** `setSessionCookie()` names him in the same answer, so no route can do one without the other. It is only called once a sign-in is complete: a right passphrase alone, or a wrong code, names nobody where a second step is needed. `/signin/next` still names him too.
+GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/tier1/session-life.test.ts`

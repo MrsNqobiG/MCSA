@@ -1,6 +1,7 @@
+import { generate } from 'otplib';
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 /**
  * L763 — how long a sign-in lasts, and what the audit trail says about it. No test read either: a session that ended after
@@ -38,8 +39,28 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
     if (!back.ok) throw new Error('recovery failed');
     expect(Math.abs((await hours(back.sessionId)) - 12)).toBeLessThan(0.05);
     const cookie: { maxAge?: number }[] = [];
-    (await import('../../src/lib/server/http')).setSessionCookie({ set: (_n: string, _v: string, o: { maxAge?: number }) => { cookie.push(o); } } as never, back.sessionId);
+    (await import('../../src/lib/server/http')).setSessionCookie({ set: (_n: string, _v: string, o: { maxAge?: number }) => { cookie.push(o); } } as never, back.sessionId, 'made_up_man');
     expect(cookie[0].maxAge).toBe(12 * 60 * 60);
+  });
+
+  it('F283: whoever a sign-in lets in is named on the phone in the same answer, and never before his second step is done', async () => {
+    const jar = () => { const set: Record<string, string> = {}; return { set: (n: string, v: string) => { set[n] = v; }, get: (n: string) => set[n], delete: (n: string) => { delete set[n]; }, names: () => Object.keys(set).sort(), all: set }; };
+    const post = async (action: unknown, cookies: ReturnType<typeof jar>, fields: Record<string, string>) => {
+      const body = new FormData(); for (const [k, v] of Object.entries(fields)) body.set(k, v);
+      return (action as (e: unknown) => Promise<unknown>)({ request: new Request('https://x/', { method: 'POST', body }), cookies }).catch((e) => e);
+    };
+    const signin = (await import('../../src/routes/signin/+page.server')).actions.default, second = (await import('../../src/routes/mfa/+page.server')).actions.default, mfa = await import('../../src/lib/server/mfa');
+    const tag = (h: string) => createHash('sha256').update('mcsa-whose|' + h.toLowerCase()).digest('hex').slice(0, 16);
+
+    const me = await join(), mine = jar(); await post(signin, mine, { handle: me.handle, passphrase: PASS });
+    expect(mine.names()).toEqual(['mcsa_named', 'mcsa_session']); expect(mine.all.mcsa_named).toBe(tag(me.handle));
+    const bad = jar(); await post(signin, bad, { handle: me.handle, passphrase: 'not his passphrase' }); expect(bad.names()).toEqual([]);
+
+    const he = await join(), { secret } = mfa.beginEnrolment(he.handle); expect((await mfa.confirmEnrolment(he.accountId, secret, await generate({ secret }))).ok).toBe(true);
+    await owner.query('UPDATE operational.accounts SET mfa_last_step = NULL WHERE id = $1', [he.accountId]); // so the test need not wait for the next code
+    const his = jar(); await post(signin, his, { handle: he.handle, passphrase: PASS }); expect(his.names(), 'the passphrase alone names nobody').toEqual(['mcsa_mfa']);
+    const code = await generate({ secret }); await post(second, his, { code: code === '000000' ? '000001' : '000000' }); expect(his.names(), 'nor does a wrong code').toEqual(['mcsa_mfa']);
+    await post(second, his, { code }); expect(his.names()).toEqual(['mcsa_named', 'mcsa_session']); expect(his.all.mcsa_named).toBe(tag(he.handle));
   });
 
   it('a session past its time is nobody', async () => {

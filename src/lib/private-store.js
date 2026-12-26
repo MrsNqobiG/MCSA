@@ -68,8 +68,8 @@ if (typeof window !== 'undefined') {
 }
 
 /** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below).
- *  @param {string} tag @param {() => boolean} [stands] asked when its turn comes: is he still the one to name? */
-const isHere = (tag, stands = () => true) => inTurn(WHOSE, async () => {
+ *  @param {string} tag @param {() => boolean} stands asked when its turn comes: is he still the one to name? */
+const isHere = (tag, stands) => inTurn(WHOSE, async () => {
   const w = whose(), was = w.now, nobodys = !w.men[was];
   if (w.men[was] !== tag && !stands()) throw new Error('logged out meanwhile'); // F281: while this waited its turn
   let now = w.men.indexOf(tag);
@@ -87,8 +87,8 @@ const isHere = (tag, stands = () => true) => inTurn(WHOSE, async () => {
   moved();
   void finishClearing();
 });
-/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle */
-export const belongsTo = async (handle) => isHere(await tagOf(handle));
+/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle @param {() => boolean} stands F281: is that answer still true when its turn comes? */
+export const belongsTo = async (handle, stands) => isHere(await tagOf(handle), stands);
 /** nobody has been named on this phone since these stores were made one set per man */
 export const nobodyYet = () => !whose().men.length;
 /** he has just signed in and this is the first store opened since */
@@ -222,7 +222,9 @@ export function privateStore(name) {
         await opened(db);
       }
       if (mark) {
-        try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }
+        const tx = db.transaction(KEYS, 'readwrite');
+        await unchanged(tx, marks.get(db)); // F282: he logged out since: the old number does not go into the emptied store
+        try { await done(tx.objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }
       }
       under ??= mark;
       return db;

@@ -201,3 +201,12 @@ for (const [first, how] of [['/journal', 'the page'], ['/goals', 'the page'], ['
   for (const url of [first, first === '/goals' ? '/journal' : '/goals']) { await page.goto(url); if (url === '/journal') await expect(main(page)).toContainText('Nothing written yet'); else { await expect(main(page)).toBeVisible(); await page.waitForTimeout(700); } await expect(page.locator('body')).not.toContainText('Words of the first man'); await expect(page.locator('body')).not.toContainText(goal); }
   await context.clearCookies(); await signIn(page, a); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the first man'); await page.goto('/goals'); await expect(main(page)).toContainText(goal);
 });
+
+test('F283: a man signs in and the signal drops before the next page: straight to /journal by its address he does not see the last man\'s', async ({ page, context }) => {
+  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await page.goto('/help'); await page.evaluate(() => localStorage.clear()); await join(page, a); await write(page, 'Words of the last man'); await context.clearCookies(); // his sign-in ran out
+  await page.goto('/works-offline.html');
+  await page.evaluate(async ([handle, passphrase]) => { await fetch('/signin', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ handle, passphrase }) }); }, [b, PASS]); // the answer came; the page it leads to (/signin/next) never did
+  expect((await context.cookies()).map((c) => c.name), 'he is signed in').toContain('mcsa_session');
+  await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.locator('body')).not.toContainText('Words of the last man');
+  await context.clearCookies(); await signIn(page, a); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the last man');
+});

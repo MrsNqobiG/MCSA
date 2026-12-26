@@ -22,7 +22,7 @@
     r.addEventListener('success', over); r.addEventListener('error', over);
     return r;
   }
-  /* L805: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key
+  /* L822: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key
      of its own that can't be taken out, and the short hash of the man who has signed in since. Nobody has: nothing is made. */
   function beside() {
     var w = JSON.parse(localStorage.getItem('mcsa.whose.v1') || 'null'), c = /(?:^|; )mcsa_named=([0-9a-f]{16})(?:;|$)/.exec(document.cookie);

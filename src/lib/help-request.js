@@ -97,6 +97,7 @@ export function createHelpRequester(deps) {
     /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] */
     settledByQueue(ref, sent, line) {
       if (!cur || cur.ref !== ref) return false;
+      cur.over = true; // answered: never again when signal is back
       finish(cur);
       deps.setState(sent ? (line ?? 'sent') : '');
       return true;

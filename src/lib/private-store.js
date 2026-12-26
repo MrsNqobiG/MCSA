@@ -60,8 +60,8 @@ const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exe
 /** Is he still the man this page opened its stores for? The first man to sign in is: what was written before that is his. */
 function still() {
   if (man === null) return true;
-  const w = whose(), now = cookieMan() ?? w.men[w.now] ?? '';
-  if ((bound !== null && !cookieMan() && w.now !== bound) || (man && now !== man)) return false;
+  const w = whose(), now = cookieMan() ?? w.men[w.now] ?? ''; // he may have signed in and not be written down here yet: then his place is not known
+  if ((bound !== null && (!cookieMan() || cookieMan() === w.men[w.now]) && w.now !== bound) || (man && now !== man)) return false;
   if (under) try { if (localStorage.getItem(MARK) !== under) return false; } catch { /* storage is blocked */ }
   man = now; return true;
 }

@@ -323,6 +323,26 @@ test('a journal page brought back by the Back button after a log-out leaves', as
   await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); expect(await stores(page)).toEqual([]); // the browser's own event, sent by hand: Playwright turns the kept pages off
 });
 
+const homeOf = (page: Page) => page.locator('.phone[data-screen="home"]'), outAt = async (p: Page) => { await p.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 }); await expect(p.locator('.phone[data-screen="landing"]')).toBeVisible(); };
+test('his recovery codes are up when he is logged out in another tab: they stay until he has kept them, then this page leaves', async ({ page, context }) => {
+  await page.goto('/?screen=popia'); const ticks = page.locator('[data-action="pc.toggle"]'); await expect(ticks).toHaveCount(3); for (let i = 0; i < 3; i++) await ticks.nth(i).click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', name()); await page.fill('input[name="passphrase"]', PASS); await page.locator('[data-host-screen="join"] button.primary').click(); const codes = page.locator('[data-host-screen="codes"] .codes li'); await expect(codes).toHaveCount(5);
+  const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); await expect(codes).toHaveCount(5);
+  await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click(); await outAt(page);
+});
+
+for (const how of ['goes', 'can not go']) test(`his request for a person is on its way when he is logged out in another tab, and it ${how}: he sees what became of it before this page leaves`, async ({ page, context }) => {
+  await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') await page.clock.install();
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
+  const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
+  if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+});
+
 test('signing in for the first time does not move a man off what he is writing: it is his', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await context.clearCookies(); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.clear()); await page.goto('/journal'); await keep(page, 'Written before I signed in'); await page.getByLabel('Write what you want').fill('Still writing');
   const other = await context.newPage(); await through(other, a); await other.goto('/journal'); await expect(main(other)).toContainText('Written before I signed in'); await page.waitForTimeout(500);

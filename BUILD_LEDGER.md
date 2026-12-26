@@ -8109,4 +8109,5 @@ GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pag
 - **Limits first:** seen only in Chromium on a computer, with made-up men. The brief does not name these screens; its rules are used. Built on G108 (`gemini/fire-crews`), because both use the crew card; goes in after it.
 - **WHAT:** nine pages have no cards: a crew's page, its goal, huddle, awards, suggesting awards, leaving, the merge offer, joining and starting. The goal and the award names are large. A chat message is an open row; his own still says "You", now also in the accent colour. Words, order and rules are as they were: no counts of men, no ranks.
 - **DEFECT (already there):** the "Back" link on all nine pages was 20 px high, under the 48 px every control must have. They are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** each award a man was given. The huddle, the goal, leaving and the forms stay open.
 GUARD: `tests/e2e/fire-crew-pages.spec.ts` (all five failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)

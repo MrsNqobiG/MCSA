@@ -1,6 +1,6 @@
 <!-- MJ-34 Huddle awards. F8 (22 Dec 2026): real, /api/crews/[id]/awards. Opt-in; everyone who opted in gets exactly one; no winner,
      no counts, never who suggested what. Only names a person approved are used. Nothing is shared without his tap.
-     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G113 (docs/design/fire-2026-12-25): open; an award he was given keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -88,7 +88,8 @@
   .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .list li { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: calc(15px * var(--lk-a)); }
+  .list li[data-award] { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .list li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: calc(15px * var(--lk-a)); }
   .list .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
   .list .name { font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); }
   .list form { width: 100%; }

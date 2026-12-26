@@ -22,7 +22,7 @@ async function open(page: Page, path: string, state = 'upcoming', own: object = 
 }
 
 for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 320, 1, 'offline'], ['dark', 390, 1, 'best'], ['dark', 320, 2, 'saver']] as const)
-  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
+  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes but the few he holds, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
@@ -34,7 +34,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, legend, input, select, textarea')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button, a') && !e.closest('.lk-switch') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, aside, form, fieldset, li, p')) if (getComputedStyle(e).boxShadow !== 'none') out.push('a box');
+        for (const e of el.querySelectorAll('section, aside, form, fieldset, li, p')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('li[data-award]')) out.push('a box');
         for (const e of el.querySelectorAll<HTMLElement>('p:empty')) if (e.offsetHeight && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('an empty strip');
         if (/invalid date|undefined|\[object/i.test(el.textContent ?? '')) out.push('broken words');
         return out; })).map((x) => `${path} ${state ?? ''}: ${x}`));
@@ -48,6 +48,7 @@ test('the goal is the strong thing on its page, and nothing counts the men or ra
   const h = page.getByRole('heading', { name: goal.text });
   expect(await h.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(34);
   await expect(page.locator('[data-done]')).toHaveText('Done: synthetic_thabo');
+  await open(page, `${C}/awards`); expect(await page.locator('li[data-award]').first().evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // an award keeps its card (operator, 26 Dec)
   await open(page, C);
   await expect(page.locator('main')).not.toContainText(/\d+ (men|members|brothers)|streak|rank/i);
   await expect(page.locator('.chat .by').nth(1)).toContainText('You'); // his own message is told by a word, not only a colour

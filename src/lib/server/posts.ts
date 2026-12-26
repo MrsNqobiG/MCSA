@@ -10,7 +10,7 @@ import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 import { ROOMS } from '../mockup/logic.js';
 import { notifyAllowed } from './room-prefs';
-import { trustedSees } from './post-access';
+import { isLeaving, trustedSees } from './post-access';
 import { pausedIn } from './notices';
 
 /**
@@ -125,7 +125,7 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' | 'leaving' };
 
 /** L609 (A5): the composer's three picks; none sent = public, as every post was before */
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
@@ -143,6 +143,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
     if (first.rowCount) return { ok: true, postId: first.rows[0].id, offeredHelp: false };
   }
+  if (await isLeaving(input.accountId)) return { ok: false, reason: 'leaving' }; // L831
   // F5 (MJ-06): paused in this ONE room by a moderator; the answer carries the help link like every other (api/posts)
   if (!input.isDemo && (await pausedIn(input.accountId, input.roomId))) return { ok: false, reason: 'paused' };
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written

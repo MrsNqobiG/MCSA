@@ -11,12 +11,13 @@ const Body = z.object({ as: z.string().max(64).optional(), roomId: z.string().mi
 const WHY = {
   rate_limited: 'Not posted: that is a lot in a short time. Your words are still here. Try again in a few minutes.',
   paused: 'Not posted: a moderator paused your posting in this room for now. Your words are still here.',
-  replies_closed: 'Not posted: replies are closed on this post. Your words are still here.'
+  replies_closed: 'Not posted: replies are closed on this post. Your words are still here.',
+  leaving: 'Not posted: you asked us to delete your account. Your words are still here. To post again, cancel that under Privacy.' // L831
 };
 
 /**
  * Publish a post. It is ALWAYS published; the lexicon can only add a human-review item
- * afterwards (never block, never hide). F5: the one refusal is a moderator's own pause of this man in this room. The response deliberately says nothing about
+ * afterwards (never block, never hide). F5: refused only on a moderator's own pause of this man in this room, or (L831) while he has asked for his account to go. The response deliberately says nothing about
  * categories or tiers — he is never told he was "flagged" (MDR Step 8 per the operator).
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -29,7 +30,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const { as, ...post } = parsed.data;
   if (as !== undefined && as !== locals.session.handle) return json({ ok: false, reason: 'other_man' }, { status: 409 }); // F32: kept on the phone by another man
   const res = await createPost({ accountId: locals.session.accountId, ...post });
-  if (!res.ok) return json({ ...res, helpUrl: '/help', ...(res.reason === 'paused' ? { message: parsed.data.parentId ? WHY.paused : `${WHY.paused} You can pick another room.` } : res.reason === 'replies_closed' ? { message: WHY.replies_closed } : {}) }, { status: 400 });
+  if (!res.ok) return json({ ...res, helpUrl: '/help', ...(res.reason === 'paused' ? { message: parsed.data.parentId ? WHY.paused : `${WHY.paused} You can pick another room.` } : res.reason === 'replies_closed' || res.reason === 'leaving' ? { message: WHY[res.reason] } : {}) }, { status: 400 });
   return json({ ok: true, postId: res.postId, helpUrl: '/help' });
 };
 

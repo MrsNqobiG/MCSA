@@ -41,7 +41,7 @@ export async function workerReady(page: Page, ms = 30_000): Promise<void> {
       const w = r?.active;
       if (r) seen = w ? `active (${w.state}), but not every file of the app is saved` : r.waiting ? 'waiting' : r.installing ? `still installing (${r.installing.state})` : 'registered, then thrown away: its install failed';
       if (w) {
-        const whole = await new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); setTimeout(ok, 2000, false); w.postMessage('whole?', [c.port2]); });
+        const whole = await new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => { if (e.data !== 'here') ok(e.data); }; /* 'here' only says it heard */ setTimeout(ok, 2000, false); w.postMessage('whole?', [c.port2]); });
         if (whole === true) return null;
       }
       await new Promise((ok) => setTimeout(ok, 200));

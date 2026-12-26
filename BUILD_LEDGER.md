@@ -8286,3 +8286,12 @@ GUARD: `tests/e2e/week-checkins.spec.ts`, `tests/e2e/dm.spec.ts`. With another t
 - **DEFECT 1 (in main, found while writing the notice for professionals):** when his account was deleted for good the rows went, but his ID, certificate and proof of practice stayed on the disk with nothing left that knew of them (POPIA s24). Now they go first. If the disk refuses, nothing of his is deleted yet and the next run tries again.
 - **DEFECT 2:** the image never said where papers live, so they would have been written inside the container and lost at the next release. They now go to the volume, beside the log queue.
 GUARD: `tests/tier1/experts.test.ts` (failed before), `tests/unit/distroless-image.test.ts`
+
+## L827 — PR 102 and the log-out fix joined: "I'm not him" and a log-out in another tab (26 Dec 2026)
+**Limits first:** settled in batch 1, on the final log-out commit (a430b16e); not part of PR 102's approved commit, so the operator is asked for the joined one. Tried in Chromium only, against a real database; synthetic accounts.
+- **Joined, both sides kept:** `src/lib/MockupApp.svelte` (setState feeds the request watch and holds the log-out), `src/lib/help-request.js`, `.github/workflows/ci.yml` (PR 103's parts and minimum, and the latency line that copes with no file).
+- DEFECT: joined as the two sides stood, a man whose request had gone, who then said "I'm not <handle>" with no signal and was logged out in another tab, went on reading "Saved on this phone" when nothing was kept. The marked request is open again now, so it hears the log-out: "Not sent", and the open page sends it when signal is back.
+GUARD: `tests/unit/not-him-log-out.test.ts`
+- DEFECT: when the log-out landed while the kept copy was being swapped for the marked one, the new copy was written to a phone that had just been cleared. Nothing is written once the log-out has landed.
+GUARD: `tests/unit/not-him-log-out.test.ts`, and on the real queue `tests/e2e/not-him-log-out.spec.ts`: one request, marked, and the next man on the phone neither sends it nor has it.
+- **Batch 1:** the final log-out commit, then PRs 103, 100, 101, 102, 122, 125, 126, 129, 130, 131, 132 and 124, each as approved. By hand: the three files above, and this log, joined entry by entry. L765 was written twice; the newer text (PR 103) stands.

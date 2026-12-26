@@ -8027,6 +8027,19 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
+### F287 — One person's "I'm not safe" could go to the on-call team as another man's (26 Dec 2026)
+**Limits first:**
+- A phone with no marker yet (nothing private has been kept on it) is not covered: none before proves nothing, so the note is written as before.
+- Shown in the test browsers by holding the phone's answer back on purpose. How often a real Firefox does this is not known. Safari was only tried as its engine (WebKit); no real phone was tried.
+- `enqueue()` has the same order and is NOT changed here (F279's limits); it comes in the next batch.
+- Without the note, a person who presses with no signal sees the numbers, but no line says that nothing was sent. That was so before; the next batch.
+
+**DEFECT:** `rememberSignedIn()` read the queue's "emptied" mark only once the queue was open. If he logged out in another tab before that, the page took the new mark for its own and wrote "someone was signed in here" after the log-out. In Firefox, where a queue can be emptied instead of deleted, the note stayed. With no signal, the next person to press "I'm not safe" was told "Saved on this phone, not sent yet", and it was kept as the first man's. When he signed in it went to the on-call team, Tier 1, under his name. A tab left at the help screen is enough: it stays open after a log-out on purpose. Not on `main`: it deletes the queue and has no emptying (the same tests pass there in Firefox).
+**FIX (`src/lib/offline-queue.js`):** the phone's marker, which every log-out takes away, is read before the queue is opened and again after the queue's own mark is read. It was there and is different or gone: nothing is written, no key either. The write is still in one step with the queue's own mark, as before. `markNow` moved to `private-wipe.js`, so there is one of it. No new words, no wait.
+- Refusing the note costs nobody a request already made. It is written again the next time he opens the app with signal; until then his own press with no signal is not kept.
+- The browser test failed first in Firefox in both forms (a tab at help that heard the log-out; a tab at Home that did not), through to `raised_by` in the database.
+GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

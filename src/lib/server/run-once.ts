@@ -16,6 +16,8 @@ export async function runOnce<T>(store: Parameters<typeof getPool>[0], job: stri
   const client = await getPool(store).connect();
   try {
     await client.query('BEGIN');
+    // L819: a job may hold its lock while it works on another store or waits for the push service; a request may not
+    await client.query(`SET LOCAL idle_in_transaction_session_timeout = '2min'`);
     const got = (await client.query(`SELECT pg_try_advisory_xact_lock(hashtext($1)) AS got`, ['mcsa.job.' + job])).rows[0]?.got === true;
     if (!got) { await client.query('ROLLBACK'); return { ran: false }; }
     const result = await body(client);

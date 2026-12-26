@@ -8062,3 +8062,11 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L819 — The database itself ends what runs too long (26 Dec 2026)
+**Limits first:** the two numbers are a recommendation the operator asked for (17 Dec), not measured on a real load. A background job killed at 2 minutes starts again at its next turn; alerts it had already sent by then would be sent again. The first build of this (aad9444) is lost; this one is new.
+- **DEFECT:** the app stopped *waiting* for a statement after 8 seconds, but the database went on with it, so a request that had answered "failed" could still write later, even after a man's data was deleted. An open transaction doing nothing had no limit at all.
+- **Now:** on every connection the app opens, the attempt counter's included, the database ends a statement at 8 seconds and an open transaction doing nothing at 15. Migrations and tools use their own connections and keep no limit.
+- **Room given:** a background job may hold its lock for 2 minutes while it works on another store or waits for the push service.
+- **DEFECT:** the admin's chain check was meant to have 2 minutes, but the app stopped waiting at 8 seconds. The monitor's own walk of the same chain also had 8 seconds; past that size the whole monitor round, and every alert after it, would have failed. Both now get the full 2 minutes.
+- GUARD: `tests/tier1/db-server-timeouts.test.ts`

@@ -1,3 +1,4 @@
+import type pg from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 
@@ -20,6 +21,7 @@ export type LastCheck = { at: string; intact: boolean; rows: number } | null;
 
 const COOLDOWN_MS = 30_000;
 const WALK_TIMEOUT = '120s';
+const WALK_WAIT_MS = 125_000; // L819: the app must wait longer than the database does, or its usual 8 s ends the walk first
 let running: Promise<ChainResult> | null = null;
 let recent: { result: ChainResult; at: number } | null = null;
 
@@ -44,14 +46,13 @@ async function walk(): Promise<ChainResult> {
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     await client.query(`SET LOCAL statement_timeout = '${WALK_TIMEOUT}'`);
-    const brokenAt = (await client.query(`SELECT audit.verify_chain()::text AS id`)).rows[0].id as string | null;
+    const brokenAt = (await client.query({ text: `SELECT audit.verify_chain()::text AS id`, query_timeout: WALK_WAIT_MS } as pg.QueryConfig)).rows[0].id as string | null;
     const rowsChecked = brokenAt == null
-      ? ((await client.query(`SELECT count(*)::int n FROM audit.log`)).rows[0].n as number)
+      ? ((await client.query({ text: `SELECT count(*)::int n FROM audit.log`, query_timeout: WALK_WAIT_MS } as pg.QueryConfig)).rows[0].n as number)
       // entries before the broken one in the walk's order (chain_seq NULLS LAST, id), plus the broken one itself
-      : ((await client.query(
+      : ((await client.query({ query_timeout: WALK_WAIT_MS, values: [brokenAt], text:
           `SELECT count(*)::int + 1 AS n FROM audit.log l, (SELECT chain_seq AS s, id AS i FROM audit.log WHERE id = $1) b
-            WHERE (b.s IS NOT NULL AND l.chain_seq < b.s) OR (b.s IS NULL AND (l.chain_seq IS NOT NULL OR l.id < b.i))`,
-          [brokenAt])).rows[0].n as number);
+            WHERE (b.s IS NOT NULL AND l.chain_seq < b.s) OR (b.s IS NULL AND (l.chain_seq IS NOT NULL OR l.id < b.i))` } as pg.QueryConfig)).rows[0].n as number);
     await client.query('COMMIT');
     return { state: brokenAt == null ? 'intact' : 'broken', brokenAt, rowsChecked, checkedAt: new Date().toISOString() };
   } catch (e) {

@@ -120,7 +120,10 @@ const DETECTORS = {
     return rows.length ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
   },
   async audit_chain_broken({ q }) {
-    const { rows } = await q('SELECT monitor.audit_chain_broken_at() AS broken');
+    // L819: the walk grows with the log. At the usual 8 s it would end the whole tick, and every later alert with it.
+    await q("SET LOCAL statement_timeout = '2min'");
+    const { rows } = await q({ text: 'SELECT monitor.audit_chain_broken_at() AS broken', query_timeout: 125_000 });
+    await q('RESET statement_timeout');
     return rows[0].broken === null ? null : { chainIntact: false }; // the entry id is deliberately not emitted
   },
 

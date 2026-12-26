@@ -8193,7 +8193,7 @@ GUARD: `tests/tier1/audit-queue-edges.test.ts`
 - **DEFECT (tool):** `tools/mutation-run.mjs` used one database for a whole measurement, and the tests' own leftovers piled up in it. One round of the `reports` tests leaves 19 open reports and the list shows 50, so from about the fourth round a test failed by itself, and every bug after that counted as caught.
 - **Fix:** each run of the tests gets a new copy of the seeded database and an empty audit queue. If a copy cannot be made there is no score at all, instead of a "caught". `--lines` measures part of a long file. The weekly job uses a database named as a test one, because the tool now refuses any other.
 - **Measured again, clean:** `audit` **100%** (18 of 18) and `chain-check` **100%** (62 of 62), with the tests L778 added; `checkin` **93.2%** (55 of 59); `audit-queue` **93.9%** (153 of 163), not 94.5%: the tenth bug that gets through changes nothing on reading. `consent-wording` **95.8%** (46 of 48) and `crisis-consent` **100%** (48 of 48). On 26 Dec: `mutes` **100%** (39 of 39), `crypto` **90.6%** (96 of 106, unchanged), `moderation-assist` **99.1%** (111 of 112, with L763's tests) and `talk` **70.9%** (217 of 306, its first score; 89 got through).
-- **Not valid until measured again:** `reports` 98.4%. **Not measured again yet:** `triage`, `auth`, `identity`, `care`. **No score yet:** `dm`.
+- **`reports` was not 98.4%:** on clean databases it is **84.0%** (258 of 307, 26 Dec), measured before the tests of L797 and L798. **Not measured again yet:** `triage`, `auth`, `identity`, `care`. **No score yet:** `dm`.
 GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one before left; no copy, no score; the weekly job names a test database)
 
 ## L796 — tests for what "Can we talk?" says, word for word (26 Dec 2026)
@@ -8204,8 +8204,15 @@ GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one befor
 GUARD: `tests/tier1/talk-edges.test.ts`
 
 ## L797 — tests for how a report is filed (26 Dec 2026)
-**Limits first:** the app was right and is unchanged; only tests were missing. Measured so far: lines 1 to 110 of `reports.ts`, on clean databases and before these tests: 149 of 177 planted bugs caught. The rest of the file is still being measured, so there is no new score yet and 98.4% stays marked not valid (L789).
+**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 110 of `reports.ts`: 149 of 177 planted bugs caught on clean databases, before these tests. The rest is L798.
 - **DEFECT (tests):** bugs like these passed every test: a report that could not be saved answered as sent; two copies of one report when it is sent twice at once; a sample post shown to the moderators as a real one; the room a report came from dropped; a decision taken with an empty or over-long note.
 - **Fix:** nine more tests in the same file, on the real database, with men of their own. The 28 bugs that got through were planted again one by one, against that file alone: 24 are caught.
 - **Still not caught:** 4, all harmless on reading: two change only the name of the lock (one lock for everyone is slower, not wrong), and two change a default ruling that is refused either way.
+GUARD: `tests/tier1/reports-edges.test.ts`
+
+## L798 — tests for what a moderator's decision does, and the decision log (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. Lines 111 to 193 of `reports.ts`: 109 of 130 planted bugs caught before these tests. The baseline is the whole file before L797 and L798 (**84.0%**); it has not been measured again with them.
+- **DEFECT (tests):** bugs like these passed every test: a post the moderator chose to KEEP taken down anyway, and its author sent a notice, when a rule had been picked first; a decision written to the audit log with no name and no report id; a decision that could not be saved answered as made; an author told about a sample post; "next page" offered when there is none.
+- **Fix:** four more tests in the same file, on the real database. The 21 bugs that got through were planted again one by one, against that file alone: 20 are caught.
+- **Still not caught:** 1, harmless on reading: a notice sent to nobody, which the notice code refuses and logs.
 GUARD: `tests/tier1/reports-edges.test.ts`

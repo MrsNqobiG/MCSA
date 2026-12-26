@@ -88,9 +88,9 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "reports": {
-      "score": 98.4,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752), in four line ranges (L778). NOT VALID: a reused database made every later bug look caught (L789); to be measured again"
+      "score": 84.0,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, in four line ranges added up (258 of 307), a clean database for every run (L789); before the tests of L797 and L798"
     },
     "audit-queue": {
       "score": 93.9,

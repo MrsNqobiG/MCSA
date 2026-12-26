@@ -1,3 +1,9 @@
+# Crisis and security (old cloud session): 26 Dec 2026, 22:20 UTC, resumed by the operator ("Resume work")
+- **Limits first:** nothing of mine is gated clean. L327 gate 10 = NOT COMPLETE (spend limit). My five branches start from 26 Nov (`bc82a6fc`); main is 534 commits ahead.
+- **Overlap found:** L818 / L832 (posts and sign-in never shed, moderators to /review), `gemini/delete-keeps-help` (my L402) and `gemini/staff-refusals` (my staff refusal logging) are being built on the live line by the other crisis builder. I have stopped work on my versions of these until the operator says which stands.
+- **Not found on main or any pushed branch:** clinical field-key rotation. I am porting it to main now, local only: `wip/field-key-rotation-main`.
+- L327 local tip `08d63c87`, not pushed ("keep local", 21 Dec). Browsers 162 passed, 4 skipped, before the last change.
+
 # Crisis and security: 21 Dec 2026, paused (reply to the supervisor's "pause all sessions")
 - Paused: I'm starting nothing new and merging nothing. Last pushed commit: kb/vault (this file's commit).
 - NOT pushed: wip/l327-offline-proof at `1fd91e5` (local only). The operator's standing rule is that a push before a clean gate needs their own yes, so it waits for that or for a clean gate 10.

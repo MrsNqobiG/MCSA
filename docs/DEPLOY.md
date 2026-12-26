@@ -4,7 +4,7 @@
 
 **What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
-> **Render:** the MCSA supervisor reports that the operator chose Render (Frankfurt) on 6 Dec. That decision is not in this repository yet, and the steps below are still for Fly. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
+> **Render:** the MCSA supervisor reports that the operator chose Render (Frankfurt) on 6 Dec. It is recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`, and `render.yaml` is prepared, but nothing has been created and the steps below are still for Fly. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
 
 ## 1. Create the app (no deploy yet)
 

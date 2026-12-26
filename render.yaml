@@ -1,0 +1,77 @@
+# MCSA on Render, Frankfurt, FREE plan (L821). A PREPARED FILE ONLY: nothing has been created from it.
+# Operator, 6 Dec 2026: "let's rather use render"; "Render Frankfurt + lawyer" (operator/OPERATOR_DECISIONS_2026-10-19.md).
+# 8 Dec: "Confirm Frankfurt"; plan: "the free one" (relayed; operator/OPERATOR_ANSWERS_2026-11-08.md).
+# CLAUDE.md §12.2: creating ANYTHING from this file is the operator's act, never the build's. No secret is in it.
+# DATA: MADE-UP DATA ONLY until a lawyer signs off keeping it outside South Africa (POPIA s72). DATA_MODE=synthetic below
+# closes sign-up, never help.
+# NOT FIT FOR REAL MEN: the free plan sleeps after 15 minutes without a visitor. While it sleeps nobody on call is alerted,
+# and no unanswered request moves on to the backup. A phone that has opened the app before still has the help card.
+# Render's facts, with the page each came from: docs/deploy/render-facts-2026-12-08.md (read 8 Dec 2026).
+services:
+  - type: web
+    name: mcsa
+    runtime: docker
+    region: frankfurt # the operator's choice; outside South Africa, see above
+    plan: free # 0.1 CPU, 512 MB, asleep after 15 minutes idle
+    dockerfilePath: ./Dockerfile
+    # The free plan has no step before a deploy, so the migrations and the store logins run at every start, then the server.
+    # Both are safe to repeat; if one fails, no server starts. One script, because the image has no shell.
+    dockerCommand: /nodejs/bin/node tools/start.mjs
+    # "Is it alive?", never "is every store up?" (operator, 8 Dec: "Basic 'alive' check"): Render stops sending visitors to a
+    # server that fails its check, so one store being down would take /help away too.
+    healthCheckPath: /api/health
+    numInstances: 1 # free: one instance only
+    # No disk on the free plan, so the queue of log entries waiting to be written is LOST when the service sleeps or
+    # restarts. It holds entries only while the log's own store cannot be reached. The fix is a paid plan with a disk at /data.
+    envVars:
+      - key: PORT # Render forwards to the port the app binds; the image listens on 8080
+        value: "8080"
+      - key: AUDIT_QUEUE_PATH # no disk: lost on sleep or restart
+        value: /tmp/audit-queue.jsonl
+      - key: DATA_MODE # operator, 8 Dec: "Add it"
+        value: synthetic
+      - key: AGE_POLICY # operator, 16 Sep 2026 (CLAUDE.md §3)
+        value: 18_PLUS
+      # ST3: the prototype runs on CLINICIAN-UNSIGNED rules, so it is a DEMO. Remove this (production then enforces)
+      # only once a clinician has signed every file with tools/sign-clinical.mjs.
+      - key: CLINICAL_RULES_MODE
+        value: demo
+      - key: AI_MODE # L75: "synthetic" needs ANTHROPIC_API_KEY set by the operator; "live" needs the legal sign-off
+        value: "off"
+      # ORIGIN must match the public URL exactly or SvelteKit rejects every form post (CSRF).
+      - key: ORIGIN
+        sync: false
+      # secrets and the store credentials come from `node tools/deploy-env.mjs`; typed into the
+      # Render dashboard by the operator, never committed
+      - key: SESSION_SECRET
+        sync: false
+      - key: CLINICAL_FIELD_KEY
+        sync: false
+      - key: PG_URL_OWNER
+        fromDatabase:
+          name: mcsa-db
+          property: connectionString
+      - key: PG_URL_OPERATIONAL
+        sync: false
+      - key: PG_URL_CLINICAL
+        sync: false
+      - key: PG_URL_ANALYTICS
+        sync: false
+      - key: PG_URL_AUDIT
+        sync: false
+      - key: PG_URL_CHANNEL
+        sync: false
+      - key: PG_URL_MONITOR
+        sync: false
+      - key: PGSSLMODE # encrypts the owner's connection. ⟦NEEDS-SOURCE: Render's internal address accepts this⟧
+        value: require
+      # ADDRESS_HEADER is NOT set, on purpose. No Render page read says which header carries the visitor's address, and when
+      # a named header is missing, joining, undoing a deletion and the phone's failure reports answer an error (a request for
+      # help does not). Until it is known, every visitor counts as one address in the per-address limits. Help has no limit.
+
+databases:
+  - name: mcsa-db
+    region: frankfurt
+    postgresMajorVersion: "16" # the version CI and the tests run against
+    plan: free # 256 MB, 1 GB, 100 connections; EXPIRES 30 days after creation, deleted 14 days later; no backups
+    ipAllowList: [] # private network only: no connection from the internet

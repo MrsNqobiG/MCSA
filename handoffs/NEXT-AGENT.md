@@ -2,6 +2,17 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 00000. New way of working, 26 Dec 2026, 13:22 UTC (wins over the sections below where they differ)
+**Operator, word for word: "Yes, switch"**, to "Switch to batch merging once the log-out fix is in?" **Not a merge yes:** the hold stands, and each batch gets its own yes.
+Why: 60 pull requests open; all of the newest 80 unmerged branches change BUILD_LEDGER.md and 53 change MockupApp.svelte (many are stacked).
+1. The log-out fix goes first, alone. Finished on the full build's side (`312b3879`, not pushed at the time of writing).
+2. Then batches of 5 to 10 reviewed branches, joined on `batch/<n>` by the CI builder, full tests once on the joined commit, one question to the operator. Crisis, consent and privacy changes keep their own tests and review and are named separately. A failing branch comes out; the rest go on.
+3. Batch 1 is the approved queue (103, 100, 101, 102, 122, 125, 126, 129, 130, 131, 132, 124). Batch 2: small clean fixes; the list is still to be set.
+4. New ledger entries get their own file (CI builder, own branch). MockupApp.svelte is split by area only after the backlog is in: splitting now would break the open branches.
+5. Backlog before new features, until about 10 pull requests are open. Then shared parts first, and whole journeys per builder.
+- Newly read, nothing blocking: helper 2's `messages-while-leaving` `039b0fad` and `no-joining-while-leaving` `b098c733`; PR 146 `0e987758`; `gemini/experts-search` `cdfc5cf9` (on PR 146). `build/pro-supervision` `691cffc8`: F268, F270 to F273 not read yet.
+- For the operator later: a fixed list of what experts help with, so the topic buttons can come back.
+
 ## 0000. Update, 26 Dec 2026, 12:58 UTC (wins over 000, 00 and 0 where they differ)
 **Still no merges.** Limits first: "read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
 

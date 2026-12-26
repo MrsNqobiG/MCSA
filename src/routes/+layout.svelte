@@ -5,7 +5,7 @@
   import { version } from '$app/env';
   import { readParts } from '$lib/phone-mode.js';
   import { owes, settleOut } from '$lib/log-out-owed.js';
-  import { beginClearing, finishClearing } from '$lib/private-wipe.js';
+  import { beginClearing, finishClearing, seenHere } from '$lib/private-wipe.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
 
@@ -28,6 +28,10 @@
       void fetch('/api/me', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((me) => { if (me?.signedIn === false) location.replace('/'); }).catch(() => {});
     }
   }
+
+  // F280: whose page this is, from the moment it opens. Not on the app's own page: he can sign up there, and it sees to a log-out by itself
+  // (+page.svelte does the same as he leaves it for another page without a reload).
+  if (typeof window !== 'undefined' && location.pathname !== '/') seenHere();
 
   // F24: a new version took over while this page was open (N82), or the help card this phone had kept is gone (N83).
   let bar: Promise<typeof import('$lib/app-notice')> | undefined;

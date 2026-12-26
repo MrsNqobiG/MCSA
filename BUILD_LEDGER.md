@@ -8147,3 +8147,13 @@ GUARD: `tests/e2e/early-press-stuck.spec.ts`, `tests/e2e/first-draw.spec.ts`
 - Two tabs of one man, both keeping their first thing, no log-out: both are kept. In Safari's engine the first tab's words were lost before this, because each tab made its own marker. Still possible in theory if two tabs make one in the same instant.
 - Shown first by tests that failed in all three browsers: he saves, his inbox, and the first save in its three forms.
 GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F280 — A page whose first word with the phone's private stores is a save (26 Dec 2026)
+**Limits first:**
+- A man who is signed in but not written down on the phone, with no name cookie, still can't be told from nobody. Sign-up and sign-in always name him. **A recovery code does not** (F278's entry above is wrong there): `/recover` sets no name, so until the app's own page has loaded he counts as nobody or, on a shared phone, as the last man. Tried in all three browsers: a second man recovers his account, goes to `/journal` by the address bar and reads the first man's journal. NOT fixed here: sign-in is the Crisis builder's.
+- A log-out while a store is still finding out whose it is, on a phone with no marker, can write his name back (F279's step; for the next batch).
+- FINDING (the supervisor's parent session): a page only wrote down whose it was at its first word with a store. On a page where that word is a save, a man could fill it in, log out in another tab, come back and save: the page took him for nobody, kept his words, and the next man who signed in was given them. No slow store is needed, and hearing the log-out did not help.
+- Pages it reached, each shown by a test that failed in all three browsers: a new Plan, a Plan from a lesson, a task offered to him, whether a tool helped (`keepUse`, also used by `/tools/[id]`), a finished lesson. The look-back reads first, so it was safe; it has a test too.
+- **Now:** whose page it is is written down as the page opens (`+layout.svelte`), and as he leaves the app's own page for another without a reload (`+page.svelte`). Every private store reads that one answer (`thisPage`, `private-wipe.js`). The page then leaves for the first page instead of saving. The first load is no bigger.
+- What a man writes before he has ever signed in on the phone still becomes his when he does.
+GUARD: `tests/e2e/first-write.spec.ts`

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
+import { workerReady } from './offline';
 import { BASE } from './base';
 import { watchPage } from './targets';
 
@@ -58,8 +59,7 @@ test.describe('offline', () => {
   signalTest('the dark choice still applies when the app opens with no signal', async ({ context, signal }) => {
     const page = await context.newPage();
     await page.goto('/');
-    const ready = await page.evaluate(async () => { try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))]); return true; } catch { return false; } });
-    test.skip(!ready, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
+    await workerReady(page);
     await page.reload();
     await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
     await signal.cut(page);

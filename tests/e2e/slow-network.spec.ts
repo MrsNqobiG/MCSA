@@ -2,6 +2,7 @@ import { test, expect, type Page, type CDPSession } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { workerReady } from './offline';
 
 /**
  * Slow and bad networks (operator brief, 1 Oct 2026; ledger L71). MCSA's men are mostly on slow,
@@ -80,13 +81,6 @@ async function measure(page: Page, cdp: CDPSession, url: string, visible: () => 
   } finally { cdp.off('Network.loadingFinished', on); }
 }
 
-async function swReady(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))])); } catch { return false; }
-  });
-}
-
 async function signUp(page: Page, handle: string) {
   const status = await page.evaluate(async (h) => {
     const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) });
@@ -125,7 +119,7 @@ test.afterAll(() => {
 test('probe: does the throttling also slow the service worker\'s own fetches? (recorded, not assumed)', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
-  test.skip(!(await swReady(page)), 'NO SERVICE WORKER (dev server?) — this probe DID NOT RUN; run against npm run preview');
+  await workerReady(page);
   await page.reload(); // now controlled by the worker
   const PROBE_LATENCY = 3000; // a deliberately large probe value, not a network profile
   await throttle(page, { latencyMs: PROBE_LATENCY, downloadBytesPerSec: -1, uploadBytesPerSec: -1 });

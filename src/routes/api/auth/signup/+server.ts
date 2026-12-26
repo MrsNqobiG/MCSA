@@ -8,7 +8,7 @@ import { limited } from '$lib/server/ratelimit';
 
 const Body = z.object({
   handle: z.string().min(3).max(24),
-  passphrase: z.string().min(1).max(200),
+  passphrase: z.string().min(1), // its length is signUp's to refuse, so he is told why
   role: z.enum(['member', 'expert']).default('member'),
   acks: z.array(z.boolean()).length(3),
   consents: z.array(z.boolean()).length(4)

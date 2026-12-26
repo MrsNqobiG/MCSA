@@ -23,11 +23,17 @@
       <textarea value={v.text} oninput={v.onText} placeholder="What's on your mind, mfethu?" rows={5}></textarea>
     </div>
     {#if v.distress}
-      <div data-plain="" class="heavy">
+      <div data-plain="" class="heavy" data-host={v.homeCard && 'home-card'}>
+        {#if v.homeCard}
+          <!-- HP-14: numbers first, then a person, the Fireside, Not now. His post is not held. -->
+          <div>{v.homeCard.lead}</div>
+          <ul class="nums">{#each v.homeCard.lines as l (l.href)}<li><a href={l.href} rel={l.href.startsWith('https:') ? 'noopener noreferrer' : undefined}><span>{l.name}</span> <b>{l.number}</b></a></li>{/each}</ul>
+        {/if}
         <div>{v.routeBody}</div>
         <div class="hb">
           <button class="talk" data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
-          <button class="later">Not now</button>
+          {#if v.homeCard}<button class="later" data-action="cardRoom" onclick={v.homeCard.openRoom}>{v.homeCard.room}</button>{/if}
+          <button class="later" data-action="cardNotNow" onclick={v.cardNotNow}>Not now</button>
         </div>
         {#if v.routeNote}<div class="note">{v.routeNote}</div>{/if}
       </div>
@@ -80,6 +86,8 @@
   textarea::placeholder { color: var(--t-line); }
   textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
   .heavy { margin-left: 56px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); box-shadow: inset 0 0 0 2px var(--t-text); display: flex; flex-direction: column; gap: 10px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .nums { list-style: none; margin: 0; padding: 0; }
+  .nums a { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; border-top: 1px solid var(--t-text); color: inherit; text-decoration: none; }
   .hb { display: flex; flex-wrap: wrap; gap: 8px; }
   .talk { min-height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   .later { min-height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: transparent; color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }

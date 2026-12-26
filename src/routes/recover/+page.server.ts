@@ -3,6 +3,7 @@ import type { Actions } from './$types';
 import { recoverWithCode, regenerateRecoveryCodes } from '$lib/server/identity';
 import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
+import { MAX_PASSPHRASE } from '$lib/server/auth';
 import { limited } from '$lib/server/ratelimit';
 import { canonicalHandle } from '$lib/server/handle';
 import { whyNotHim } from '$lib/server/confirm';
@@ -27,6 +28,7 @@ export const actions: Actions = {
     const code = String(form.get('code') ?? '').trim().slice(0, 40);
     const newPassphrase = String(form.get('passphrase') ?? '');
     if (newPassphrase.length < 8) return fail(400, { message: 'Make the new passphrase at least 8 characters.', handle });
+    if (newPassphrase.length > MAX_PASSPHRASE) return fail(400, { message: `Make the new passphrase ${MAX_PASSPHRASE} characters or shorter. Your code is not used.`, handle }); // ⟦COPY-UNREVIEWED⟧
     const canon = canonicalHandle(handle); // L112: a handle that cannot exist gets the same one message, before any limiter key
     if (!canon) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
     if (await limited(`recover:${canon}`, 3, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries for this handle. Wait an hour and try again.', handle });

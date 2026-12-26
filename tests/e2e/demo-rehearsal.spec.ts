@@ -2,6 +2,7 @@ import { test, expect, type Page, type Browser } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NUMBERS } from './lines';
+import { workerReady } from './offline';
 import { FALSE_LINES } from './false-lines';
 import { test as signalTest, openFresh } from './signal';
 import { signInAsDemoModerator, signInAsSyntheticExpert, submitForm } from './targets';
@@ -161,10 +162,7 @@ signalTest.use({ serviceWorkers: 'allow' }); // the WebKit projects have it off 
 signalTest('failure handling: no signal at all — the app still opens and the numbers are one tap away', async ({ context, signal }) => {
   const page = await context.newPage();
   await page.goto('/?screen=home');
-  const ready = await page.evaluate(async () => {
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]); return true; } catch { return false; }
-  });
-  test.skip(!ready, 'NO SERVICE WORKER — the offline leg DID NOT RUN');
+  await workerReady(page);
   await timed('failure', 'cold open with no signal: the app, then the numbers in one tap', async () => {
     await signal.cut(page); // GC17: proven offline, one way for every engine
     await openFresh(page, '/?screen=home');

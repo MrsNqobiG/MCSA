@@ -1,5 +1,6 @@
 import { expect, type Page, type BrowserContext } from '@playwright/test';
 import { test, type Gate } from './gate';
+import { workerReady } from './offline';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
 
 /**
@@ -17,11 +18,7 @@ test.use({ serviceWorkers: 'allow' });
 async function installWorker(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto('/');
-  const ready = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]); return true; } catch { return false; }
-  });
-  test.skip(!ready, 'NO SERVICE WORKER (dev server?) — this test DID NOT RUN; run against npm run preview');
+  await workerReady(page);
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   return page;

@@ -167,7 +167,9 @@ const ACTIONS = [
   // man whose Crisis-features consent is on, raises a Tier-1 ticket to the on-call experts. The design's
   // handler (goHelp) is replaced by one that does both; wire.js supplies it. L12's data-free help path is
   // unchanged for everyone else.
-  { label: "I'm not safe right now", screen: 'A7 Crisis routing', handler: 'crisisNotSafe', replaceHandler: 'goHelp' }
+  { label: "I'm not safe right now", screen: 'A7 Crisis routing', handler: 'crisisNotSafe', replaceHandler: 'goHelp' },
+  // F82 (N23): "Text instead of calling" opens the page where he writes a message himself; before the app runs, /help as before
+  { label: 'Text instead of calling', screen: 'A7 Crisis routing', handler: 'writeInstead', replaceHandler: 'goHelp' }
 ];
 // A seam may be scoped to one screen (by its data-screen-label) when the same label is drawn on
 // several screens — it must then match exactly once INSIDE that screen's markup.
@@ -295,6 +297,10 @@ const H1_BY_SCREEN = {
   markup = markup.slice(0, end) + `<div style="display:flex;flex-direction:{{ m.dir }}">${pill('m.report')}</div>` + markup.slice(end);
 }
 
+// F82: what comes after the request line on A8 (who it went as, where it is, writing instead, the heavy-day part) is one
+// hand-written component, never markup typed into the design. The marker becomes <HelpMore /> in the output below.
+const HELP_MORE = '<div data-host-slot="help-more"></div>';
+
 // TICKET-STATUS SEAM (L93, F-009; canonical 7 Nov tick model) — one plain line UNDER the numbers on A8, never in place
 // of them: whether his "I'm not safe" request reached the on-call team ("Sent to the on-call team" only after the
 // server confirms). The style is borrowed from A8's own note under the numbers — nothing typed by hand.
@@ -314,12 +320,12 @@ const H1_BY_SCREEN = {
   const a7btn = markup.lastIndexOf('<button', notSafe);
   const btnStyle = markup.slice(a7btn, notSafe).match(/ style="([^"]*)"/)?.[1];
   if (a7 < 0 || notSafe < 0 || !btnStyle) fail('ask-now seam: A7\'s "I\'m not safe right now" button style was not found');
-  const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><sc-if value="{{ askNowEarly }}"><p style="margin:0 0 6px">{{ askNowEarly }}</p></sc-if><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
+  const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><sc-if value="{{ askNowEarly }}"><p style="margin:0 0 6px">{{ askNowEarly }}</p></sc-if><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><sc-if value="{{ askNowWho }}"><p style="margin:0 0 10px">{{ askNowWho }}</p></sc-if><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNotHim }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowNotHimLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
   // L305 (operator, 10 Nov: "I'm not safe" under HELP on Home): under the numbers, the same button as A7, in A7's own
   // words and style, for a signed-in man with nothing already in flight. The numbers stay first and unchanged.
   const notSafeLabel = markup.slice(notSafe + 1, markup.indexOf('<', notSafe + 1));
   const helpNotSafe = `<sc-if value="{{ helpNotSafe }}"><div data-host="help-not-safe" style="${style};padding-bottom:14px"><button sc-camel-on-click="{{ helpNotSafeTap }}" style="${btnStyle};min-height:56px;font-size:16px">${notSafeLabel}</button></div></sc-if>`;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}<sc-if value="{{ ticketLink }}"> <a href="/care" data-sveltekit-reload style="display:inline-block;min-height:48px;line-height:48px;color:inherit">{{ ticketLink }}</a></sc-if></div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketDemo }}"><div data-host="demo-request" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketDemo }}</div></sc-if><sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}<sc-if value="{{ ticketLink }}"> <a href="/care" data-sveltekit-reload style="display:inline-block;min-height:48px;line-height:48px;color:inherit">{{ ticketLink }}</a></sc-if></div></sc-if>` + askNow + helpNotSafe + HELP_MORE + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique
@@ -512,7 +518,7 @@ function convertAttrs(attrStr) {
     // handler name survives as data-action so audits can find e.g. the help control on any screen
     if (whole && name === 'onclick') out.push(`data-action="${whole[1].trim()}"`);
     // F61: before the app's code runs, or if it never does, the browser itself takes this button to /help (MockupApp's form)
-    if (whole && name === 'onclick' && ['goHelp', 'goCrisis', 'crisisNotSafe'].includes(whole[1].trim())) out.push('form="help-now"');
+    if (whole && name === 'onclick' && ['goHelp', 'goCrisis', 'crisisNotSafe', 'writeInstead'].includes(whole[1].trim())) out.push('form="help-now"');
     if (whole) out.push(`${name}={${expr(whole[1])}}`);
     else out.push(`${name}="${convertText(value).replace(/"/g, '&quot;')}"`);
   }
@@ -922,6 +928,11 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
   }
   svelte = `<!--SCREEN-IMPORTS-->\n${imports.join('\n')}\n<!--/SCREEN-IMPORTS-->\n` + svelte;
   console.log(`screen seam: ${SCREENS.length} block(s) drawn by their rebuilt component (${SCREENS.map((s) => s.label ?? s.component).join(', ')})`);
+}
+{
+  const slots = svelte.match(/<div data-host-slot="help-more">\s*<\/div>/g) ?? [];
+  if (slots.length !== 1) fail(`help-more seam: expected one marker, found ${slots.length}`);
+  svelte = svelte.replace(slots[0], '<HelpMore {v} />').replace('\n<!--/SCREEN-IMPORTS-->', "\n  import HelpMore from '../screens/HelpMore.svelte';\n<!--/SCREEN-IMPORTS-->");
 }
 const screenImports = svelte.slice(svelte.indexOf('<!--SCREEN-IMPORTS-->\n') + 22, svelte.indexOf('\n<!--/SCREEN-IMPORTS-->'));
 svelte = svelte.slice(svelte.indexOf('<!--/SCREEN-IMPORTS-->') + 22);

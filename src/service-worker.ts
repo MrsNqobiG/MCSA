@@ -36,9 +36,10 @@ const APP_URL = '/';
 // nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
 // F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
 // F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
+// F82 (N23): and the page for writing instead of calling: an SMS needs no data, so the page must not either.
 // Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data', '/help/write'];
+const KEPT_PAGE = /^\/(help\/write|access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -108,11 +109,47 @@ async function keptOr(key: RequestInfo, ms: number, network: (signal: AbortSigna
 }
 /** Keep a copy for next time; the answer never waits for it. */
 const keep = (name: string, key: RequestInfo, res: Response) => { const copy = res.clone(); return caches.open(name).then((c) => c.put(key, copy)).catch(() => {}); };
+/** F239: a page of another release names files this phone does not have, and could not run. Only one whose every built file is ours is kept. */
+const built = new Set(shellAssets.map((f) => f.slice(f.indexOf('/_app/immutable/') + 1)));
+const keepPage = async (key: RequestInfo, res: Response) => {
+  const copy = res.clone();
+  if (((await res.clone().text()).match(/_app\/immutable\/[\w./-]+/g) ?? []).every((f) => built.has(f))) await (await caches.open(SHELL)).put(key, copy);
+};
+const fetchPage = async (path: string, signal?: AbortSignal) => {
+  const res = await fetch(new Request(path, { signal }));
+  if (!res.ok || res.redirected) throw new Error('not the page');
+  await keepPage(path, res);
+};
 /** A picture from the network, kept for next time. */
 const download = (request: Request) => async (signal: AbortSignal) => { const res = await fetch(request, { signal }); if (res.ok) void keep(ART, request, res); return res; };
 const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } }); // L359: the worker's own answers carry a policy too
 /** The page cannot be drawn until these arrive or fail, so they get the shorter limit; the app's code may be slow on a slow line. */
 const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
+
+/** F239: which of the app's own files are not on this phone. Looked at, never remembered: a browser may throw some away. */
+const inShell = async () => new Set((await (await caches.open(SHELL)).keys()).map((r) => new URL(r.url).pathname));
+const missing = async (from: string[]) => { const have = await inShell(); return from.filter((p) => !have.has(new URL(p, location.origin).pathname)); };
+/**
+ * F239: the app's own files, then the pages, on a phone with no older version of the app. One that fails or hangs costs only
+ * itself; it is asked for again when he next opens a page (src/routes/+layout.svelte).
+ */
+let keeping: Promise<void> | undefined, pagesTried = false;
+const keepAll = () => keeping ??= (async () => {
+  const shell = await caches.open(SHELL), limit = () => AbortSignal.timeout(120_000);
+  await Promise.allSettled((await missing(shellAssets)).map((p) => shell.add(new Request(p, { signal: limit() }))));
+  if (pagesTried || (await missing(shellAssets)).length) return; // no pages yet: they would not work, and after a release they are the next version's
+  pagesTried = true; // once each time the worker starts, so a page that always fails is not paid for again and again
+  await Promise.allSettled((await missing([APP_URL, ...PRECACHED_PAGES])).map((p) => fetchPage(p, limit())));
+})().catch(() => {}).finally(() => { keeping = undefined; });
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'keep') event.waitUntil(keepAll());
+  if (event.data === 'whole?') {
+    const say = (what: boolean | 'here') => event.ports[0]?.postMessage(what);
+    say('here');
+    event.waitUntil(missing(shellAssets).then((m) => say(m.length === 0), () => say(false))); // it could not look: not known, so not whole
+  }
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -124,11 +161,19 @@ self.addEventListener('install', (event) => {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
       }
+      // F239: his first visit. Until the worker takes over, the card just saved does not open without signal, and there is no
+      // older version to keep using, so the rest gets ten seconds and then carries on by itself. An update still waits for
+      // every file: the version he has works.
+      if (!self.registration.active) { await within(keepAll(), 10_000); await self.skipWaiting(); return; }
       const shell = await caches.open(SHELL);
       await shell.addAll(shellAssets);
-      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
-      try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on, and (F157) a
+      // page that never answers must not hold it up: until the worker takes over, the card does not open without signal.
+      // What is not in after five seconds carries on by itself, and is kept on the next open if it did not make it.
+      await within((async () => {
+        try { await fetchPage(APP_URL); } catch { /* kept on the next successful open instead */ }
+        await Promise.allSettled(PRECACHED_PAGES.map((page) => fetchPage(page))); // in parallel
+      })(), 5000);
       await self.skipWaiting();
     })()
   );
@@ -216,7 +261,10 @@ self.addEventListener('fetch', (event) => {
         // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
         // (asked for together, once: a store that does not answer costs him one wait, not three)
         let asked: Promise<Response | undefined>[] | undefined;
-        const look = () => asked ??= [kept(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request, PAGE_STORE_MS), url.pathname === APP_URL ? kept(APP_URL, PAGE_STORE_MS, { cacheName: SHELL }) : Promise.resolve(undefined), kept(HELP_URL, PAGE_STORE_MS)];
+        // F239: the app is only partly on the phone: a kept page would open broken, so he gets the card. Asked, not guessed: no answer is not "no".
+        const partly = () => within(missing(shellAssets).then((m) => m.length > 0), PAGE_STORE_MS);
+        let part: Promise<boolean | undefined> | undefined;
+        const look = () => { part ??= partly(); return asked ??= [kept(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request, PAGE_STORE_MS), url.pathname === APP_URL ? kept(APP_URL, PAGE_STORE_MS, { cacheName: SHELL }) : Promise.resolve(undefined), kept(HELP_URL, PAGE_STORE_MS)]; };
         const slow = staff ? undefined : setTimeout(look, PAGE_SLOW_MS);
         try {
           const ctrl = new AbortController();
@@ -230,13 +278,13 @@ self.addEventListener('fetch', (event) => {
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
             const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
-            event.waitUntil(keep(SHELL, key, res));
+            event.waitUntil(keepPage(key, res).catch(() => {}));
           }
           return res;
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           const [page, app, card] = look();
-          return (await page) ?? (await app) ?? (await card) ?? numbersPage();
+          return ((await part) ? undefined : (await page) ?? (await app)) ?? (await card) ?? numbersPage();
         } finally {
           clearTimeout(slow);
         }

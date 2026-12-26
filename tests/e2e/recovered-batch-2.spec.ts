@@ -101,7 +101,7 @@ test.describe('with the service worker', () => {
       await page.getByRole('button', { name: 'Check again' }).click();
       await expect(page.locator('main')).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
     }).toPass();
-    await expect(page.locator('[data-saved="true"]')).toHaveCount(PARTS.length);
+    await expect(page.locator('[data-saved="true"]')).toHaveCount(PARTS.length + 1); // every page, and the files the app runs on (F239)
     await shell(page, 'ON-03');
     await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) await (await caches.open(k)).delete('/goals'); });
     await page.getByRole('button', { name: 'Check again' }).click();

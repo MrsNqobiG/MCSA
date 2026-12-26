@@ -1,6 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
-import { goTrulyOffline } from './offline';
+import { goTrulyOffline, workerReady } from './offline';
 
 /**
  * L309 — the offline session hint (operator, 10 Nov: "Yes, build it"; OPERATOR_ANSWERS_2026-11-08.md). Written BEFORE
@@ -35,10 +35,7 @@ async function join(page: Page, consents: boolean[]): Promise<string> {
 /** He opens the app once with signal (the worker installs and controls the page; the start-up check answers). */
 async function openOnceWithSignal(page: Page) {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]);
-  const ready = await page.evaluate(async () => {
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]); return true; } catch { return false; }
-  });
-  test.skip(!ready, 'NO SERVICE WORKER (dev server?) — this test DID NOT RUN; run against npm run preview');
+  await workerReady(page);
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.reload()]);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await page.waitForTimeout(500); // the start-up check's own writes on the phone are done

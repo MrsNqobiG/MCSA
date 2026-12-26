@@ -10,6 +10,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { toolById, afterToolNext, HELP_RATINGS, type HelpRating } from '$lib/better-man-tools.js';
   import { keepUse } from '$lib/growth-store.js';
 
@@ -67,10 +68,12 @@
       <h2 id="q3" tabindex="-1">Anything you want to note? (optional)</h2>
       <label class="vh" for="after-note">Your note</label>
       <textarea id="after-note" rows="3" maxlength="240" bind:value={note}></textarea>
+      <HeavyOffer text={note} verb={null}/>
       <button type="button" class="lk-btn wide" onclick={() => go(4)}>Next</button>
       <button type="button" class="lk-btn ghost wide" onclick={() => { note = ''; go(4); }}>Skip</button>
     </section>
   {:else}
+    {#if next !== 'help_options'}<HeavyOffer text={note} verb={null}/>{/if}<!-- F237: his note is gone; the way to help is not -->
     <section class="panel" data-next={next}>
       {#if next === 'help_options'}
         <h2 id="q4" tabindex="-1">Help is here if you want it</h2>

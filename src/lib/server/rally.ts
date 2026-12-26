@@ -130,7 +130,8 @@ export async function rallyView(accountId: string, postId: string) {
   const { rows } = await op.query(
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, a.role, a.expert_status AS "expertStatus", c.reviewed_at AS "reviewedAt", (c.account_id = $2) AS mine
        FROM operational.posts c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
+      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at DESC, c.id DESC LIMIT 200`, [postId, accountId]);
+  rows.reverse(); // L811: the newest 200, oldest of them first; the oldest 200 hid every new comment in a busy rally (as F10)
   const words = rows.map((c) => {
     const staff = STAFF.has(c.role) && (c.role !== 'expert' || c.expertStatus === 'verified');
     const badge = staff ? (rallyCfg.staffBadges as Record<string, string>)[c.role === 'admin' ? 'moderator' : c.role] ?? '' : '';

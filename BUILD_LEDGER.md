@@ -8062,3 +8062,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L811 — in a busy rally, new comments did not show (26 Dec 2026)
+**Limits first:** tested on the server only. A rally still shows at most 200 comments and does not say when there are more; the older ones are in the post's own replies, which come page by page.
+- DEFECT: a rally listed its 200 oldest comments, so past 200 nobody saw a new one, not even the man who wrote it. The same fault was found in rooms before (F10).
+GUARD: `tests/tier1/rally.test.ts` — with 206 comments the newest 200 show, oldest of them first, his own new one last.
+- **Looked at with it:** every list in the server code that is cut at a length. The bookings lists (L809) and the lists of applicants and of posts to check (L794) had the same kind of fault and are fixed on their own branches.

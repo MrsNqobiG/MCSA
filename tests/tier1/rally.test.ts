@@ -87,6 +87,16 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     expect((await rally.openRallyRequests()).some((q) => q.id === id2)).toBe(false);
   });
 
+  it('L811: in a rally past two hundred comments the newest ones show, oldest of them first; his own new one is there', async () => {
+    const author = await account(), peer = await account();
+    const p = (await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'a busy rally' }) as { postId: string }).postId;
+    await owner.query(`UPDATE operational.posts SET rally_opened_at = now() WHERE id = $1`, [p]);
+    await owner.query(`INSERT INTO operational.posts (account_id, room_id, parent_id, body, created_at, reviewed_at) SELECT $1, 'father', $2, 'w' || g, now() - make_interval(mins => 300 - g), now() FROM generate_series(1, 205) g`, [peer.accountId, p]);
+    await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'thank you all', parentId: p });
+    const words = (await rally.rallyView(author.accountId, p))!.words.map((w) => w.body);
+    expect(words).toEqual([...Array.from({ length: 199 }, (_, i) => `w${i + 7}`), 'thank you all']);
+  });
+
   it('F6: a brother asks: the man is asked once, privately; nothing opens without his yes, and his no is never shown', async () => {
     const [feed, one, notifs, rights] = await Promise.all([import('../../src/lib/server/feed'), import('../../src/lib/server/one-post'), import('../../src/lib/server/notifications'), import('../../src/lib/server/rights')]);
     const man = await account(), b = await account(), c = await account(), blocked = await account();

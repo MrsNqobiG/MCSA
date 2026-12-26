@@ -233,9 +233,39 @@ test('a man who has just joined in the app is named at once: his journal never s
   for (const a of ['popiaContinue', 'goAvatar']) await page.locator(`[data-action="${a}"]`).click();
   await page.fill('input[name="handle"]', name()); await page.fill('input[name="passphrase"]', PASS);
   await page.locator('[data-host-screen="join"] button.primary').click(); await expect(page.locator('[data-host-screen="codes"]')).toBeVisible();
-  expect(lost).toBeGreaterThan(0); await page.unrouteAll();
+  expect(lost).toBeGreaterThan(0); await page.unrouteAll({ behavior: 'wait' }); // one may still be on its way
   await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(page.locator('main')).toContainText('Nothing written yet');
   await expect(page.locator('main')).not.toContainText('Words of the first man');
+});
+
+test('the app is killed half-way through the first step, two men on the phone: it is done again, and the other man\'s journal is still his', async ({ page, context }) => {
+  const a = name(), b = name(); await join(page, b); await write(page, 'Words of the second man'); await context.clearCookies(); await join(page, a); await write(page, 'Words of the first man'); await open(page, 'settings');
+  // the phone's storage as it was right after the marker went, which is where a kill hurts most
+  await page.evaluate(() => { const real = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { real.call(this, k); if (k === 'mcsa.journal.mark.v1') { Storage.prototype.removeItem = real; sessionStorage.clear(); (window as unknown as { half: string }).half = JSON.stringify({ ...localStorage }); void (window as unknown as { tell: (s: string) => void }).tell(JSON.stringify({ ...localStorage })); } }; });
+  const half = new Promise<string>((ok) => { void page.exposeFunction('tell', ok); }); await page.waitForTimeout(200);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); const was = JSON.parse(await half) as Record<string, string>; await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(was['mcsa.journal.mark.v1']).toBeUndefined(); expect(was['mcsa.begun.v1'], 'the first step is not over').toBeUndefined();
+  await page.goto('/works-offline.html'); await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, was);
+  await page.goto('/?screen=home'); await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull(); await signIn(page, b);
+  await page.goto('/journal'); await expect(page.locator('main')).toContainText('Words of the second man'); await expect(page.locator('main')).not.toContainText('Words of the first man');
+});
+
+test('he logs out before a slow phone has written down whose records these are: his words still go', async ({ page, context }) => {
+  await join(page, name()); await write(page, 'Words of the first man'); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.removeItem('mcsa.whose.v1'));
+  const busy = await context.newPage(); await busy.goto('/works-offline.html'); await busy.evaluate(() => { void navigator.locks.request('mcsa.whose.v1', () => new Promise(() => {})); }); // the writing down waits, as on a slow phone
+  await settings(page); let answer = () => {}; const held = new Promise<void>((ok) => { answer = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toHaveText('One moment…'); await page.locator('.help-badge').click();
+  await busy.close(); await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}').men as string[]).length)).toBe(1); // written down now, after he asked to leave
+  const said = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); answer(); await said; await page.waitForTimeout(500);
+  await page.goto('/journal'); await over(page); await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
+});
+
+test('Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once', async ({ page, context, browserName }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
+  const go = await hold(context, ['mcsa-journal', 'mcsa-queue']); await page.evaluate(() => sessionStorage.setItem('mcsa.leftopen.v1', '["mcsa-journal","mcsa-queue"]')); await slowOut(page);
+  if (browserName === 'firefox') await over(page); else { expect(await owed(page), 'the others delete, and wait').toBe('w'); await go(); await over(page); } // Firefox: still held open here
+  await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await keep(page, 'Words of the second man'); await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal');
+  await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man'); if (browserName === 'firefox') await go();
 });
 
 test('the phone\'s storage is full, so nothing can be written down: his log-out still clears the phone there and then', async ({ page }) => {

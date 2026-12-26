@@ -8,6 +8,42 @@ export const SLOTS = 5;
 export const slotName = (name, slot) => (slot ? `${name}~${slot}` : name);
 
 /**
+ * Firefox: a store that was still being opened when its page went away stays open to that dead page until Firefox tidies up (seen: 5 s to
+ * over 40 s, or when the tab closes). A delete then waits, and everything after it waits behind the delete; a new open works at once. So
+ * each page writes down, for this tab, what it left unanswered, and such a store is emptied, its key too, instead of deleted.
+ */
+const LEFT_OPEN = 'mcsa.leftopen.v1';
+/** @type {Map<string, number>} */
+const unanswered = new Map();
+/** @type {Set<string>} */
+let stuck = new Set();
+if (typeof window !== 'undefined' && navigator.userAgent.includes('Firefox/')) {
+  try { stuck = new Set(JSON.parse(sessionStorage.getItem(LEFT_OPEN) ?? '[]')); } catch { /* storage is blocked, or unreadable */ }
+  addEventListener('pagehide', () => { try { if (unanswered.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...new Set([...stuck, ...unanswered.keys()])])); } catch { /* storage is blocked */ } });
+}
+/** Every open of a store goes through here. @param {string} name @param {IDBOpenDBRequest} req */
+export function opening(name, req) {
+  unanswered.set(name, (unanswered.get(name) ?? 0) + 1);
+  const answered = () => { const n = (unanswered.get(name) ?? 1) - 1; if (n) unanswered.set(name, n); else unanswered.delete(name); };
+  try { req.addEventListener('success', answered); req.addEventListener('error', answered); } catch { /* a browser that hands back nothing to listen to: it stays unanswered */ }
+  return req;
+}
+/** Everything in it goes, in one step; the empty store stays. @param {string} name @returns {Promise<boolean>} */
+const emptyDb = (name) => new Promise((resolve) => {
+  const req = opening(name, indexedDB.open(name));
+  let none = false;
+  req.onupgradeneeded = () => { none = true; req.transaction?.abort(); };
+  req.onerror = () => resolve(none);
+  req.onsuccess = () => {
+    const db = req.result, all = [...db.objectStoreNames], end = (/** @type {boolean} */ ok) => { db.close(); resolve(ok); };
+    if (!all.length) { end(true); return; }
+    const tx = db.transaction(all, 'readwrite');
+    tx.oncomplete = () => end(true); tx.onabort = () => end(false);
+    for (const s of all) tx.objectStore(s).clear();
+  };
+});
+
+/**
  * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused. A delete
  * another tab blocks is waited for (that tab closes its connection: onversionchange below).
  * @param {string} name @returns {Promise<boolean>}
@@ -15,6 +51,7 @@ export const slotName = (name, slot) => (slot ? `${name}~${slot}` : name);
 export function wipeDb(name) {
   return new Promise((resolve) => {
     try {
+      if (stuck.has(name)) { resolve(emptyDb(name)); return; }
       const req = indexedDB.deleteDatabase(name);
       req.onsuccess = () => resolve(true);
       req.onerror = () => resolve(false);
@@ -95,15 +132,21 @@ export const KEEPS_WEEK = 'mcsa.week.v1';
 export const WHOSE = 'mcsa.whose.v1';
 /** a short hash per man, never his handle @param {string} handle */
 export const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
-/** @param {(w: { out?: string }) => void} change */
-const note = (change) => { try { const w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); if (w) { change(w); localStorage.setItem(WHOSE, JSON.stringify(w)); } } catch { /* storage is blocked */ } };
+/** this tab's own notes go; which stores a page left open stays, it names nobody */
+const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); };
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is
  *  closed in between. '' is "a man this page can't name". A clearing begun earlier keeps its list; this one has not begun.
  *  @param {string} handle @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
 export async function leavingMan(handle) {
   const tag = handle ? await tagOf(handle).catch(() => '') : '';
-  note((w) => { w.out = tag; });
-  try { localStorage.removeItem(BEGUN); localStorage.setItem(OUT, 'ow'); return localStorage.getItem(WHOSE) === null || JSON.parse(localStorage.getItem(WHOSE) ?? '{}').out === tag; } catch { return false; }
+  try {
+    // a slow phone may not have written down yet whose records these are, and may still do so after this: who is leaving is kept all the same
+    let w = null;
+    try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
+    localStorage.setItem(WHOSE, JSON.stringify({ now: 0, men: [], used: [], ...w, out: tag }));
+    localStorage.removeItem(BEGUN); localStorage.setItem(OUT, 'ow');
+    return JSON.parse(localStorage.getItem(WHOSE) ?? '{}').out === tag;
+  } catch { return false; }
 }
 /**
  * The first step of a clearing, done once and in one go: localStorage is cleared, and what else must go is written down (above).
@@ -130,8 +173,10 @@ export function beginClearing(everything = false) {
       if (men.some(Boolean)) {
         // the marker is renewed at every log-out, so the other men's sets are proved theirs by the markers they were made under
         const mark = localStorage.getItem('mcsa.journal.mark.v1');
-        const marks = men.map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
-        back = JSON.stringify({ now, men, used: w.used, marks }); names = placeOf(now); keep.push(KEEPS_WEEK);
+        const marks = w.men.slice(0, SLOTS).map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
+        // written down before the marker goes (the loop below): done again from the start, this step still knows the other men's sets as theirs
+        localStorage.setItem(WHOSE, JSON.stringify({ ...w, marks }));
+        back = JSON.stringify({ now, men, used: w.used, marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten
@@ -140,7 +185,7 @@ export function beginClearing(everything = false) {
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
-    sessionStorage.clear();
+    clearTab();
     return true;
   } catch { return null; }
 }
@@ -148,7 +193,7 @@ export function beginClearing(everything = false) {
 export async function clearRest(listed) {
   if (listed !== null) return finishClearing();
   // the list can't be kept (storage is blocked or full): the whole phone is cleared there and then, as before
-  try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage is blocked */ }
+  try { localStorage.clear(); clearTab(); } catch { /* storage is blocked */ }
   return (await Promise.all([...Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), MESSAGES, QUEUE, SPARE].map(wipeDb))).every(Boolean);
 }
 

@@ -1529,7 +1529,6 @@ GUARD: `tests/e2e/interaction-latency.spec.ts`
 
 GUARD: `tests/e2e/offline-cold-open.spec.ts`
 
-
 ## L89 · v2 working copy, baseline and the plan tracker — 7 Nov 2026 (branch `build/v2-refresh`)
 
 **OPERATOR (7 Nov):** the v2 handoff pack (`handoff/`, kept out of git) with START, Amendments 01 and 02, the pre-mortem and the data self-defence spec. The goal: the best version of MCSA by every measure we can check, across every scenario of use. Answers given this session:
@@ -1765,7 +1764,6 @@ GUARD: `tests/tier1/f009-late-ticket.test.ts`
 GUARD: `tests/e2e/offline-queue.spec.ts`
 GUARD: `tests/unit/queued-by.test.ts`
 
-
 ## L95 · Shared rate limits, and flood protection that never refuses a help request — 7 Nov 2026 (Step-up item 4)
 
 **WHY:**
@@ -1845,7 +1843,6 @@ GUARD: `tests/unit/queued-by.test.ts`
 GUARD: `tests/tier1/shared-limits.test.ts`
 GUARD: `tests/tier1/run-once.test.ts`
 
-
 ## L97 · Booking times: the server chooses the real moment, and one moment can't be booked twice — 7 Nov 2026 (Step-up item 6)
 
 **WHY:**
@@ -1880,7 +1877,6 @@ GUARD: `tests/tier1/run-once.test.ts`
 - F2-24 and F2-25 (the booking screen's "First pro available" and the two optional questions): Phase 6 screens.
 
 GUARD: `tests/tier1/booking-times.test.ts`
-
 
 ## L98 · DEFECT (from the L95 security review): the limiter could be starved or loosened under attack — 7 Nov 2026
 
@@ -2055,7 +2051,6 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 
 GUARD: `tests/tier1/alert-outbox.test.ts`
 
-
 ## L104 · DEFECT (from the L102 security review, then an independent review of my first fix): concurrent attempts went uncounted; my first fix refused honest sign-ins — 7 Nov 2026
 
 **FOUND (1, automated review of L102):**
@@ -2114,7 +2109,6 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 
 GUARD: `tests/tier1/shared-limits.test.ts`
 
-
 ## L106 · DEFECT (from the L104 security review, then a review of my first fix): the limiter's memory cap could be beaten, it evicted open counters, and my first fix let a recovery flood lock out sign-in — 7 Nov 2026
 
 **FOUND:** an automated review of the L104 commit raised two points. Both are valid:
@@ -2149,7 +2143,6 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 
 GUARD: `tests/tier1/shared-limits.test.ts`
 
-
 ## L107 · DEFECT (from the L105 security review): refunds could undo increments that never landed, or land in the wrong window — 7 Nov 2026
 
 **FOUND:** an automated review of the L105 commit raised two valid points:
@@ -2174,7 +2167,6 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 **REGRESSION (shared by L107 and L108, run alone):** Tier-1 + unit 223/223; audits all PASS; Chromium e2e 178/179. The one failure is `interaction-latency` again, this time the home → help tap (240 ms against 200). This is the third full run in a row with one latency test over budget. The cause is traced in L109 (the test harness, not these loops); neither loop changes client code.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
-
 
 ## L108 · DEFECT (from the independent review of the outbox): a ticket returned by a lapsed claim alerted nobody — 7 Nov 2026
 
@@ -2752,7 +2744,6 @@ GUARD: `tests/unit/presenter-docs.test.ts` (with `tests/e2e/false-lines.ts`); `s
 
 GUARD: `tests/tier1/alert-outbox.test.ts` (escalation asserted exactly once, mutation-tested).
 
-
 ## L130 · Firefox: every offline cold open "failed" because of how the test went offline; now one proven-offline helper for every engine, and Home's help route is really tested — 8 Nov 2026
 
 **FOUND (worklist #8, P4-1f, the per-browser sweep):** each project's full suite was run alone with one worker on one production build:
@@ -2958,7 +2949,6 @@ L122 had left these lines standing because a replacement must invent nothing.
 - "Numbers checked 4 September 2026" stays until a person dials them (§12.4). Every proposed replacement wording was refuted (Master Plan #13).
 
 GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/e2e/false-lines.ts` with `tests/unit/presenter-docs.test.ts`.
-
 
 ## L135 · The ≤3-tap crisis test covers every native page, not only sign-in and the expert view — 8 Nov 2026
 
@@ -3754,6 +3744,7 @@ SESSION: 2026-11-10 session B
 **LIMITS:** Chromium only (Firefox and WebKit not run in this regression); nothing on a real phone; not with TalkBack; no load test.
 RED: n/a (record).
 GUARD: n/a (record)
+
 ## L301 · The expert's queue: every open ticket counted and reachable, page by page, Tier 1 first — 10 Nov 2026
 
 MODE: A (the expert's crisis queue: `src/routes/expert/+page.server.ts`, `+page.svelte`)
@@ -3947,6 +3938,7 @@ REVIEW-FOUND: 9, fixed: a member's own Fireside post appeared on his home feed w
 **CHECKS RUN:** Tier-1 `firesides.test.ts` 20/20 and neighbours (reactions-membership, recovery-feed, gbv, notification-privacy, rally, reports, dm): 63/63 incl. units (`mcsa_sb_fs_test`). Under the lock: `firesides.spec.ts` 4/4 (`scripts/dev/sb416-e2e3.log`; the first run failed 2: an obsolete home-feed control and the wrong Report button, both test faults, fixed), reactions-membership, a11y green.
 **FIXES:** L407 (A): a member saw his own Fireside post on the home feed, named.
 GUARD: `tests/tier1/firesides.test.ts`, `tests/e2e/firesides.spec.ts`
+
 ## L308 · The open latency question from L307: tonight's code did not make "I'm not safe" slower; the tap is over budget on every build on this machine today — 10 Nov 2026
 
 MODE: C (measurement only; no app code, the budget unchanged)
@@ -4068,6 +4060,7 @@ SESSION: 2026-11-10 session B
 **CHECKS RUN:** RED: `tests/unit/website-palette.test.ts` against the old generated CSS: 7 failed. After: website-palette 35/35 (the values matched against `mcsaworld/src/app/globals.css` itself), theme-seam, tokens, fonts: 93/93; all unit 459/459; token-diff PASS. No browser run (the operator's pace).
 **FOR THE OPERATOR:** the two AA departures above.
 GUARD: `tests/unit/website-palette.test.ts`, `scripts/audit/token-diff.mjs`
+
 ## L350 · "Who has seen my record" (N33; C14 "the access log lists every reader") — 10 Nov 2026
 
 MODE: A (staff routes `src/routes/review`, `moderate`, `verify`, `expert`; consent and privacy wording). Workstream 6, item 1 of the post-demo prompt; session A (WS6) on `build/post-demo-security`. Operator's 10 Nov pace: unit tests and touched e2e now, one full regression at the end.
@@ -4686,6 +4679,7 @@ SESSION: 2026-11-11 session C
 **FIXED:** all eight decision forms post to `?why=<the logged reason>&/<action>`, so the queue comes back with a confirmation line (new: Fireside approved/declined, rules, pin, unpin, weekly Fireside); the rules box and day picker span the card in the page's font; the status list has its own plain style.
 **CHECKS RUN:** type-ratchet PASS (src 220); unit 489/489. `screens-firesides.spec.ts` gains the moderator leg (approve → confirmation, no "why" prompt, the room open); with reports, rally, switch-role and avatar specs: in the next run.
 GUARD: `tests/e2e/screens-firesides.spec.ts` ("L621"), `tests/e2e/reports.spec.ts`
+
 ## L428 · Identity seams on A14 and A18 for session C (converter) — 11 Nov 2026 (session B)
 
 MODE: A (generator; 2-agent review)
@@ -4711,6 +4705,7 @@ SESSION: 2026-11-11 session B
 **CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
 RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
 GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
+
 ## L700 · Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
 **Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
 **What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.
@@ -4719,6 +4714,7 @@ GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.
 **Defects found and fixed in the loop:** avatar stretched over the photo card (selector too broad); "Relationships" clipped at 288 px; title under icon buttons at 288 px; skip link 42 px tall.
 GUARD: none possible — design proof only, no app code; the same checks become e2e (axe + 320 px + overflow) when the look rolls into the app.
 **Open:** operator yes/changes; Tailwind (§12.3); Caveat Brush as a fourth face; four build-vs-record differences listed on the page.
+
 ## L622 · Merge build/showcase (session B, to b8d0741) into build/screens; Fireside requests join "who has seen my record" — 11 Nov 2026 (session C)
 
 MODE: A (merge; `src/routes/moderate/**`, `staff-read.ts`, `access-log.ts`, `fireside-community.ts`)
@@ -4761,6 +4757,7 @@ SESSION: 2026-11-11 session C
 **BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
 **CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
 GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`
+
 ## L366 · DEFECT (security review F6): the audit chain's hash depended on each database session's time zone — 11 Nov 2026
 
 MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all these, recommend and assume my agreement".
@@ -4773,6 +4770,7 @@ MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all thes
 **Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
 **RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
 GUARD: `tests/tier1/chain-timezone.test.ts`
+
 ## L701 · The website look rolled out: light default, phone modes, Best-only photos and handwriting, 20 rebuilt screens — 11 Nov 2026 (website-look session)
 **MODE: A** (theme boot script, service worker, crisis-adjacent DM card and tokens are class A; screens are B). Branch claude/website-look; merged build/showcase (L428–L429) and build/screens (L600–L625) before the final regression.
 **Operator decisions (11 Nov, in chat; recorded in OPERATOR_DECISIONS "11 Nov — The website look, rolled out" and CLAUDE.md line 72):** light by default with a ready dark mode; design pass approved ("Yes, roll it out"); look only (words, order, notifications, logic as built); cards take the buttons' 3px corners; Caveat Brush in Best experience only (fonts 100 KB in Best, 80 KB kept for the other modes); phone-mode words "true today + Coming"; per-screen text-size rule replaces the 300 floor; installs go-ahead (Caveat Brush file; fontTools in a scratch venv; impeccable installer and Tailwind NOT installed).
@@ -4803,6 +4801,7 @@ GUARD: `tests/tier1/chain-timezone.test.ts`
 - Lock left held 09:36–14:05 after a session restart; two unit runs overlapped another session's lock.
   GUARD: none possible — the heavy lock lives outside the repo; process fix: the lock is now taken only inside a wrapper that removes it on exit (scratch scripts wl-vitest.sh / wl-regress-queued.sh); reported to sessions A, B, C and the evidence pack.
 **Not built / not claimed:** Offline-ready's wider saving and Battery saver's sync-on-open (shown as "Coming"); 19 screens still generated (A0–A3, A5, A6, A12, A13, S2, E1–E5, D1–D3, map); native and staff pages not restyled; the full gallery; real-phone, TalkBack and large-font checks.
+
 ## L311 · Why "I'm not safe" was over its 200 ms budget, and the fix: HELP's text is laid out once while the phone is idle — 11 Nov 2026
 
 MODE: A (crisis path: `src/lib/MockupApp.svelte`; the latency spec)
@@ -4858,6 +4857,7 @@ SESSION: session A (continuing workstream 1)
 - `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
 - My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
 GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)
+
 ## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
 
 ## L367 · HARDENING (semgrep p/nodejs gcm-no-tag-length): one AES-GCM decipher did not state its tag length — 11 Nov 2026
@@ -4958,6 +4958,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
 - **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
+
 ## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
 
 MODE: B (tools, tests, docs; one generator refactor with identical output)
@@ -5075,6 +5076,7 @@ RED: the first design's Tier-1 file failed on the missing module (`a313-red.log`
 **TESTS (DB `mcsa_sa1_test`, under the lock):** `tests/tier1/expert-live.test.ts` 11/11 after the fixes (`a313c-t1.log`); full Tier-1 + unit 530/530 (`a313b-tier1.log`); audits PASS: store-isolation, staff-authz (16 staff route files), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, token-diff, type-ratchet (src 220), stpa-trace (27 UCAs), ratchet. Browser: the banner spec + expert-view-claimed + expert-queue-paging + staff-authz + a11y (axe at 320 px on every screen and staff page) + scan-steps: 56 passed, 1 failed in the shared sign-in helper (`targets.ts:148`, timed out filling the passphrase, before any banner step; `a313b-e2e.log`); the banner spec alone on the fixed build: 4/4 (`a313c-e2e.log`).
 **REGRESSION:** none yet; one thorough regression at the end (operator).
 GUARD: `tests/tier1/expert-live.test.ts`; `tests/e2e/expert-live-banner.spec.ts`; `tests/unit/no-db-notify.test.ts`
+
 ## L434 · Staff summary for the in-phone staff shells (/api/staff/summary) — 21 Nov 2026 (session B)
 
 MODE: A (staff authz; reads the clinical store for counts only)
@@ -5135,6 +5137,7 @@ SESSION: 2026-11-20 session C
 **FIXES:** L629 (A): the defect above.
 **CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
 GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
 ## L801 · FINDING + DEFECT (test harness): why `interaction-latency` goes over budget in long local runs, and the over-budget value the report lost — 20 Nov 2026
 
 MODE: B (test harness only: `tests/e2e/interaction-latency.spec.ts`, `tests/e2e/latency-record.ts`, `playwright.config.ts`, `tests/unit/latency-record.test.ts`; no app code; the 200 ms budget, the 4× slowdown, the steps and the pass/fail rule are unchanged)
@@ -5174,6 +5177,7 @@ SESSION: f3eccb42 (the latency session; the investigation started 7 Nov after L1
 - L311's product remedy (HELP's text warmed at idle, `build/v2-next`, test-first, median 172 → 100 ms) is not on `build/v2-refresh`. That is where the product fix for the near-budget tap lives. This loop changes no app code.
 - The measurement that counts is still CI's runner and a real entry-level phone (L109, L308). Running the latency spec only while no other session is active is an operating rule, not code.
 GUARD: `tests/unit/latency-record.test.ts`
+
 ## L704 · Merged v2-next (L313 expert live banner) and showcase (L434 staff-summary) into claude/website-look — 21 Nov 2026 (website-look session)
 
 MODE: A (resolved a conflict in a crisis-path file: src/routes/expert/+page.server.ts)
@@ -5395,6 +5399,7 @@ MODE: B (test synchronisation; no app code)
 **CHANGE:** the test waits until the page shows his kept choice ("Dark" checked, 15 s) before tapping "Light". Only CI on WebKit can confirm it.
 **LISTED:** the brief wrong radio before the page starts is a small honesty gap in the product (the screen shows "Light" when he chose "Dark"). Not fixed here.
 GUARD: `tests/e2e/theme-switch.spec.ts` (cause unproven; CI confirms or refutes)
+
 ## L320 · CI's expert claim specs assumed the queue fits on page 1 (CI at 466aa0c: 573 open tickets, 12 pages) — 23–24 Nov 2026
 
 MODE: A (crisis path: the expert's claim view; tests only, no app change)
@@ -5705,6 +5710,7 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Playwright routes a service worker's own requests in Chromium only; in Firefox the route never fired (0 hits, CI on 15863eb), so the spec could not test anything there. The spec already skipped WebKit for the same reason; it now runs in Chromium only. The worker code is shared and passes there.
 - Listed in config/e2e-skips.v0.json (project firefox) with the reason and what would let it run (a server-side fault switch for test builds instead of route interception). Awaiting operator review.
 - GUARD: scripts/audit/e2e-skips.mjs (any skip not on the reviewed list fails CI); the spec still runs in full in Chromium.
+
 ## L712 — CI builder (gemini/ci-build): the merged branch type-checks again (19 Dec 2026)
 Branch `gemini/ci-build` = `origin/build/quality-tools` + `origin/tools/scaffold` (ledger conflict: both sides kept, nothing dropped) + `origin/build/ui-kit` (already contained).
 **DEFECT:** after the merge, type-ratchet failed: svelte-check errors in tools 37 → 46. All 9 new errors were implicit `any` parameters in `tools/gemini/scaffold.mjs` (from tools/scaffold, which never ran type-ratchet against this baseline). Fix: JSDoc types on the six helpers; no behaviour change (screen-stubs tests 4/4; `--dry` usage line unchanged).
@@ -5782,7 +5788,6 @@ LISTED: remove each entry, and its line in the gate exemption, once its findings
 - Seen once on CI, not repeated before: expert-refresh on WebKit (the open-ticket count fell from 11 to 10 while other specs shared the queue). Not touched.
 - Merged gemini/ci-build (L720, L721): home's Lighthouse LCP and performance score are advisory; every other budget stays hard.
 - GUARD: tests/e2e/admin-evidence-ui.spec.ts (refusal said, file saved, he stays on the page); tests/e2e/access-settings.spec.ts.
-
 
 ## L720 — home's Largest Contentful Paint is advisory; every other Lighthouse budget stays hard (20 Dec 2026)
 Operator, 20 Dec 2026 (decision relayed by the supervisor; go-ahead typed in this session: "Make Lighthouse advisory", for the load-time check only, with the size budgets kept hard). CI measured home's LCP at 3.1 s against a 2.5 s budget (runs 4.0, 3.9, 3.1 s); it fails on every branch. The fix is a tracked Screens-lane follow-up.
@@ -6146,7 +6151,6 @@ GUARD: `tests/e2e/offline-queue.spec.ts` ("our server refuses it", 15 tests; 11 
 - **Size:** notes for people in a fourth config file (`gbv.v0.json`) no longer go to phones. PR 2 has its own step for this (`client-notes.mjs`); when both are in main, keep only that one, with `crisis-retry.v0.json` and the gbv notes added to its list. Measured that way: first visit 131,776 of 132,000 bytes.
 GUARD: `tests/tier1/shared-phone-help.test.ts` (4 of 6 failed first), `tests/e2e/shared-phone-help.spec.ts`, `tests/unit/help-request-answers.test.ts`.
 
-
 ### F43 — DEFECT: signed out, a man pressed "I'm not safe" and no person was told (23 Dec; found in F41; operator: "Yes, send it", relayed by the supervisor)
 - **What went wrong:** his session had ended (12 hours, or signed out elsewhere). The server answered 401, the phone kept the request, and the line said it goes "when there's signal", which was not true.
 - **Now:** it goes at once, top tier, without a name, one request per one-time reference. No consent record, no account in the ticket or the audit log, no request id in the answer. Under the numbers he reads that it was sent without his name and that they cannot reply to him in the app. The kept copy is removed, so it cannot go again under his name.
@@ -6169,14 +6173,12 @@ GUARD: `tests/tier1/signed-out-help.test.ts` (7; 5 of the first 6 failed first),
 - **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
 GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.
 
-
 ### F58 — DEFECT: notes for the builders showed on the help pages (23 Dec; found by PR 5's new check, asked for by the supervisor)
 - **What went wrong:** "(§12.4)" showed on `/help/numbers`, `/help/someone-else`, `/care` signed out and the error page; "⟦CLINICIAN-UNSIGNED⟧" showed on `/help/someone-else`. A man in trouble should not have to read our codes. Main has the same text.
 - **Now:** the pages say "Official source and date check pending." and "(draft guidance)". Both plain, honest lines stay. The marks are in `status` lines in `config/help-safety.v0.json`, for the clinician. No number changed.
 - **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
 - **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
 GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
-
 
 ### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
 - **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
@@ -6279,6 +6281,23 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **The fault:** `fileReport` marked every report about private messages as demo, from the time before private messages were real. A moderator could pass over a real abuse report. The report was always saved, with his reason.
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
+
+### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")
+- **Limits first:** every new word is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧; the home-safety lines also need a lawyer and a GBV-sector reviewer. Not tried on a real phone or with a screen reader. Not built because they belong to later pieces: "Call my net", the safety plan, a call-back. The post under the home-safety card still goes up at once (HP-15 waits for the operator).
+- **N20:** with his Crisis-features switch off, one screen asks both questions with three answers. With it on, the request goes at once as before, because an unanswered question must not hold up help; "I'm not <handle>" then takes the name off the same request, unless it already has messages. **Limit:** the audit log can't be changed, so its entry for a request that had already gone still holds the account id.
+- **N21:** the line follows what the server says: sent, alerted (a real alert to an on-call professional was accepted, never a pretend one, never one to an admin only), taken (a claim is live now), nobody yet, closed. The list's words "A counsellor is here" and "is free" say more than the server knows, so they are not used. His phone looks six times in ten minutes, only with the help screen in front of him, then only when he asks or comes back.
+- **N23:** `/help/write` has no scripts and opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧: no source names one, so the SMS goes to someone he picks and the page says why.
+- **HP-14:** three short lines, each beginning "If", because the word list can be wrong about him. "Not now" did nothing on this card or on the ordinary heavy one until today; it now closes them.
+- **X-29:** shown with every request where the site runs on demo rules and sends no real alerts.
+- **DEFECT (mine, found by `tests/e2e/one-request-per-action.spec.ts` in the full run):** after "I'm not safe" the phone asked the server where the request was in a loop, 138 times in 2 seconds: each answer redrew the page, and each redraw asked again. My tests checked the timer list, not the page. It now looks once per visit, and the checker itself refuses a look within 4 seconds unless he taps "Check again". Both new tests failed first.
+- **DEFECT (mine, found by the slow-network tests):** the demo label used the word "alerted", which no line may hold while nothing is confirmed. Reworded; the rule was not changed.
+- **DEFECT (mine, found on review):** "I'm not him" with no signal, then the button again: the screen said the waiting request carried the name. It did not. Fixed; the test failed first.
+GUARD: `tests/tier1/request-status.test.ts`, `tests/unit/request-watch.test.ts`, `tests/unit/showcase.test.ts`, `tests/e2e/help-card.spec.ts`.
+
+### F79 — The 55 help screens checked against the code (25 Dec)
+- **Limits first:** nothing was built. No screen is marked "works": 13 partly work, one page is not connected, 35 are not built, 6 wait for the operator. Chrome only. The written tracker (`docs/plan/screens-612-tracker.md`) was already out of date and was not remade here.
+- Marks and tests: `config/screens-612.v0.json`. Plan and open decisions: `docs/plan/help-55-2026-12-25.md`.
+- **Checked:** the browser tests cited (45 passed) and the four Tier 1 files closest to them (50 passed).
 
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
@@ -6391,6 +6410,14 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
 GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
 
+## L764 — the browser tests are shared out by how long they take, not by how many there are (25 Dec 2026, operator: "Yes, split them")
+**Limits first:** the plan uses times from one CI run (51785189555, main 27ff9d76). The new times below are worked out from it, not yet measured in CI. Two parts of the same length by plan can still differ by a few minutes on GitHub's machines. The times go stale slowly: a new test file counts as a middling one until someone measures again.
+- **Before:** 9 jobs, and a run waited for the longest: chromium 26 min, mobile-safari 26 and 13, mobile-chrome 21, webkit 19 and 12, firefox 17, 14 and 15.
+- **Now:** 12 jobs. Chromium 2 parts, mobile-chrome 2, mobile-safari 3, webkit 2, firefox 3. By plan: 12 to 16 minutes each, setup included.
+- **How:** `tools/e2e-part.mjs` gives each file, longest first, to the part with the least work so far (`config/e2e-times.v0.json`). A file is never cut in two. Workers, retries and time limits are unchanged; no new action or dependency.
+- **Nothing lost:** Playwright's own list for all 12 parts was compared with its full list for each browser: 1338, 1316, 1307, 1316 and 1307 tests, each in exactly one part. `scripts/audit/e2e-parts.mjs` makes the same comparison on what really ran, in the required `report` check; it failed when one file, and when one part, was left out.
+- **GUARD:** `tests/unit/e2e-part.test.ts` and `scripts/audit/e2e-parts.mjs`
+
 ## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
 - **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
@@ -6419,6 +6446,15 @@ GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 charac
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
 
+### F156 — DEFECT: four more ways the audit queue could lose, double or hold up entries (25 Dec; asked by the supervisor, on top of L764)
+- **Limits first:** shown by tests, not seen in use; nothing says whether it ever happened, and lost entries can't be recovered. The queue is still a file on one server's disk: if that disk is lost, so are its waiting entries (S-010). Entries queued by the old code carry no `queueId`, so a stop at the wrong moment can still write those twice. A process that opens the file just before a replay takes it, and writes to it only after that replay has finished, could still lose that one line; this needs it to be held up for the whole replay, and no test shows it.
+- **DEFECT, two server processes on one file:** both replayed it (30 entries were written as 60), and one could wipe what the other had just added. Now the queue file is only ever added to; a replay renames it first, and a lock in the audit database lets one replay run at a time.
+- **DEFECT, a stop after the insert and before the file was rewritten:** the entry was written twice. Each entry now carries a random `queueId`, kept in the log too, and the replay skips those already there.
+- **DEFECT, one half-written line:** nothing drained again and the depth read 0, so no alert. The line is now set aside in `<queue>.damaged` for a person, counted as lost (which alerts), and the rest goes on. A file that can't be read at all also alerts.
+- **DEFECT (found here), an entry the store will never take,** such as one holding a zero character: it stopped every entry behind it for good. Set aside and counted in the same way.
+- **Tests changed:** the shape test allows `queueId` and checks it is random. The L764 test now adds its entry while the store is really holding up the insert; what it expects is unchanged.
+GUARD: `tests/tier1/audit-queue.test.ts` (the F156 tests failed first).
+
 ## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
 - **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
@@ -6438,7 +6474,7 @@ GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `t
 GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
 
 ## L765 — one slow answer could refuse a test's sign-up at random (25 Dec 2026)
-**Limits first:** this gives the tests room; it does not make the shared count faster. How many sign-ups each part really reaches will show in CI from now on (the new check prints it); it is not known yet. The live limit is unchanged.
+**Limits first:** this gives the tests room; it does not make the shared count faster. Counted here for Chromium's two parts only: 250 and 275 (about 525 in one job, over the new stop of 480). The other browsers' counts will show in CI, where the new check prints them. The live limit is unchanged.
 - **DEFECT:** mobile-chrome failed on main (job 160104353741, 1 of 1,316 tests: `protect-offline.spec.ts:207`), a sign-up answered 429. All of a part's sign-ups come from one address. When the shared count takes over 300 ms the server counts alone and halves the limit (L98): 600 becomes 300 for the tests.
 - **Shown on main's code:** with 301 sign-ups counted, an ordinary one passed, one made while the count was held back 450 ms was refused, and the next passed. The same delay with few sign-ups counted refused nobody.
 - **Fix:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `ci.yml` and `playwright.config.ts`, the two lines the operator approved on 24 Dec ("Raise test limit", F90 on build/men-review). Tests get 1,200 an hour, 600 when halved. A production server still refuses to start with any multiplier.
@@ -6454,6 +6490,41 @@ GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns i
 - **Still not caught:** 45, listed in `docs/demo/stryker-report.md`. Several are log lines, but some are not: the answer to a repeated request, and the names of some audit entries.
 - **OPEN:** `checkin`, `crypto`, `auth`, `identity` and `moderation-assist` have never been measured.
 GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts` (each of the 10 bugs turns at least one red).
+
+## L776 — two tests cut the signal in a gap where the app itself still loses his report (25 Dec 2026)
+**Limits first:** seen once, on main in Firefox (run 51797645489); proven here in Chromium by holding the server's answer back, not in Firefox. **The gap is in the app and is NOT fixed here:** Home knows his name from `/api/me`, but keeps nothing for him until a second answer, `/api/dm/receipts`, is in. A man who loses signal between the two loses his report; the app tells him it can't say if it was sent. The Screens builder has that fix, with its own test.
+- **DEFECT:** the two G81 tests waited for "network quiet", which can come before that second question is even asked. With the signal cut then, they met the gap above by chance, instead of the slow phone they are about.
+- **Fix, tests only:** both wait for that answer first, as the other tests in those files do since L777. The slow part of the phone they are about comes after it.
+- **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
+- **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+## L781 — a page that never goes quiet says what it still has open (25 Dec 2026)
+**Limits first:** tried in Chromium only; the stall has only been seen in CI's Firefox, so whether this names its cause is not known until it happens again. It cannot see which fetch the service worker itself holds: an open request the server never got is the sign of it. The stall itself is NOT fixed.
+- **Seen again, twice, still OPEN (F66):** pull request 103, run 51847735908, and pull request 101, run 51847923076, both firefox 2/3, `tests/e2e/access-settings.spec.ts:19`. `/directory` was drawn and the network never went quiet in 120 s. Whether the server had answered everything is NOT known: the report cut its lines off (L784).
+- **Looked for, not found:** 154 tries in GitHub's Firefox (runs 51852038679 and 51856851379), most of them with this test among the first and 128 with the machine's memory cache cleared first: no stall. The test's place in its part (L764 moved it to the start) is not enough by itself: with the new order it stalled in 2 of 5 full jobs, with the old one in 0 of 4 that night.
+- **What it adds (tests only):** 30 s and 90 s into such a wait the job log says which requests the page still has open (no answer yet, or answer still arriving), whether the test server ever got each one, and the service worker's state (installing, waiting, active, in charge or not). It is said during the wait, because after a timeout the page is being closed. Paths only, never a query. No limit, retry or result changes.
+- **GUARD:** `tests/e2e/never-quiet.spec.ts`: an unanswered request and a half-sent answer are named; a quiet page shows nothing open. That last one caught a mistake in the first version, which called every finished file open.
+
+## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
+**Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
+- **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. The fix is in pull request 122 (F221), not merged yet.
+- **OPEN, Firefox's empty store after log-out.** Run 51837280983, firefox 1/3, `tests/e2e/dm.spec.ts:407`: `mcsa-messages` still listed, version 1, no stores, so none of his messages are in it. What makes it is still not known (F116, F125, F133).
+
+## L779 — every colour scan waits for the screen to stop moving (25 Dec 2026)
+**Limits first:** run here in Chromium only; Firefox and Safari are left to CI. Text that is too faint only during a fade is no longer found by a lucky scan (L758 was found that way; `tests/unit/no-loading-fade.test.ts` keeps that one).
+- **DEFECT:** 55 browser test files scanned colours without waiting for a fade to end. A scan that landed in the 180 ms ease-in failed with nothing wrong in the app: F79, F94, F106, F118, F134, and main's run 51837220833 (L777). Each was mended in its own file.
+- **Fix, tests only:** the wait (`tests/e2e/settled.ts`, moved out of `targets.ts` unchanged) is now in the one file every scan goes through, `tests/e2e/axe-in-page.ts`. After 6 s it scans anyway.
+- **Shown:** a scan asked for in the middle of a 1.2 s fade failed before and passes now; words that are really too faint are still found. All 70 files that scan: 573 passed, 0 failed.
+- **GUARD:** `tests/e2e/axe-waits.spec.ts` (failed first)
+
+## L777 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
+**Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
+- **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.
+- **Fix, tests only:** wait for the server's answer to "who is he?" on a first Home (F80, F83); read a phone store without ever making an empty one, which stopped the app saving in it (F81, F88, F92); scan colours once the screen has stopped moving (F79, F94); let a page arrive before going to the next (F86); wait for the post to reach the server's door, and for a mark to clear (F89).
+- **Also:** the weekly Fireside test looked for "Pinned." and matched "Nothing pinned." too whenever the moderator held another room with no pins. Seen here only, on a database with a room left over from an earlier run; the test now wants the exact words (`tests/e2e/fireside-weekly.spec.ts`).
+- **Seen on main before this was in:** 25 Dec, run 51837220833 (6889d27f), WebKit part 1 of 2, job 160259862260: 688 passed, 1 failed, `delete-reply-lost.spec.ts` line 29, colour contrast on "Checking if your delete went through". Shown here in Chromium, not in Safari: with the panel's 180 ms fade stretched, the same check fails (1.07:1 near the start of the fade); once it has ended, nothing is found. The app's colours are not at fault. That job was to be re-run once, for this known cause.
+- **Left out:** F84 (the app itself now waits, G80), F82 and F85 (main has its own), a change that only prints more detail, and tests for screens main does not have.
+- **GUARD:** `tests/e2e/post-offline.spec.ts`, `tests/e2e/protect-offline.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/today-card.spec.ts`, `tests/e2e/journal.spec.ts`, `tests/e2e/profile-details.spec.ts`, `tests/e2e/delete-reply-lost.spec.ts`
 
 ## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
 **Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
@@ -7331,6 +7402,7 @@ GUARD: `tests/unit/plan-reminder.test.ts`, `tests/e2e/plan-reminder.spec.ts`
 - **Wrong tests:** `waiting.spec.ts` looked for an error that lasted only until the server answered; `look-modes.spec.ts` looked for a wrapper the report panel no longer has.
 - **Also:** `docs/plan/size-proposal.md` says what a phone stores and how to halve it. A decision for the operator.
 GUARD: `tests/unit/e2e-no-js-state.test.ts`
+
 ### G39 — `main` merged into this branch: PRs 1, 3 and 4 (22 Dec 2026)
 - **Limitation first:** WebKit, Firefox and the container build cannot run here; CI has to prove them. Nothing was merged into `main`.
 - **Which version was kept:** CI's for SvelteKit 3, Vite (8.3.7, so this branch's 8.4.4 goes), the environment seam, `/access` and the offline tests, as agreed. This branch's for the first-load size budget (operator, 20 Dec: "Measure first load") and `sw-proxy-errors.spec.ts`, which meets a real proxy and so runs in every browser; `main`'s copy skips Firefox and WebKit. Its entries in `config/e2e-skips.v0.json` are now unused; they record the operator's answer, so they are left for review.
@@ -7431,7 +7503,6 @@ GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests
 - **Checks:** Chromium: `a11y`, `waiting`, `home-real`, `sync-honest-states` 194 passed (the five aside); `dm` 15 of 15. Type ratchet passes.
 GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiting.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
 
-
 ### F57 — The first-visit limit is 140 kB, and two CI test faults named (23 Dec 2026)
 - **Limitation first:** both test changes pass in Chromium only; whether they hold in Safari shows in CI. The Safari log-out change means Safari and Firefox no longer use the browser's own offline switch in that one test, so that switch is tested in Chromium alone there.
 - **Operator decision ("Raise to 140 kB"):** first-visit scripts for "/" may weigh 140 kB, up from 132 kB; recorded in the decisions file. Every page address adds about 40 bytes to that visit (F55). The other limits are unchanged.
@@ -7440,6 +7511,7 @@ GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiti
 - **Open, cause not proven:** `waiting.spec.ts:74` (Chromium, one of two runs), `goals.spec.ts:63` and `plan-reminder.spec.ts:122` (Safari), `profile-scene.spec.ts:73` (Chromium, one run).
 - **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
 GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
+
 ## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
 **DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
 - Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
@@ -7540,6 +7612,7 @@ GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the
 - **Unchanged:** a request claimed after the lockdown began, and any read on `/expert`, stays once per request. Anything unclaimed is refused. A held account reads nothing. Every read is logged with its reason, as break-glass, against the lockdown.
 - "Already held" is the claim's own start time. If the claim lapses and is taken again during the lockdown, it is a new claim: one read.  If either time cannot be read, the one-read rule applies. For the auditor to confirm. Decision recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`, with two others passed on by the supervisor (map opt-in, grootman details; nothing built for them here).
 GUARD: `tests/tier1/care-conversation.test.ts` (failing first: the conversation he already held; also claimed afterwards, held account, the queue page, a request he does not hold); `tests/tier1/lockdown.test.ts` (the old rule, untouched).
+
 ### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
 - Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
 GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
@@ -7588,14 +7661,12 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's
 - **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
 GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.
 
-
 ### F58 — DEFECT: notes for the builders showed on the help pages (23 Dec; found by PR 5's new check, asked for by the supervisor)
 - **What went wrong:** "(§12.4)" showed on `/help/numbers`, `/help/someone-else`, `/care` signed out and the error page; "⟦CLINICIAN-UNSIGNED⟧" showed on `/help/someone-else`. A man in trouble should not have to read our codes. Main has the same text.
 - **Now:** the pages say "Official source and date check pending." and "(draft guidance)". Both plain, honest lines stay. The marks are in `status` lines in `config/help-safety.v0.json`, for the clinician. No number changed.
 - **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
 - **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
 GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
-
 
 ### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
 - **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
@@ -7654,6 +7725,7 @@ GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`
 - **Two tests of ours corrected:** `after-checkin.spec.ts` expected "Checked in" after a check-in the server had refused, which is the fault main fixed; it now expects "Not saved" and no row. `contact.spec.ts` checked the admin page before it had opened.
 - **Checks:** unit and database 2,904 passed, 1 failed once and passed 3 of 3 alone (`tests/tier1/mfa.test.ts:94`, a 30-second code window turning over; main's, not changed); 27 of 27 audits; types 233 (src 171); all of Chromium 1,274 passed and the 2 above, which now pass; the five builder-note pages pass. First visit 132.09 kB of 140, saved JS 475.97 of 520.
 GUARD: `tests/e2e/after-checkin.spec.ts`, `tests/e2e/early-help.spec.ts`, `tests/unit/convert-mockup.test.ts`
+
 ### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
 - Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
 GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
@@ -7691,6 +7763,7 @@ GUARD: `tests/e2e/app-notice.spec.ts`
 - **How it showed:** CI, Chrome phone size, `passphrase-step.spec.ts:27` on `ee08bec`: "color-contrast .primary" on the delete panel, straight after it opened. 1,262 other tests passed.
 - **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
 ### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
 - **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
 - **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
@@ -7746,6 +7819,7 @@ GUARD: `tests/e2e/early-tap-counts.spec.ts` (F93: an early "I'm not safe right n
 - **Not measured, and passed on:** whether a man on a real iPhone sees a blank crisis screen in that state. No screenshot could be taken here (it waits for the same frame). The crisis screen is the Crisis builder's: written up in `docs/plan/needs-crisis.md`.
 - **Evidence:** the test fails on WebKit before the change (same call log as CI) and the file passes 6 of 6 after it on WebKit, mobile Safari, Firefox and Chromium.
 GUARD: `tests/e2e/early-tap-counts.spec.ts` (runs on all four engines in CI)
+
 ### G57 — main merged (PRs 48, 54, 55, 56, 61), and the first visit trimmed back under its limit (24 Dec 2026)
 - **Limits first:** the first visit has 32 bytes to spare (131.968 of 132 kB), so the next page or crisis change will pass it. The operator's "Raise to 140 kB" (23 Dec) is recorded on PR 5 and is not used here. Only Chromium runs here.
 - **Service worker:** `main`'s new version (F65: no wait on the phone's store without a limit) as it is, plus the saved-files filter from G56. Nothing else in it is ours. The only conflict was this ledger; both sides are kept.
@@ -7777,6 +7851,7 @@ Limits first: a test fix only; the app is unchanged. Not reproduced here; the ca
 **DEFECT (CI, PR 46 `cf5282b`, WebKit):** `tests/e2e/native-look.spec.ts:31` set text size to 1.5 and read 40 px, not 60. When the page's code starts it applies the man's saved text size (`src/routes/+layout.svelte`), which is 1 in a test. On a slow run that happened between the test's two lines.
 - The test now waits until the page's code is running (`html[data-ready]`) before it sets the size. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/native-look.spec.ts`
+
 ## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
 DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
 - `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
@@ -7923,6 +7998,7 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 **CHECKS:** unit and tier-1, all of it: 2,994 passed. Audits 27 of 27 after the fix above. Chromium: `honest-pages`, `early-tap-held`, bookings, plans, cosign, goals, onboarding 73/73; a11y, early-tap, scan-steps, crisis-path, progress, crew-huddles, waiting 447/447. First load 132.39 kB.
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
+
 ### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
 Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
 
@@ -7932,6 +8008,7 @@ Limits first: the fix is on the top branch only (`build/men-kept-words`), so pul
 **FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
 **CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
 GUARD: `tests/e2e/dm.spec.ts`
+
 ### F127 — Safari contrast reading on For family: the cause, and the test now waits for the real page (25 Dec 2026)
 Limits first: on the top branch only, like F125, so lower pull requests can still show it until the next merge from the base. Two other Safari contrast readings stay open (`look-modes.spec.ts:30`, `passphrase-step.spec.ts:32`): not looked at here. The CI failure could not be made to happen here, so the proof is the cause in the code plus 40 of 40 passing runs on mobile Safari here.
 
@@ -7939,6 +8016,7 @@ Limits first: on the top branch only, like F125, so lower pull requests can stil
 **CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
 **FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
 GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
+
 ### G71 — `main` at `d3a9ddc6` brought in (25 Dec 2026)
 - **Limits first:** MrsNqobiG/MCSA#77, 78 and 79 are approved but were not in `main` yet, so they are not here. Only Chromium runs here.
 - **No conflicts.** Nothing on the crisis path, consent, sign-in or the stores was changed on this side. It clears the type-count clash that turned CI red on `3c559631`.
@@ -8051,6 +8129,47 @@ GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 - Seen once there in Firefox, and NOT from this change: `slow-log-out.spec.ts:434` ("a store that can't be emptied") found a lock still held 1.5 s after the log-out. On the code before this change it failed 1 of 8 times, on this one 0 of 8. The cause is not known. Looked at again for the join: 30 of 30 clean in Firefox, and 39 of 39 with the machine overloaded, so it was not seen here. By reading, a lock is let go as soon as the phone answers the delete or the emptying. That store stays owed on purpose in this test, so every later look at it takes its lock again for a moment, and one look at 1.5 s can meet that. The test now waits, up to 10 s, until no such lock is held; one that is never let go still fails it. While a lock is held, that one store stays shut: the next man's page gives up after 3 s and says it can't open, his next log-out waits at most 3 s, and nobody is shown anything.
 GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 
+### F238 — A passphrase he could set but never confirm (26 Dec 2026)
+Limits first: the two new lines are ⟦COPY-UNREVIEWED⟧. A man who already set a longer one at `/recover` keeps it until he recovers again with another code (synthetic accounts only so far). The hint under the box still names only the shortest length.
+
+**DEFECT (left open in F69):** `/recover` took a new passphrase of any length, but every check that asks for it again stops at 200 characters. Such a man could sign in, and could never take a copy of his data, delete his account or get new codes (s23/s24). At sign-up a longer one was refused with "That did not work", and no reason.
+**FIX:** one limit (`MAX_PASSPHRASE`, `src/lib/server/auth.ts`) for setting and for checking. `/recover` says what is wrong before his code is used, so the code still works; sign-up gives the reason.
+- Sign-up's own schema has no longest length now, so it was tried on the built server: with the image's limit (1 MB, `BODY_SIZE_LIMIT` in `Dockerfile`) and with the server's own default, a 2,000,000-character passphrase is refused as a bad request, and 201 to 900,000 characters are refused before any hashing, in under 0.2 seconds.
+GUARD: `tests/tier1/confirm-himself.test.ts` (201 refused at sign-up and recovery, the same code then works with 200, and that one opens his copy; failed first).
+
+### F237 — Help beside nine more boxes (26 Dec 2026)
+Limits first: the word list is still clinician-unsigned and only chooses what HE sees; nothing is sent, held or kept because of it. Without JavaScript there is no offer, only the help link every page has. Not covered: the note on a report (it is about another man; "I'm worried about him" is on that page), and "Ask an expert", which is not connected and is being rebuilt on `build/men-ask-expert`; that page should get the offer there.
+
+**DEFECT:** nine places let a man write in his own words and showed him no help when they sounded heavy, as the ordinary journal, posts and messages do: the guided journal of a Plan, the note after a tool, the brother's fund (for himself, and naming a brother), asking for a Fireside, starting a crew, sharing how it went, a new Plan, a new goal, and changing either one's step (a Plan from a lesson already had it).
+**FIX:** the Plan journal does what the ordinary journal does: once saved, the same card from `src/lib/journal.js`, worked out on his phone and kept nowhere; all ten answers count. The others use the one offer (`src/lib/look/HeavyOffer.svelte`): it never stops him sending, and it is still there after his words have gone and the form with them.
+- OPEN, found while mending the midnight tests: a crew huddle whose hour runs past midnight would show as next week's (`huddleAt` in `src/lib/server/crew-huddles.ts`). None on offer does (08:00, 16:00, 19:00, an hour each). This has to change before any late time is offered.
+GUARD: `tests/e2e/more-offers.spec.ts`, `tests/e2e/brothers-fund.spec.ts` (each failed on the code before it).
+
+### F165 — Help is offered at every box whose words reach the human queue: rooms, rallies, private Firesides, awards (25 Dec 2026)
+Limits first: the offer goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list (F164) and misses what the list misses. Its wording is the one other reply boxes already use, ⟦COPY-UNREVIEWED⟧. It is kept in memory only: leaving the screen takes it away. The extra room under the thread needs a browser that knows `:has`; an older one shows the offer but may cover the last message until he scrolls or clears the box. Not checked on a real phone or with TalkBack.
+
+**DEFECT:** what a man wrote in a room, under a rally, in a private Fireside or about a crew award went through the pre-sort like any post, but those four boxes showed him no help. "I want to kill myself" there reached the queue only, and only with his crisis features on.
+**FIX:** the shared offer (`src/lib/look/HeavyOffer.svelte`) at all four. It never stops him sending, says nothing about what the app thinks, and stays once his words are sent.
+**ALSO (a test only):** `tests/e2e/ai-assist.spec.ts` found its post by its first 40 characters, the same on every run, so on a used database it waited on an older post. It now uses the whole text. `tests/e2e/fireside-weekly.spec.ts` took "Nothing pinned." for "Pinned." where other rooms were left over; it now asks for the exact word.
+**CHECKS:** the new and changed tests with their neighbours in all 5 browser projects; 2,287 unit tests; 27 of 27 audits; home download 133.8 kB (limit 140). Once, in WebKit, the weekly Fireside test was told "This Fireside is not here"; it passed on every later run (6 of 6 in WebKit, on this code and on the code before), and the cause is not known.
+**OPEN, cause not known:** `tests/e2e/fireside-weekly.spec.ts:35` ("the moderator writes rules, pins and a weekly time…") failed once in WebKit at line 48: `/firesides/rules` said "This Fireside is not here, or it is for its members only." for a room the test had just made. A local run on 25 Dec 2026 on a new database, with Chromium running the same file beside it (1 failed, 9 passed); its log was not kept. Not a CI run. If it is seen again, keep the log and look at the answer to the rules request first.
+**OPEN, cause not proven:** `tests/e2e/help-csp.spec.ts:63` failed once in the full Chromium run of this branch (25 Dec 2026: 1,359 passed, 1 failed, 2 left out by the clock at midnight; Tier 1 925 passed): the service worker had not installed within the test's 8 s, with two more browser runs on the same machine. This branch changes neither the worker nor that test. Alone it passed 8 of 8, and so did the two that were left out. Watch it in this branch's own CI run.
+GUARD: `tests/e2e/reply-help.spec.ts`, `tests/e2e/firesides.spec.ts`, `tests/e2e/crew-huddles.spec.ts` (all four boxes fail on the code before this)
+
+### F221 — After a check-in, nothing that loads late moves the links he is tapping (25 Dec 2026)
+Limits first: with a slow or no signal the links show after one second, where they used to show at once; until then the card shows only its heading. The cards under this one on Majita can still move when it grows. Not tried on a real phone. ⟦COPY-UNREVIEWED⟧ as before; no wording changed.
+
+**DEFECT:** two things came in above links he was already looking at. "You're one of 10 majita who checked in today" pushed them all down 36 px. His crews pushed "Talk to a professional" and "Not now" down. When that came between finger down and finger up, the tap did nothing. The number needs enough men checked in to show, so it was seen only on a used database: `tests/e2e/after-checkin.spec.ts:117` on PR 113 (mobile-safari 1/2, CI run 51837280983) stayed on Home. That this is what happened in that run is the likely reading, not proven.
+**FIX** (`src/lib/look/AfterCheckin.svelte`): the number is last in the card. The links wait for his crews for a second at most and then show together, in the same order as before. Crews that come later stand under "Not now", so nothing he can tap in the card moves.
+GUARD: `tests/e2e/after-checkin.spec.ts` (its F221 tests fail on the code before this)
+
+### F166 — "Not now" on the composer's help card covers only the words he had written (25 Dec 2026)
+Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse words the list does not know do not bring the card back. The same term written again does not either.
+
+**DEFECT:** found in review before PR 102 was merged. "Not now" was remembered by kind of card, and all distress words are one kind. A man who wrote "tired of load shedding", tapped Not now, then added "I want to kill myself" got no card. A test expected this.
+**FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
+GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
@@ -8060,6 +8179,13 @@ GUARD: `tests/e2e/profile-details.spec.ts`
 Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
 GUARD: `tests/tier1/reports.test.ts`
+
+### F157 — DEFECT: one page that never answered kept the help card from working without signal (25 Dec; found while looking for the cause of a failed offline test on the help-screen branch)
+- **Limits first:** the failure that led here ("the service worker must install", once in a full Chrome run, `tests/e2e/help-csp.spec.ts`) shows exactly what this fault shows, but that run's record of which file was slow is gone, so this is the likely cause and not the proven one. The app's own files must still all arrive first, with no time limit: without them the app would not open offline. On a slow line, some of the other pages may now be kept on the next open instead of the first.
+- **DEFECT:** when the worker installs it saves the card, the app's files, the app page and about fourteen other pages, and it took over only when every one had answered. With one page held back it never did, so with no signal there was no card.
+- **Now:** the app page and the others get five seconds together. The card and the app's files come first, as before.
+- **Ruled out:** load-shedding (it never refuses help, the worker or the app's files) and the status loop of F82 on its own (measured on one machine, 10 installs each: 0.9 to 1.5 s with it and 0.6 to 1.1 s without; under heavy load 1.6 to 2.4 s and 1.1 to 1.8 s; the test allows 8).
+GUARD: `tests/e2e/install-wait.spec.ts` (both tests failed first).
 
 ### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
 Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
@@ -8200,3 +8326,67 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - Tested as well: a signed-in man with no log-out owed keeps his inbox, and so does a new man who signs in while the last man's log-out is owed.
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+## L790 — the huddle and weekly Fireside tests run at any hour, midnight included (25 Dec 2026)
+**Limits first:** tests only; nothing a man sees changes. A test that starts less than its own time limit (90 or 120 seconds) before midnight in South Africa now waits for the new day first, so a run then takes up to 2 minutes longer. Real midnight was not used: a throwaway copy moved South African time so that midnight fell where it was wanted, on the Android Chrome project only. Other tests that depend on the date without saying so were not looked for.
+- DEFECT: three browser tests left themselves out near midnight (the huddle 23:57 to 00:00, the early arrival 23:55 to 00:05, the weekly Fireside 23:51 to 00:00), and CI counts a skip as a failure. PR 111's Android Chrome job failed that way at 00:04 on 26 December, with its other 1,340 tests passed.
+- DEFECT: the heavy-words huddle test had no such guard and really failed when midnight fell inside it: the huddle became next week's, and the test waited 90 seconds for a button that was gone.
+- FIX: `tests/e2e/sa-midnight.ts`. Each of the four waits only if midnight falls inside its own time limit, and the early arrival no longer takes 3 minutes off a start time, which went below 00:00 just after midnight. The skip check itself is unchanged.
+- CHECKED: 30 and 40 seconds before the pretend midnight, just after it, and 160 and 240 seconds before it: all four passed every time. The old tests at 30 seconds: three left out.
+GUARD: `tests/unit/sa-midnight.test.ts` — the wait at every minute of the day, and no browser test may skip itself by the clock (it named all three on the old code).
+
+## L782 — CI's `report` job still looked for Chromium under its old, single part (25 Dec 2026)
+**Limits first:** GitHub's stored results can't be downloaded from here, so the script was run on made-up results, not on pull request 100's own.
+- DEFECT: L764 cut Chromium in two, but one line of `report` still read the latency numbers from `ci-chromium-1-of-1`. That job runs last and only once every other job has ended, so it first showed on pull request 100: all 14 other jobs green, `report` red.
+GUARD: `tests/unit/ci-report-step.test.ts` runs the script from `.github/workflows/ci.yml` itself, on results for every part in the matrix, with the latency file in either Chromium part. It failed with the old line put back.
+
+## L783 — a check that a note is unreadable was tripped by chance (25 Dec 2026)
+**Limits first:** a test change only; the note on the phone was encrypted, as it should be.
+- DEFECT: the test looks for readable words in the encrypted note, "tag" among them with no quotes. Three letters in any case turn up in scrambled bytes now and then, and did on pull request 101 (mobile-safari 2/3). It now looks for `"tag"`, as the word would stand if the note were readable.
+GUARD: `tests/e2e/early-not-safe.spec.ts`
+
+## L784 — the page-load report could cut off the very request it was looking for (25 Dec 2026)
+**Limits first:** a report only; it changes no result, and it does not explain the Firefox stall (L781).
+- DEFECT: requests still unanswered shared 60 lines with every form sent by any test. In both `/directory` stalls of 25 Dec the forms filled all 60, so an unanswered request from the start of the two minutes would not have shown. Those two reports prove nothing either way about the server. Unanswered requests now come first, with their own 60 lines.
+GUARD: `tests/unit/load-failure-reporter.test.ts`
+
+## L785 — CI's summary stopped short when Chromium's latency numbers were missing (25 Dec 2026)
+**Limits first:** found by trying the last job's steps on made-up results; not seen in a CI run. It could never turn a failed run green, only hide what failed.
+- DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
+- Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
+GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
+
+## L793 — the check-in test asks whether his check-ins are gone, not whether the browser still lists them (25 Dec 2026)
+**Limits first:** tests only; nothing in the app changes. A slow delete was made on purpose and gives the same failure; that this is what happened on the CI machine is likely, not shown. Why a delete there can take over 5 seconds is still not known (F206). Checked here in Chromium only; CI runs the other four.
+- **DEFECT:** PR 100's Firefox part 2 failed at `tests/e2e/week-checkins.spec.ts:111`: 5 seconds after log-out the browser still listed one `mcsa-week` store. A browser lists a store until its delete has finished, so the test failed for a delete that was only slow. F206 had put this right in the messages test alone.
+- **FIX:** F206's check is now `tests/e2e/store-gone.ts`, used by both tests. It opens the store, which waits for a delete: either it had to make a new one (his is gone) or it found one (left behind, a failure). Both men's stores on the phone are asked for by name.
+GUARD: `tests/e2e/week-checkins.spec.ts`, `tests/e2e/dm.spec.ts`. With another tab holding the store for 8 seconds, the old check failed ("Expected 0, Received 1") and the new one passed; with a store left behind, and with a delete that never ends, the new one still fails.
+
+### F231 — A professional's papers are deleted with his account, and survive a release (25 Dec 2026)
+- **Limits first:** each server has its own disk, so with two servers only the papers on the one that runs the clean-up go. Papers left behind by accounts deleted before this fix are not looked for: the app has only ever held made-up ones. How long the papers of a man who keeps his account stay is still not decided ⟦OPEN-OPERATOR⟧. Not tried on the real server; no deployment was made.
+- **DEFECT 1 (in main, found while writing the notice for professionals):** when his account was deleted for good the rows went, but his ID, certificate and proof of practice stayed on the disk with nothing left that knew of them (POPIA s24). Now they go first. If the disk refuses, nothing of his is deleted yet and the next run tries again.
+- **DEFECT 2:** the image never said where papers live, so they would have been written inside the container and lost at the next release. They now go to the volume, beside the log queue.
+GUARD: `tests/tier1/experts.test.ts` (failed before), `tests/unit/distroless-image.test.ts`
+
+## L827 — PR 102 and the log-out fix joined: "I'm not him" and a log-out in another tab (26 Dec 2026)
+**Limits first:** settled in batch 1, on the final log-out commit (a430b16e); not part of PR 102's approved commit, so the operator is asked for the joined one. Tried in Chromium only, against a real database; synthetic accounts.
+- **Joined, both sides kept:** `src/lib/MockupApp.svelte` (setState feeds the request watch and holds the log-out), `src/lib/help-request.js`, `.github/workflows/ci.yml` (PR 103's parts and minimum, and the latency line that copes with no file).
+- DEFECT: joined as the two sides stood, a man whose request had gone, who then said "I'm not <handle>" with no signal and was logged out in another tab, went on reading "Saved on this phone" when nothing was kept. The marked request is open again now, so it hears the log-out: "Not sent", and the open page sends it when signal is back.
+GUARD: `tests/unit/not-him-log-out.test.ts`
+- DEFECT: when the log-out landed while the kept copy was being swapped for the marked one, the new copy was written to a phone that had just been cleared. Nothing is written once the log-out has landed.
+GUARD: `tests/unit/not-him-log-out.test.ts`, and on the real queue `tests/e2e/not-him-log-out.spec.ts`: one request, marked, and the next man on the phone neither sends it nor has it.
+- **Batch 1:** the final log-out commit, then PRs 103, 100, 101, 102, 122, 125, 126, 129, 130, 131, 132 and 124, each as approved. By hand: the three files above, and this log, joined entry by entry. L765 was written twice; the newer text (PR 103) stands.
+
+## L883 — "I'm not <name>" after a log-out in another tab, and after the queue delivered it first (26 Dec 2026)
+**Limits first:** for batch 1. Shown with unit tests; the real pages were run in Chromium only.
+- FINDING (the merge queue rehearsal, L882 on `claude/queue-rehearsal`): on batch 1 as joined, a man logged out by another tab who then pressed "I'm not <name>" got a new copy of the request kept on the cleared phone, and was told it was saved. Git showed no clash. The rehearsal's fix is taken over: once logged out elsewhere, nothing is kept again and he is never told it is.
+- Kept from batch 1: if the log-out comes while the marked copy is being kept, that copy is removed as well.
+- FINDING (new, in PR 102 and in both joins): the queue can deliver the first copy while this page's own try is still on its way. If he then pressed "I'm not <name>", the page never sent the marked request: a kept copy waited for the queue's next turn, and if the phone could keep nothing it was never sent. It now goes as soon as the first try lands, with the same reference.
+- What L827 did and this no longer does: after a log-out in another tab, "I'm not <name>" with no signal kept a marked copy. Now nothing is kept, so if he closes the page before signal is back the request is gone. He is told it is not sent and not kept, and the numbers stay on the screen. L827's tests now ask for this.
+- OPEN, not changed here: a NEW "I'm not safe" press on a page still open under his name, after another tab logged him out, still keeps a copy and says "Saved on this phone" (seen in Chromium, no signal). For the crisis review to decide.
+GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.test.ts`, `tests/e2e/not-him-log-out.spec.ts`
+
+## L886 — batch 1 joined again, on the log-out fix (27 Dec 2026)
+**Limits first:** a join, not a merge into main. Browser tests here ran in Chromium only.
+- **What:** the log-out fix, with the twelve approved commits of batch 1 (L827) at the same hashes and the help-request repair (L883).
+- Four files clashed. This log, entry by entry. The recovery address keeps both the log-out fix's note of whose phone it is and the passphrase limit. The message and check-in week tests ask `leftOf()`; the week test also waits, as before, until the page he left is gone. `tests/e2e/store-gone.ts` was the weaker second rule and nothing uses it any more, so it is removed.

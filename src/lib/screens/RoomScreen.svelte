@@ -3,6 +3,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   let { v } = $props();
 </script>
 
@@ -64,6 +65,7 @@
     </div>
   {/if}
   {#if !v.roomClosed}<div class="compose">
+    {#key v.room.id}<HeavyOffer text={v.roomText} verb="send" />{/key}
     <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" />
     <button class="lk-ibtn fill send" data-action="sendRoomMsg" onclick={v.sendRoomMsg} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>{/if}
@@ -94,6 +96,10 @@
   .rep { display: flex; justify-content: flex-end; }
   .report { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
+  /* F165: the help offer sits above the box, and the thread can still scroll clear of it */
+  .compose:has(:global(.heavy-offer)) { flex-wrap: wrap; }
+  .compose > :global(.heavy-offer) { flex: 0 0 100%; box-sizing: border-box; }
+  .lk:has(:global(.heavy-offer)) .body { padding-bottom: calc(260px * var(--lk-a)); }
   .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }
   .compose input:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }

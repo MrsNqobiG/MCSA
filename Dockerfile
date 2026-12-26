@@ -31,6 +31,8 @@ COPY --from=build --chown=65532:65532 /app/config ./config
 COPY --from=build --chown=65532:65532 /app/docs/extracted ./docs/extracted
 # AD1: the durable audit-write queue lives on a mounted volume, not in the container's ephemeral disk
 ENV AUDIT_QUEUE_PATH=/data/audit-queue.jsonl
+# F231: a professional's papers live on the same volume; inside the container they would be lost at every deploy
+ENV CREDENTIAL_DIR=/data/credentials
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT []

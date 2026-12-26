@@ -8223,3 +8223,10 @@ GUARD: `tests/tier1/reports-edges.test.ts`
 - **DEFECT (tests):** bugs like these passed every test on that list: the audit log not naming who raised, sent out or returned a request; the words "it was returned" lost for the expert whose claim lapsed; a repeat of a top-tier request told it was not sent out; the wait on the phone dropped before the human saw it; no warning, or a false one, when requests go back to the queue.
 - **Fix:** the three files are on the list, with one new file, 9 tests, on the real database. The 32 bugs outside those 53 were planted again one by one, against the new file alone: all 32 are caught.
 GUARD: `tests/tier1/triage-edges.test.ts`
+
+## L800 — tests for how direct messages are earned, and who counts as staff (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 60 of `dm.ts`: 89 of 123 planted bugs caught on clean databases, before these tests. The rest of the file is still being measured, so `dm` has no score yet.
+- **DEFECT (tests):** bugs like these passed every test: a moderator, an admin or a verified expert made to earn messages like a new man, or an expert still waiting for checks let straight in; an admin able to start a conversation; four of the five marks on the way to messages wrong, or missing.
+- **Fix:** one new file, 5 tests, on the real database. The 34 bugs that got through were planted again one by one, against that file alone: 33 are caught. It and `talk-edges` are now on the tool's list for `dm`.
+- **Still not caught:** 1, harmless on reading: it matters only if an account's age equals the limit to the microsecond.
+GUARD: `tests/tier1/dm-edges.test.ts`

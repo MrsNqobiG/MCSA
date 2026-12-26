@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
-import { settled } from './targets';
+import { pressInView, settled } from './targets';
 
 /** G114: his own pages (goals, journal, awards, milestones, pros, editing and seeing his profile) without cards (docs/design/fire-2026-12-25). Only the look changed. */
 test.use({ serviceWorkers: 'block' });
@@ -24,11 +24,11 @@ async function ready(page: Page) {
   await page.getByLabel('Your goal, in your own words').fill('Phone-free time with my child');
   await page.getByLabel('When (a time or a place)').fill('after supper');
   await page.getByLabel('I will (one tiny step)').fill('put my phone in the kitchen');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.locator('h3')).toHaveText('Phone-free time with my child');
   await page.goto('/journal');
   await page.locator('#entry').fill('Synthetic line about a good day.');
-  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save to this phone' }));
   await expect(page.locator('.text')).toHaveText('Synthetic line about a good day.');
 }
 
@@ -59,7 +59,7 @@ test('the plain help card in the journal keeps its frame, and his goal is the st
   await ready(page);
   await page.goto('/goals'); expect(await page.locator('h3').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(30);
   expect(await page.locator('.goal').first().evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // each goal keeps its card (operator, 26 Dec)
-  await page.goto('/journal'); await page.locator('#entry').fill('I want to die'); await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await page.goto('/journal'); await page.locator('#entry').fill('I want to die'); await pressInView(page.getByRole('button', { name: 'Save to this phone' }));
   const card = page.locator('aside.card'); await expect(card).toBeVisible();
   expect(await card.evaluate((e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.fontFamily.split(',')[0]]; })).toEqual(['2px', 'system-ui']);
 });

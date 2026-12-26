@@ -98,7 +98,7 @@
   {/if}
 
   <p class="status-line" role="status" aria-live="assertive" aria-atomic="true">
-    {data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
+    {data.queueFailed ? `The waiting list could not load just now.${data.mine.length ? ' Your claimed tickets are above.' : ''} Check for new tickets again in a moment.` : data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
   </p>
   {#if data.queue.page > 1 && data.queue.tier1 > 0}
     <!-- review, 10 Nov: on a later page the Tier 1 tickets are not on screen; never let that be missed -->
@@ -108,7 +108,7 @@
   <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
   <ExpertLiveBanner mark={data.mark} />
 
-  {#if data.tickets.length === 0}
+  {#if data.tickets.length === 0 && !data.queueFailed}
     <p class="empty">No open tickets.</p>
   {/if}
 

@@ -30,11 +30,16 @@ const CSP = [
   "object-src 'none'"
 ].join('; ');
 
+// The browser may keep the card for a day. With this the phone can ask "has it changed?" and pay for the card only if it has:
+// SvelteKit answers 304 to a match by itself.
+const ETAG = `"${createHash('sha256').update(html).digest('base64url').slice(0, 32)}"`;
+
 export const GET: RequestHandler = () =>
   new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'public, max-age=86400, stale-while-revalidate=2592000',
+      etag: ETAG,
       'content-security-policy': CSP
     }
   });

@@ -10,6 +10,7 @@ import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
+import { log } from '$lib/server/log';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -23,33 +24,23 @@ import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 const PAGE_SIZE = 50;
 const OPEN = `status IN ('open','broadcast','fallback')`;
 
-export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
-  // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
-  setHeaders({ 'cache-control': 'no-store' });
-  if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
-  const me = requireStaff(locals, ['expert'], 'verified expert role');
-  await sweepTimeouts();
+async function waitingList(url: URL) {
   // the count and the page come from ONE snapshot (review, 10 Nov), so the line and the list never disagree
   const client = await getPool('clinical').connect();
-  let counts: { total: number; tier1: number };
-  let mark: QueueMark; // L313: the live banner's baseline, from this snapshot (one definition: queue-watch.ts)
-  let rows: Record<string, any>[];
-  let page: number;
-  let pages: number;
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    counts = (await client.query(
+    const counts = (await client.query(
       `SELECT count(*)::int AS total, (count(*) FILTER (WHERE severity_tier = 1))::int AS tier1 FROM clinical.crisis_tickets WHERE ${OPEN}`
     )).rows[0] as { total: number; tier1: number };
-    mark = await queueMark(client);
-    pages = Math.max(1, Math.ceil(counts.total / PAGE_SIZE));
+    const mark: QueueMark = await queueMark(client); // L313: the live banner's baseline, from this snapshot (one definition: queue-watch.ts)
+    const pages = Math.max(1, Math.ceil(counts.total / PAGE_SIZE));
     // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
     const asked = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
-    page = Math.min(pages, Math.max(1, Number.isFinite(asked) ? asked : 1));
+    const page = Math.min(pages, Math.max(1, Number.isFinite(asked) ? asked : 1));
     // Tier 1 first, then the one waiting longest; id last, so the order is total. The queue is live: a ticket claimed
     // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
     // is always one tap away (review, 10 Nov).
-    rows = (await client.query(
+    const rows: Record<string, any>[] = (await client.query(
       `SELECT id, created_at, source, severity_tier, status, timeout_at
          FROM clinical.crisis_tickets
         WHERE ${OPEN}
@@ -58,12 +49,25 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       [PAGE_SIZE, (page - 1) * PAGE_SIZE]
     )).rows;
     await client.query('COMMIT');
+    return { counts, mark, rows, page, pages };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally {
     client.release();
   }
+}
+
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
+  setHeaders({ 'cache-control': 'no-store' });
+  if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
+  const me = requireStaff(locals, ['expert'], 'verified expert role');
+  // Neither the sweep nor the waiting list may take the page down with it: the men he already holds are read on their own below.
+  await sweepTimeouts().catch(() => { log.error('sweep_failed', {}); });
+  const list = await waitingList(url).catch(() => { log.error('expert_queue_failed', {}); return null; });
+  // no list, no baseline: the live banner then counts from nothing, so a ticket that is waiting shows as new, never hidden
+  const { counts, mark, rows, page, pages } = list ?? { counts: { total: 0, tier1: 0 }, mark: { open: 0, latest: null }, rows: [], page: 1, pages: 1 };
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
@@ -81,6 +85,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
+    queueFailed: list === null,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }
   };

@@ -108,8 +108,8 @@ test('the verification queue and its page data are never kept by the browser', a
 });
 
 // L365 review: signed out, so this always runs: every staff and privacy path says no-store, even on its redirect to sign
-// in, and its page data too; a lookalike path and /help do not (the card keeps its own policy and long public cache)
-test('no-store on every staff and privacy path and its page data, never on /help or a lookalike', async ({ request }) => {
+// in, and its page data too; /help and the directory do not (the card keeps its own policy and long public cache)
+test('no-store on every staff and privacy path and its page data, never on /help or the directory', async ({ request }) => {
   for (const p of ['/verify', '/admin', '/admin/security', '/expert', '/moderate', '/review', '/privacy', '/admin/__data.json']) {
     const res = await request.get(p, { maxRedirects: 0 });
     expect(res.headers()['cache-control'] ?? '', p).toContain('no-store');
@@ -117,8 +117,8 @@ test('no-store on every staff and privacy path and its page data, never on /help
   const help = await request.get('/help');
   expect(help.headers()['cache-control'] ?? '').not.toContain('no-store');
   expect(help.headers()['content-security-policy'] ?? '').toContain("script-src 'none'");
-  const look = await request.get('/privacyx', { maxRedirects: 0 });
-  expect(look.headers()['cache-control'] ?? '').not.toContain('no-store');
+  // anything that does not say it is public is not kept either (tests/unit/every-answer.test.ts); the directory says so
+  expect((await request.get('/directory')).headers()['cache-control'] ?? '').not.toContain('no-store');
 });
 
 test('an API refusal or a missing API address still carries frame-ancestors \'none\'', async ({ request }) => {

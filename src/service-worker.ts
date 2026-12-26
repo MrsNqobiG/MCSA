@@ -108,6 +108,12 @@ async function keptOr(key: RequestInfo, ms: number, network: (signal: AbortSigna
 }
 /** Keep a copy for next time; the answer never waits for it. */
 const keep = (name: string, key: RequestInfo, res: Response) => { const copy = res.clone(); return caches.open(name).then((c) => c.put(key, copy)).catch(() => {}); };
+/** The card as handed to the page is not kept by the browser too: WebKit then showed its own day-old copy and never asked this
+ *  worker again. On any fault the card goes out as it is: nothing here may stand between him and the numbers. */
+function askMeNextTime(card: Response): Response {
+  try { const headers = new Headers(card.headers); headers.set('cache-control', 'no-store'); return new Response(card.body, { status: card.status, headers }); }
+  catch { return card; }
+}
 /** A picture from the network, kept for next time. */
 const download = (request: Request) => async (signal: AbortSignal) => { const res = await fetch(request, { signal }); if (res.ok) void keep(ART, request, res); return res; };
 const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } }); // L359: the worker's own answers carry a policy too
@@ -119,7 +125,8 @@ self.addEventListener('install', (event) => {
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await help.add(HELP_URL); // the card MUST cache or install fails loudly
+        // the card MUST cache or install fails loudly; 'reload': never the copy the browser itself kept from before a correction
+        await help.add(new Request(HELP_URL, { cache: 'reload' }));
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -156,14 +163,16 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
     event.respondWith(
       (async () => {
-        const refresh = fetch(event.request)
+        // 'no-cache': our server is asked every time, so a corrected card is on his phone at the next open; unchanged, it costs a 304
+        const refresh = fetch(new Request(HELP_URL, { cache: 'no-cache' }))
           .then((res) => {
             if (res.ok) void keep(HELP, HELP_URL, res);
             return res;
           })
           .catch(() => { beacon('help_fetch_failed'); return undefined; });
         // L164: never a proxy's error page in place of the numbers
-        return (await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS))) ?? numbersPage();
+        const card = await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS));
+        return card ? askMeNextTime(card) : numbersPage();
       })()
     );
     return;

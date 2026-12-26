@@ -8066,3 +8066,7 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 ## L941 — When the server cannot look his session up, it says so (26 Dec, security builder)
 **DEFECTS:** (1) `/api/me` said "signed out" on a failed lookup, so his phone forgot him and could not keep a later help request. (2) Log-out said "ok" while the session lived on. (3) 22 personal API answers could be kept by the browser after log-out. (4) A statement the app gave up on ran on in the database. (5) An escaped `/%61pi/` address skipped the other-site check.
 GUARD: `tests/unit/every-answer.test.ts`, `tests/tier1/db-server-timeouts.test.ts`, `tests/e2e/session-lookup.spec.ts`.
+
+## L943 — An expert keeps sight of the man he holds; a corrected help card arrives at the next open (26 Dec, crisis builder)
+**DEFECTS:** (1) If the waiting list could not be read, the whole expert page failed, so he could not see or renew the request he already held. The list now fails alone and says so. (2) The phone checked the help card through the browser's own day-old copy, so a corrected number could be stored wrong again. It now asks our server; an unchanged card costs nothing.
+GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.

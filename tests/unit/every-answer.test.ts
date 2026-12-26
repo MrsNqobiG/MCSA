@@ -13,7 +13,7 @@ let handle: Handle;
 beforeAll(async () => { handle = (await import('../../src/hooks.server')).handle as unknown as Handle; });
 afterEach(() => { auth.getSession.mockReset(); auth.signOut.mockReset(); });
 
-const jar = (sid?: string) => ({ gone: false, get: () => sid, delete() { this.gone = true; } });
+const jar = (sid?: string) => ({ gone: false, get: (n: string) => (n === 'mcsa_session' ? sid : undefined), delete(n: string, o: { path: string }) { this.gone = n === 'mcsa_session' && o.path === '/'; } }); // any other path would leave the cookie there
 function ask(path: string, o: { method?: string; origin?: string; sid?: string; answer?: (e: never) => Response | Promise<Response> } = {}) {
   const url = new URL('https://mcsa.test' + path), cookies = jar(o.sid), resolve = vi.fn(async (e: unknown) => (o.answer ?? (() => new Response('{}')))(e as never));
   const event = { url, cookies, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', headers: o.origin ? { origin: o.origin } : {} }) };
@@ -40,6 +40,10 @@ describe('a write to /api from another site is refused, however the address is w
     expect([res.status, (await res.json()).reason, resolve.mock.calls.length]).toEqual([403, 'cross_origin', 0]);
     expect((await ask(path, { method: 'POST', origin: 'https://mcsa.test' })).res.status).toBe(200);
   });
+  it('reading is never refused, and an address that only looks like /api after two decodings is not /api', async () => {
+    for (const method of ['GET', 'HEAD', 'OPTIONS']) expect((await ask('/api/me', { method, origin: 'https://other.test' })).res.status).toBe(200);
+    expect((await ask('/%2561pi/consent', { method: 'POST', origin: 'https://other.test' })).res.status).toBe(200);
+  });
   it('an address that cannot be decoded is passed on for the router to refuse, never a crash', async () => {
     expect((await ask('/%E0%A4%A')).resolve).toHaveBeenCalledOnce();
   });
@@ -59,7 +63,7 @@ describe('the session lookup failed: that is not "signed out"', () => {
   it('log-out ends the session by the cookie itself', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
-    expect([auth.signOut.mock.calls, res.status, cookies.gone]).toEqual([[['s1']], 200, true]);
+    expect([auth.signOut.mock.calls, res.status, await res.json(), cookies.gone]).toEqual([[['s1']], 200, { ok: true }, true]);
   });
   it('and if that fails too, it says so and leaves the cookie, so the phone asks again', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));

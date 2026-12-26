@@ -12,6 +12,7 @@ describe('/help Content-Security-Policy', () => {
   it('the response carries a strict CSP that allows exactly the card\'s own style block, and nothing else', async () => {
     const { GET } = await import('../../src/routes/help/+server');
     const res = await (GET as any)({});
+    expect([res.headers.get('content-type'), res.headers.get('cache-control')]).toEqual(['text/html; charset=utf-8', 'public, max-age=86400, stale-while-revalidate=2592000']);
     const csp = res.headers.get('content-security-policy') ?? '';
     const html = await res.text();
     const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);

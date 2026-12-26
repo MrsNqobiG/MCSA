@@ -99,3 +99,9 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 
 - **L327 gate 9 (20 Dec), four answers, all "(Recommended)":** "Never shed posts" (POST /api/posts never-shed like check-ins, marked not proven by a load run); "Exempt sign-in routes" (/signin, /mfa and passkey sign-in never shed, already rate-limited); "Cacheable, as #78" (the directory's page data stays cacheable, filtered or not); "Allow, marked unproven" (the exemption descriptions stay, each marked not proven, AD2 quoted).
 - **L327 gate 10 (21 Dec), operator, word for word:** "Send to review queue" (asked: when the server is overloaded, where should moderators land after signing in?). Built: /signin/next sends moderators and admins to /review while /moderate would be shed.
+
+## 26 Dec 2026 (typed to the supervisor session)
+- **Log-out fix and merges**, word for word: "Resume only the log-out fix. Give it to the full build, and keep all merges on hold until it's fixed, reviewed and I've said yes." Then, about the other builders: "Let them keep going".
+- **Waiting**, word for word: "Always continue with other things while waiting FOR ANYTHING".
+- **Supervisor's extra task**, word for word: "support the build everything session as well as the screens generation session, like while you're waiting and doing nothing."
+- **Who supervises the professionals (N48)**, asked "Who should supervise the professionals on MCSA?", answer: "The clinical lead". Asked with: this person can open a flagged conversation, and every look is logged. Still open: who the clinical lead is. Nobody is named, and the app has no clinical lead role yet.

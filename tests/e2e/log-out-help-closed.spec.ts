@@ -104,7 +104,7 @@ test('somebody who has just joined in the app is next: he is not told of it, and
   const next = await context.newPage(); await page.close();
   await next.goto('/');
   const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); // it never says what
-  await waits.locator('button.primary').click();
+  await next.addLocatorHandler(waits, () => waits.locator('button.primary').click()); // it is said again each time the app asks who is here
   for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await next.locator(`[data-action="${a}"]`).click();
   await expect(next.locator('[data-action="pc.toggle"]').first()).toBeVisible();
   for (const c of await next.locator('[data-action="pc.toggle"]').all()) await c.click();

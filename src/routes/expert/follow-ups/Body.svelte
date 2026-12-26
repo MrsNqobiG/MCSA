@@ -10,13 +10,13 @@
 <HelpLink />
 <main class="plain-page" data-screen-code="PR-17">
   <h1>From last night</h1>
-  <p>These men asked for help before this morning, and nobody has taken their requests. Follow up makes the request yours.</p>
+  <p>These requests came in before this morning, and nobody has them now. Follow up makes the request yours.</p>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.items.length}
     <ul>
       {#each data.items as t (t.id)}
         <li>
-          <h2>{t.tier ? `Tier ${t.tier}` : 'Unassessed'}, asked {when(t.since)}</h2>
+          <h2>{t.tier ? `Tier ${t.tier}` : 'Unassessed'}, since {when(t.since)}</h2>
           <form method="POST" action="?/followUp"><input type="hidden" name="id" value={t.id} /><button aria-label="Follow up the request of {when(t.since)}">Follow up</button></form>
         </li>
       {/each}

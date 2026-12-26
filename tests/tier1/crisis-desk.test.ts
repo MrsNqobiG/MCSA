@@ -318,6 +318,15 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       expect((await call(m.actions.takeBack, p, { params: P })).status).toBe(303);
       expect((await ticket(t)).claimed_by).toBe(q.id);
     });
+    it('no consent and inviting is off: the page does not send the reviewer to a choice that is not there (review finding 4)', async () => {
+      const him = await man(false), r = await pro(), m = await import('../../src/routes/review/+page.server');
+      const i = (await cl.query(`INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, lexicon_version) VALUES ($1, $2, 'distress', '{synthetic}', 'v0') RETURNING id`, [randomUUID(), him.id])).rows[0].id as string;
+      const go = async () => (await call(m.actions.decide, r, { form: { id: i, outcome: 'professional', tier: '2' } })).message as string;
+      expect(await go()).not.toContain('Invite him');
+      expect(await go()).toContain('Waiting');
+      worriedCfg.askOn = true;
+      expect(await go()).toContain('Invite him to talk instead');
+    });
     it('PR-07: says what became of the request he was alerted about, and no name', async () => {
       const him = await man(), p = await pro(), other = await pro(), m = await import('../../src/routes/expert/alert/+page.server');
       expect((await call(m.load, p)).alert).toBeNull();
@@ -424,6 +433,11 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       expect((await cl.query(`SELECT 1 FROM clinical.worries WHERE about_ref = $1`, [him.id])).rowCount).toBe(0);
       expect(await decide(i, 'invite', { reason: NOTE }, reviewer)).toEqual({ ok: true });
       expect((await cl.query(`SELECT 1 FROM clinical.worries WHERE about_ref = $1`, [him.id])).rowCount).toBe(1);
+    });
+    it('opening a reviewer\'s note counts in every watch on staff reads (review finding 6)', async () => {
+      const fs = await import('node:fs'), src = (f: string) => fs.readFileSync(f, 'utf8');
+      for (const f of ['src/lib/server/monitor-core.js', 'src/lib/server/decrypt-guard.ts', 'config/security-watch.v0.json', 'config/monitor.v0.json'])
+        expect(src(f).match(/worry\.decrypt'?"?,? ?\s*'?"?review\.decrypt/g)?.length, f).toBe((src(f).match(/question\.decrypt'?"?,\s*'?"?worry\.decrypt/g) ?? []).length);
     });
     it('"Waiting" comes back when it is time, and only 1 to 72 hours', async () => {
       const i = await item(await man());

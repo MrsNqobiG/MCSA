@@ -119,5 +119,11 @@ export const didHelp = async (me: string, callId: string, how: Helped): Promise<
 export async function netExport(me: string) {
   const calls = (await op().query(`SELECT at, line_enc, helped FROM operational.net_calls WHERE owner_id = $1 ORDER BY at`, [me])).rows;
   const called = (await op().query(`SELECT at, stepped_back AS "youSaidNotNow" FROM operational.net_call_to WHERE member_id = $1 ORDER BY at`, [me])).rows;
-  return { ...(await mine(me)), calls: calls.map((r) => ({ at: r.at, line: r.line_enc ? decryptField(r.line_enc) : null, didItHelp: r.helped })), callsToYou: called };
+  const old = (await op().query(
+    `SELECT a.handle, n.owner_id = $1 AS own, n.asked_at AS "askedAt", n.answered_at AS "answeredAt" FROM operational.net_members n
+       JOIN operational.accounts a ON a.id = CASE WHEN n.owner_id = $1 THEN n.member_id ELSE n.owner_id END
+      WHERE (n.owner_id = $1 AND n.hidden) OR (n.member_id = $1 AND n.status = 'no') ORDER BY n.asked_at, a.handle`, [me])).rows;
+  // the one he took back may have said no: that is the other man's, and is not told
+  const youTookBack = old.filter((r) => r.own).map(({ handle, askedAt }) => ({ handle, askedAt })), youSaidNo = old.filter((r) => !r.own).map(({ handle, askedAt, answeredAt }) => ({ handle, askedAt, answeredAt }));
+  return { ...(await mine(me)), youTookBack, youSaidNo, calls: calls.map((r) => ({ at: r.at, line: r.line_enc ? decryptField(r.line_enc) : null, didItHelp: r.helped })), callsToYou: called };
 }

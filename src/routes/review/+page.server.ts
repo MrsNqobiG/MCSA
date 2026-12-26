@@ -64,10 +64,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 const NOT = {
   no_outcome: 'Pick one of the choices.', gone: 'Another reviewer already decided this one.', own_post: 'This is your own post. Another reviewer must decide.',
-  no_consent: 'He has not said yes to crisis features, so his name cannot go to a professional. Invite him to talk instead.',
   pick_tier: 'Pick how urgent it is.', bad_hours: `Pick ${desk.followUpHours.min} to ${desk.followUpHours.max} hours.`, no_service: 'Pick a listed service.',
   off: 'Inviting him is switched off until a clinician and a lawyer have signed it.', note_required: 'Write why no action is needed.', too_long: `That is over ${desk.maxLetters} letters.`
 };
+const noConsent = () => 'He has not said yes to crisis features, so his name cannot go to a professional. '
+  + (worried.askOn ? 'Invite him to talk instead.' : 'Inviting him to talk is switched off for now. If someone must look again, pick Waiting: it comes back to the reviewers.');
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 
 export const actions: Actions = {
@@ -84,6 +85,6 @@ export const actions: Actions = {
     const f = await request.formData();
     const itemId = text(f, 'id'), outcome = text(f, 'outcome');
     const r = await decideReview({ itemId, reviewer: me, outcome, tier: Number(text(f, 'tier')), hours: Number(text(f, 'hours')), service: text(f, 'service'), reason: text(f, 'reason') });
-    return r.ok ? { done: outcome } : fail(400, { failed: itemId, outcome, reason: text(f, 'reason'), message: `Not recorded. ${NOT[r.reason]}` });
+    return r.ok ? { done: outcome } : fail(400, { failed: itemId, outcome, reason: text(f, 'reason'), message: `Not recorded. ${r.reason === 'no_consent' ? noConsent() : NOT[r.reason]}` });
   }
 };

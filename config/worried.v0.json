@@ -14,7 +14,7 @@
   "alertRetryMinutes": 5,
   "alertRetryMinutesStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: when no phone of anyone on call took the alert, how soon the phones are tried again.",
   "askOn": false,
-  "askOnStatus": "OFF until a clinician signs the words and the times below, and the pages exist (his question, the professional's status). Off: no man is asked, and a question already sent is not shown.",
+  "askOnStatus": "OFF until a clinician signs the words and the times below, and the pages exist (his question, the professional's status). Off: no man is asked, and a question already sent is not shown. While it is off, a professional who claims a worry can only read it, close it or put it back: nobody can reach the man through it. Decide this before launch.",
   "ask": {
     "status": "The question is the operator's (19 Oct). The rest is COPY-UNREVIEWED. All of it ⟦CLINICIAN-UNSIGNED⟧, and whether this yes is valid consent for health information ⟦LAWYER-UNSIGNED⟧.",
     "question": "Someone from MCSA would like to check in. Open to it?",

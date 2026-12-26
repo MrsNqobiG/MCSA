@@ -151,10 +151,10 @@ const DETECTORS = {
     const { rows } = await q(
       `SELECT coalesce(max(per_actor), 0)::int AS max_one_actor FROM (
          SELECT count(*) AS per_actor FROM monitor.audit_events
-          WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'worry.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
+          WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'worry.decrypt', 'review.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
           GROUP BY actor_hash) t`, [now, c.windowSeconds]);
     const total = (await q(
-      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'worry.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
+      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'worry.decrypt', 'review.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
       [now, c.windowSeconds])).rows[0].n;
     const b = await baseline(q, 'decrypt_volume');
     const test = overLimit(b, total, c.sigma, c.minSamples, c.floor);

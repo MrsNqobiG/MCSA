@@ -21,7 +21,7 @@
       </ul>
     {:else}<p>No messages yet.</p>{/if}
   {/if}
-  {#if form?.mine}
+  {#if form?.mine && 'why' in form && form.why}
     <form method="POST" action="?/reply" class="fields">
       <input type="hidden" name="why" value={form.why} /><input type="hidden" name="ref" value={data.ref} />
       <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{'text' in form && form.text ? form.text : form.messages?.some((m) => m.role === 'expert') ? '' : (data.suggest ?? '')}</textarea></label>

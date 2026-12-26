@@ -135,6 +135,7 @@
         "clinical.decrypt",
         "question.decrypt",
         "worry.decrypt",
+        "review.decrypt",
         "review.queue_viewed",
         "subject.access_export"
       ],

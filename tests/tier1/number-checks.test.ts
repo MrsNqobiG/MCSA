@@ -14,7 +14,7 @@ describe.skipIf(!HAVE_DB)('checking the numbers', () => {
   const c = cfg as { recordBy: string[] };
   const helpline = crisisLines.findIndex((l) => l.name === 'LifeLine'), police = crisisLines.findIndex((l) => l.name === 'Police');
   const ago = (min: number) => new Date(Date.now() - min * 60_000);
-  const dial = (over = {}) => ({ line: helpline, by: admin, role: 'admin', at: ago(5), result: 'as_described', ...over });
+  const dial = (over: Partial<Parameters<typeof nc.recordCheck>[0]> = {}) => ({ line: helpline, href: crisisLines[over.line ?? helpline]?.href ?? '', by: admin, role: 'admin', at: ago(5), result: 'as_described', ...over });
   const row = async (i: number) => (await nc.lineList()).find((l) => l.index === i)!;
 
   beforeAll(async () => {
@@ -65,6 +65,22 @@ describe.skipIf(!HAVE_DB)('checking the numbers', () => {
     expect(await nc.recordCheck(dial({ at: ago(-10) }))).toEqual({ ok: false, reason: 'invalid' });
     expect(await nc.recordCheck(dial({ at: new Date('x') }))).toEqual({ ok: false, reason: 'invalid' });
     for (const line of [99, -1, 1.5]) expect(await nc.recordCheck(dial({ line }))).toEqual({ ok: false, reason: 'invalid' });
+  });
+  it('the card changed while the form was open: the check is not kept under another line (review finding 7)', async () => {
+    expect(await nc.recordCheck(dial({ href: crisisLines[police].href }))).toEqual({ ok: false, reason: 'changed' });
+    expect(await nc.checkLog()).toEqual([]);
+  });
+  it('a date that does not exist, or is still to come, is refused kindly and what he typed is kept (review finding 8)', async () => {
+    const p = { line: police, result: 'matches', sourceName: 'synthetic official page' };
+    const tomorrow = new Date(Date.now() + 26 * 3_600_000).toISOString().slice(0, 10);
+    for (const sourceDate of ['2026-02-31', '2026-13-01', tomorrow]) expect(await nc.recordCheck(dial({ ...p, sourceDate })), sourceDate).toEqual({ ok: false, reason: 'source_date' });
+    const m = await import('../../src/routes/admin/numbers/check/+page.server');
+    const post = (form: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(form)) f.set(k, v);
+      return (m.actions.default as any)({ locals: { session: { accountId: admin, handle: 'x', role: 'admin', mfaEnrolled: true } }, request: new Request('http://x', { method: 'POST', body: f }) }); };
+    const form = { line: String(police), href: crisisLines[police].href, at: '2026-12-01T10:00', result: 'matches', sourceName: p.sourceName, sourceDate: '2026-02-31', note: 'synthetic' };
+    expect(await post(form)).toMatchObject({ status: 400, data: { sourceName: p.sourceName, note: 'synthetic', message: expect.stringContaining('date') } });
+    expect(await post({ ...form, sourceDate: '2026-11-30', at: '2026-02-31T10:00' })).toMatchObject({ status: 400 });
+    expect(await nc.checkLog()).toEqual([]);
   });
   it('a check of an old number never counts for a new one', async () => {
     await owner.query(`INSERT INTO operational.line_checks (line_href, line_name, how, result, checked_at) VALUES ('tel:synthetic-old', 'LifeLine', 'dialled', 'as_described', now() - interval '1 hour')`);

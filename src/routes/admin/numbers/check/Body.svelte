@@ -14,7 +14,7 @@
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.may}
     <form method="POST" action="?line={data.line.index}" class="fields">
-      <input type="hidden" name="line" value={data.line.index} />
+      <input type="hidden" name="line" value={data.line.index} /><input type="hidden" name="href" value={data.line.href} />
       <label for="at">When (South African time)</label>
       <input id="at" name="at" type="datetime-local" required max={data.now} value={form?.at || data.now} />
       <fieldset>

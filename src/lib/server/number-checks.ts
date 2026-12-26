@@ -32,14 +32,20 @@ export async function lineList(): Promise<Line[]> {
 // ponytail: no paging; a few checks a month. Page it if it ever passes a thousand
 export const checkLog = async (): Promise<Check[]> => (await getPool('operational').query(`${SELECT} ORDER BY c.checked_at DESC, c.recorded_at DESC LIMIT 1000`)).rows;
 
-type Input = { line: number; by: string; role: string; at: Date; result: string; sourceName?: string; sourceDate?: string; note?: string };
-export async function recordCheck(i: Input): Promise<{ ok: true } | { ok: false; reason: 'off' | 'invalid' | 'source_needed' }> {
+type Input = { line: number; /** the number the form showed */ href: string; by: string; role: string; at: Date; result: string; sourceName?: string; sourceDate?: string; note?: string };
+/** A day that exists. Date alone reads 31 February as 3 March. */
+export const isDay = (d: string): boolean => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+const today = () => new Date(Date.now() + 2 * 3_600_000).toISOString().slice(0, 10); // South African time
+
+export async function recordCheck(i: Input): Promise<{ ok: true } | { ok: false; reason: 'off' | 'changed' | 'invalid' | 'source_needed' | 'source_date' }> {
   if (!mayRecord(i.role)) return { ok: false, reason: 'off' };
   const line = Number.isInteger(i.line) ? crisisLines[i.line] : undefined;
   if (!line || !(+i.at <= Date.now())) return { ok: false, reason: 'invalid' };
+  if (line.href !== i.href) return { ok: false, reason: 'changed' };
   const how = howFor(line.name), sourceName = i.sourceName?.trim().slice(0, 200) || null, official = how === 'official_source';
   if (!Object.hasOwn(RESULTS[how], i.result)) return { ok: false, reason: 'invalid' };
-  if (official && (!sourceName || !/^\d{4}-\d\d-\d\d$/.test(i.sourceDate ?? '') || Number.isNaN(Date.parse(i.sourceDate as string)))) return { ok: false, reason: 'source_needed' };
+  if (official && (!sourceName || !i.sourceDate)) return { ok: false, reason: 'source_needed' };
+  if (official && (!isDay(i.sourceDate as string) || (i.sourceDate as string) > today())) return { ok: false, reason: 'source_date' };
   await getPool('operational').query(
     `INSERT INTO operational.line_checks (line_href, line_name, how, result, checked_at, source_name, source_date, note, checked_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [line.href, line.name, how, i.result, i.at, official ? sourceName : null, official ? i.sourceDate : null, i.note?.trim().slice(0, 500) || null, i.by]);

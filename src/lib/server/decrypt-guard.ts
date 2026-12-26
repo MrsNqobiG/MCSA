@@ -359,7 +359,7 @@ export async function decryptMonitor(opts: { at?: Date } = {}): Promise<{ today:
   const rows = (await getPool('audit').query(
     `WITH d AS (SELECT date_trunc('day', coalesce($1::timestamptz, now()) AT TIME ZONE 'Africa/Johannesburg') AS local_day)
      SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log, d
-      WHERE (${FIELD_READS} OR event_type IN ('question.decrypt', 'worry.decrypt'))
+      WHERE (${FIELD_READS} OR event_type IN ('question.decrypt', 'worry.decrypt', 'review.decrypt'))
         AND at >= (d.local_day AT TIME ZONE 'Africa/Johannesburg')
         AND at < ((d.local_day + interval '1 day') AT TIME ZONE 'Africa/Johannesburg')
       GROUP BY actor ORDER BY count(*) DESC LIMIT 200`, [opts.at ?? null])).rows;

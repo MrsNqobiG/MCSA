@@ -190,6 +190,16 @@ describe.skipIf(!HAVE_DB)('his Net', () => {
     });
   });
 
+  it('his download lists what he took back and what he said no to, and never tells the other man of the no (review finding 10)', async () => {
+    const a = await man(), b = await man(), c = await man();
+    await net.invite(a.id, b.handle); await net.invite(a.id, c.handle);
+    await net.answer(b.id, a.handle, false); expect(await net.remove(a.id, c.handle)).toBe(true);
+    const mine = await net.netExport(a.id), his = await net.netExport(b.id);
+    expect(mine.youTookBack).toEqual([{ handle: c.handle, askedAt: expect.any(Date) }]);
+    expect(mine.youSaidNo).toEqual([]);
+    expect(his.youSaidNo).toEqual([{ handle: a.handle, askedAt: expect.any(Date), answeredAt: expect.any(Date) }]);
+    expect(JSON.stringify(mine)).not.toMatch(/"no"|said_no|declined/);
+  });
   it('is in his download, and goes with his account', async () => {
     const a = await man(), b = await man();
     await join(a, b); await call(a, LINE);

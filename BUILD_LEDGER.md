@@ -8089,6 +8089,13 @@ Limits first: a test change only; no app code changed. Found when main was first
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
 GUARD: `tests/tier1/reports.test.ts`
 
+### F157 — DEFECT: one page that never answered kept the help card from working without signal (25 Dec; found while looking for the cause of a failed offline test on the help-screen branch)
+- **Limits first:** the failure that led here ("the service worker must install", once in a full Chrome run, `tests/e2e/help-csp.spec.ts`) shows exactly what this fault shows, but that run's record of which file was slow is gone, so this is the likely cause and not the proven one. The app's own files must still all arrive first, with no time limit: without them the app would not open offline. On a slow line, some of the other pages may now be kept on the next open instead of the first.
+- **DEFECT:** when the worker installs it saves the card, the app's files, the app page and about fourteen other pages, and it took over only when every one had answered. With one page held back it never did, so with no signal there was no card.
+- **Now:** the app page and the others get five seconds together. The card and the app's files come first, as before.
+- **Ruled out:** load-shedding (it never refuses help, the worker or the app's files) and the status loop of F82 on its own (measured on one machine, 10 installs each: 0.9 to 1.5 s with it and 0.6 to 1.1 s without; under heavy load 1.6 to 2.4 s and 1.1 to 1.8 s; the test allows 8).
+GUARD: `tests/e2e/install-wait.spec.ts` (both tests failed first).
+
 ### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
 Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.

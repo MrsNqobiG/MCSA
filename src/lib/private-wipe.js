@@ -189,6 +189,9 @@ export function makeRoom(everything = false) {
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
+/** This log-out's clearing has begun, here or in another tab: his name is off the list, and what must go is written down. A name that never got on it
+ *  (the phone was full) is no proof, and nor is what an earlier man's clearing still has to delete. */
+export const clearingBegun = () => { try { return !notCleared() && (!!localStorage.getItem(BEGUN) || leftNames().length > 0); } catch { return false; } };
 /**
  * The first step of a clearing, done once and in one go: localStorage is cleared, and what else must go is written down (above).
  * F135 (operator, 25 Dec 2026: "Clear only his"): where other men keep records on this phone, the list of whose is whose stays, with the

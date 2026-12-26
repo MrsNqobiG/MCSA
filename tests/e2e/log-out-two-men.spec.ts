@@ -176,3 +176,16 @@ for (const who of ['the other man', 'he himself']) test(`his log-out was stopped
   if (who === 'he himself') { await next.waitForTimeout(1000); expect(sent).toHaveLength(1); await next.goto('/journal'); await expect(main(next)).toContainText('Words of the man who leaves'); return; }
   expect(sent).toEqual([]); await expect(next.locator('body')).not.toContainText(/stopped the log-out/i); await onlyHisWent(next, context, m); expect(sent).toEqual([]);
 });
+
+test('the phone is too full to write down whose log-out it is, and he asks for a person: the log-out still stops, and his request goes at the next open', async ({ page, context }) => {
+  const a = name(); await join(page, a); await consent(page); await open(page, 'settings', a); await page.waitForLoadState('networkidle');
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); }); await context.route('**/api/crisis/tickets', (r) => r.abort());
+  await page.locator('[data-action="logOut"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toBeVisible();
+  // 15 characters are left: "ow" and its name fit, his short hash does not
+  await page.evaluate(() => { const at = (n: number, i: number) => `fill.${n}.${i}`; for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(at(n, i), 'x'.repeat(n)); } catch { break; } const big = Object.keys(localStorage).find((k) => k.startsWith('fill.1024.'))!; localStorage.setItem(big, 'x'.repeat(1024 - 15)); });
+  await page.locator('[data-action="logOutNow"]').click(); await expect.poll(() => owed(page)).toBe('ow'); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1')!).out), 'who is leaving did not fit').toBeUndefined();
+  await page.locator('.help-badge').click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1); await expect.poll(() => owed(page)).toBe('s');
+  const over = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/auth/signout')); go(); await over; await page.waitForTimeout(500); expect(await owed(page)).toBe('s');
+  const next = await context.newPage(), sent: string[] = []; await page.close(); await context.unroute('**/api/auth/signout'); await context.unroute('**/api/crisis/tickets'); next.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets') && r.method() === 'POST') sent.push(r.postData() ?? ''); });
+  await next.goto('/?screen=home'); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); expect(sent).toHaveLength(1); expect(await next.evaluate(async () => (await (await fetch('/api/me')).json()).signedIn)).toBe(true);
+});

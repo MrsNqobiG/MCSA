@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, finishClearing, leavingMan, makeRoom, notCleared, tagOf } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, finishClearing, leavingMan, makeRoom, clearingBegun, notCleared, tagOf } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -623,7 +623,7 @@
   const stopped = () => owes('s');
   function holdLogOut() {
     if (!leavingNow) return;
-    if (asking()) { if (owes('w') && notCleared()) owe('s'); } else if (stopped()) owe(leavingNow);
+    if (asking()) { if (owes('w') && !clearingBegun()) owe('s'); } else if (stopped()) owe(leavingNow);
   }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped() {

@@ -8308,3 +8308,11 @@ GUARD: `tests/tier1/experts.test.ts` (failed before), `tests/unit/distroless-ima
 - **Measured, bytes sent before → after:** `/` 14,658 → 3,774; home 28,094 → 5,439; `/signin` 6,003 → 2,355; `/directory` 6,154 → 2,427; the expert list on a test database 10,523 → 835; `/help` 6,091 → 6,091. Middle time for the home page over 60 asks: 2.3 ms before, 3.0 ms after.
 - **For a signed-in man too:** a page with no server load, of its own or in a layout above it, holds nothing of his, so it is packed for him as well. The list is read from the files, so a page that gets a server load drops off by itself. Before this was built, 149 of the 164 pages compared were the same byte for byte signed in or out (but for the nonce), and the 15 that differed all have a server load. Signed in, 123 pages together: 923,943 → 321,270 bytes, 65% less.
 GUARD: `tests/tier1/squeeze-real.test.ts` (the real built server; 4 of its 6 failed before), `tests/unit/squeeze.test.ts`
+
+## L882 — the merge queue rehearsed on the log-out fix; two help-request changes that don't fit together by themselves (26 Dec 2026)
+**Limits first:** a rehearsal, not a merge: nothing of it is on main. Chromium only, and 37 browser test files, not the whole suite. If any PR gets a new commit, this has to be done again.
+- **What:** main + PR 138 (with `610e2278`) + PR 131 (which holds 103, 100, 101, 102, 122, 125, 126, 129 and 130) + 132 + 124 + 142 + 146 + `claude/smaller-pages`. Clashes: `ci.yml`, `help-request.js`, `MockupApp.svelte`, `dm.spec.ts` and this ledger.
+- FINDING, which git does not show: PR 102's "I'm not <name>" keeps a new copy of the request and always calls it kept; PR 138 says a copy is gone once another tab has logged him out. Joined line by line, a man could read that his request is saved after the phone was cleared, a new copy was put on the cleared phone, and a marked request the phone could not keep was not sent when signal came back.
+- **FIX (`src/lib/help-request.js`, `notHim` and `keptIsGone`):** after a log-out elsewhere nothing is kept again and he is never told it is; the page goes on trying, also when signal is back.
+- **Also:** the "really empty" rule of L842 moved into `tests/e2e/store-gone.ts` (PR 132), so the check-in week has it too.
+GUARD: `tests/unit/help-request-answers.test.ts` (4 new tests; each failed on the plain join)

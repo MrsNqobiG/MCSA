@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MJ-24 Your week in check-ins (F46). Off until he turns it on; on this phone only. It never says up or down, never counts a day
      as missed, and its words go by how many days he tapped, never by which face. Help is always one line away, whatever he tapped. -->
 <script lang="ts">
@@ -63,7 +64,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="MJ-24" data-state={week === null ? 'loading' : week === 'error' ? 'error' : away ? 'away' : week.on ? 'on' : 'off'}>
+  <main class="lk-open" data-screen-code="MJ-24" data-state={week === null ? 'loading' : week === 'error' ? 'error' : away ? 'away' : week.on ? 'on' : 'off'}>
     <h1 tabindex="-1" bind:this={title}>{copy.title}</h1>
     {#if week === null || week === 'error'}
       <PageState state={week ?? 'loading'} what="your week" retry={load}/>
@@ -98,9 +99,9 @@
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1:focus { outline: none; }
   p { margin: 0; overflow-wrap: anywhere; }
-  .word { font: 500 calc(24px * var(--lk-a)) / 1.25 var(--lk-display); }
-  ol { list-style: none; margin: 0; padding: 4px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  ol li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 60px; border-bottom: 1px solid var(--t-line); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
+  .word { font: 500 calc(34px * var(--lk-a)) / 1.15 var(--lk-display); }
+  ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lk-hair); }
+  ol li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 60px; border-bottom: 1px solid var(--lk-hair); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
   ol li:last-child { border-bottom: 0; }
   .none, .meta { color: var(--t-muted); font-weight: 400; }
   .tap { display: inline-flex; align-items: center; gap: 10px; }

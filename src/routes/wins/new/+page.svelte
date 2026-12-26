@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. F7: a man in a
      crew posts to his crew unless he picks the wall (Δ078); there it is a crew message. "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
 <script lang="ts">
@@ -62,7 +63,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="post-win" data-screen-code="MJ-17">
+  <main class="post-win lk-open" data-screen-code="MJ-17">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     <form class="lk-form panel" onsubmit={submit} novalidate>
@@ -92,7 +93,7 @@
 
 <style>
   .post-win { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

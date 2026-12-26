@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- Batch 14 · N12 Events and conferences: propose a crew link-up [P] (Gemini labelled it BM-22, REMOVED in the spec).
      Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
      Enforces public-venue tick, guide/mod approval before posting, zero GPS, deterministic heavy-words offer (display only: it offers help, it decides nothing).
@@ -59,7 +60,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="new-lu" data-screen-code="N12" data-submitted={submitted ? 'true' : 'false'}>
+  <main class="new-lu lk-open" data-screen-code="N12" data-submitted={submitted ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>Propose a crew link-up</h1>
     <p class="lede">
@@ -114,7 +115,7 @@
 <style>
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .new-lu { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   input:not([type='checkbox']) { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
   .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }

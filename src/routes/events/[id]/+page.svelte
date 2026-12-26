@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- Batch 14 · N12 Events and conferences: event detail [P] (Gemini labelled it BM-17, a talk code in the spec).
      Built with LookPage. RSVP link ("I'm coming", private).
      Reviewed 19 Dec: links to the missing check-in route and the removed feedback screen (BM-20 is REMOVED in the spec) dropped.
@@ -16,7 +17,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="evt-det" data-screen-code="N12">
+  <main class="evt-det lk-open" data-screen-code="N12">
     <p class="lk-label demo-chip" role="note">DEMO DATA · {ev.kind}</p>
     <h1>{ev.title}</h1>
     <p class="lede">{ev.summary}</p>
@@ -52,10 +53,11 @@
 <style>
   .evt-det { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .facts { margin: 0; display: grid; gap: 4px; font-size: calc(15px * var(--lk-a)); }
   .facts dt { font-weight: 700; font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--t-muted); }
   .facts dd { margin: 0 0 8px; line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .small a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

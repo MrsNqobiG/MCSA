@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N11 Weekly Fireside. F10 (22 Dec 2026): real, /api/rooms/[id]/weekly. It runs only once its moderator opens it. An answer is an ordinary
      post in the room, so everything that protects a post (report, pauses, the safety check, Help) holds here too. Text only for now. -->
 <script lang="ts">
@@ -46,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="f10" data-screen-code="N11" data-state={got?.state ?? 'loading'} data-weekly={w?.state}>
+  <main class="f10 lk-open" data-screen-code="N11" data-state={got?.state ?? 'loading'} data-weekly={w?.state}>
     <h1>Weekly Fireside</h1>
     {#if p}
       <p class="lede">{p.room.name}{w ? ` · ${w.day}s at ${w.time}` : ''}</p>
@@ -94,9 +95,9 @@
 
 <style>
   .f10 { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   ol, ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   .plain { padding: 0; list-style: none; }
   .small { font-size: calc(14px * var(--lk-a)); }

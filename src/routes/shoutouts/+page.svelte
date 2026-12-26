@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N103 Shoutouts. F2 (22 Dec 2026): real, from GET /api/shoutouts. Private until HE shows one; no counts, no ranking. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -50,7 +51,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="shouts" data-screen-code="N103" data-state={got?.state ?? 'loading'}>
+  <main class="shouts lk-open" data-screen-code="N103" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <HeavyOffer/>
     <p class="lede">{copy.lead}</p>
@@ -100,13 +101,14 @@
   .shouts, ul { display: flex; flex-direction: column; gap: var(--rel-md); }
   ul { list-style: none; margin: 0; padding: 0; }
   ul:empty { display: none; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
   .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
+  .got .body { font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
   .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row { justify-content: space-between; }
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  .quiet { min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
+  .quiet { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
 </style>

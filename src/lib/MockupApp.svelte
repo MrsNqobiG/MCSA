@@ -704,10 +704,22 @@
   $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
   $effect(() => {
     const went = () => { void showWaiting(); void loadFeed(); };
-    // L795: he logged out in another tab, so what is his goes from this one too; never his recovery codes, the numbers, or a request on its way
-    const gone = async () => { await offHelpNow(); if (!codes && !asking()) location.replace('/'); };
-    addEventListener('mcsa:posted', went); addEventListener('mcsa:logged-out', gone);
-    return () => { removeEventListener('mcsa:posted', went); removeEventListener('mcsa:logged-out', gone); };
+    const gone = () => { if (signedIn || hinted) outElsewhere = true; };
+    const heard = (/** @type {StorageEvent} */ e) => { if (e.key === 'mcsa.begun.v1' && e.newValue) gone(); }; // a log-out is clearing this phone; this page may never have opened a store
+    addEventListener('mcsa:posted', went); addEventListener('mcsa:logged-out', gone); addEventListener('storage', heard);
+    return () => { removeEventListener('mcsa:posted', went); removeEventListener('mcsa:logged-out', gone); removeEventListener('storage', heard); };
+  });
+  // L795: he logged out in another tab, so what is his goes from this one too: as soon as his recovery codes are put away, he is off the numbers, and
+  // a request for a person has settled. What became of that request stands under the numbers, so he is taken there first. A phone that never gets
+  // through stops trying after the last attempt (config/crisis-retry.v0.json); he is told then that it did not go.
+  const LAST_TRY_MS = (/** @type {number} */ (retryCfg.attemptsAtSeconds.at(-1)) * (1 + retryCfg.jitterFraction)) * 1000 + retryCfg.attemptTimeoutMs;
+  let outElsewhere = $state(false), askedThen = false, tellBy = 0;
+  $effect(() => {
+    if (!outElsewhere || codes) return;
+    const help = onHelp(); void v;
+    if (asking()) { askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
+    if (askedThen) { askedThen = false; if (!help) { untrack(() => v.goHelp()); return; } }
+    if (!help) location.replace('/');
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {

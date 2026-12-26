@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { gunzipSync } from 'node:zlib';
-import { squeeze } from '../../src/lib/server/squeeze';
+import fs from 'node:fs';
+import { squeeze, SAME_FOR_ALL } from '../../src/lib/server/squeeze';
 
 /** L841: what is the same for everybody goes out compressed; what is one man's never does (see squeeze.ts for why). */
 const BIG = JSON.stringify({ experts: Array.from({ length: 80 }, (_, i) => ({ handle: 'Dr_' + i, languages: ['English', 'isiZulu'] })) }) + ' é majita';
@@ -25,8 +26,28 @@ describe('squeeze', () => {
 
   const HIS = { session: { accountId: 'x' } };
   it("a signed-in man's page and data go out as they were", async () => {
-    await same(await squeeze(ask('/?screen=home'), HIS, page()));
+    await same(await squeeze({ ...ask('/goals'), route: { id: '/goals' } }, HIS, page()));
+    await same(await squeeze({ ...ask('/api/feed'), route: { id: '/api/feed' } }, HIS, page({ 'content-type': 'application/json' })));
+    await same(await squeeze({ ...ask('/nowhere'), route: { id: null } }, HIS, page()));
     await same(await squeeze(ask('/api/feed'), HIS, page({ 'content-type': 'application/json' })));
+  });
+  it('a page that loads nothing on the server is the same for everybody, so he gets it packed too', async () => {
+    for (const id of ['/', '/journal', '/settings/data'].filter((r) => fs.existsSync('src/routes' + r + '/+page.svelte'))) expect((await squeeze({ ...ask(id), route: { id } }, HIS, page())).headers.get('content-encoding'), id).toBe('gzip');
+    await same(await squeeze({ ...ask('/recover'), route: { id: '/' } }, HIS, page())); // the paths below stay out, whatever the route says
+  });
+  it('that list is made from the files: no page on it has a server load, its own or a layout\'s, or asks for data while it is drawn', () => {
+    expect(SAME_FOR_ALL.size).toBeGreaterThan(100);
+    for (const id of SAME_FOR_ALL) {
+      const parts = id.split('/').filter(Boolean), dirs = parts.map((_, i) => 'src/routes/' + parts.slice(0, i + 1).join('/'));
+      const own = 'src/routes' + (id === '/' ? '' : id);
+      expect(fs.existsSync(own + '/+page.svelte'), id).toBe(true);
+      for (const d of ['src/routes', ...dirs]) { expect(fs.existsSync(d + '/+layout.server.ts'), id).toBe(false); for (const f of ['+layout.ts', '+page.ts']) if (fs.existsSync(`${d}/${f}`)) expect(fs.readFileSync(`${d}/${f}`, 'utf8'), id).not.toMatch(/\bfetch\b/); }
+      if (id !== '/') expect(fs.existsSync(own + '/+page.server.ts'), id).toBe(false);
+    }
+    for (const id of ['/goals', '/better-man/plans', '/better-man/plans/new', '/privacy/receipts', '/care']) expect(SAME_FOR_ALL.has(id), id).toBe(false);
+  });
+  it("the first page's server load reads the address and nothing about who is asking", () => {
+    expect(fs.readFileSync('src/routes/+page.server.ts', 'utf8')).toMatch(/PageServerLoad = \(\{ url \}\) =>/);
   });
   it('nor when it could not be told who is asking', async () => { await same(await squeeze(ask(), { session: null, sessionUnknown: true }, page())); });
   it('a list marked public is the same for everybody, so it is compressed for him too', async () => {

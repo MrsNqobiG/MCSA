@@ -13,6 +13,7 @@ if (process.env.CI && HAVE_DB && !BUILT) throw new Error('squeeze-real: CI must 
 
 describe.skipIf(!HAVE_DB || !BUILT)('what the built server really sends (L841)', () => {
   let child: ChildProcess, base = '', cookie = '';
+  const words = (b: Buffer) => b.toString().replace(/nonce(=|-)["']?[\w+/=]+/g, ''); // a new nonce each time
   type Got = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
   // node:http and not fetch: fetch unpacks on its own and would hide the size
   const get = (path: string, headers: Record<string, string> = {}) => new Promise<Got>((ok, no) => {
@@ -34,7 +35,6 @@ describe.skipIf(!HAVE_DB || !BUILT)('what the built server really sends (L841)',
   for (const p of ['/?screen=home', '/signin', '/directory']) it(`${p} signed out: packed, and the same page`, async () => {
     const packed = await get(p), plain = await get(p, { 'accept-encoding': 'identity' });
     expect([packed.status, packed.headers['content-encoding'], plain.headers['content-encoding']]).toEqual([200, 'gzip', undefined]);
-    const words = (b: Buffer) => b.toString().replace(/nonce(=|-)["']?[\w+/=]+/g, ''); // a new nonce each time
     expect(words(gunzipSync(packed.body))).toBe(words(plain.body));
     expect(packed.body.length).toBeLessThan(plain.body.length / 2);
     expect(packed.headers['content-security-policy']).toContain('nonce-');
@@ -43,9 +43,15 @@ describe.skipIf(!HAVE_DB || !BUILT)('what the built server really sends (L841)',
     const r = await get('/help');
     expect([r.status, r.headers['content-encoding']]).toEqual([200, undefined]); expect(r.body.toString()).toContain('tel:');
   });
-  it('a signed-in man: his page and his data go out plain, and he really is signed in', async () => {
-    const me = await get('/api/me', { cookie }), home = await get('/?screen=home', { cookie });
+  it('a signed-in man: pages that hold nothing of his come packed, and are word for word what a stranger gets', async () => {
+    for (const p of ['/?screen=home', '/journal']) {
+      const his = await get(p, { cookie }), out = await get(p, { 'accept-encoding': 'identity' });
+      expect(his.headers['content-encoding'], p).toBe('gzip'); expect(words(gunzipSync(his.body)), p).toBe(words(out.body));
+    }
+  });
+  it('his data and the pages that load something for him go out plain, and he really is signed in', async () => {
+    const me = await get('/api/me', { cookie }), goals = await get('/goals', { cookie }), plans = await get('/better-man/plans', { cookie });
     expect(me.body.toString()).toContain('sq_');
-    expect([me.headers['content-encoding'], home.headers['content-encoding']]).toEqual([undefined, undefined]);
+    expect([me, goals, plans].map((r) => [r.status, r.headers['content-encoding']])).toEqual([[200, undefined], [200, undefined], [200, undefined]]);
   });
 });

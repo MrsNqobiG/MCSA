@@ -1,6 +1,7 @@
 <!-- MS-05 Conversation info (layout first drafted by Gemini, batch 08; recovered 22 Dec 2026, G34). Who the thread is with,
      from GET /api/dm/[id]/info, which marks nothing read. Block and Report are the real ones. MS-25: removing
-     it from his own inbox is F18. Mute is F19. -->
+     it from his own inbox is F18. Mute is F19.
+     G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -40,7 +41,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="conv" data-screen-code="MS-05" data-state={info?.state ?? 'loading'}>
+  <main class="conv lk-open" data-screen-code="MS-05" data-state={info?.state ?? 'loading'}>
     {#if info?.state === 'ok'}
       <h1>{info.handle}</h1>
       {#if info.met}<p class="lede">{MET[info.met]}</p>{/if}
@@ -87,10 +88,9 @@
 <style>
   .said { margin: 0; font-weight: 700; }
   .conv { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1 { overflow-wrap: anywhere; }
-  .panel { display: flex; flex-direction: column; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  .panel .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 16px; border: 0; border-top: 1px solid var(--t-line); background: none; color: var(--t-text); font: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
-  .panel .row:first-child { border-top: 0; }
+  h1 { overflow-wrap: anywhere; font-size: calc(50px * var(--lk-a)); }
+  .panel { display: flex; flex-direction: column; border-bottom: 1px solid var(--lk-hair); }
+  .panel .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 0; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .row span { min-width: 0; overflow-wrap: anywhere; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

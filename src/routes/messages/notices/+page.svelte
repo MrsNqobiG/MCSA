@@ -1,4 +1,5 @@
-<!-- MS-18 Staff notices. F5 (22 Dec 2026): real, GET /api/notices. Read-only: what was decided about him, newest first. -->
+<!-- MS-18 Staff notices. F5 (22 Dec 2026): real, GET /api/notices. Read-only: what was decided about him, newest first.
+     G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -18,7 +19,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="staff-notices" data-screen-code="MS-18" data-state={got?.state ?? 'loading'}>
+  <main class="staff-notices lk-open" data-screen-code="MS-18" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
@@ -44,10 +45,9 @@
 
 <style>
   .staff-notices { display: flex; flex-direction: column; gap: var(--rel-md); }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .panel[data-unread='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); }
-  .staff-notices h2 { letter-spacing: 0; text-transform: none; color: var(--t-text); margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lk-hair); }
+  .panel { padding: 20px 0 8px; border-bottom: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  .staff-notices h2 { letter-spacing: 0; text-transform: none; color: var(--t-text); margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.15 var(--lk-display); }
   .new { margin-left: 10px; padding: 2px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(13px * var(--lk-a)) / 1.4 var(--lk-body, system-ui, sans-serif); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }

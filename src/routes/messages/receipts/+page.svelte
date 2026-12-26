@@ -1,5 +1,6 @@
 <!-- MS-09 Read receipts, with ST-07 (turning them off asks first). F18: GET and PATCH /api/dm/receipts. On by default and
-     two-way (operator, 19 Oct). The switch shows what the server holds; it moves back if the change was not saved. -->
+     two-way (operator, 19 Oct). The switch shows what the server holds; it moves back if the change was not saved.
+     G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -70,7 +71,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="receipts" data-screen-code="MS-09" data-state={got?.state ?? 'loading'}>
+<main class="receipts lk-open" data-screen-code="MS-09" data-state={got?.state ?? 'loading'}>
   <h1>Read receipts</h1>
   {#if got?.state === 'ok'}
     {#if later && !said}<p>Your last change is not saved yet. It goes the next time you open your messages with signal.</p>
@@ -87,8 +88,8 @@
 
 <style>
   .receipts { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 6px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .panel { padding: 6px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; }
   p { margin: 0; }
   .said { font-weight: 700; }
-  .back { display: inline-flex; align-items: center; min-height: 48px; }
+  .back { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
 </style>

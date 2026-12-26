@@ -122,7 +122,7 @@ describe.skipIf(!HAVE_DB)('goal sharing once a deletion is planned (L830)', () =
       await Promise.all([...shares, gm.stopSharing(man.id, shareId), ...gone.map((g) => rights.requestDeletion(g.id, randomBytes(8).toString('hex')))]);
       expect(await stored(man.id)).toBe(0);
     }
-  });
+  }, 60_000); // 24 sign-ups take most of the time (hashing), too near the default 20 s on a busy machine
 
   it('"Stay stopped on cancel": he shares again himself, and only then is it seen', async () => {
     const { man, groot, link, shareId } = await pair();

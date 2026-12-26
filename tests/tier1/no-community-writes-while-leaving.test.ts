@@ -153,7 +153,7 @@ describe.skipIf(!HAVE_DB)('no community actions while his deletion is planned (L
     const sent = await call(man, ['dm/[id]', 'POST', { body: 'I am leaving, thank you' }, { id: thread }]);
     expect(sent.body).toMatchObject({ ok: true });
     expect((await call(man, ['dm/[id]/messages/[message]', 'PATCH', { body: 'I am leaving. Thank you' }, { id: thread, message: sent.body.id }])).body.ok).toBe(true);
-    // on main the other man can open it, but his inbox leaves a man who is leaving out and he can't answer: a question for the operator (L834)
+    // L836: the other man finds it in his inbox and can answer (tests/tier1/dm.test.ts, leaving-together.test.ts)
     expect((await call(other, ['dm/[id]', 'GET', undefined, { id: thread }])).body.messages.map((m: { body: string }) => m.body)).toEqual(['I am leaving. Thank you']);
     await call(other, ['dm', 'POST', { block: man.handle, on: true }]);
     expect((await call(man, ['dm/[id]', 'POST', { body: 'again' }, { id: thread }])).body).toMatchObject({ ok: false, reason: 'unavailable' });

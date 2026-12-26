@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
@@ -101,6 +102,42 @@ test('a log-out takes it with everything else of his', async ({ page, context })
 
 test('nobody has signed in since the log-out: the numbers, and nothing is made', async ({ page, context }) => {
   await stuck(page, context, name()); await pressEarly(page); expect(await beside(page)).toBe(false);
+});
+
+const logOutIn = async (tab: Page) => { await tab.locator('[data-action="logOut"]').click(); await tab.locator('[data-action="logOutNow"]').click(); };
+/** he pressed early, has come back, and the question stands on HELP; his settings are open in another tab */
+async function asked(page: Page, context: BrowserContext) {
+  const a = name(); await make(page, a); await settle(page, '/?screen=home'); await page.waitForTimeout(500);
+  const other = await context.newPage(); await settle(other, '/?screen=settings');
+  await pressEarly(page); await settle(page, '/'); await expect(ask(page)).toBeVisible();
+  return other;
+}
+for (const next of ['nobody', 'another man']) test(`the question is up when he is logged out in another tab, and ${next} has signed in since: his Yes goes once, under nobody's name, and he is told so`, async ({ page, context }) => {
+  const b = name(); await make(page, b); await context.clearCookies();
+  const other = await asked(page, context), theirs = watchTickets(other);
+  await logOutIn(other); await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  if (next !== 'nobody') await signIn(other, b);
+  await page.waitForTimeout(1000); await expect(page.locator(NUMBERS).first(), 'the numbers stay').toBeVisible();
+  const answers: { ok?: boolean; ticketId?: string }[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/crisis/tickets')) answers.push(await r.json().catch(() => ({}))); });
+  await page.locator('[data-action="askNowYes"]').click();
+  await expect(page.locator('[data-host="ticket-status"]')).toContainText(next === 'nobody' ? 'without your name' : 'without your name, because someone else is signed in on this phone', { timeout: 20_000 });
+  await page.waitForTimeout(2500); expect(answers.filter((x) => x.ok), 'once').toHaveLength(1);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { expect((await db.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [answers.find((x) => x.ok)?.ticketId])).rows, 'under nobody\'s name, never the man who is here now').toEqual([{ raised_by: null }]); } finally { await db.end(); }
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await settle(other, '/'); await other.waitForTimeout(1500); await expect(ask(other)).toHaveCount(0); expect(theirs).toEqual([]);
+});
+
+test('he presses while his own log-out in another tab is still going: the numbers, and nobody after him is asked or sends it', async ({ page, context }) => {
+  const a = name(), b = name(); await make(page, b); await context.clearCookies(); await make(page, a); await settle(page, '/?screen=settings');
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await page.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
+  await logOutIn(page); await expect(page.locator('[data-action="logOutNow"]')).toHaveText('One moment…');
+  const other = await context.newPage(), sent = watchTickets(other); await pressEarly(other); // the numbers are checked there
+  go(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await signIn(other, b); await settle(other, '/'); await other.waitForTimeout(1500);
+  await expect(ask(other)).toHaveCount(0); await expect(other.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toEqual([]);
+  expect(await beside(other)).toBe(false);
 });
 
 test.describe('Firefox keeps a store open to a page that has gone (L795)', () => {

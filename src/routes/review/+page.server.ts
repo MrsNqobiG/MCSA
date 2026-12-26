@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const posts = items.length
     ? (
         await getPool('operational').query(
-          `SELECT p.id, p.body, p.deleted_at IS NOT NULL AS deleted, ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before, p.room_id, p.is_demo, a.handle, p.account_id::text AS author FROM operational.posts p
+          `SELECT p.id, p.body, p.deleted_at IS NOT NULL AS deleted, p.derived_from IS NOT DISTINCT FROM 'held_unpublished' AS held, ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before, p.room_id, p.is_demo, a.handle, p.account_id::text AS author FROM operational.posts p
              JOIN operational.accounts a ON a.id = p.account_id WHERE p.id = ANY($1)`,
           [items.map((i) => i.post_ref)]
         )
@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   await recordStaffRead(me, posts.map((p) => p.author as string), 'distress_review');
   // F1: what the post said before he changed it can be the very words that raised the item. Staff moderators read them here
   // (operator: edit history is staff-only); a verified expert is told there is an earlier version and to ask a moderator.
-  const byId = new Map(posts.map((p) => [p.id, { body: p.body as string, handle: p.handle as string, is_demo: p.is_demo as boolean, deleted: p.deleted as boolean, changed: p.before.length > 0,
+  const byId = new Map(posts.map((p) => [p.id, { body: p.body as string, handle: p.handle as string, is_demo: p.is_demo as boolean, deleted: p.deleted as boolean, held: p.held as boolean, changed: p.before.length > 0,
     before: me.role === 'expert' ? [] : (p.before as string[]) }])); // never the author's id
   return {
     needsWhy: false,
@@ -50,7 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       at: (i.created_at as Date).toISOString(),
       categories: i.categories as string[],
       legalOpen: i.legal_open as boolean,
-      post: (byId.get(i.post_ref) ?? null) as { body: string; handle: string; is_demo: boolean; deleted: boolean; changed: boolean; before: string[] } | null
+      post: (byId.get(i.post_ref) ?? null) as { body: string; handle: string; is_demo: boolean; deleted: boolean; held: boolean; changed: boolean; before: string[] } | null
     }))
   };
 };

@@ -1,6 +1,7 @@
 // F1 (N8, MJ-10..MJ-13): the phone's side of one post. Every answer is a state the page says in words; nothing counts as
 // done until the server said so.
 import { read, send, type Failed, type Sent } from './recovered-client';
+import { HELP_FIRST } from './leaving-words';
 import type { OnePost } from './server/one-post';
 
 export type { OnePost };
@@ -44,7 +45,7 @@ const WHY: Record<string, string> = {
  *  nobody knows whether it went through, so it says that; sending again is safe (a reply carries a one-time reference). */
 export const whyNot = (what: string, reason: string): string => reason === 'offline'
   ? "MCSA didn't answer, so we can't say if that went through. Check your signal and try again."
-  : `${what} ${WHY[reason] ?? 'Try again in a moment.'}`;
+  : `${reason === 'leaving' ? HELP_FIRST + ' ' : ''}${what} ${WHY[reason] ?? 'Try again in a moment.'}`;
 
 /** "just now", "12 min ago", "3 h ago", "2 days ago", then the date. */
 export function ago(iso: string, now: number = Date.now()): string {

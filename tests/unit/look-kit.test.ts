@@ -184,8 +184,11 @@ describe('quality-gate review of R1-R8: each finding keeps its guard', () => {
     const man = JSON.parse(read('static/look/manifest.json')) as { version: string };
     expect(read('src/lib/look/look-version.js')).toContain(`'${man.version}'`);
   });
-  it('the check-in card keeps one height whether or not its photo shows (no jump after load)', () => {
-    expect(css(read(path.join(SCREENS_DIR, 'HomeScreen.svelte')))).toMatch(/\.today \{[^}]*min-height: 172px/);
+  it('the fire keeps one height whether or not its photo and its ring are there yet (no jump after load)', () => {
+    // 25 Dec: the check-in is a strip with no photograph; the photograph is behind the fire
+    const c = css(read(path.join(SCREENS_DIR, 'HomeScreen.svelte')));
+    expect(c).toMatch(/\.back \{[^}]*height: calc\(/); expect(c).toMatch(/\.fire \{[^}]*min-height: calc\(/);
+    expect(c).toMatch(/\.strip \{[^}]*min-height: 80px/);
   });
   it('the post\'s room link is at least a 44px target', () => {
     // numeric, not an exact 44: the control must be >= 44px (CLAUDE.md §9 asks >= 48 for controls, which also passes).

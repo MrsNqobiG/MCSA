@@ -170,7 +170,8 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
       expect(await s.answerAsk(b.id, id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
       expect(await s.askBrother(a.id, { ...p, to: b.handle })).toEqual({ ok: false, reason: leaver === 'the owner' ? 'leaving' : 'not_allowed' });
       await rights.cancelDeletion(who.id);
-      expect([await s.askedOfMe(b.id), await s.myBackers(a.id)]).toEqual([[], []]);
+      expect(await s.askedOfMe(b.id)).toEqual([]);
+      expect((await s.myBackers(a.id)).map((x) => [x.by, x.ended])).toEqual(leaver === 'the owner' ? [] : [[null, true]]); // L835: he is told it ended
       expect((await s.askBrother(a.id, { ...p, to: b.handle })).ok).toBe(true);
       expect((await s.askedOfMe(b.id)).map((x) => x.title)).toEqual([PLAN.title]);
     });

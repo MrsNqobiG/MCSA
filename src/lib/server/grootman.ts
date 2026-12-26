@@ -8,6 +8,7 @@ import { getPool } from './db';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
+import { clearEndedGoal, endedOf } from './ended-shares';
 
 export interface Mentee { mentorshipId: string; handle: string; sharedGoals: number; toCosign: number; lastSharedAt: string | null }
 export interface SharedGoal {
@@ -84,22 +85,25 @@ export async function menteeShares(grootmanId: string, mentorshipId: string): Pr
   };
 }
 
-/** The man's own view: what he has shared, and whether his grootman co-signed or suggested a tweak. */
-export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
+/** The man's own view: what he has shared, and whether his grootman co-signed or suggested a tweak. L835: a share that ended
+ *  without him says only that, whatever ended it. */
+export async function mySharedGoals(memberId: string): Promise<(SharedGoal & { ended: boolean })[]> {
   const r = await getPool('operational').query(
-    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
-       FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
-      WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
+    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc, (m.status = 'active' AND ${HE_STAYS}) AS live
+       FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id JOIN operational.mentorship m ON m.id = s.mentorship_id
+      WHERE s.member_id = $1`, [memberId]);
+  const over = (shareId: string, title: string, at: Date) => ({ shareId, memberHandle: '', title, step: '', daysShowedUp: 0, createdAt: at.toISOString(), cosignedAt: null, tweak: null, ended: true });
+  const shares = r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null; live: boolean }) => !x.live ? over(x.id, decryptField(x.title_enc), x.created) : ({
+    ended: false, shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
     daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
     cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
   }));
+  return [...shares, ...(await endedOf(memberId, 'goal')).map((e) => over(e.id, e.title, e.at))].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
 }
 
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
-export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId'>[] }> {
+export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: (Omit<SharedGoal, 'memberHandle' | 'shareId'> | { title: string; createdAt: string; noLongerShared: true })[] }> {
   const op = getPool('operational');
   const g = (await op.query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
@@ -109,7 +113,7 @@ export async function grootmanExport(accountId: string): Promise<{ grootman: str
   return {
     grootman: g ? g.handle : null,
     mentees: mentees.map((x: { handle: string; status: string }) => ({ handle: x.handle, status: x.status })),
-    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }))
+    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak, ended }) => (ended ? { title, createdAt, noLongerShared: true as const } : { title, step, daysShowedUp, createdAt, cosignedAt, tweak }))
   };
 }
 
@@ -137,8 +141,12 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     if (!men.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'no_grootman' }; }
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
-    const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
+    const existing = await client.query(`SELECT s.id, s.title_enc, m.status = 'active' AS live FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id WHERE s.member_id = $1`, [memberId]);
+    const same = existing.rows.filter((x: { title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string; live: boolean }[];
+    // L835: this share takes the place of one that ended
+    await client.query(`DELETE FROM operational.goal_shares WHERE id = ANY($1)`, [same.filter((x) => !x.live).map((x) => x.id)]);
+    await clearEndedGoal(client, memberId, title);
+    const dupe = same.find((x) => x.live);
     if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);

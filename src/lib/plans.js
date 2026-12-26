@@ -33,11 +33,11 @@ export function planJournal(input, now = Date.now()) {
   return { .../** @type {JournalAnswers} */ (out), at: now };
 }
 
-/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
+/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean, ended?: boolean }} Share */
 
 /** @typedef {'waiting' | 'cosigned' | 'tweak' | 'declined' | 'gone'} Standing */
-/** @param {Share} s @returns {Standing} what he can act on first: an answer is never hidden because the man has since left */
-const standing = (s) => s.cosignedAt ? 'cosigned' : s.declined ? 'declined' : s.tweak ? 'tweak' : s.brother && !s.by ? 'gone' : 'waiting';
+/** @param {Share} s @returns {Standing} what he can act on first. L835: a share that ended says only that, answered or not */
+const standing = (s) => s.ended ? 'gone' : s.cosignedAt ? 'cosigned' : s.declined ? 'declined' : s.tweak ? 'tweak' : 'waiting';
 const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
 
 /**
@@ -53,7 +53,7 @@ export function cosignState(plan, shares) {
   return best ? { state: standing(best), share: best } : { state: 'none' };
 }
 /** Whether somebody still backs it or may; if not he may ask another man. @param {ReturnType<typeof cosignState>} c */
-export const stillAsked = (c) => c.state !== 'none' && c.state !== 'declined' && !(c.share.brother && !c.share.by);
+export const stillAsked = (c) => c.state !== 'none' && c.state !== 'declined' && c.state !== 'gone';
 
 /**
  * BM-08 "Use it": the co-signer's one line becomes the step's "I will" part; his "when" stays. He decides; nothing

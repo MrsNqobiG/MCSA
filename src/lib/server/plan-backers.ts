@@ -4,6 +4,7 @@ import { getPool } from './db';
 import { decryptField, encryptField } from './crypto';
 import { lines, notify } from './notifications';
 import { notBlocked } from './post-access';
+import { clearEnded, endedOf } from './ended-shares';
 
 /**
  * F12 — a brother from his crew backs a Plan (N116, N117, BM-07, BM-08). OPERATIONAL store. The Plan stays on his phone. The
@@ -52,6 +53,7 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
     }
     if (same?.still && same.backer_id === to) { await client.query('ROLLBACK'); return { ok: false, reason: 'passed' }; }
     if (same) await client.query(`DELETE FROM operational.plan_backers WHERE id = $1`, [same.id]); // he passed, or can't answer any more: this one takes its place
+    await client.query(`DELETE FROM operational.ended_shares WHERE owner_id = $1 AND plan_ref = $2`, [ownerId, p.ref]); // L835
     if (mine.filter((r) => r !== same && r.still && !r.answer).length >= c.maxOpen) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many' }; }
     id = (await client.query(
       `INSERT INTO operational.plan_backers (owner_id, backer_id, plan_ref, title_enc, step_enc, days_showed_up, wording_version) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -74,16 +76,20 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
   return { ok: true, id };
 }
 
-export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null }
-/** BM-07 and BM-08: his own requests. `by` is null once that brother can't answer any more. */
+export interface Backing { shareId: string; ref: string; title: string; by: string | null; ended: boolean; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null }
+/** BM-07 and BM-08: his own requests. L835: one that ended without him says only that, answered or not, so a block, a crew left and a
+ *  man who is leaving all look the same to him. */
 export async function myBackers(ownerId: string): Promise<Backing[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
-       FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
-  return rows.map((r) => ({
-    shareId: r.id, ref: r.plan_ref, title: decryptField(r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
+    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, p.captured_at, a.handle, (${STILL}) AS still
+       FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1`, [ownerId]);
+  const over = (shareId: string, ref: string, title: string): Backing => ({ shareId, ref, title, by: null, ended: true, seen: false, cosignedAt: null, declined: false, tweak: null });
+  const all = rows.map((r) => ({ at: r.captured_at as Date, b: !r.still ? over(r.id, r.plan_ref, decryptField(r.title_enc)) : {
+    shareId: r.id, ref: r.plan_ref, title: decryptField(r.title_enc), by: r.handle, ended: false, seen: !!r.seen_at,
     cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null
-  }));
+  } as Backing }));
+  for (const e of await endedOf(ownerId, 'plan')) all.push({ at: e.at, b: over(e.id, e.ref!, e.title) });
+  return all.sort((x, y) => +x.at - +y.at).map((x) => x.b);
 }
 
 /** Cancel, or change co-signer: the copy the other man had is deleted. Only his own. */
@@ -91,7 +97,7 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
   if (!UUID.test(id)) return false;
   const r = await getPool('operational').query(`DELETE FROM operational.plan_backers WHERE id = $2 AND owner_id = $1`, [ownerId, id]);
   if (r.rowCount) await auditEvent(ownerId, 'plan.backer_removed', { wording: c.brother.version });
-  return !!r.rowCount;
+  return !!r.rowCount || clearEnded(ownerId, id); // L835: or the line that says it ended
 }
 
 export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
@@ -134,8 +140,9 @@ export async function backersExport(accountId: string) {
   const { rows } = await getPool('operational').query(
     `SELECT p.*, a.handle, (p.owner_id = $1) AS mine FROM operational.plan_backers p JOIN operational.accounts a ON a.id = CASE WHEN p.owner_id = $1 THEN p.backer_id ELSE p.owner_id END
       WHERE $1 IN (p.owner_id, p.backer_id) ORDER BY p.captured_at`, [accountId]);
-  return rows.map((r) => ({
+  const ended = (await endedOf(accountId, 'plan')).map((e) => ({ direction: 'asked', title: e.title, at: e.at, noLongerShared: true })); // L835
+  return [...rows.map((r) => ({
     direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null,
     ...(r.mine ? { title: decryptField(r.title_enc), step: decryptField(r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
-  }));
+  })), ...ended];
 }

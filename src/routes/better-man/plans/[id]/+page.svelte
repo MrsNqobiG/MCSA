@@ -13,6 +13,7 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { endedForOwner } from '$lib/share-ended';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
@@ -175,7 +176,7 @@
         <p>Waiting for {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
       {:else if cs.state === 'declined' || cs.state === 'gone'}
-        <p>Your co-signer can't this time. Your Plan carries on.</p>
+        <p>{cs.state === 'gone' ? endedForOwner('plan') : "Your co-signer can't this time. Your Plan carries on."}</p>
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Pick someone else</a>
       {:else}
         <p>{cs.state === 'cosigned' ? 'Co-signed. Respect.' : 'Your co-signer suggested a tweak.'}</p>
@@ -197,7 +198,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' || cs.state === 'gone' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

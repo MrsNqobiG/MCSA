@@ -17,7 +17,7 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders }) => {
       signedIn: true,
       grootman: groot ? groot.handle : null,
       brothers,
-      shares: [...shares.map(({ shareId, title, cosignedAt, tweak }) => ({ shareId, title, cosignedAt, tweak, brother: false, by: groot?.handle ?? null, seen: false, declined: false })), ...backers.map((b) => ({ ...b, brother: true }))],
+      shares: [...shares.map(({ shareId, title, cosignedAt, tweak, ended }) => ({ shareId, title, cosignedAt, tweak, ended, brother: false, by: groot?.handle ?? null, seen: false, declined: false })), ...backers.map((b) => ({ ...b, brother: true }))],
       sharesFailed: false
     };
   } catch {

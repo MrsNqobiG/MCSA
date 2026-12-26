@@ -31,14 +31,14 @@ describe('co-sign state from the server shares (matched by title, as /goals does
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: 'walk with a mate' }]).state).toBe('tweak');
     expect(cosignState(plan(), [{ ...base, cosignedAt: '2026-12-19T00:00:00Z', tweak: 'x' }]).state).toBe('cosigned');
   });
-  it('F12: a brother is found by the Plan\'s own number, never by its name; what he answered outlives his leaving', () => {
+  it('F12: a brother is found by the Plan\'s own number, never by its name; one that ended says only that, answered or not (L835)', () => {
     const g = { ...plan(), ref: 'r1' }, b = { ...base, ref: 'r1', brother: true, cosignedAt: null, tweak: null };
     expect(cosignState(plan(), [{ ...b, by: 'Thabo', cosignedAt: 'x' }]).state).toBe('none'); // a new Plan with an old name
     expect(cosignState(g, [{ ...b, by: 'Thabo', declined: true }]).state).toBe('declined');
-    expect(cosignState(g, [{ ...b, by: null }]).state).toBe('gone');
+    expect(cosignState(g, [{ ...b, by: null, ended: true }]).state).toBe('gone');
     expect(cosignState(g, [{ ...b, by: 'Thabo' }]).state).toBe('waiting');
-    expect(cosignState(g, [{ ...b, by: null, tweak: 'x' }]).state).toBe('tweak');
-    expect(stillAsked(cosignState(g, [{ ...b, by: null, tweak: 'x' }]))).toBe(false);
+    expect(cosignState(g, [{ ...b, by: null, ended: true, tweak: 'x', cosignedAt: 'x' }]).state).toBe('gone');
+    expect(stillAsked(cosignState(g, [{ ...b, by: null, ended: true, tweak: 'x' }]))).toBe(false);
     expect(stillAsked(cosignState(g, [{ ...b, by: 'Thabo' }]))).toBe(true);
     // both asked: the one that got furthest, whichever comes first
     const groot = { ...base, cosignedAt: null, tweak: null };

@@ -8098,3 +8098,9 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G109 — "Pull up to the fire": Fireside challenges and My Man Power (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up challenges. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone on the list, Pick a rival, the board, How scoring works, the walkthrough and My Man Power. Who is in a challenge is large and underlined, so it still looks like a link. His Man Power total is the size it was: a bigger one would read as a score. Words, order and rules are as they were.
+- **DEFECT (already there):** "All challenges", "Back to the Firesides" and "Back to my profile" were 18 px high, under the 48 px every control must have. All are 48 now.
+GUARD: `tests/e2e/fire-challenges.spec.ts` (all five failed on the old pages), `tests/e2e/challenges.spec.ts` (unchanged)

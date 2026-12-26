@@ -1,0 +1,76 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * N20 ("I'm not him") and F281 (operator, 30 Nov, "do both") on the same request. During a sign-in fault a request goes at once without a
+ * name, and gets it later. If the man says it is not him, no name may come back, whichever copy arrives last. Real database, the real route.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 not-him-do-both SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('"I\'m not him" while the sign-in check is failing (N20 with F281, Tier 1)', () => {
+  type Man = { handle: string; accountId: string };
+  let id: typeof import('../../src/lib/server/identity'), POST: (e: never) => Promise<Response>, cl: pg.Pool;
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    POST = (await import('../../src/routes/api/crisis/tickets/+server')).POST as never;
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    return async () => { await cl.end(); };
+  });
+  const man = async (): Promise<Man> => {
+    const handle = 'nb_' + randomBytes(5).toString('hex');
+    const r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!r.ok) throw new Error('sign-up failed');
+    return { handle, accountId: r.accountId };
+  };
+  const DOWN = { sessionUnknown: true };
+  const press = async (session: Man | null, clientRef: string, extra: object = {}, locals: object = {}) => {
+    const res = await POST({
+      request: new Request('http://x/api/crisis/tickets', { method: 'POST', body: JSON.stringify({ source: 'help', hint: 'not_safe', consented: true, ...extra, clientRef }) }),
+      locals: { session, ...locals }, getClientAddress: () => '127.0.0.1'
+    } as never);
+    return { status: res.status, body: await res.json() };
+  };
+  const rows = async (ref: string) => (await cl.query(`SELECT raised_by, severity_tier, status FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows;
+  const nameless = async (ref: string) => expect(await rows(ref)).toEqual([{ raised_by: null, severity_tier: 1, status: 'broadcast' }]);
+
+  it('the check: without "not him" the name does come later', async () => {
+    const a = await man(), ref = randomUUID();
+    expect((await press(null, ref, {}, DOWN)).body).toMatchObject({ named: false, again: true });
+    await press(a, ref); expect((await rows(ref))[0].raised_by).toBe(a.accountId);
+  });
+  for (const known of [false, true]) it(`it went without a name; he says "not him" ${known ? 'when MCSA knows the session again' : 'while the fault lasts'}; a late copy with the name puts nothing on it`, async () => {
+    const a = await man(), ref = randomUUID();
+    await press(null, ref, {}, DOWN);
+    const r = known ? await press(a, ref, { notHim: true }) : await press(null, ref, { notHim: true }, DOWN);
+    expect(r.status).toBe(200); expect(r.body).toMatchObject({ named: false, line: 'sentNoReply' }); expect(r.body, 'nothing more to wait for').not.toHaveProperty('again');
+    expect((await press(a, ref)).body).toMatchObject({ named: false }); await nameless(ref);
+  });
+  it('the name was put to it late, then he says "not him": it comes off and stays off', async () => {
+    const a = await man(), ref = randomUUID();
+    await press(null, ref, {}, DOWN); await press(a, ref); await press(a, ref, { notHim: true }); await nameless(ref);
+    await press(a, ref); await nameless(ref);
+  });
+  it('he says "not him" on the first press, during the fault: at once, without a name, and none comes later', async () => {
+    const a = await man(), ref = randomUUID();
+    const r = await press(null, ref, { notHim: true }, DOWN);
+    expect(r.status).toBe(200); expect(r.body).not.toHaveProperty('again');
+    await press(a, ref); await nameless(ref);
+  });
+  it('it is under a name, and he says "not him" while nobody can tell whose session this is: "try again", never "done"; then it comes off', async () => {
+    const a = await man(), ref = randomUUID();
+    await press(a, ref);
+    expect((await press(null, ref, { notHim: true }, DOWN)).status).toBe(503);
+    expect((await rows(ref))[0].raised_by).toBe(a.accountId);
+    await press(a, ref, { notHim: true }); await nameless(ref);
+  });
+  it('both at the same moment, twenty times: never a name at the end', async () => {
+    const a = await man();
+    for (let i = 0; i < 20; i++) {
+      const ref = randomUUID(); await press(null, ref, {}, DOWN);
+      await Promise.all(i % 2 ? [press(a, ref), press(a, ref, { notHim: true })] : [press(a, ref, { notHim: true }), press(a, ref)]);
+      await nameless(ref);
+    }
+  });
+});

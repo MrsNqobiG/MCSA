@@ -1,0 +1,55 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { createHelpRequester } from '../../src/lib/help-request.js';
+
+/** N20 ("I'm not him") with F281 (it went without a name, more to come), F282 (a no is said) and F285 (storage that never answers), on the page. */
+const g = globalThis as unknown as { window?: unknown };
+let had: unknown;
+beforeAll(() => { had = g.window; g.window = { addEventListener() {}, removeEventListener() {} }; });
+afterAll(() => { g.window = had; });
+beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); });
+type Body = Record<string, unknown>;
+function page(answer: (b: Body) => object | null | Promise<object | null>, status = 200) {
+  const p = { kept: [] as Body[], bodies: [] as Body[], states: [] as string[], marked: 0, hold: null as Promise<void> | null };
+  const r = createHelpRequester({
+    enqueue: async (_p: string, b: object) => { if (p.hold) await p.hold; p.kept.push(b as Body); },
+    removeQueued: async (pred: (p: string, b: Body) => boolean) => { if (p.hold) await p.hold; p.kept = p.kept.filter((b) => !pred('/api/crisis/tickets', b)); },
+    markWent: async () => { p.marked++; }, setState: (s: string) => { p.states.push(s); },
+    fetchImpl: (async (_u: string, i: RequestInit) => { const b = JSON.parse(String(i.body)); p.bodies.push(b); const a = await answer(b); if (!a) throw new Error('no signal'); return new Response(JSON.stringify(a), { status, headers: { 'content-type': 'application/json' } }); }) as never
+  } as never);
+  return { p, r };
+}
+const AGAIN = { ok: true, line: 'sentNoReply', again: true }, DONE = { ok: true, line: 'sentNoReply' };
+const one = (bodies: Body[]) => expect(new Set(bodies.map((b) => b.clientRef)).size).toBe(1);
+
+describe('"I\'m not him" on a request that went without a name', () => {
+  it('it is with the team: it never goes back to "sending" or "saved", MCSA is told, and the phone stops', async () => {
+    let signal = true; const { p, r } = page((b) => (signal ? (b.notHim ? DONE : AGAIN) : null));
+    await r.start(); expect(p.states.at(-1)).toBe('sentNoReply'); const n = p.states.length;
+    signal = false; await r.notHim(); expect(p.kept).toHaveLength(1); expect(p.kept[0]).toMatchObject({ notHim: true }); expect(p.marked, 'the new copy also says that it went').toBe(2);
+    signal = true; await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(p.states.slice(n).filter((s) => s !== 'sentNoReply')).toEqual([]);
+    expect(p.bodies.at(-1)).toMatchObject({ notHim: true }); expect(p.kept).toEqual([]); one(p.bodies);
+    const sent = p.bodies.length; await vi.advanceTimersByTimeAsync(3_600_000); expect(p.bodies).toHaveLength(sent);
+  });
+  it('he says it while the first copy is on its way: it goes again without the name, and only that answer settles it', async () => {
+    let go = (_: object) => {}; const { p, r } = page((b) => (b.notHim ? DONE : new Promise<object>((ok) => { go = ok; })));
+    const s = r.start(); await vi.advanceTimersByTimeAsync(0); await r.notHim(); go(AGAIN); await s; await vi.advanceTimersByTimeAsync(0);
+    expect(p.bodies.map((b) => !!b.notHim)).toEqual([false, true]); expect(p.states.at(-1)).toBe('sentNoReply'); expect(p.kept).toEqual([]); one(p.bodies);
+  });
+  it('MCSA says no: he is told so', async () => {
+    const { p, r } = page((b) => (b.notHim ? { ok: false, helpUrl: '/help' } : null), 400);
+    await r.start(); await r.notHim(); expect(p.states.at(-1)).toBe('refused'); expect(p.kept).toEqual([]);
+  });
+  it('the phone\'s storage never answers: it still goes, without the name', async () => {
+    const { p, r } = page((b) => (b.notHim ? DONE : null)); p.hold = new Promise(() => {});
+    const s = r.start(); await vi.advanceTimersByTimeAsync(1100); await s;
+    void r.notHim(); await vi.advanceTimersByTimeAsync(2500);
+    expect(p.bodies.at(-1)).toMatchObject({ notHim: true }); expect(p.states.at(-1)).toBe('sentNoReply'); one(p.bodies);
+  });
+  it('the storage answers late, after he said it: no copy with his name is left on the phone', async () => {
+    const { p, r } = page(() => null); let free = () => {}; p.hold = new Promise<void>((ok) => { free = ok; });
+    const s = r.start(); await vi.advanceTimersByTimeAsync(1100); await s;
+    void r.notHim(); await vi.advanceTimersByTimeAsync(2500); p.hold = null; free(); await vi.advanceTimersByTimeAsync(50);
+    expect(p.kept.filter((b) => !b.notHim)).toEqual([]); expect(p.kept).toHaveLength(1); r.cancel();
+  });
+});

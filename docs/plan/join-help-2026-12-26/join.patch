@@ -1,0 +1,255 @@
+diff --git a/src/lib/help-request.js b/src/lib/help-request.js
+index 09c8c8cd..770c254a 100644
+--- a/src/lib/help-request.js
++++ b/src/lib/help-request.js
+@@ -29,7 +29,7 @@ const TICKET = '/api/crisis/tickets';
+  */
+ export function createHelpRequester(deps) {
+   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
+-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, went?: boolean, askedNow: boolean, onOnline: () => void } | null} */
++  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, went?: boolean, askedNow: boolean, notHim: boolean, writing?: Promise<unknown>, onOnline: () => void } | null} */
+   let cur = null;
+ 
+   async function attempt(run) {
+@@ -39,8 +39,9 @@ export function createHelpRequester(deps) {
+     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
+     run.busy = true;
+     let outcome = 'retry', line;
++    const asHim = !run.notHim;
+     try {
+-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
++      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
+       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+       const json = await res.json().catch(() => null);
+       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
+@@ -51,12 +52,13 @@ export function createHelpRequester(deps) {
+     finally { clearTimeout(t); run.busy = false; }
+     if (run !== cur || run.done) return;
+     if (outcome === 'again') went(run, line);
++    if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
+     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
+       run.over = true; // answered, not merely out of attempts
+       finish(run);
+       if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'refused' ? 'refused' : ''); // F282: a no is said; 'ask' has its own question. F281: it is with the team, whatever comes after
+       if (outcome === 'ask' && !run.went) deps.askNow?.(); // L133: ask him in the moment instead of falling silent
+-      await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
++      await unkeep(run).catch(() => {});
+       return;
+     }
+     run.attempt++;
+@@ -79,10 +81,29 @@ export function createHelpRequester(deps) {
+     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
+   }
+ 
++  /** Keep a copy on the phone; `swap`: instead of the one that is there. One after the other, so a slow one never undoes a later one. F285:
++   *  never waited for longer than keepWaitMs. A browser may never answer when it is asked for its storage (Safari has), and his request
++   *  must not wait for that. @param {any} run @param {boolean} [swap] */
++  async function keepSoon(run, swap = false) {
++    let late = false, timer;
++    const write = async () => {
++      if (swap) await unkeep(run);
++      if (!run.gone) await keep(run);
++      if (run.gone) await unkeep(run); // he was logged out in another tab meanwhile: nothing of it is left on this phone
++      if (late) return keptLate(run);
++      run.kept = !run.gone;
++      if (run.kept && run.went) await deps.markWent?.(run.ref);
++    };
++    run.writing = (run.writing ? run.writing.then(write) : write()).catch(() => { run.kept = false; });
++    await Promise.race([run.writing, new Promise((ok) => { timer = setTimeout(ok, cfg.keepWaitMs); })]);
++    clearTimeout(timer);
++    late = true;
++  }
++
+   /** F285: the phone kept it after all, when the request was already on its way. It counts as kept, unless it is settled or no longer his:
+    *  then the copy goes again, so one press never becomes two requests. @param {any} run */
+   async function keptLate(run) {
+-    if (run !== cur || run.over || run.gone) return deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
++    if (run !== cur || run.over || run.gone) return unkeep(run);
+     run.kept = true;
+     if (run.done) window.removeEventListener('online', run.onOnline); // the kept copy goes when there is signal
+     if (run.went) return deps.markWent?.(run.ref);
+@@ -95,25 +116,46 @@ export function createHelpRequester(deps) {
+     if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
+   }
+ 
++  /** the copy on the phone */
++  const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt });
++  const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
++
+   return {
++    /** the one-time reference of the request on this page */
++    ref: () => cur?.ref,
++    /** still going: another press is this same request */
++    open: () => Boolean(cur && !cur.done),
++    /**
++     * N20: "I'm not <handle>", said after it went, or was kept, under that name. The same request (same reference), marked.
++     * The copy on the phone is swapped for a marked one first, so it can never go later under that name.
++     */
++    async notHim() {
++      const run = cur;
++      if (!run || run.notHim) return;
++      run.notHim = true;
++      run.askedNow = false;
++      run.over = false; // open again, so a log-out in another tab (F261) and signal coming back are heard for it
++      run.gone = false;
++      window.addEventListener('online', run.onOnline);
++      if (!run.busy && !run.went) deps.setState('sending'); // F281: from "it is with the team" it never goes back to "sending"
++      run.kept = false;
++      await keepSoon(run, true);
++      if (run !== cur || run.busy) return; // the copy on its way sees the mark when it lands
++      run.done = false;
++      await attempt(run);
++    },
+     /** Called right after the numbers are on screen. */
+-    /** @param {{ askedNow?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch) */
++    /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
+     async start(opts = {}) {
+       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
+-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true, onOnline: () => {} };
++      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
+       run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
+       if (cur) window.removeEventListener('online', cur.onOnline);
+       cur = run;
+       window.addEventListener('online', run.onOnline);
+       deps.setState('sending');
+-      // B first, so the request is safe on the phone before the first network attempt can fail or the app close. F285: never for long. A
+-      // browser may never answer when it is asked for its storage (Safari has), and his request must not wait for that.
+-      let late = false, timer;
+-      const keeping = deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt })
+-        .then(() => (late ? keptLate(run) : void (run.kept = !run.gone))).catch(() => {});
+-      await Promise.race([keeping, new Promise((ok) => { timer = setTimeout(ok, cfg.keepWaitMs); })]);
+-      clearTimeout(timer);
+-      late = true;
++      // B first, so the request is safe on the phone before the first network attempt can fail or the app close
++      await keepSoon(run);
+       await attempt(run);
+     },
+     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
+diff --git a/src/lib/server/triage.ts b/src/lib/server/triage.ts
+index 8569c0fa..4940897b 100644
+--- a/src/lib/server/triage.ts
++++ b/src/lib/server/triage.ts
+@@ -99,11 +99,57 @@ export async function ticketByRef(ref: string): Promise<{ raisedBy: string | nul
+  * one that this same man, as a professional, holds. Its place in the queue, its time and its alerts stay as they are.
+  */
+ export async function putNameTo(ref: string, accountId: string): Promise<boolean> {
++  const db = await getPool('clinical').connect();
++  let id: string | undefined;
++  try {
++    // the request is held first and the mark read after it: "I'm not him" (neverName) at the same moment is seen, whichever comes first
++    await db.query('BEGIN');
++    await db.query(`SELECT 1 FROM clinical.crisis_tickets WHERE client_ref = $1 FOR UPDATE`, [ref]);
++    id = (await db.query(
++      `UPDATE clinical.crisis_tickets t SET raised_by = $2 WHERE t.client_ref = $1 AND t.raised_by IS NULL AND t.status <> 'closed' AND t.claimed_by IS DISTINCT FROM $2 AND ${NAME_WAITS} RETURNING t.id`, [ref, accountId])).rows[0]?.id;
++    await db.query('COMMIT');
++  } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
++  if (id) await auditEvent(accountId, 'ticket.named_late', { ticketId: id });
++  return !!id;
++}
++/** N20 with F281: he says he is not that man, so no name is put to this request later. Whoever holds its one-time ref may say so: it only ever keeps a name off. */
++export async function neverName(ref: string): Promise<void> {
++  await getPool('clinical').query(
++    `WITH t AS (SELECT id FROM clinical.crisis_tickets WHERE client_ref = $1 FOR UPDATE)
++     UPDATE clinical.ticket_events e SET meta = e.meta - 'nameWaits' FROM t WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta ? 'nameWaits'`, [ref]);
++}
++/**
++ * N20: "I'm not <handle>". The request on this phone went under the signed-in man's name; the man who pressed it says he is
++ * someone else. The name comes off, the request itself is untouched (same place in the queue). Not once there are messages:
++ * those belong to a thread. Only the account it went under can do this, so nobody can strip another man's request.
++ * Limit: the audit log is append-only, so its "created" entry keeps the account id.
++ */
++export async function takeNameOff(ref: string, accountId: string): Promise<boolean> {
+   const r = await getPool('clinical').query(
+-    `UPDATE clinical.crisis_tickets t SET raised_by = $2 WHERE t.client_ref = $1 AND t.raised_by IS NULL AND t.status <> 'closed' AND t.claimed_by IS DISTINCT FROM $2 AND ${NAME_WAITS} RETURNING t.id`, [ref, accountId]);
+-  if (r.rowCount) await auditEvent(accountId, 'ticket.named_late', { ticketId: r.rows[0].id });
++    `UPDATE clinical.crisis_tickets t SET raised_by = NULL WHERE t.client_ref = $1 AND t.raised_by = $2
++        AND NOT EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id) RETURNING t.id`, [ref, accountId]);
++  if (r.rowCount) await auditEvent('anonymous', 'ticket.name_removed', { ticketId: r.rows[0].id });
+   return (r.rowCount ?? 0) > 0;
+ }
++
++export type RequestState = 'waiting' | 'alerted' | 'taken' | 'nobody_yet' | 'closed';
++/**
++ * N21: where his own request is, and never more than this server knows. 'alerted' = the push service accepted a real alert
++ * to an on-call professional in this round (not to an admin, not a pretend one); it does not say anyone read it. 'taken' =
++ * a professional's claim is live now. 'nobody_yet' = the time ran out, or a claim lapsed, and nobody has it.
++ */
++export async function requestState(ref: string, accountId: string): Promise<RequestState | null> {
++  const t = (await getPool('clinical').query(
++    `SELECT t.status, (t.lease_until IS NULL OR t.lease_until > now()) AS live,
++            EXISTS (SELECT 1 FROM clinical.alert_outbox o WHERE o.ticket_id = t.id AND o.round = t.alert_round AND o.status = 'sent' AND o.step IN ('push', 'sms', 'backup')) AS alerted
++       FROM clinical.crisis_tickets t WHERE t.client_ref = $1 AND t.raised_by = $2`, [ref, accountId])).rows[0] as { status: string; live: boolean; alerted: boolean } | undefined;
++  if (!t) return null;
++  if (t.status === 'closed') return 'closed';
++  if (t.status === 'claimed') return t.live ? 'taken' : 'nobody_yet';
++  if (t.status === 'fallback') return 'nobody_yet';
++  return t.alerted && process.env.ALERT_SENDER === 'push' ? 'alerted' : 'waiting';
++}
++
+ export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
+   const r = await insertTicket(getPool('clinical'), opts);
+   await auditRaised(opts.raisedBy, r);
+diff --git a/src/routes/api/crisis/tickets/+server.ts b/src/routes/api/crisis/tickets/+server.ts
+index 64b80f7a..a51cbe7a 100644
+--- a/src/routes/api/crisis/tickets/+server.ts
++++ b/src/routes/api/crisis/tickets/+server.ts
+@@ -1,7 +1,7 @@
+ import { json } from '@sveltejs/kit';
+ import { z } from 'zod';
+ import type { RequestHandler } from './$types';
+-import { putNameTo, raiseTicket, ticketByRef } from '$lib/server/triage';
++import { neverName, putNameTo, raiseTicket, takeNameOff, ticketByRef } from '$lib/server/triage';
+ import { storeConfigured } from '$lib/server/db';
+ import { ticketIdentity } from '$lib/server/crisis-consent';
+ import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
+@@ -18,6 +18,8 @@ const Body = z.object({
+   source: z.enum(['composer', 'checkin', 'help', 'dm', 'manual']),
+   hint: z.enum(['not_safe', 'other_danger', 'heavy']).optional(),
+   text: z.string().max(5000).optional(),
++  // N20: "I'm not <handle>": the man who pressed it is not the one signed in here. It goes, or stays, without that name.
++  notHim: z.boolean().optional(),
+   // L91 DG1: a one-time uuid from the phone — the same request re-sent is one ticket. A bad or missing ref is never
+   // a refusal: it is simply not used (the help path accepts every request).
+   clientRef: z.string().max(64).optional(),
+@@ -65,7 +67,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
+   // his consent. A session lookup that FAILED is not "signed out" (L93). F281 (operator, 30 Nov, "do both"): it goes at once without his
+   // name, and the phone is told to go on (`again`) with the same request, which gets his name as soon as the server knows him.
+   const asked = parsed.data.consented === true || parsed.data.askedNow === true;
+-  const nameless = shared || (asked && !locals.session);
++  const notHim = parsed.data.notHim === true;
++  const nameless = shared || notHim || (asked && !locals.session);
+   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
+   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+   const arrived = (named: boolean) => {
+@@ -81,7 +84,14 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
+   try {
+     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
+     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
++    const account = locals.session?.accountId;
++    if (notHim && ref) { // N20: first no name can be put to it later (F281), then the name it went under comes off
++      await neverName(ref);
++      if (!shared && account) await takeNameOff(ref, account);
++    }
+     const prior = asked && ref ? await ticketByRef(ref) : null;
++    // N20 and F281 together: it went under a name, he says that is not him, and nobody can tell just now whose session this is. Try again
++    if (notHim && unknown && prior?.raisedBy) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+     // F281: it went without his name only because the server could not tell who he was. Now it can: the rule every request follows decides
+     const nameNow = !!prior && !nameless && prior.raisedBy === null && prior.nameWaits;
+     if (prior && !nameNow && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null, unknown && prior.nameWaits);
+@@ -115,12 +125,14 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
+       hint: parsed.data.hint,
+       text: parsed.data.text,
+       clientRef: ref,
+-      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}), ...(asked && unknown && ref ? { nameWaits: true } : {}) }
++      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}), ...(asked && unknown && ref && !notHim ? { nameWaits: true } : {}) }
+     });
+     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
+     // answer to his phone never waits on an alert.
+     if (res.broadcast) requestTick(); // L103: debounced
+-    if (nameless) return sent(res.tier, false, asked && unknown && !!ref);
++    // two copies at once: if the one with the name was stored first, the name comes off now
++    if (notHim && ref) { await neverName(ref); if (!shared && account) await takeNameOff(ref, account); }
++    if (nameless) return sent(res.tier, false, asked && unknown && !notHim && !!ref);
+     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
+   } catch {
+     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });

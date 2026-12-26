@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import fs from 'node:fs';
 import { signInAsDemoModerator } from './targets';
+import { onOneDay, saNow } from './sa-midnight';
 
 /** F10 through the real screens: a Fireside's rules and pins (MJ-04) and its weekly hour (N11), from the moderator's page to the men's. */
 test.use({ viewport: { width: 320, height: 640 } });
@@ -33,9 +34,8 @@ test.describe('with the database', () => {
   test.afterAll(async () => { await db?.end(); });
 
   test('the moderator writes rules, pins and a weekly time; it starts when he opens it; men answer; he closes it', async ({ page: a, browser, baseURL }) => {
-    test.setTimeout(120_000);
-    const sa = new Date(Date.now() + 2 * 3_600_000);
-    test.skip(sa.getUTCHours() === 23 && sa.getUTCMinutes() > 50, 'NOT RUN: the day changes in South Africa during this test');
+    await onOneDay(test, 120_000);
+    const sa = saNow();
     const open = async () => (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 320, height: 640 } })).newPage();
     const b = await open(), mod = await open(), ha = 'wa_' + rnd(), hb = 'wb_' + rnd();
     test.skip(!(await signInAsDemoModerator(mod)), 'NO SEED_MOD_PASSPHRASE — this leg DID NOT RUN');

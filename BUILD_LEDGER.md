@@ -8219,6 +8219,14 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
 
+## L790 — the huddle and weekly Fireside tests run at any hour, midnight included (25 Dec 2026)
+**Limits first:** tests only; nothing a man sees changes. A test that starts less than its own time limit (90 or 120 seconds) before midnight in South Africa now waits for the new day first, so a run then takes up to 2 minutes longer. Real midnight was not used: a throwaway copy moved South African time so that midnight fell where it was wanted, on the Android Chrome project only. Other tests that depend on the date without saying so were not looked for.
+- DEFECT: three browser tests left themselves out near midnight (the huddle 23:57 to 00:00, the early arrival 23:55 to 00:05, the weekly Fireside 23:51 to 00:00), and CI counts a skip as a failure. PR 111's Android Chrome job failed that way at 00:04 on 26 December, with its other 1,340 tests passed.
+- DEFECT: the heavy-words huddle test had no such guard and really failed when midnight fell inside it: the huddle became next week's, and the test waited 90 seconds for a button that was gone.
+- FIX: `tests/e2e/sa-midnight.ts`. Each of the four waits only if midnight falls inside its own time limit, and the early arrival no longer takes 3 minutes off a start time, which went below 00:00 just after midnight. The skip check itself is unchanged.
+- CHECKED: 30 and 40 seconds before the pretend midnight, just after it, and 160 and 240 seconds before it: all four passed every time. The old tests at 30 seconds: three left out.
+GUARD: `tests/unit/sa-midnight.test.ts` — the wait at every minute of the day, and no browser test may skip itself by the clock (it named all three on the old code).
+
 ## L782 — CI's `report` job still looked for Chromium under its old, single part (25 Dec 2026)
 **Limits first:** GitHub's stored results can't be downloaded from here, so the script was run on made-up results, not on pull request 100's own.
 - DEFECT: L764 cut Chromium in two, but one line of `report` still read the latency numbers from `ci-chromium-1-of-1`. That job runs last and only once every other job has ended, so it first showed on pull request 100: all 14 other jobs green, `report` red.

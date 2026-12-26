@@ -25,7 +25,7 @@ if (typeof window !== 'undefined' && navigator.userAgent.includes('Firefox/')) {
 export function opening(name, req) {
   unanswered.set(name, (unanswered.get(name) ?? 0) + 1);
   const answered = () => { const n = (unanswered.get(name) ?? 1) - 1; if (n) unanswered.set(name, n); else unanswered.delete(name); };
-  req.addEventListener('success', answered); req.addEventListener('error', answered);
+  try { req.addEventListener('success', answered); req.addEventListener('error', answered); } catch { /* a browser that hands back nothing to listen to: it stays unanswered */ }
   return req;
 }
 /** Everything in it goes, in one step; the empty store stays. @param {string} name @returns {Promise<boolean>} */

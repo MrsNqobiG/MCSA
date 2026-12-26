@@ -8062,3 +8062,11 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L809 — sessions to come fell off a professional's desk, and the limit of three open requests could be passed (26 Dec 2026)
+**Limits first:** tested on the server with synthetic accounts, not in the full browser suite. Finished sessions stay on the desk as before, now after the ones to come. No screen, wording or stored field changed.
+- DEFECT: nothing ever marks a session as finished, and the professional's list was cut to the 50 oldest. After 50 sessions a new confirmed one no longer appeared on the desk, and "open next session" could not find it. A man's own list (the 20 newest) lost a coming session in the same way after 20 newer requests, even cancelled ones.
+GUARD: `tests/tier1/booking-lists.test.ts` — with more than a full page of old ones, everything still to come is listed; for the professional, requests to answer come first.
+- DEFECT: a man may have three open requests at a time, but the count and the save were two steps: six requests sent together were all accepted.
+GUARD: `tests/tier1/booking-lists.test.ts` — six at the same moment: three are kept, three are told why. Refused requests give their database connection back.
+- **REVIEW-FOUND, not changed:** a new request sends only a weekday and a time. A page left open past that time asks for the same weekday next week; moving a session already sends the exact moment and is refused.

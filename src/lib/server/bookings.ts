@@ -44,23 +44,33 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n; // F21: one nobody answered in time no longer blocks him
-  if (open >= 3) return { ok: false, reason: 'too_many_open' };
-  // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
+  // L809: counted and saved in one go, one request at a time per man, so taps at the same moment cannot pass the limit together
   let rows: { id: string }[];
+  const client = await op.connect();
   try {
-    ({ rows } = await op.query(
+    await client.query('BEGIN');
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('booking:' || $1::text))`, [memberId]);
+    // F21: one nobody answered in time no longer blocks him
+    const open = (await client.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n;
+    if (open >= 3) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many_open' }; }
+    // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
+    ({ rows } = await client.query(
       `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [memberId, ex.id, slot.mode, slot.day.slice(0, 12), slot.time.slice(0, 8), startsAt]));
+    await client.query('COMMIT');
   } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
     throw e;
-  }
+  } finally { client.release(); }
   await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
   const who = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [memberId])).rows[0];
   void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id, 'booking_for_you');
   return { ok: true, id: rows[0].id, expertHandle: ex.handle };
 }
+
+/** L809: still to come, or begun within the last hour. The lists are cut to a length, so these always come first: what is over never pushes them off. */
+const ahead = (b: string) => `(${b}.starts_at IS NULL OR ${b}.starts_at > now() - interval '1 hour')`;
 
 export async function myBookings(memberId: string) {
   const { rows } = await getPool('operational').query(
@@ -68,7 +78,9 @@ export async function myBookings(memberId: string) {
             b.remind_day AS "remindDay", b.remind_hour AS "remindHour", r.rating, COALESCE(r.chips, '{}') AS chips,
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
-      WHERE b.member_account_id = $1 ORDER BY b.created_at DESC LIMIT 20`, [memberId]);
+      WHERE b.id IN (SELECT m.id FROM operational.bookings m WHERE m.member_account_id = $1
+                      ORDER BY (m.status IN ('requested', 'confirmed') AND ${ahead('m')}) DESC, m.created_at DESC LIMIT 20)
+      ORDER BY b.created_at DESC`, [memberId]);
   return rows;
 }
 
@@ -83,7 +95,8 @@ export async function expertBookingsWithMembers(expertId: string): Promise<DeskB
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
-      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed') ORDER BY b.status DESC, b.created_at LIMIT 50`, [expertId]);
+      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed')
+      ORDER BY ${ahead('b')} DESC, CASE WHEN ${ahead('b')} THEN b.status END DESC, CASE WHEN ${ahead('b')} THEN b.starts_at END, b.starts_at DESC, b.created_at LIMIT 50`, [expertId]);
   return rows;
 }
 

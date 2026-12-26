@@ -1,0 +1,11 @@
+{
+  "_": "F249 (PR-38). A proposal, not signed by anybody: which words in a paper point to which of the four Plan themes (config/goals.v0.json). Whole words only, counted, never sent anywhere. No AI.",
+  "leaveOut": ["about", "above", "after", "again", "against", "also", "although", "among", "because", "been", "before", "being", "below", "between", "both", "could", "does", "during", "each", "figure", "from", "further", "have", "having", "here", "however", "into", "itself", "just", "many", "may", "might", "more", "most", "much", "must", "only", "other", "over", "paper", "results", "same", "section", "several", "should", "showed", "shown", "since", "some", "studies", "study", "such", "table", "than", "that", "their", "them", "then", "there", "these", "they", "this", "those", "through", "thus", "under", "used", "using", "very", "was", "were", "what", "when", "where", "which", "while", "will", "with", "within", "without", "would", "your"],
+  "skipHeadings": ["abstract", "acknowledgements", "acknowledgments", "appendix", "bibliography", "conflict of interest", "conflicts of interest", "contents", "declaration", "dedication", "funding", "keywords", "list of figures", "list of tables", "references", "table of contents"],
+  "topics": {
+    "money": ["budget", "business", "debt", "employment", "finance", "financial", "income", "job", "jobs", "money", "poverty", "saving", "savings", "unemployed", "unemployment", "wage", "work"],
+    "family": ["baby", "boys", "child", "children", "couple", "couples", "divorce", "families", "family", "father", "fatherhood", "fathers", "listening", "marriage", "parent", "parenting", "partner", "partners", "relationship", "relationships", "sons"],
+    "body": ["activity", "alcohol", "body", "diet", "exercise", "fitness", "food", "football", "health", "physical", "rest", "running", "sleep", "sport", "walking", "weight"],
+    "skills": ["apprenticeship", "career", "education", "goals", "learning", "literacy", "mentor", "mentoring", "practice", "purpose", "school", "skill", "skills", "study", "training"]
+  }
+}

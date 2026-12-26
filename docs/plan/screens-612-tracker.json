@@ -2,16 +2,16 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 202,
-    "partly": 158,
+    "partly": 161,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 159,
+    "not-found": 153,
     "stub": 3,
     "not-started": 7,
-    "blocked": 1,
+    "blocked": 4,
     "roadmap": 4,
     "closed": 27
   },
@@ -3729,10 +3729,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "Crew guides are moderators today and a grootman is a crew mate: in a small crew the reason for a report would show him who sent it. Who may read a message after a report is an open operator question"
     },
     {
       "code": "GM-18",
@@ -4763,10 +4763,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts",
+      "note": "F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator)"
     },
     {
       "code": "PR-39",
@@ -5808,10 +5808,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts",
+      "note": "F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in"
     },
     {
       "code": "SP-04",
@@ -5841,10 +5841,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished"
     },
     {
       "code": "AD-17",
@@ -5929,10 +5929,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question"
     },
     {
       "code": "N74",
@@ -6501,10 +6501,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/practice — tests/unit/moderator-guide.test.ts",
+      "note": "F170: the moderators' practice page says PRACTICE. The professionals' practice shift (PR-19) is not built"
     },
     {
       "code": "X-23",

@@ -9024,3 +9024,10 @@ GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`, `te
 - **PRIVATE:** his province stays on the phone. The server gives every province's cuts and the phone picks his; the test reads every request to prove it.
 - **OPEN (operator):** two days ahead is a stand-in.
 GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cut-note.spec.ts`
+
+### F249 — An outline from a professional's own paper, by fixed rules (PR-38, partly) (26 Dec 2026)
+- **Limits first:** he pastes the words. A PDF can't be uploaded: reading one needs a new dependency, which is the operator's call. The rules miss headings that look like ordinary sentences, and a paper copied from a PDF with broken lines gives a poor outline. The word lists (`config/paper-topics.v0.json`) are my proposal. The tick for the rights is his word; nothing checks it.
+- **BUILT:** `/expert/lessons/from-paper`: headings, the words used most and one or two Plan themes, then an outline he edits and saves as a draft lesson (F245). No AI. The paper is read once and never stored or logged. Without the rights nothing is saved.
+- **CAUGHT BY ITS OWN TEST:** one endless line made the heading patterns take 36 seconds, long enough to freeze the server. Lines over 200 letters are now skipped before any pattern runs, and page numbers are cut off without a pattern (a long row of dots was slow too). The test holds seven such papers to two seconds together.
+- **RECORDS:** SP-03 and X-30 say what already works. GM-17, SP-06 and N78 are blocked, each with its reason.
+GUARD: `tests/unit/paper-outline.test.ts`, `tests/e2e/paper-outline.spec.ts`

@@ -47,9 +47,9 @@ export async function lesson(me: Me, id: string): Promise<Lesson | null> {
   const looks = (await op().query(`SELECT k.said, k.note, k.as_role, k.version, k.captured_at, a.handle FROM operational.pro_lesson_looks k LEFT JOIN operational.accounts a ON a.id = k.looked_by WHERE k.lesson_id = $1 ORDER BY k.captured_at DESC LIMIT 50`, [id])).rows;
   return shape(r, me.accountId, looks.map((k) => ({ who: k.handle, as: k.as_role, said: k.said, note: k.note, version: k.version, at: k.captured_at.toISOString() })));
 }
-export async function newLesson(me: Me, title: string): Promise<{ ok: true; id: string } | { ok: false; reason: No }> {
-  must(me, 'expert'); const c = check({ title, body: '', sources: '', goals: [], sensitive: false }); if (!c.ok) return c;
-  const r = (await op().query(`INSERT INTO operational.pro_lessons (author_id, title) SELECT $1, $2 WHERE (SELECT count(*) FROM operational.pro_lessons WHERE author_id = $1) < $3 RETURNING id`, [me.accountId, c.words.title, MOST.lessons])).rows[0]; if (!r) return { ok: false, reason: 'too_many' };
+export async function newLesson(me: Me, title: string, more: Omit<Words, 'title'> = { body: '', sources: '', goals: [], sensitive: false }): Promise<{ ok: true; id: string } | { ok: false; reason: No }> {
+  must(me, 'expert'); const c = check({ ...more, title }); if (!c.ok) return c; const w = c.words;
+  const r = (await op().query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, goals, sensitive) SELECT $1, $2, $4, $5, $6, $7 WHERE (SELECT count(*) FROM operational.pro_lessons WHERE author_id = $1) < $3 RETURNING id`, [me.accountId, w.title, MOST.lessons, w.body, w.sources, w.goals, w.sensitive])).rows[0]; if (!r) return { ok: false, reason: 'too_many' };
   await auditEvent(me.accountId, 'lesson.started', { lesson: r.id }); return { ok: true, id: r.id };
 }
 /** N120: he writes. Only a draft or a returned one, and only over the version he had open: two tabs never eat each other's words. */

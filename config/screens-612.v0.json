@@ -1678,6 +1678,36 @@
       "status": "partly",
       "evidence": "/settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts",
       "note": "F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. An admin types the cuts in: no schedule source is chosen. Not on Home yet, and nothing is saved ahead (operator, 23 Dec: Forecast only)"
+    },
+    "PR-38": {
+      "status": "partly",
+      "evidence": "/expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts",
+      "note": "F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator)"
+    },
+    "SP-03": {
+      "status": "partly",
+      "evidence": "/admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts",
+      "note": "F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in"
+    },
+    "X-30": {
+      "status": "partly",
+      "evidence": "/staff/practice — tests/unit/moderator-guide.test.ts",
+      "note": "F170: the moderators' practice page says PRACTICE. The professionals' practice shift (PR-19) is not built"
+    },
+    "GM-17": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "Crew guides are moderators today and a grootman is a crew mate: in a small crew the reason for a report would show him who sent it. Who may read a message after a report is an open operator question"
+    },
+    "SP-06": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished"
+    },
+    "N78": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question"
     }
   }
 }

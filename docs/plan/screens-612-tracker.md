@@ -9,16 +9,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 202 |
-| partly works | 158 |
+| partly works | 161 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 159 |
+| not found in code | 153 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
-| blocked on a decision | 1 |
+| blocked on a decision | 4 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -33,11 +33,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 12 | 22 | 0 | 2 | 0 | 5 | 0 | 31 | 0 | 0 | 0 | 2 | 2 |
+| §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
+| §8 Professional (pro) journey | 12 | 23 | 0 | 2 | 0 | 5 | 0 | 30 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 6 | 18 | 0 | 0 | 1 | 1 | 0 | 24 | 0 | 4 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 14 | 17 | 0 | 4 | 0 | 1 | 0 | 13 | 0 | 1 | 0 | 0 | 1 |
+| §10 Admin, partners, sponsors and research | 6 | 19 | 0 | 0 | 1 | 1 | 0 | 21 | 0 | 4 | 2 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 14 | 18 | 0 | 4 | 0 | 1 | 0 | 12 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -411,7 +411,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-14 | Voice call | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | GM-15 | Crews I guide | [D] keep | works (checked) | set by hand | /grootman/crews — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: the crews he is in, the next huddle and who opens it; he offers to be a crew's backup, and stops |
 | GM-16 | Crew huddle: guide view | [D] changed | partly works | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built |
-| GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
+| GM-17 | Crew reports (guide view) | [P] changed | blocked on a decision | set by hand | Crew guides are moderators today and a grootman is a crew mate: in a small crew the reason for a report would show him who sent it. Who may read a message after a report is an open operator question |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
 | GM-19 | Co-sign requests | [P] keep | works (checked) | set by hand | /grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts — F144 |
 | N117 | Co-sign request (co-signer's view) | [D] changed | works (checked) | set by hand | /cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts — F12 a brother's view, F144 a grootman's |
@@ -510,7 +510,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-36 | My lessons | [P] keep | partly works | set by hand | /expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: his lessons with their state, a new one, and others waiting for a second look. Not built: drafts kept on the phone with no signal (anything new kept on a phone needs the operator's yes), and outline help from a paper (PR-38, proposed) |
 | N120 | Lesson authoring: SMART templates | [D] changed | partly works | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. A goal is one line: the app does not fill dates or counts by itself. A sensitive lesson can't go live: the app has no clinician sign-off for lessons |
 | PR-37 | Second-expert review | [P] keep | works (checked) | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read |
-| PR-38 | Course outline drafting help | [P] changed | not found in code | text search |  |
+| PR-38 | Course outline drafting help | [P] changed | partly works | set by hand | /expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts — F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator) |
 | PR-39 | Host a live talk (Indaba) | [P] keep | works (checked) | set by hand | /expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts — F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app |
 | PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N48 | Supervision | [P] keep | not found in code | text search |  |
@@ -615,10 +615,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | not found in code | text search |  |
-| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | not found in code | text search |  |
+| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | partly works | set by hand | /admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in |
 | SP-04 | Session pool counts | [D] changed | not found in code | text search |  |
 | SP-05 | Group-total report download | [P] changed | not found in code | text search |  |
-| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | not found in code | text search |  |
+| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | blocked on a decision | set by hand | No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
 | RS-01 | Research console home | [D] changed | not found in code | text search |  |
 | RS-02 | Study register and ethics gate | [D] changed | not found in code | text search |  |
@@ -626,7 +626,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | not found in code | text search |  |
 | N68 | Data releases | [D] changed | not found in code | text search |  |
-| N78 | Public release register and transparency report | [D] changed | not found in code | text search |  |
+| N78 | Public release register and transparency report | [D] changed | blocked on a decision | set by hand | The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question |
 | N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
 | N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
 | RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
@@ -683,7 +683,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/who-runs-it.spec.ts — F210: a (Pty) Ltd, name and number left out until known, "NPC" nowhere |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
-| X-30 | Practice marker (staff) | [P] keep | not found in code | text search |  |
+| X-30 | Practice marker (staff) | [P] keep | partly works | set by hand | /staff/practice — tests/unit/moderator-guide.test.ts — F170: the moderators' practice page says PRACTICE. The professionals' practice shift (PR-19) is not built |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-24 | Staff status strip | [P] keep | partly works | set by hand | src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts — F220: on the shift page and the admin page; not on every staff page |
 | X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |

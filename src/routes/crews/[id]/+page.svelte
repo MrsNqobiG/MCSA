@@ -1,5 +1,6 @@
 <!-- N89 Crew page. F7 (22 Dec 2026): real, /api/crews/[id]. For the men in it. This week's goal shows only who is done; no
-     winner, no counts, no streaks, no rallies. A message opens as a post, where he can edit, delete or report it. -->
+     winner, no counts, no streaks, no rallies. A message opens as a post, where he can edit, delete or report it.
+     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -71,7 +72,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="crew-page" data-screen-code="N89" data-state={got?.state ?? 'loading'}>
+  <main class="crew-page lk-open" data-screen-code="N89" data-state={got?.state ?? 'loading'}>
     {#if crew}
       <h1>{crew.name}</h1>
       <p class="lede">{crew.theme} · {crew.language} · {crew.time}</p>
@@ -144,19 +145,20 @@
 
 <style>
   .crew-page { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
-  .chat, .men { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
-  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
+  .chat, .men { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
+  .chat li.me .by { color: var(--t-accent); }
   .thank { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
-  .chat .words { white-space: pre-wrap; }
+  .chat .words { white-space: pre-wrap; font-size: calc(17px * var(--lk-a)); }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
   .men li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .who { font-weight: 700; overflow-wrap: anywhere; }
-  .code { font-weight: 700; letter-spacing: 0.12em; }
+  .panel .code { font-weight: 700; font-size: calc(26px * var(--lk-a)); letter-spacing: 0.12em; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

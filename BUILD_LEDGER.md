@@ -8022,6 +8022,33 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+## G67 — Send waits until it works, and words typed early are kept (23 Dec 2026; first numbered L747, which main also uses)
+Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
+**DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
+- Send is off until the app has started. `src/lib/early-words.js` reads what he has typed, and the screen gives it to its own message box, as G25 does in the composer. The word check and the help card are unchanged; they now see those words.
+- PR 2's `early-tap.spec.ts` lists these six views as known gaps (`KNOWN_SILENT_SEND`). Whichever of the two merges second must empty that list; the test fails until it does.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (the six views, the A20 help card, and an early rally word that is really sent). All eight fail on the old screens and pass on the new ones.
+
+## G68 — consent, posting, Report and Block wait until they work (23 Dec 2026; first numbered L748, which main also uses)
+Limits first: only Chromium runs here. The feelings, who-can-see and rally choices in the composer still lose an early tap, and so do other buttons across the app; the list is on PR 2. The help buttons do too: they are the Crisis builder's and are not touched here.
+**DEFECT:** on a slow phone these looked ready before the app had started, and a tap did nothing: the three ticks and "Agree" on A2, the rooms and "Post & route" on A5, Report and Block on A20.
+- They cannot be pressed until the app has started. On A2 no word and no rule changes: three ticks are still needed. "Not now — just show me the help numbers" is never held.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (three tests that fail on the old screens, each also checking that no help button is held; and the three ticks and Agree going through).
+
+### G73 — PR 2 is in `main`, so its list of silent Send buttons is empty now (25 Dec 2026)
+- **Limits first:** only Chromium runs here. The other early taps on the list in PR 2 still lose the tap.
+- `tests/e2e/early-tap.spec.ts` listed six views where an early tap on Send was lost. G67 fixed all six, so the list is empty and the test now expects none.
+GUARD: `tests/e2e/early-tap.spec.ts`, `tests/e2e/send-early-tap.spec.ts`
+
+### G77 — `main` with PR 5 and PR 82 merged in: three screens no longer need G67 (25 Dec 2026)
+- **Limits first:** only Chromium runs here. Other early taps in the composer are still lost, "No replies on this post" (new from PR 5) among them.
+- **Taken from `main`, whole:** the direct message (A20), rally (A12) and session (E5) screens. PR 5 draws them only once their code is here, so nothing on them can be tapped or typed in too early. G67's changes there, G68's hold on Report and Block, and `src/lib/early-words.js` are dropped as no longer needed.
+- **Kept from this branch:** in a room, Send waits and early words stay (with `main`'s closed rooms, which show no box); on consent (A2) the three ticks and Agree wait; in the composer the rooms and "Post & route" wait. A2 is otherwise `main`'s, and its help button is untouched.
+- The size limits are `main`'s (first visit 140 kB). `tests/e2e/early-tap.spec.ts` has no list of known gaps: `main`'s last two, the room and the sticker sheet, are the ones fixed here.
+- `main` at `39c432fe` (PRs 86 to 89) is in too. Only this ledger and `tests/tier1/reports.test.ts` clashed; the test is `main`'s (F138).
+GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no box or button is there before it works), `tests/e2e/early-tap.spec.ts`
+
+
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
 - **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.

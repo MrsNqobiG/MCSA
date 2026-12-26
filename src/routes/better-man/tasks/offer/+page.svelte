@@ -89,6 +89,7 @@
               {@render press('drop', t.id, 'Take it off my list', t.line, 'Off your list. Nobody is told.')}
             {:else}
               <p class="said">{t.stage === 'told' ? 'You did it, and he knows.' : 'You did it, and he confirmed it.'}</p>
+              {#if t.stage === 'confirmed'}<p class="meta"><a class="mp" href="/profile/man-power">My Man Power</a></p>{/if}
               {@render press('drop', t.id, 'Take it off my list', t.line, 'Off your list. Nobody is told.')}
             {/if}
             <button type="button" class="lk-btn wide ghost" disabled={!mounted} aria-label="Report {t.by}" onclick={() => { about = t.by; report = true; }}>Report {t.by}</button>
@@ -142,4 +143,5 @@
   .done { display: flex; flex-direction: column; gap: 10px; }
   .pick { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(16px * var(--lk-a)); }
   .pick input { width: 24px; height: 24px; flex: none; }
+  .mp { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

@@ -33,7 +33,7 @@
   },
   "taskOffer": {
     "demo": { "from": "grootman", "fromHandle": "demo_grootman", "type": "Reach out", "line": "Send one message to a friend you haven't spoken to in a while.", "theme": "family", "when": "after supper on Thursday" },
-    "manPowerLine": "It earns no Man Power yet.",
+    "manPowerLine": "If your Man Power is on, it earns 10 once he confirms you did it. That counts once a day.",
     "emptyLine": "No tasks waiting. When your grootman sets you one, it shows here."
   }
 }

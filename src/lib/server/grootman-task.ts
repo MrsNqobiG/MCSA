@@ -6,6 +6,7 @@ import { open, seal } from './crypto';
 import { account, openTo } from './dm';
 import { restsNow } from './grootman-break';
 import { paused } from './grootman-pause';
+import { earn } from './man-power';
 import { lines, notify } from './notifications';
 
 /**
@@ -80,9 +81,17 @@ export async function confirmTask(grootman: string, mentorshipId: string, id: st
     WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND t.told_at IS NOT NULL AND t.confirmed_at IS NULL AND NOT ${paused('$3::uuid')} RETURNING m.member_id`, [id, mentorshipId, grootman]);
   if (!r.rowCount) return { ok: false, reason: 'changed' };
   await auditEvent(grootman, 'grootman.task_confirmed', {});
+  await earn(r.rows[0].member_id, 'action'); // F256 (operator, 25 Oct): once a day, only if his is on; what it did is never told to his grootman
   const me = await account('id', grootman);
   if (me) void notify(r.rows[0].member_id, 'Mentions', lines.taskConfirmed(me.handle), null, 'taskConfirmed', grootman).catch(() => {});
   return { ok: true };
+}
+
+/** BM-32: what his men told him is done and he has not confirmed, the oldest first. A paused role sees none. */
+export async function toConfirm(grootman: string): Promise<{ id: string; mentorshipId: string; handle: string; kind: string; line: string }[]> {
+  const { rows } = await getPool('operational').query<Row>(`SELECT ${COLS}, a.handle AS by, m.id AS m FROM operational.grootman_tasks t JOIN operational.mentorship m ON ${MINE} JOIN operational.accounts a ON a.id = m.member_id
+    WHERE m.grootman_id = $1 AND t.told_at IS NOT NULL AND t.confirmed_at IS NULL AND a.deletion_requested_at IS NULL AND NOT ${paused('m.grootman_id')} ORDER BY t.told_at LIMIT 50`, [grootman]);
+  return rows.map((r) => { const { id, kind, line } = shown(r); return { id, mentorshipId: r.m, handle: r.by, kind, line }; });
 }
 
 export interface MyTask { id: string; kind: string; theme: string; line: string; day: string | null; by: string; stage: 'offered' | 'yes' | 'done' | 'told' | 'confirmed' }

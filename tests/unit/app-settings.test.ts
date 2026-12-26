@@ -17,8 +17,8 @@ describe('the numbers the app runs on', () => {
     const offered = breaks.offerAfter as { hoursOnCall: number | null; reviewedToday: number | null };
     expect(all.find((s) => s.name.startsWith('When a professional'))?.state).toBe(offered.hoursOnCall === null && offered.reviewedToday === null ? 'open' : 'standIn');
   });
-  it('Man Power: the page says a real-life action earns nothing yet, and the others do; the code agrees', () => {
+  it('Man Power: each of the four kinds has a place in the code that earns it (F256: a confirmed action too)', () => {
     const all = code('src/lib/server') + code('src/routes');
-    for (const k of cfg.kinds) expect(new RegExp(`earn\\([^)]*'${k.id}'`).test(all), k.id).toBe(k.id !== 'action');
+    for (const k of cfg.kinds) expect(new RegExp(`earn\\([^)]*'${k.id}'`).test(all), k.id).toBe(true);
   });
 });

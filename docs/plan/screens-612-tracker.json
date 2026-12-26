@@ -1300,7 +1300,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/extra, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": "\"coming soon\" / not connected"
     },
     {
@@ -1422,7 +1422,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; needs signal; professionals can't set one yet; earns no Man Power yet"
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet"
     },
     {
       "code": "BM-32",
@@ -1432,8 +1432,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: the grootman who set it confirms, only when the man chose to tell him; no co-signer or staff confirming, no Man Power"
+      "evidence": "/better-man/tasks/confirm, /grootman/task/[id] — tests/e2e/task-confirm.spec.ts, tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
+      "note": "F157, F256: the grootman who set it confirms, only when the man chose to tell him, and the man earns Man Power once a day if his is on. Left: a co-signer confirming, and staff after a wait (the wait is OPEN for the operator)"
     },
     {
       "code": "BM-35",
@@ -1829,7 +1829,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
-      "note": "shown when he earns it himself; what a brother gives him shows on My Man Power"
+      "note": "a confirmed task earns it (F256) and shows on My Man Power, like what a brother gives him; link-ups earn nothing until they can be confirmed"
     },
     {
       "code": "N101",
@@ -2940,7 +2940,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
-      "note": "confirmed real-life actions earn nothing until they can be confirmed (M12)"
+      "note": "F256: a grootman's task he confirms is the one real-life action that counts for now; link-ups can't be confirmed yet"
     },
     {
       "code": "PF-06",

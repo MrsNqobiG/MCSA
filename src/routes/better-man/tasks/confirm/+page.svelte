@@ -1,11 +1,23 @@
-<!-- BM-32 · Confirm a finished task (setter or co-signer) [D] (Screens List §3; Δ014, Δ061, Δ123). Reviewed and rebuilt from
-     Gemini batch 13, 19 Dec 2026. His task and its "done" tick → Confirm / Not yet. Confirming needs a server record of tasks
-     set by a pro or grootman, which does not exist yet, so the buttons are shown disabled with the reason, never a fake
-     "Confirmed!" (rule: no fake success). The task below is DEMO data. If nobody confirms, staff can confirm after a wait:
-     the wait is ⟦OPEN-OPERATOR⟧. -->
+<!-- BM-32 · Confirm a finished task (Screens List §3; Δ014, Δ061, Δ123). F256 made it real: what his men told him is done. "Not yet"
+     keeps nothing and tells nobody, so it is a link away, not a button that seems to save. He is never told about Man Power here:
+     whether a man has it on is the man's own. Staff confirming after a wait: the wait is ⟦OPEN-OPERATOR⟧. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
+  import { tick } from 'svelte';
+  import type { SubmitFunction } from './$types';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+
+  let { data, form } = $props();
+  let busy = $state(false), lost = $state(false), said = $state(''), head = $state<HTMLElement>();
+  const send = (handle: string): SubmitFunction => () => {
+    busy = true; lost = false; said = '';
+    return async ({ result, update }) => {
+      if (result.type === 'error') lost = true;
+      else { await update({ reset: false }); if (result.type === 'success') { said = `Confirmed. ${handle} can see it.`; await tick(); head?.focus(); } }
+      busy = false;
+    };
+  };
 </script>
 
 <svelte:head><title>Confirm a finished task · Men's Conference SA</title></svelte:head>
@@ -13,32 +25,44 @@
 <HelpLink />
 <LookPage>
 <main class="confirm" data-screen-code="BM-32">
-  <p class="lk-label demo-chip" role="note">Demo data</p>
-  <h1>Confirm a finished task</h1>
-  <section class="panel">
-    <p class="meta">Member001_demo ticked this task done</p>
-    <p class="task">Take a 15-minute walk without checking work messages</p>
-    <div class="row">
-      <button type="button" class="lk-btn" disabled aria-describedby="not-connected">Confirm</button>
-      <button type="button" class="lk-btn ghost" disabled aria-describedby="not-connected">Not yet</button>
-    </div>
-    <p id="not-connected" class="notice">You can't confirm a task yet, so these buttons do nothing for now.</p>
-  </section>
-  <p class="meta">You only hear that a task is done if he chose to let you know. If nobody confirms, staff can confirm it after a wait.</p>
-  <p class="links"><a href="/better-man">Better Man</a></p>
+  <h1 tabindex="-1" bind:this={head}>Confirm a finished task</h1>
+  {#if lost}<p class="notice" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, open this page again to see.</p>
+  {:else if form && 'message' in form}<p class="notice" role="alert">{form.message}</p>
+  {:else if said}<p class="notice" role="status">{said}</p>
+  {:else if form && 'done' in form}<p class="notice" role="status">Confirmed. He can see it.</p>{/if}
+  {#if !data.signedIn}
+    <p>If you walk with men as their grootman, the tasks they finished show here once you're signed in.</p>
+    <a class="lk-btn wide" href="/signin?next=/better-man/tasks/confirm" data-sveltekit-reload>Sign in</a>
+  {:else if data.failed}<p role="status">This can't load right now. Try again in a moment.</p>
+  {:else if !data.tasks.length}<p>Nothing to confirm right now.</p>
+  {:else}
+    <ul>
+      {#each data.tasks as t (t.id)}
+        <li data-task={t.id}>
+          <h2>{t.line}</h2>
+          <p class="meta">{t.kind}. {t.handle} says it is done.</p>
+          <div class="row">
+            <form method="POST" action="?/confirm" use:enhance={send(t.handle)}><input type="hidden" name="task" value={t.id} /><input type="hidden" name="pair" value={t.mentorshipId} /><button class="lk-btn" disabled={busy} aria-label="Confirm he did it: {t.line}">Confirm he did it</button></form>
+            <a class="lk-btn ghost" href="/grootman/{t.mentorshipId}" aria-label="Not yet, open {t.handle}'s page">Not yet</a>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  <p class="meta">You only hear that a task is done if he chose to let you know. "Not yet" is not saved, and he is not told.</p>
+  <p class="links"><a href="/grootman">Your men</a></p>
 </main>
 </LookPage>
 
 <style>
   .confirm { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1 { margin: 0; }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .task { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  h1, h2, p { margin: 0; }
+  h1:focus { outline: none; }
+  h2 { font-size: calc(17px * var(--lk-a)); overflow-wrap: anywhere; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--t-line); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row button:disabled { cursor: not-allowed; }
-  .notice { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .links { margin: 0; }
+  .notice { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

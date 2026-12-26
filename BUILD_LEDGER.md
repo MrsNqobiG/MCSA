@@ -9067,3 +9067,9 @@ GUARD: `tests/tier1/learn-titles.test.ts`, `tests/e2e/search-learn.spec.ts`
 - **FOUND AND FIXED:** pinning and unpinning left nothing in the log or in the moderator's own record, though the list says each change is logged. Both are there now, without the words.
 - **BUILT:** "Move up" on a pin (only the room's moderator or an admin), and the rules shown as men read them, in the order of the lines, with a warning before a save that would be refused. No migration: the place in the list was already its own column.
 GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/room-pins.spec.ts`
+
+### F256 — A finished task, confirmed, earns Man Power (BM-32, BM-31, BM-25) (26 Dec 2026)
+- **Limits first:** only a grootman's task counts. A co-signer confirming one, staff confirming after a wait (the wait is open for the operator), professionals' tasks and link-ups are not built. Needs signal. Wording unreviewed.
+- **THE RULE (operator, 25 Oct):** 10, once a day, only if the man's Man Power is on. Saying it is done earns nothing; his grootman confirming it does. His grootman gets the same answer whether it is on or off, so he never learns which.
+- **BUILT:** "Confirm a finished task" was a demo with two dead buttons that said it could not be done; it now lists what a grootman's men told him is done, and confirms it, with or without the page's script. A count on "Your men" leads there. Two config lines that said such actions earn nothing were no longer true and are changed.
+GUARD: `tests/tier1/grootman-task.test.ts`, `tests/unit/app-settings.test.ts`, `tests/e2e/task-confirm.spec.ts`

@@ -50,6 +50,20 @@ describe.skipIf(!HAVE_DB)('setting a man a task', () => {
     expect((await n.listNotifications(g.id)).find((k) => k.why === 'taskAnswer')).toMatchObject({ href: `/grootman/task/${m}` });
   });
 
+  it('F256: a confirmed task earns Man Power once a day, only if his is on; the grootman gets the same answer either way', async () => {
+    const mp = await import('../../src/lib/server/man-power'), { man, g, m } = await pair(), off = await pair();
+    await mp.setManPower(man.id, { on: true });
+    const finish = async (p: typeof off, line: string) => { await t.setTask(p.g.id, p.m, { ...task, line }); const k = (await t.myTasks(p.man.id)).find((x) => x.line === line)!.id; await t.answerTask(p.man.id, k, 'yes'); await t.answerTask(p.man.id, k, 'done', true); return k; };
+    const a = await finish({ man, g, m }, 'Fix the gate'), b = await finish({ man, g, m }, 'Cook on Sunday'), c = await finish(off, 'Fix the gate');
+    expect((await t.toConfirm(g.id)).map((x) => [x.mentorshipId, x.handle, x.line])).toEqual([[m, man.handle, 'Fix the gate'], [m, man.handle, 'Cook on Sunday']]); expect(await t.toConfirm(man.id)).toEqual([]);
+    const earned = async (w: Man) => (await op.query('SELECT kind, points FROM operational.man_power_earned WHERE account_id = $1', [w.id])).rows;
+    expect(await earned(man)).toEqual([]); // saying it is done earns nothing: a person confirms it
+    const said = [await t.confirmTask(g.id, m, a), await t.confirmTask(off.g.id, off.m, c)]; expect(said).toEqual([{ ok: true }, { ok: true }]);
+    expect(await earned(man)).toEqual([{ kind: 'action', points: 10 }]); expect(await earned(off.man)).toEqual([]);
+    expect(await t.confirmTask(g.id, m, b)).toEqual({ ok: true }); expect(await earned(man)).toHaveLength(1); expect(await earned(g)).toEqual([]); expect(await t.toConfirm(g.id)).toEqual([]);
+    expect(JSON.stringify([await t.tasksFor(g.id, m), await t.tasksFor(off.g.id, off.m)])).not.toMatch(/points|earn|power/i);
+  });
+
   it('done without "let him know": nothing the grootman can reach says so, his own copy of his data included', async () => {
     const { man, g, m } = await pair();
     await t.setTask(g.id, m, task);

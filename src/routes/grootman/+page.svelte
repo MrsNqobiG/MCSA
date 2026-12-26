@@ -85,6 +85,7 @@
       {/each}
     </ul>
     <a class="lk-btn wide ghost" href="/grootman/requests">Co-sign requests{waiting ? ` (${waiting} waiting)` : ''}</a>
+    {#if data.finished}<a class="lk-btn wide ghost" href="/better-man/tasks/confirm">Finished tasks ({data.finished} to confirm)</a>{/if}
     {#if !data.away && !data.back}<a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>{/if}
     {#if !data.back}<p><a class="back" href="/grootman/step-back">Step back for good</a></p>{/if}
   {/if}

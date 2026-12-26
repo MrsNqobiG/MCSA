@@ -8,7 +8,7 @@
     { "id": "learned", "points": 5, "did": "learning", "how": "Learning: you finish a track in Learn" }
   ],
   "learnTracks": {"sleep": 4, "money": 4, "anger": 4, "debt": 4},
-  "notYet": "Real-life actions and link-ups can't be confirmed in the app yet, so they earn nothing for now.",
+  "notYet": "For now, a real-life action is a task your grootman set you: tell him you did it, and he confirms it. Link-ups can't be confirmed in the app yet, so they earn nothing.",
   "dayMax": 25,
   "what": "Man Power is optional and free. It has one use: your share of your Fireside's score in a challenge.",
   "never": "Check-ins, help, sessions, posts, research answers, tools and time in the app never earn it.",

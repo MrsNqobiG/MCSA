@@ -62,7 +62,9 @@ describe.skipIf(!HAVE_DB)('reactions + room membership', () => {
     expect((await feed.roomPosts(b.accountId, 'father')).find((x) => x.id === p)).toMatchObject(hidden);
     await op.query('UPDATE operational.posts SET show_counts = true, rally_opened_at = now() WHERE id = $1', [p]);
     expect(await inFeed(b.accountId, p)).toMatchObject({ respectN: 2, solidarityN: 1 });
-    expect((await rally.rallyView(b.accountId, p))!.post).toMatchObject({ solidarityN: 1, solidarityBy: [c.handle] });
+    expect((await rally.rallyView(b.accountId, p))!.post).toMatchObject({ solidarityN: 1, solidarityBy: [c.handle], others: [c.handle], stood: false, mine: false });
+    expect((await rally.rallyView(c.accountId, p))!.post).toMatchObject({ stood: true, mine: false, solidarityN: 1, others: [] }); // G89: his own man is his, not one of the others
+    expect((await rally.rallyView(a.accountId, p))!.post).toMatchObject({ stood: false, mine: true });
     await op.query('UPDATE operational.posts SET show_counts = false WHERE id = $1', [p]);
     expect((await rally.rallyView(b.accountId, p))!.post).toMatchObject({ solidarityN: null, solidarityBy: [] });
     expect((await rally.rallyView(a.accountId, p))!.post).toMatchObject({ solidarityN: 1 });

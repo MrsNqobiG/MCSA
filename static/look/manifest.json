@@ -82,7 +82,21 @@
       "height": 112,
       "avifBytes": 1425,
       "webpBytes": 1958
+    },
+    "rally-hard": {
+      "from": "docs/design/fire-2026-12-25/img/rally-hard.webp",
+      "width": 720,
+      "height": 680,
+      "avifBytes": 15546,
+      "webpBytes": 17592
+    },
+    "rally-together": {
+      "from": "docs/design/fire-2026-12-25/img/rally-together.webp",
+      "width": 720,
+      "height": 680,
+      "avifBytes": 16665,
+      "webpBytes": 19184
     }
   },
-  "version": "254843cca4"
+  "version": "88a22b9aa3"
 }

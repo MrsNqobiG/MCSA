@@ -8062,3 +8062,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L885 — a call to a function that is gone always fails the type check (27 Dec 2026)
+**Limits first:** only what svelte-check can see: a name built at run time, or on a value typed `any`, still gets past.
+- NEAR-MISS, found before it happened: the log-out work is to replace `phoneMark()` in `private-store.js`, and later branches add new calls to it on other lines. Git can join those without a clash. Taking the function away on purpose, with one call left, passed the type check and all 2,403 unit tests on the batch 3 rework: that branch has 16 errors fewer than its baseline, so one new one is let off.
+- **Fix:** a name, file or export that isn't there fails `type-ratchet` whatever the totals are. There are none today.
+GUARD: `scripts/audit/type-ratchet.mjs`, `tests/unit/unknown-names.test.ts`

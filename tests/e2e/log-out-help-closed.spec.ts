@@ -1,10 +1,10 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
+import { submitForm } from './targets';
 
 /**
- * Proof, failing on purpose (review of L795, 26 Dec 2026). He logs out, nothing answers, he presses HELP and "I'm not safe" there, and it
- * is kept on his phone. If he leaves HELP the log-out stops and it stays kept. If the app is closed on HELP instead, the next open
- * finishes the log-out and deletes it, and tells him nothing. On main (f873c290) and with the L795 fix (a1290934), Firefox and Chromium.
+ * F261: he logs out, nothing answers, he presses HELP and "I'm not safe" there. Closing the app on HELP used to let the next open finish the
+ * log-out and delete his request, without a word (main f873c290, and with the first L795 fix).
  */
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(60_000); });
@@ -30,23 +30,101 @@ const reopen = async (page: Page, context: BrowserContext) => { const next = awa
 
 test.use({ actionTimeout: 8000 });
 /** HELP during a log-out nothing answers, "I'm not safe" pressed there and kept */
-async function askedDuring(page: Page) {
-  await join(page, name());
+async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string } = {}) {
+  await join(page, how.handle ?? name());
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   await open(page, 'settings'); await page.waitForLoadState('networkidle');
   await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.route('**/api/auth/signout', (r) => r.abort());
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
-  await page.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
+  await page.route('**/api/auth/signout', async (r) => { await held; await (how.answers ? r.continue() : r.abort()).catch(() => {}); });
   await begin(page); await page.locator('.help-badge').click();
   await page.getByRole('button', { name: /not safe/i }).first().click();
-  await expect.poll(() => waiting(page)).toBe(1);
-  go(); await page.waitForTimeout(800);
-  expect(await owed(page)).toBe('ow');
+  if (how.keep !== false) { await expect.poll(() => waiting(page)).toBe(1); if (!how.answers) go(); await page.waitForTimeout(800); }
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  return go;
 }
+const goHome = (page: Page) => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
+const journals = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-journal')).length);
+const stopped = (page: Page) => expect(page.getByText('We stopped the log-out')).toBeVisible();
 for (const how of ['the app is closed on HELP', 'he leaves HELP (the check: this one is handled)']) test('"I\'m not safe" kept during a log-out: ' + how, async ({ page, context }) => {
   await askedDuring(page);
-  if (how.startsWith('he')) { await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(page.getByText('nothing was deleted')).toBeVisible(); }
+  if (how.startsWith('he')) { await goHome(page); await expect(page.getByText('nothing was deleted')).toBeVisible(); }
   await context.route('**/api/**', (r) => r.abort()); // still no signal
   const next = await reopen(page, context);
   expect(await waiting(next), 'his request is still kept').toBe(1);
+  if (!how.startsWith('he')) { await stopped(next); await expect(next.locator('main, body').first()).not.toContainText('request for a person'); await next.locator('.help-badge').click(); await expect(next.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(next.getByText('We stopped the log-out')).toHaveCount(0); }
+  expect(await owed(next)).toBeNull();
+});
+
+test('the app is closed the moment he presses it, before it is kept: the log-out is off, and he is told', async ({ page, context }) => {
+  await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') return {} as IDBRequest<IDBValidKey>; return real.apply(this, a as [unknown]); }; }); // the phone never gets round to keeping it
+  await askedDuring(page, { keep: false });
+  expect(await owed(page)).toBe('s'); expect(await waiting(page)).toBe(0);
+  await context.route('**/api/**', (r) => r.abort());
+  const next = await reopen(page, context);
+  await stopped(next);
+});
+
+test('it can not be kept on this phone: the log-out goes on, as it did', async ({ page }) => {
+  await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') throw new Error('full'); return real.apply(this, a as [unknown]); }; });
+  const go = await askedDuring(page, { keep: false }); go();
+  await expect.poll(() => owed(page)).toBe('ow');
+});
+
+test('the request goes while he is still on HELP: the log-out is owed again, and finishes', async ({ page }) => {
+  await askedDuring(page);
+  expect(await owed(page)).toBe('s');
+  await page.unroute('**/api/crisis/tickets'); await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => owed(page), { timeout: 15_000 }).toBe('ow');
+  await goHome(page); await expect(page.getByText('This phone is cleared').first()).toBeVisible();
+  expect(await waiting(page)).toBe(0);
+});
+
+test('the sign-out answers after he has asked: he is told it did not go, nothing of it stays, and the phone is cleared', async ({ page }) => {
+  const go = await askedDuring(page, { answers: true });
+  expect(await owed(page)).toBe('s'); go();
+  await expect(page.locator('.phone')).toContainText(/signed out/i);
+  await expect(page.locator('.phone')).not.toContainText(/when (there is|there's|you have) signal/i);
+  await expect.poll(() => waiting(page)).toBe(0); expect(await owed(page)).toBe('w');
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
+  expect(await journals(page)).toBe(0);
+});
+
+test('the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go', async ({ page, context }) => {
+  await askedDuring(page); await context.clearCookies({ name: /^(?!mcsa_named)/ }); // his sign-in is over, and this phone never heard so
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const next = await reopen(page, context);
+  await expect(next.getByText("Something saved on this phone hasn't been sent. Sign in to send it.")).toBeVisible();
+  expect(await owed(next)).toBeNull(); expect(await waiting(next)).toBe(1);
+});
+
+test('somebody who has just joined in the app is next: he is not told of it, and it is gone unsent', async ({ page, context }) => {
+  await askedDuring(page); await context.clearCookies(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const next = await context.newPage(); await page.close();
+  await next.goto('/');
+  const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); // it never says what
+  await waits.locator('button.primary').click();
+  for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await next.locator(`[data-action="${a}"]`).click();
+  await expect(next.locator('[data-action="pc.toggle"]').first()).toBeVisible();
+  for (const c of await next.locator('[data-action="pc.toggle"]').all()) await c.click();
+  for (const a of ['popiaContinue', 'goAvatar']) await next.locator(`[data-action="${a}"]`).click();
+  await next.fill('input[name="handle"]', name()); await next.fill('input[name="passphrase"]', PASS);
+  await next.locator('[data-host-screen="join"] button.primary').click(); await expect(next.locator('[data-host-screen="codes"]')).toBeVisible();
+  await expect.poll(() => waiting(next)).toBe(0); expect(await owed(next)).not.toBe('s');
+  await expect(next.locator('body')).not.toContainText(/request for a person|stopped the log-out/i);
+});
+
+test('somebody else is next on this phone: the request is never sent by him or shown to him', async ({ page, context }) => {
+  const b = name(); await join(page, b); await context.clearCookies(); // he has an account already
+  await askedDuring(page); await context.clearCookies(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const next = await context.newPage(); await page.close();
+  const sent: string[] = []; next.on('request', (r) => { if (r.url().includes('/api/crisis/')) sent.push(r.postData() ?? ''); });
+  await next.goto('/signin'); await next.fill('input[name="handle"]', b); await next.fill('input[name="passphrase"]', PASS); await submitForm(next, next.locator('form button')); await open(next, 'home', b); await next.waitForTimeout(1500);
+  await expect(next.locator('body')).not.toContainText(/request for a person|stopped the log-out/i);
+  await expect.poll(() => waiting(next)).toBe(0);
+  await next.goto('/?screen=help'); await next.waitForTimeout(500);
+  await expect(next.locator('body')).not.toContainText(/not sent yet|Sending|Asking/);
+  expect(sent).toEqual([]);
+  expect(await owed(next)).not.toBe('s');
 });

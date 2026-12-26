@@ -237,7 +237,7 @@
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
-    setState: (st) => logic.setState({ x_ticket: st }),
+    setState: (st) => { logic.setState({ x_ticket: st }); holdLogOut(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
@@ -610,17 +610,37 @@
     logic.setState({ x_ticket: 'signedOut' });
     return true;
   }
+  /**
+   * F261: he asked for a person on HELP during a log-out. While that waits, the log-out is off ('s', "stopped", where log-out-owed.js keeps
+   * what is owed), from the press on: closing the app there must not let the next open delete it. Settled, or it could not be kept: owed again.
+   * Only this log-out's own note is changed: another tab may have finished it, and somebody else be here (L795).
+   * @type {'' | 'ow' | 'w'} what this page's log-out still has to do */
+  let leavingNow = '';
+  const stopped = () => owes(/** @type {any} */ ('s'));
+  function holdLogOut() {
+    if (!leavingNow) return;
+    if (asking()) { if (owes('w')) owe('s'); } else if (stopped()) owe(leavingNow);
+  }
+  /** told once, on the next open. It never says why: somebody else may be holding the phone */
+  function sayStopped() {
+    if (!stopped() || leavingNow || onHelp()) return;
+    owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // ⟦COPY-UNREVIEWED⟧
+  }
   async function logOut() {
     const before = asking();
     const listed = await leavingMan(myHandle); // F135, L795: whose records go is written down first, so the clearing never has to guess
     owe('ow'); // before anything else: closing the app now does not undo it
+    if (!before) { leavingNow = 'ow'; holdLogOut(); }
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
-    const left = owes('w'); // L795: another tab may have cleared the phone by now, and somebody else be here: then nothing is cleared again
+    const left = owes('w') || stopped(); // L795: another tab may have cleared the phone by now, and somebody else be here: then nothing is cleared again
     owe((out ? '' : 'o') + (left ? 'w' : ''));
+    if (leavingNow) { leavingNow = out ? 'w' : 'ow'; holdLogOut(); }
     if (out) { signedIn = hinted = false; dropTicket(); }
     await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
-    if (!out && !before && asking()) { // he asked for a person there, and it has not gone: that comes before any log-out
-      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.';
+    const off = !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
+    leavingNow = '';
+    if (!out && !before && (asking() || off)) { // he asked for a person there, and it has not gone: that comes before any log-out
+      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = asking() ? 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.' : 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.';
       return;
     }
     await wipeDevice({ keepCrisisCard: true, listed });
@@ -891,7 +911,7 @@
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -917,7 +937,7 @@
       const wasHinted = hinted;
       hinted = false;
       if (!signedIn) {
-        forgetSignedIn().catch(() => {});
+        forgetSignedIn().catch(() => {}); if (stopped() && !leavingNow) owe('');
         import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
         import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
@@ -939,6 +959,7 @@
       // afterwards; if it delivered anything, the switches are refreshed from the server again.
       applyMe(me);
       markSessionKnown(); // after his real switches are in place (L66 + L67)
+      sayStopped();
       // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
       // A deep link (?screen=) is always honoured.
@@ -1060,11 +1081,11 @@
   {/if}
 
 
-  {#if v.showHelpBadge || del || (rep && !onHelp())}
+  {#if v.showHelpBadge || del || ((rep || infoNotice) && !onHelp())}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { del = null; infoNotice = ''; v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}

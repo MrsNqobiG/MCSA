@@ -3,10 +3,11 @@
 const OUT = 'mcsa.out.v1';
 const NAMED = 'mcsa_named='; // the server sets it at each new sign-in (/signin/next): then this log-out is not that man's
 
-/** @param {'o' | 'w'} what */
+/** @param {'o' | 'w' | 's'} what 's': stopped, because he asked for a person meanwhile (MockupApp.svelte) */
 export function owes(what) {
   try {
     const v = localStorage.getItem(OUT);
+    if (v === 's' && document.cookie.includes(NAMED)) return false; // stopped, and somebody has signed in: beginClearing (private-wipe.js) sees who
     if (v && document.cookie.includes(NAMED)) { if (v.includes('w')) localStorage.setItem(OUT, 'w'); else localStorage.removeItem(OUT); return what === 'w' && v.includes('w'); } // the clearing is still owed: he was told it goes
     return !!v?.includes(what);
   } catch { return false; } // storage is blocked: nothing could be written down
@@ -19,6 +20,9 @@ export function owe(what) {
     if (what.includes('o')) document.cookie = `${NAMED}; path=/; max-age=0; secure; samesite=strict`; // one from the sign-in he is ending now
   } catch { /* storage is blocked */ }
 }
+
+/** somebody has signed in on this phone since the log-out was written down */
+export const someoneNew = () => document.cookie.includes(NAMED);
 
 /** @type {Promise<void> | undefined} */
 let going;

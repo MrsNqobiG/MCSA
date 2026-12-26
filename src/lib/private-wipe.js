@@ -163,45 +163,68 @@ export const WHOSE = 'mcsa.whose.v1';
 export const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 /** this tab's own notes go; which stores a page left open stays, it names nobody */
 const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); };
+/** who signed in last, if no store was opened since: his short hash (/signin/next sets it) */
+const cookieMan = () => /(?:^|; )mcsa_named=([0-9a-f]{16})(?:;|$)/.exec(document.cookie)?.[1];
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is
- *  closed in between. '' is "a man this page can't name". A clearing begun earlier keeps its list; this one has not begun.
+ *  closed in between. '' is a page opened with no signal: then the phone's own note
+ *  of who is here says it. '' is kept only where the phone can't say either. A clearing begun earlier keeps its list; this one has not begun.
  *  @param {string} handle @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
 export async function leavingMan(handle) {
-  const tag = handle ? await tagOf(handle).catch(() => '') : '';
+  let tag = handle ? await tagOf(handle).catch(() => '') : '';
   try {
     // a slow phone may not have written down yet whose records these are, and may still do so after this: who is leaving is kept all the same
     let w = null;
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
+    tag ||= cookieMan() ?? (w?.men?.[w.now] || '');
     localStorage.setItem(WHOSE, JSON.stringify({ now: 0, men: [], used: [], ...w, out: tag }));
     localStorage.removeItem(BEGUN); localStorage.setItem(OUT, 'ow');
     return JSON.parse(localStorage.getItem(WHOSE) ?? '{}').out === tag;
   } catch { return false; }
 }
+const MARK = 'mcsa.journal.mark.v1'; // private-store.js: which stores were made under this phone's present life
+/** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
+export function makeRoom() {
+  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
+}
+/** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
+export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
 /**
  * The first step of a clearing, done once and in one go: localStorage is cleared, and what else must go is written down (above).
  * F135 (operator, 25 Dec 2026: "Clear only his"): where other men keep records on this phone, the list of whose is whose stays, with the
- * leaving man taken off it, and only his place and what is shared (the messages, the queue) go. A man this page can't name: the whole phone.
+ * leaving man taken off it, and only his place and what is shared (the messages, the queue) go. A man this phone can't name wrote in the place
+ * that is open now: that one goes. The whole phone only where nobody else keeps anything.
  * L795: a clearing left from an earlier visit is done the same way, unless it can't be told whose it is: then nothing of anybody's is deleted.
+ * A log-out stopped for a request for a person ('s', MockupApp.svelte): once his sign-in is over (`ended`) or another man is here it is finished.
  * @param {boolean} [everything] an account deletion: the whole phone, whoever keeps things here @returns {boolean | null} true: this page began it now; null: this phone would not keep the list
+ * @param {boolean} [ended] the server says nobody is signed in: his kept request stays, for him alone (offline-queue.js: another man's sign-in deletes it)
  */
-export function beginClearing(everything = false) {
+export function beginClearing(everything = false, ended = false) {
   try {
-    const owed = localStorage.getItem(OUT) ?? '';
+    let owed = localStorage.getItem(OUT) ?? '';
+    if (owed === 's' && cookieMan()) {
+      let out; try { out = JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out; } catch { /* unreadable */ }
+      if (!out || out === cookieMan()) { localStorage.removeItem(OUT); owed = ''; } // he is back himself: it stays stopped
+      else { owed = 'w'; localStorage.setItem(OUT, owed); ended = false; } // his is over, and somebody else is here
+    }
+    ended &&= owed === 's';
+    if (ended) owed = 'w';
     if (!everything && (!owed.includes('w') || localStorage.getItem(BEGUN))) return false;
     let w = null;
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
     if (!(w && Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now <= SLOTS)) w = null;
-    if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); return false; } // whose? finishClearing crosses it off
+    if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); if (ended) localStorage.setItem(OUT, owed); return false; } // whose? finishClearing crosses it off
+    makeRoom();
     let names = Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), back = null;
     const keep = [OUT, BEGUN];
-    if (!everything && w?.out) {
+    if (!everything && w && (w.out || w.men.some(Boolean))) {
       const men = w.men.slice(0, SLOTS).map((/** @type {unknown} */ m) => (typeof m === 'string' ? m : ''));
-      let now = men.indexOf(w.out);
+      let now = w.out ? men.indexOf(w.out) : w.now;
+      if (now >= men.length) now = -1;
       if (now < 0) now = men.length < SLOTS ? men.push('') - 1 : SLOTS; // he kept nothing here: a place of nobody's
       else men[now] = '';
       if (men.some(Boolean)) {
         // the marker is renewed at every log-out, so the other men's sets are proved theirs by the markers they were made under
-        const mark = localStorage.getItem('mcsa.journal.mark.v1');
+        const mark = localStorage.getItem(MARK);
         const marks = w.men.slice(0, SLOTS).map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
         // written down before the marker goes (the loop below): done again from the start, this step still knows the other men's sets as theirs
         localStorage.setItem(WHOSE, JSON.stringify({ ...w, marks }));
@@ -209,11 +232,12 @@ export function beginClearing(everything = false) {
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten
-    mustGo([...names, MESSAGES, QUEUE, SPARE]);
+    mustGo([...names, MESSAGES, SPARE, ...(ended ? [] : [QUEUE])]);
     if (everything) localStorage.setItem(OUT, 'w');
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
+    if (ended) localStorage.setItem(OUT, 'w'); // last: closed before this, it is done again and his request still stays
     clearTab();
     return true;
   } catch { return null; }

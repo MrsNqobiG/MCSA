@@ -8270,3 +8270,8 @@ GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for
 - DEFECT: the test that a silent store never builds a queue sent forty attempts for one person. One person never has more than one question open, so the test passed with the limit taken out.
 GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty different people; it fails when the limit is taken out.
 - **Also new there:** a limit of one still allows one; a check that breaks is not counted as a wrong guess; refused attempts are not counted; a late success gives nothing back to the next window; with no room left to count, other people's help requests never make his look like a flood. Seven of the thirteen planted bugs got past the older tests; these catch all seven.
+
+## L814 — OPEN: four limits can be passed by asking several times at the same moment (26 Dec 2026)
+**Nothing is changed yet.** Found by reading the code; no test shows it yet.
+- REVIEW-FOUND: opening a conversation (5 a day), sending a message (40 an hour), asking for a rally (3 a day) and asking for a Fireside (3 open) each count first and save in a separate step. Requests sent at the same moment can all pass the count, up to the route's own limit (30 an hour, 60 an hour, 30 an hour, 5 a day).
+- **To do, once the message and rally branches are in main:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.

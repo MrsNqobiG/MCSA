@@ -159,8 +159,20 @@ test('a page number out of range or not a number shows a real page, never an emp
   await exCtx.close();
 });
 
-/** L809: other spec files raise and close tickets beside this one, so what is checked is only the men who waited the whole time: none is skipped. */
-test('tickets he has seen are closed before he taps Next: no man who is still waiting is skipped', async ({ browser }) => {
+/** What happens to this test's own tickets, in a throwaway database only (closeOwnTickets refuses any other). */
+async function own(sql: string, params: unknown[]) {
+  await closeOwnTickets(['00000000-0000-4000-8000-000000000000']); // the same check of the database's name; closes nothing
+  const db = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL });
+  await db.connect();
+  try { return (await db.query(sql, params)).rowCount ?? 0; } finally { await db.end(); }
+}
+
+/**
+ * L809: 60 help requests, more than a page, so a page always ends among them. He goes through the queue with Next, and before each tap some
+ * he has seen are closed. Other spec files raise and close tickets beside this one, so what is checked is only the men who waited the whole
+ * time: none is skipped, and nobody is shown twice.
+ */
+for (const how of ['tickets he has seen are closed', 'the last man he saw also deletes his account', 'all of them came in the same millisecond']) test(`before he taps Next, ${how}: no man who is still waiting is skipped`, async ({ browser }) => {
   test.setTimeout(240_000);
   const exCtx = await browser.newContext();
   const ex = await exCtx.newPage();
@@ -176,9 +188,11 @@ test('tickets he has seen are closed before he taps Next: no man who is still wa
       ids.push(id!);
     }
     await mCtx.close();
+    // a microsecond apart, two by two at the very same one: a time cut to milliseconds, or no id beside it, loses its place among them
+    if (how.includes('millisecond')) expect(await own(`UPDATE clinical.crisis_tickets t SET created_at = date_trunc('milliseconds', now()) + (n.i / 2) * interval '1 microsecond' FROM unnest($1::uuid[]) WITH ORDINALITY AS n(id, i) WHERE t.id = n.id`, [ids])).toBe(60);
     const start = new Set((await openInDb()).map((t) => t.id));
     const seen: string[] = [];
-    let closed = 0;
+    let closed = 0, gone = 0;
     await ex.goto('/expert');
     for (let pages = 1; pages < 100; pages++) {
       const now = (await rowsOn(ex)).map((r) => r.id);
@@ -188,9 +202,11 @@ test('tickets he has seen are closed before he taps Next: no man who is still wa
       const done = now.filter((id) => ids.includes(id)).slice(0, 7); // seen, then closed: the pages after move up by as many
       await closeOwnTickets(done);
       closed += done.length;
+      if (how.includes('deletes') && ids.includes(now[now.length - 1])) gone += await own('DELETE FROM clinical.crisis_tickets WHERE id = $1', [now[now.length - 1]]);
       await submitForm(ex, next);
     }
     expect(closed, 'the queue did move').toBeGreaterThan(0);
+    if (how.includes('deletes')) expect(gone, 'the last one he saw was deleted').toBeGreaterThan(0);
     const waited = (await openInDb()).filter((t) => start.has(t.id)).map((t) => t.id);
     expect(waited.filter((id) => !seen.includes(id)), 'men who waited the whole time and were on no page').toEqual([]);
     expect(new Set(seen).size, 'nobody is shown twice').toBe(seen.length);
@@ -204,7 +220,8 @@ test('the last ticket in a Next link is gone, or is nonsense: he still gets a re
   const exCtx = await browser.newContext();
   const ex = await exCtx.newPage();
   test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  for (const a of ['1.00000000-0000-4000-8000-000000000000', '99.00000000-0000-4000-8000-000000000000', 'x', "1.'"]) {
+  const id = '00000000-0000-4000-8000-000000000000';
+  for (const a of [`1.${Date.now()}000.${id}`, `99.9999999999999999.${id}`, `1.99999999999999999999.${id}`, `1.${id}`, `1..${id}`, 'x', "1.'"]) {
     const res = await ex.goto('/expert?page=2&after=' + encodeURIComponent(a));
     expect(res?.status(), a).toBe(200);
     if ((await totals(ex)).total > 0) await expect(ex.locator(ROWS).first(), a).toBeVisible();

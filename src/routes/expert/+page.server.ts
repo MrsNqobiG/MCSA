@@ -10,7 +10,7 @@ import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
-import { NO_TIER, pageOf, readAfter, writeAfter } from '$lib/server/queue-page';
+import { AT_US, NO_TIER, pageOf, readAfter, writeAfter } from '$lib/server/queue-page';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -44,14 +44,14 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     mark = await queueMark(client);
     // Tier 1 first, then the one waiting longest; id last, so the order is total. The queue is live, so Next carries on after the last
     // ticket he saw (L809): a ticket claimed on an earlier page never makes him skip a man. Page 1 is always one tap away (review, 10 Nov).
-    const LIST = `SELECT id, created_at, source, severity_tier, status, timeout_at FROM clinical.crisis_tickets WHERE ${OPEN}`;
+    const LIST = `SELECT id, created_at, ${AT_US}::text AS at_us, source, severity_tier, status, timeout_at FROM clinical.crisis_tickets WHERE ${OPEN}`;
     const ORDER = `ORDER BY severity_tier NULLS LAST, created_at, id LIMIT`;
     const after = readAfter(url.searchParams.get('after'));
     rows = [];
     if (after) {
-      const REST = `(coalesce(severity_tier, ${NO_TIER}), created_at, id) > (SELECT $1::int, created_at, id FROM clinical.crisis_tickets WHERE id = $2::uuid)`;
-      rows = (await client.query(`${LIST} AND ${REST} ${ORDER} $3`, [after.tier, after.id, PAGE_SIZE])).rows;
-      if (rows.length) before = counts.total - (await client.query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE ${OPEN} AND ${REST}`, [after.tier, after.id])).rows[0].n;
+      const last = [after.tier, after.at, after.id], REST = `(coalesce(severity_tier, ${NO_TIER}), ${AT_US}, id) > ($1::int, $2::bigint, $3::uuid)`;
+      rows = (await client.query(`${LIST} AND ${REST} ${ORDER} $4`, [...last, PAGE_SIZE])).rows;
+      if (rows.length) before = counts.total - (await client.query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE ${OPEN} AND ${REST}`, last)).rows[0].n;
     }
     if (!rows.length) {
       // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
@@ -79,12 +79,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const returned = await returnedFor(me.accountId);
   return {
     mark,
-    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    tickets: rows.map(({ at_us: _at, ...r }: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queue: { total: counts.total, tier1: counts.tier1, ...pageOf(before, rows.length, counts.total, PAGE_SIZE),
-      after: rows.length ? writeAfter(rows[rows.length - 1] as { severity_tier: number | null; id: string }) : '', size: PAGE_SIZE }
+      after: rows.length ? writeAfter(rows[rows.length - 1] as { severity_tier: number | null; at_us: string; id: string }) : '', size: PAGE_SIZE }
   };
 };
 

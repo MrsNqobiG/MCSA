@@ -3,10 +3,11 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { recoverWithCode } from '$lib/server/identity';
 import { setSessionCookie } from '$lib/server/http';
+import { MAX_PASSPHRASE } from '$lib/server/auth';
 import { limited } from '$lib/server/ratelimit';
 import { canonicalHandle } from '$lib/server/handle';
 
-const Body = z.object({ handle: z.string().min(3).max(24), code: z.string().min(8).max(40), newPassphrase: z.string().min(8).max(200) });
+const Body = z.object({ handle: z.string().min(3).max(24), code: z.string().min(8).max(40), newPassphrase: z.string().min(8).max(MAX_PASSPHRASE) });
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));

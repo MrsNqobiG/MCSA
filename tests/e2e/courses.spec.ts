@@ -64,7 +64,7 @@ test('finish lessons: ticked, kept after a reload, undone, shown again later, no
   await expect(page.locator('main')).toContainText('You finished 1 of 2 lessons.');
 
   const raw = await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-courses'); r.onsuccess = () => ok(r.result); });
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('mcsa-courses'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => ok(r.result); });
     const rows: { ct: Uint8Array }[] = await new Promise((ok) => { const r = db.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
     db.close();
     return { n: rows.length, text: rows.map((r) => new TextDecoder().decode(r.ct)).join() + JSON.stringify(localStorage) };

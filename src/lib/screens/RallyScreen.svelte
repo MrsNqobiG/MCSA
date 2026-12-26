@@ -4,6 +4,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   let { v } = $props();
 </script>
 
@@ -39,6 +40,7 @@
     </div>
   </div>
   <div class="compose">
+    {#key v.rallyPost.id}<HeavyOffer text={v.comment} verb="send" />{/key}
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" />
     <button class="lk-ibtn fill" data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
@@ -71,6 +73,10 @@
   .pending { margin-left: auto; color: var(--t-muted); font-size: calc(11.5px * var(--lk-a)); }
   .ctext { margin-top: 2px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
+  /* F165: the help offer sits above the box, and the thread can still scroll clear of it */
+  .compose:has(:global(.heavy-offer)) { flex-wrap: wrap; }
+  .compose > :global(.heavy-offer) { flex: 0 0 100%; box-sizing: border-box; }
+  .lk:has(:global(.heavy-offer)) .body { padding-bottom: calc(260px * var(--lk-a)); }
   .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }
   .compose input:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }

@@ -55,7 +55,7 @@ test('off until he turns it on: a tap before that is not kept, one after it is, 
   await expect(main(page)).toContainText('One day you stopped'); await clean(page);
   await expect(main(page).getByRole('link', { name: 'Talk to a real person' })).toHaveAttribute('href', '/help');
   // unreadable to somebody looking at the browser's storage
-  expect(await page.evaluate(() => new Promise<string>((ok) => { const r = indexedDB.open('mcsa-week'); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(new TextDecoder().decode(new Uint8Array(g.result.flatMap((e: { ct: Uint8Array }) => [...e.ct])))); }; }; }))).not.toMatch(/good|mood/);
+  expect(await page.evaluate(() => new Promise<string>((ok, no) => { const r = indexedDB.open('mcsa-week'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(new TextDecoder().decode(new Uint8Array(g.result.flatMap((e: { ct: Uint8Array }) => [...e.ct])))); }; }; }))).not.toMatch(/good|mood/);
   await page.locator('[data-action="mj24.off"]').click();
   await expect(main(page)).toHaveAttribute('data-state', 'off'); await expect(main(page).getByRole('status')).toContainText('the picture is cleared');
   await page.locator('[data-action="mj24.on"]').click(); await expect(main(page).locator('ol li.none')).toHaveCount(7);

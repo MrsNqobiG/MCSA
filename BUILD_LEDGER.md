@@ -8264,3 +8264,9 @@ GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for
 - **What was untested:** nine bugs planted by hand in `staff-push.ts` all got past `staff-push.test.ts`: a failing service never tried again, a failure count that never clears, a pause that does not start again, "too many requests" not counted, a phone dropped for good on any refusal, a man's reply replacing a waiting "someone needs help", a phone added again still marked dropped, a backup listed as on call, and someone leaving still listed.
 - **New** (`tests/tier1/staff-push-edges.test.ts`, 6 tests): all nine are caught.
 - **OPEN, small:** the admin's list of staff who cannot be reached stops at 100 and puts "on call" last, so with more than 100 unreachable people the on-call ones would be cut first. Not changed here.
+
+## L810 — tests for the rate limiter that could not fail, or were missing (26 Dec 2026)
+**Limits first:** tests only; no fault was found in the limiter and the app is unchanged. Thirteen bugs planted by hand, not a measured score. One is still missed: attempts queued again after a failed save replacing, not adding to, those already waiting (it needs two failures at an exact moment).
+- DEFECT: the test that a silent store never builds a queue sent forty attempts for one person. One person never has more than one question open, so the test passed with the limit taken out.
+GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty different people; it fails when the limit is taken out.
+- **Also new there:** a limit of one still allows one; a check that breaks is not counted as a wrong guess; refused attempts are not counted; a late success gives nothing back to the next window; with no room left to count, other people's help requests never make his look like a flood. Seven of the thirteen planted bugs got past the older tests; these catch six of the seven.

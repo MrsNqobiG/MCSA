@@ -109,6 +109,17 @@ async function keptOr(key: RequestInfo, ms: number, network: (signal: AbortSigna
 }
 /** Keep a copy for next time; the answer never waits for it. */
 const keep = (name: string, key: RequestInfo, res: Response) => { const copy = res.clone(); return caches.open(name).then((c) => c.put(key, copy)).catch(() => {}); };
+/** F239: a page of another release names files this phone does not have, and could not run. Only one whose every built file is ours is kept. */
+const built = new Set(shellAssets.map((f) => f.slice(f.indexOf('/_app/immutable/') + 1)));
+const keepPage = async (key: RequestInfo, res: Response) => {
+  const copy = res.clone();
+  if (((await res.clone().text()).match(/_app\/immutable\/[\w./-]+/g) ?? []).every((f) => built.has(f))) await (await caches.open(SHELL)).put(key, copy);
+};
+const fetchPage = async (path: string, signal?: AbortSignal) => {
+  const res = await fetch(new Request(path, { signal }));
+  if (!res.ok || res.redirected) throw new Error('not the page');
+  await keepPage(path, res);
+};
 /** A picture from the network, kept for next time. */
 const download = (request: Request) => async (signal: AbortSignal) => { const res = await fetch(request, { signal }); if (res.ok) void keep(ART, request, res); return res; };
 const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } }); // L359: the worker's own answers carry a policy too
@@ -124,16 +135,20 @@ const missing = async (from: string[]) => { const have = await inShell(); return
  */
 let keeping: Promise<void> | undefined, pagesTried = false;
 const keepAll = () => keeping ??= (async () => {
-  const add = async (paths: string[]) => { const shell = await caches.open(SHELL); await Promise.allSettled(paths.map((p) => shell.add(new Request(p, { signal: AbortSignal.timeout(120_000) })))); };
-  await add(await missing(shellAssets));
+  const shell = await caches.open(SHELL), limit = () => AbortSignal.timeout(120_000);
+  await Promise.allSettled((await missing(shellAssets)).map((p) => shell.add(new Request(p, { signal: limit() }))));
   if (pagesTried || (await missing(shellAssets)).length) return; // no pages yet: they would not work, and after a release they are the next version's
   pagesTried = true; // once each time the worker starts, so a page that always fails is not paid for again and again
-  await add(await missing([APP_URL, ...PRECACHED_PAGES]));
+  await Promise.allSettled((await missing([APP_URL, ...PRECACHED_PAGES])).map((p) => fetchPage(p, limit())));
 })().catch(() => {}).finally(() => { keeping = undefined; });
 
 self.addEventListener('message', (event) => {
   if (event.data === 'keep') event.waitUntil(keepAll());
-  if (event.data === 'whole?') event.waitUntil(missing(shellAssets).then((m) => event.ports[0]?.postMessage(m.length === 0)).catch(() => {}));
+  if (event.data === 'whole?') {
+    const say = (what: boolean | 'here') => event.ports[0]?.postMessage(what);
+    say('here');
+    event.waitUntil(missing(shellAssets).then((m) => say(m.length === 0), () => say(false))); // it could not look: not known, so not whole
+  }
 });
 
 self.addEventListener('install', (event) => {
@@ -156,8 +171,8 @@ self.addEventListener('install', (event) => {
       // page that never answers must not hold it up: until the worker takes over, the card does not open without signal.
       // What is not in after five seconds carries on by itself, and is kept on the next open if it did not make it.
       await within((async () => {
-        try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-        await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel
+        try { await fetchPage(APP_URL); } catch { /* kept on the next successful open instead */ }
+        await Promise.allSettled(PRECACHED_PAGES.map((page) => fetchPage(page))); // in parallel
       })(), 5000);
       await self.skipWaiting();
     })()
@@ -263,7 +278,7 @@ self.addEventListener('fetch', (event) => {
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
             const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
-            event.waitUntil(keep(SHELL, key, res));
+            event.waitUntil(keepPage(key, res).catch(() => {}));
           }
           return res;
         } catch {

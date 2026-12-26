@@ -53,11 +53,16 @@ export async function readOffline(store: Pick<CacheStorage, 'keys' | 'match'>, w
   return { state: parts.every((p) => p.saved) ? 'ready' : 'partly', parts };
 }
 
-/** F239: are all the app's own files here? Only the worker knows the list. One from before F239 does not answer, and it only ever took over with all of them. */
+/** F239: are all the app's own files here? Only the worker knows the list. It says 'here' at once and
+ *  answers when it has looked; one that says 'here' and does not finish is not known, so not whole. One from before F239 says nothing,
+ *  and it only ever took over with all of them. */
 const askWhole = (w: ServiceWorker) => new Promise<boolean>((ok) => {
   const { port1, port2 } = new MessageChannel();
-  setTimeout(ok, 2000, true);
-  port1.onmessage = (e) => ok(e.data === true);
+  const old = setTimeout(ok, 2000, true);
+  port1.onmessage = (e) => {
+    clearTimeout(old);
+    if (e.data === 'here') setTimeout(ok, 5000, false); else ok(e.data === true);
+  };
   w.postMessage('whole?', [port2]);
 });
 

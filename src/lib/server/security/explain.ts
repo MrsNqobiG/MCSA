@@ -11,14 +11,15 @@ export type ResponseIn = { at: number; type: string; ref: string | null; count: 
 export type Line = { at: number; what: string; touched: string; stillSafe: string; next: string };
 
 const SAFE = 'The help card, the numbers and "I\'m not safe" do not depend on this and keep working.';
-const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches' };
+const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches', staff_refused: 'refused tries at staff pages' };
 const HOW: Record<string, string> = { ceiling: 'more than the fixed limit in five minutes', ewma: 'far above this account\'s own usual level', cusum: 'creeping up steadily over the last hour', iforest: 'unlike every other session the learned model has seen (learned model, synthetic)' };
 const NEXT: Record<string, string> = {
   login: 'Check whether this person is signing in from somewhere new. If not them, reset their sign-in.',
   login_failed: 'Someone may be guessing this account\'s passphrase or code. The sign-in limit slows them; check with the person.',
   decrypt: 'Ask the person what they were doing. If they cannot explain it, lock down (two admins unlock).',
   export: 'Check what was exported and why. An unexplained export may be a breach: open an incident.',
-  tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.'
+  tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.',
+  staff_refused: 'Look at which pages, in the audit log. A few can be a wrong link; many in a row is someone trying doors.'
 };
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake
@@ -34,6 +35,7 @@ const flagLine = (kind: string, method: string): Template => ({
   touched: kind === 'decrypt' ? 'Help-request words were read by this account. Which ones is in the audit log, for a person to look at.'
     : kind === 'export' ? 'Data left the app by an export or a document view. The audit log says which.'
     : kind === 'tripwire' ? 'A planted record only. No man\'s record is a tripwire.'
+    : kind === 'staff_refused' ? 'Nothing: every one was turned away.'
     : 'Nothing was read: these are sign-in attempts.',
   next: NEXT[kind]
 });
@@ -44,6 +46,7 @@ const RESPONSES: Record<string, Template> = {
   'lockdown.ended': { what: () => 'Lockdown ended: two admins agreed.', touched: 'Staff can read help-request words again, one at a time, each logged.', next: 'Keep watching this account and finish the incident record.' },
   'decrypt.held': { what: (ref) => `${ref} was held after reading many help requests in a short time.`, touched: 'This account can no longer read help-request words. It can still claim and answer tickets.', next: 'An admin other than this person reviews it and releases it with a typed reason.' },
   'decrypt.released': { what: (ref) => `A hold on ${ref} was released by another admin.`, touched: 'This account can read help-request words again, from a count of zero.', next: 'Nothing, unless it happens again.' },
+  'staff.refusals_counting': { what: (ref) => ref === 'system' ? 'So many tries at staff pages were refused this hour that the rest are counted together.' : `${ref} has been refused at staff pages so often this hour that the rest are only counted.`, touched: 'Nothing: every one was turned away.', next: 'Look at the entries in the audit log. The full number is written when the hour ends.' },
   'group.same_source': { what: (ref, n) => `${n} alerts look like one source (pattern ${ref}).`, touched: 'See the alerts in this group.', next: 'Treat them as one incident, not several. The grouping is a pattern, never proof of one machine or one person.' }
 };
 

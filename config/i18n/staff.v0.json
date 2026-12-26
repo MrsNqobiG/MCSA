@@ -1,0 +1,21 @@
+{
+  "version": "v0",
+  "note": "The words of the page the server shows when someone may not open a staff area (operator, 26 Nov: 'Website look, 5 languages'). ⟦COPY-UNREVIEWED⟧: every English string is the build's own. No other language has been supplied, so the page names them as missing; none is ever written by the build. The help link is not here: it is the design's own line, in the languages it exists in.",
+  "EN": {
+    "title_admin": "This page is for admins only",
+    "title_verify": "This page is for verification staff only",
+    "title_expert": "This page is for verified experts only",
+    "title_moderate": "This page is for moderators only",
+    "title_review": "This page is for reviewers only",
+    "why_signed_in": "Your account does not have the role this page needs.",
+    "why_signed_out": "You are not signed in with a staff account.",
+    "why_pending": "Your expert account has not been verified by a person yet.",
+    "check_title": "We could not check your sign-in",
+    "check_failed": "This is a fault on our side. You have not been signed out.",
+    "not_done": "What you sent was not saved, and nothing was done. Your browser's Back button may still have what you typed.",
+    "sign_in": "Sign in",
+    "back": "Back to the start",
+    "try_again": "Try again",
+    "missing": "Not yet available in:"
+  }
+}

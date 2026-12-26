@@ -1,0 +1,7 @@
+{
+  "_status": "Operator 30 Nov: 'Cap per account', 'Add a per-IP bound' (set generously: many men share one mobile address), 'Count them together'. 30, 300 and 10,000 are as recorded then. capOverallPerHour (26 Dec, from review) is a PROPOSAL, not measured on real traffic.",
+  "capPerAccountPerHour": 30,
+  "capPerAddressPerHour": 300,
+  "capOverallPerHour": 3000,
+  "maxHeldPerHour": 10000
+}

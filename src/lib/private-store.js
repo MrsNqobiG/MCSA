@@ -12,7 +12,7 @@
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
-import { PRIVATE_DBS, SLOTS, WHOSE, finishClearing, inTurn, mustGo, placeOf, settled, slotName, tagOf, wipeDb } from './private-wipe.js';
+import { PRIVATE_DBS, SLOTS, WHOSE, finishClearing, inTurn, mustGo, opening, placeOf, settled, slotName, tagOf, wipeDb } from './private-wipe.js';
 export { inTurn };
 
 const OPEN_MS = 2500;
@@ -123,7 +123,7 @@ export function privateStore(name) {
   };
   /** @param {boolean} make @param {boolean} [again] an empty store was just cleared: once only @returns {Promise<IDBDatabase | null>} */
   const openOnce = (make, again = false) => new Promise((resolve, reject) => {
-    const req = indexedDB.open(here(name), 1);
+    const req = opening(here(name), indexedDB.open(here(name), 1));
     let late = false, none = false;
     const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
     req.onupgradeneeded = () => {
@@ -164,7 +164,7 @@ export function privateStore(name) {
   /** @returns {Promise<void>} */
   const wipeIfEmpty = () => new Promise((resolve) => {
     try {
-      const r = indexedDB.open(here(name));
+      const r = opening(here(name), indexedDB.open(here(name)));
       const t = setTimeout(() => resolve(), OPEN_MS);
       r.onerror = () => { clearTimeout(t); resolve(); };
       r.onsuccess = () => {

@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N122 Partner profile (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). Demo partner, labelled. Always shows
      "Not a health professional". Reporting a partner has no server route yet, so the report button says so honestly
      (Gemini's version toasted "Report sent" for nothing). -->
@@ -16,7 +17,7 @@
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="N122">
+  <main class="lk-open" data-screen-code="N122">
     <p class="lk-label demo-chip" role="note">Demo data</p>
     <h1>{p.name}</h1>
     <p class="not-pro">{p.notHealthProfessionalLabel}</p>
@@ -50,10 +51,11 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .not-pro { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; }
   .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p, .panel h2 { margin: 0; }
   .facts { margin: 0; display: grid; gap: 8px; }
   dt { font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   dd { margin: 0; }
   .help-out a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
 </style>

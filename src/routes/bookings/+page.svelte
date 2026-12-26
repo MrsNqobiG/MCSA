@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N29 My bookings (first drafted by Gemini, batch 02; wired 19 Dec 2026; F21 upcoming and past, 22 Dec). GET /api/bookings.
      A failure is never shown as "no bookings". Not here: Join (no call provider), a reserved course of sessions, a copy for no signal. -->
 <script lang="ts">
@@ -42,7 +43,7 @@
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="N29" data-state={result?.state ?? 'loading'}>
+  <main class="lk-open" data-screen-code="N29" data-state={result?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if result?.state === 'ok'}
@@ -56,10 +57,10 @@
 </LookPage>
 
 <style>
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
   .panel p, h2 { margin: 0; }
-  .who { font-weight: 700; overflow-wrap: anywhere; }
+  .who { font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); overflow-wrap: anywhere; }
   section { display: flex; flex-direction: column; gap: 10px; }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

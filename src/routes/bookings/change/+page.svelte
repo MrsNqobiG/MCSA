@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
      one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
@@ -84,6 +85,6 @@
   form { display: flex; flex-direction: column; gap: 14px; }
   fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   legend { padding: 0 0 6px; font-weight: 700; }
-  .time { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .time { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: none; box-shadow: inset 0 0 0 1px var(--t-line); }
   .time input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--t-accent); }
 </style>

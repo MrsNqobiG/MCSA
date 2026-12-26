@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N99 The walk-out. F22 (22 Dec 2026): right after he joins and has met his avatar, once. A quiet celebration: no sound plays, so there is no mute
      control to pretend with. The name and face are the signed-in man's own, from the server; a name in the address is never read. Skip is
      always there. Arriving from Help (?from=help) shows no fanfare, only the way back to the numbers. Nothing stored. -->
@@ -33,7 +34,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'} data-state={view}>
+  <main class="walkout lk-open" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'} data-state={view}>
     <div class="top-bar">
       <a class="skip" href="/?screen=home" data-sveltekit-reload data-action="n99.skip">{copy.skipLabel}</a>
     </div>
@@ -64,8 +65,8 @@
   .walkout { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top-bar { display: flex; justify-content: flex-end; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
-  .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-  .stage h1 { overflow-wrap: anywhere; }
+  .stage { padding: 12px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .stage h1 { font-size: calc(50px * var(--lk-a)); line-height: 1; overflow-wrap: anywhere; }
   .face { border-radius: 50%; background: var(--t-wash); animation: in 500ms ease-out both; }
   @keyframes in { from { transform: scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .face { animation: none; } }

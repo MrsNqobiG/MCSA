@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- HP-27 Reminders (F21, 22 Dec 2026): a line in his Notifications the day before and in the last hour, only if he asks. No SMS and
      no phone number (operator), and no push until the push build lands. The line says nothing about what is booked. -->
 <script lang="ts">
@@ -39,6 +40,6 @@
 </OneBooking>
 
 <style>
-  .set { padding: 6px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .set { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
   p { margin: 0; }
 </style>

@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-28 Welcome story, skippable (Gemini batch 03, reviewed 19 Dec 2026). Four short panels; Skip is always visible
      and goes to A2, the consent screen (/?screen=popia). Nothing stored. Read-aloud uses the phone's own voice. -->
 <script lang="ts">
@@ -46,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="story" data-screen-code="ON-28" data-panel-index={index}>
+  <main class="story lk-open" data-screen-code="ON-28" data-panel-index={index}>
     <div class="top-bar">
       <p class="lk-label">Step {index + 1} of {panels.length}</p>
       <a class="skip" href="/?screen=popia" data-sveltekit-reload data-action="on28.skip">{copy.skipLabel}</a>
@@ -111,7 +112,8 @@
   .story { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
-  .card { padding: 20px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .card { padding: 12px 0 8px; display: flex; flex-direction: column; gap: 10px; }
+  .card h1 { font-size: calc(50px * var(--lk-a)); line-height: 1; overflow-wrap: anywhere; }
   .kicker { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .dots { display: flex; justify-content: center; gap: 8px; }

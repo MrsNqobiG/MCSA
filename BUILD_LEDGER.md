@@ -8098,3 +8098,10 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G119 — "Pull up to the fire": his first pages, the lock, bookings, Partners and his picture (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
+- **NOT TOUCHED:** the Help directory and "someone else needs help" (help pages stay plain), and Ask an expert (real pages are on their way in the Crisis builder's branches).
+- **DEFECT (already there):** four links 17 to 20 px high (Change portrait, Back to community partners, See your walk-out again, Back to start); the tour and the portraits page were wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-doors.spec.ts` (all five failed on the old pages)

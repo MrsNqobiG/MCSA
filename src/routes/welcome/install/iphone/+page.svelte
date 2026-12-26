@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
@@ -45,7 +46,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="iphone" data-screen-code="ON-02">
+  <main class="iphone lk-open" data-screen-code="ON-02">
     <h1>{copy.title}</h1>
 
     {#if alreadyInstalled}
@@ -92,12 +93,12 @@
 
 <style>
   .iphone { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .step-card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; gap: 14px; align-items: flex-start; }
+  .step-card { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; gap: 14px; align-items: flex-start; }
   .badge { width: 40px; height: 40px; flex: none; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); display: grid; place-items: center; }
   .stxt { display: flex; flex-direction: column; gap: 4px; }
-  .stxt h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .stxt h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .why { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

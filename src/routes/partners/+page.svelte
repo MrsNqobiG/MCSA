@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N121 Community partners directory (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). Demo partners only,
      labelled: no real partner list, vetting or partner data exists yet. Never on the crisis path; A to Z, never by
      payment; every entry says "Not a health professional". Filters are on-page pickers (no form send). -->
@@ -27,7 +28,7 @@
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="N121">
+  <main class="lk-open" data-screen-code="N121">
     <p class="lk-label demo-chip" role="note">Demo data</p>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
@@ -71,10 +72,10 @@
 <style>
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel h2 { margin: 0; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  :global(.lk-page) a.card-link { min-height: 48px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
-  .name { font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  :global(.lk-page) a.card-link { min-height: 48px; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+  .name { font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); }
   .not-pro { align-self: flex-start; padding: 2px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(12.5px * var(--lk-a)); }
 </style>

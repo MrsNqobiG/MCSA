@@ -762,7 +762,7 @@
     api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
   }
   /** @type {() => unknown} */
-  let again = () => {}; // asks who he is once more (set at start-up)
+  let again = () => null; // asks who he is once more (set at start-up)
   async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
   const roomReads = /** @type {Record<string, number>} */ ({}); // only the newest answer for a room counts
   /** @param {string} roomId */

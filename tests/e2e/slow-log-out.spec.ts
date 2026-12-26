@@ -260,12 +260,50 @@ test('he logs out before a slow phone has written down whose records these are: 
   await page.goto('/journal'); await over(page); await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
 });
 
+test('he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await page.goto('/works-offline.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mcsa.theme.v1', 'dark'); });
+  await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-journal', 1); r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => { r.result.close(); ok(); }; }));
+  let ask = () => {}; const asked = new Promise<void>((ok) => { ask = ok; }); await context.addInitScript((t) => { if (!sessionStorage.getItem('named')) { sessionStorage.setItem('named', '1'); document.cookie = `mcsa_named=${t}; path=/; secure; samesite=strict`; } }, tag(a));
+  await page.route('**/api/me', () => { ask(); }); await page.goto('/?screen=settings'); await asked; expect(await page.evaluate(() => [localStorage.getItem('mcsa.whose.v1'), document.cookie.includes('mcsa_named=')])).toEqual([null, true]); // all three together
+  const out = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); expect((await out).ok()).toBe(true);
+  await expect.poll(async () => { await page.waitForTimeout(300); return owed(page); }).toBeNull(); expect(await theme(page)).toBeNull(); expect(await stores(page)).toEqual([]);
+});
+
 test('Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once', async ({ page, context, browserName }) => {
   const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
   const go = await hold(context, ['mcsa-journal', 'mcsa-queue']); await page.evaluate(() => sessionStorage.setItem('mcsa.leftopen.v1', '["mcsa-journal","mcsa-queue"]')); await slowOut(page);
   if (browserName === 'firefox') await over(page); else { expect(await owed(page), 'the others delete, and wait').toBe('w'); await go(); await over(page); } // Firefox: still held open here
   await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await keep(page, 'Words of the second man'); await page.goto('/?screen=home'); await page.waitForTimeout(500); await page.goto('/journal');
   await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man'); if (browserName === 'firefox') await go();
+});
+
+const LEFT_OPEN = 'mcsa.leftopen.v1', leftOpen = async (page: Page, ...names: string[]) => { await page.goto('/works-offline.html'); await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [LEFT_OPEN, JSON.stringify(names)]); }; // from a page with none of the app's code: that would write its own over it
+test('a page that goes away while a store is still being opened writes that store down, in Firefox only; one that had its answer writes nothing', async ({ page, browserName }) => {
+  const note = () => page.evaluate((k) => sessionStorage.getItem(k), LEFT_OPEN); await quietJoin(page, name()); await keep(page, 'Words'); await page.goto('/works-offline.html'); expect(await note()).toBeNull();
+  await page.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a: Parameters<typeof real>) { return a[0] === 'mcsa-journal' && location.pathname === '/journal' ? (new EventTarget() as IDBOpenDBRequest) : real.apply(this, a); }; });
+  await page.goto('/journal'); await page.waitForTimeout(700); await page.goto('/works-offline.html'); expect(await note()).toBe(browserName === 'firefox' ? '["mcsa-journal"]' : null);
+});
+
+test('he is still saving in another tab as his stores go: it is not kept, he is told, and the next man never sees it', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
+  const other = await context.newPage(); await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man');
+  await other.evaluate(() => { const g = globalThis as { go?: () => void }, real = crypto.subtle.encrypt.bind(crypto.subtle), wait = new Promise<void>((ok) => { g.go = ok; }); crypto.subtle.encrypt = async (...x: Parameters<typeof real>) => { (globalThis as { at?: boolean }).at = true; await wait; return real(...x); }; });
+  await other.getByLabel('Write what you want').fill('Late words of the first man'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForFunction(() => (globalThis as { at?: boolean }).at);
+  await leftOpen(page, 'mcsa-journal'); await slowOut(page); await over(page); await other.evaluate(() => (globalThis as { go?: () => void }).go!()); await expect(main(other)).toContainText("Couldn't save on this phone");
+  const rows = await other.evaluate(async () => !(await indexedDB.databases()).some((d) => d.name === 'mcsa-journal') ? 0 : new Promise<number>((ok, no) => { const r = indexedDB.open('mcsa-journal'); r.onerror = () => no(r.error); r.onsuccess = () => { const c = r.result.transaction('entries').objectStore('entries').count(); c.onsuccess = () => { r.result.close(); ok(c.result); }; }; })); expect(rows).toBe(0);
+  await other.close(); await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(main(page)).not.toContainText('Late words');
+});
+
+test('a store with no tables that was left open once: it is made whole, and he can write', async ({ page }) => {
+  await quietJoin(page, name()); await page.goto('/works-offline.html'); await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => { r.result.close(); ok(); }; })); await leftOpen(page, 'mcsa-journal');
+  await keep(page, 'Words that must stay'); await page.reload(); await expect(main(page)).toContainText('Words that must stay');
+});
+
+test('a store that can\'t be emptied: the log-out still ends, no lock is left held, and it is still written down', async ({ page, browserName }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await leftOpen(page, 'mcsa-journal', 'mcsa-week');
+  await page.addInitScript(() => { const real = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...x: Parameters<typeof real>) { if (this.name === 'mcsa-journal' && Array.isArray(x[0]) && x[1] === 'readwrite') throw new Error('refused'); return real.apply(this, x); }; });
+  await slowOut(page); await page.waitForTimeout(1500);
+  expect(await page.evaluate(async () => (await navigator.locks.query()).held!.filter((l) => l.name!.startsWith('mcsa-left:')).length)).toBe(0); expect(await owed(page)).toBe(browserName === 'firefox' ? 'w' : null); expect(await stores(page), 'nothing is made by emptying what was not there').not.toContain('mcsa-week');
 });
 
 test('the phone\'s storage is full, so nothing can be written down: his log-out still clears the phone there and then', async ({ page }) => {

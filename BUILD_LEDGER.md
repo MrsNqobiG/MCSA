@@ -8098,3 +8098,9 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G106 — "Pull up to the fire": Pass it down (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up questions. The brief does not name this screen; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the newest question is large (when it is 140 letters or fewer), its answers are open rows set in under it, and "Helpful" looks like the buttons on Home. Words, order, who may answer and who may mark an answer are as they were.
+- **DEFECT (already there):** "Open" was 37 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-pass.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)

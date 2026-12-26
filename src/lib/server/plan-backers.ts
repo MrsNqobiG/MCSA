@@ -28,7 +28,7 @@ export async function whoCanBack(ownerId: string): Promise<string[]> {
   return rows.map((r) => r.handle as string);
 }
 
-export type AskResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'not_allowed' | 'already_asked' | 'passed' | 'too_many' };
+export type AskResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'not_allowed' | 'already_asked' | 'passed' | 'too_many' | 'leaving' };
 /** N116 "Send". Every "no" about the other man is one answer. One live request per Plan; the same one sent twice is one. */
 export async function askBrother(ownerId: string, p: { ref: string; to: string; title: string; step: string; days: number }): Promise<AskResult> {
   const title = p.title.trim(), step = p.step.trim();
@@ -38,6 +38,9 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
   try {
     await client.query('BEGIN');
     await client.query(`SELECT pg_advisory_xact_lock(hashtextextended('plan-backer:' || $1, 0))`, [ownerId]);
+    // L833: both men's rows are held first, so a deletion asked for at this moment comes before (and is seen here) or waits and takes this copy too
+    const held = (await client.query(`SELECT id, deletion_requested_at FROM operational.accounts WHERE id = $1 OR lower(handle) = lower($2) ORDER BY id FOR SHARE`, [ownerId, p.to.trim()])).rows;
+    if (held.some((r) => r.id === ownerId && r.deletion_requested_at)) { await client.query('ROLLBACK'); return { ok: false, reason: 'leaving' }; }
     const him = (await client.query(`SELECT a.id FROM operational.accounts a WHERE lower(a.handle) = lower($2) AND a.id <> $1 AND ${PICKABLE}`, [ownerId, p.to.trim()])).rows[0];
     if (!him) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_allowed' }; }
     to = him.id;
@@ -93,7 +96,8 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
 
 export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
 const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null });
-const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
+const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}
+  AND NOT EXISTS (SELECT 1 FROM operational.accounts me WHERE me.id = $1 AND me.deletion_requested_at IS NOT NULL)`; // L833: nor once he is leaving himself
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {
   const { rows } = await getPool('operational').query(`${FOR_ME} AND p.answer IS DISTINCT FROM 'declined' ORDER BY (p.answer IS NULL) DESC, p.captured_at DESC LIMIT 100`, [backerId]);

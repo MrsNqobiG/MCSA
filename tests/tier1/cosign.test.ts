@@ -144,7 +144,70 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [a.id]);
     expect(await s.askedOfMe(b.id)).toEqual([]);
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = CASE WHEN id = $1 THEN NULL ELSE now() END WHERE id = ANY($2)`, [a.id, [a.id, b.id]]);
-    expect((await s.myBackers(a.id))[0].by).toBeNull();
+    expect(await s.myBackers(a.id)).toEqual([]); // L833: the copy went with the request, so the Plan is his to ask about again
     expect(await s.whoCanBack(a.id)).toEqual([]);
+  });
+
+  // L833: the recorded answers of 1, 8 and 17 Dec on goal sharing ("stops all goal sharing straight away"), for a crew brother too
+  describe('once a deletion is planned (L833)', async () => {
+    const rights = await import('../../src/lib/server/rights');
+    const code = () => randomBytes(8).toString('hex');
+    const copies = async (a: { id: string }) => (await owner.query(`SELECT 1 FROM operational.plan_backers WHERE owner_id = $1`, [a.id])).rowCount;
+    const asked = async () => {
+      const [a, b] = await Promise.all([man(), man()]);
+      await crewOf(a, b);
+      const it = plan(), r = await s.askBrother(a.id, { ...it, to: b.handle });
+      if (!r.ok) throw new Error('ask failed');
+      return { a, b, it, id: r.id };
+    };
+
+    for (const leaver of ['the owner', 'the backer'] as const) it(`${leaver} asks: the copy goes at once, and a cancel does not bring it back`, async () => {
+      const { a, b, it: p, id } = await asked(), who = leaver === 'the owner' ? a : b;
+      await rights.requestDeletion(who.id, code());
+      expect(await copies(a)).toBe(0);
+      expect(await s.askedOfMe(b.id)).toEqual([]);
+      expect(await s.openAsk(b.id, id)).toBeNull();
+      expect(await s.answerAsk(b.id, id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
+      expect(await s.askBrother(a.id, { ...p, to: b.handle })).toEqual({ ok: false, reason: leaver === 'the owner' ? 'leaving' : 'not_allowed' });
+      await rights.cancelDeletion(who.id);
+      expect([await s.askedOfMe(b.id), await s.myBackers(a.id)]).toEqual([[], []]);
+      expect((await s.askBrother(a.id, { ...p, to: b.handle })).ok).toBe(true);
+      expect((await s.askedOfMe(b.id)).map((x) => x.title)).toEqual([PLAN.title]);
+    });
+
+    it('one asked for before this change: neither man reads on, and a cancel does not bring it back', async () => {
+      for (const n of ['a', 'b'] as const) {
+        const p = await asked();
+        await owner.query('BEGIN');
+        await owner.query(`SET LOCAL session_replication_role = 'replica'`); // this transaction alone skips the trigger
+        await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [p[n].id]);
+        await owner.query('COMMIT');
+        expect(await copies(p.a)).toBe(1);
+        expect(await s.askedOfMe(p.b.id)).toEqual([]);
+        expect(await s.openAsk(p.b.id, p.id)).toBeNull();
+        await rights.cancelDeletion(p[n].id);
+        expect(await copies(p.a)).toBe(0);
+      }
+    });
+
+    it('asking, taking back and a deletion at the same moment: nothing is left behind and nothing blocks', async () => {
+      for (let i = 0; i < 9; i++) {
+        const { a, b, id } = await asked();
+        const gone = i % 3 === 0 ? [a, b] : [i % 3 === 1 ? a : b];
+        await Promise.all([...[1, 2, 3].map(() => s.askBrother(a.id, { ...plan(), to: b.handle })), s.takeBackAsk(a.id, id), ...gone.map((g) => rights.requestDeletion(g.id, code()))]);
+        expect(await copies(a)).toBe(0);
+      }
+    }, 60_000);
+
+    it('the page says why and points to Privacy', async () => {
+      const { a, b } = await asked();
+      await rights.requestDeletion(a.id, code());
+      const form = new FormData();
+      for (const [k, v] of Object.entries({ title: PLAN.title, step: PLAN.step, days: '3', consented: 'on', ref: randomUUID(), to: b.handle })) form.set(k, v);
+      const { actions } = await import('../../src/routes/better-man/plans/cosign/choose/+page.server');
+      const r = (await actions.brother({ locals: { session: { accountId: a.id, handle: a.handle, role: 'member' } }, url: new URL('https://x.test/?plan=1'), request: new Request('https://x.test/', { method: 'POST', body: form }) } as never)) as { status: number; data: { message: string } };
+      expect(r.status).toBe(409);
+      expect(r.data.message).toMatch(/asked us to delete your account.*Privacy/);
+    });
   });
 });

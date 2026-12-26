@@ -63,15 +63,32 @@ for (const { what, url, ready, save } of PAGES) for (const hears of what === 'a 
   const other = await context.newPage(); if (!hears) await deaf(other); await offer(other); await other.goto(url); await running(other); await ready(other);
   await logOut(page); await comeBack(other, url, save); await nothingForTheNext(page, context);
 });
-for (const early of [false, true]) test(`F280: the same for a new Plan reached from Home without a reload${early ? ', before Home knew who was there' : ''}`, async ({ page, context }) => {
+for (const [early, left] of [[false, true], [true, true], [true, false]]) test(`F280: the same for a new Plan reached from Home without a reload${early ? ', before Home knew who was there' : ''}${left ? '' : '; he logs out before he leaves Home'}`, async ({ page, context }) => {
   await signIn(page, a); await page.goto('/works-offline.html');
   const other = await context.newPage(); await deaf(other);
   if (early) { await other.route('**/api/me', () => { /* no answer yet: Home has opened no store */ }); await other.goto('/?screen=home'); }
   else await Promise.all([other.waitForResponse((r) => r.url().endsWith('/api/me')), other.goto('/?screen=home')]);
   await running(other);
   await other.evaluate(() => { (window as unknown as { same: boolean }).same = true; const l = document.createElement('a'); l.href = '/better-man/plans/new'; l.id = 'go-there'; l.textContent = 'Go'; document.body.prepend(l); }); // the app's own router takes any link
+  if (!left) await logOut(page);
   await other.locator('#go-there').click(); await other.waitForURL('**/better-man/plans/new'); await fillPlan(other); expect(await other.evaluate(() => (window as unknown as { same?: boolean }).same), 'no reload').toBe(true);
-  await logOut(page); await comeBack(other, '/better-man/plans/new', PAGES[0].save); await nothingForTheNext(page, context);
+  if (left) await logOut(page);
+  await comeBack(other, '/better-man/plans/new', PAGES[0].save); await nothingForTheNext(page, context);
+});
+/** Home counts the last man as there until the phone hears otherwise: a sign-up on it must not take that for a log-out of the new man */
+for (const before of ['nobody', 'a man who kept nothing', 'a man who kept a Plan']) test(`F280: a man signs up on Home, on a phone where ${before === 'nobody' ? 'nobody was' : before + ' was last, his sign-in run out'}: his codes stay, and he goes on as himself`, async ({ page, context }) => {
+  if (before !== 'nobody') {
+    await signIn(page, a); if (before.endsWith('Plan')) { await page.goto('/better-man/plans/new'); await fillPlan(page); await PAGES[0].save(page); await page.waitForURL(/plans\/\d+/); }
+    await page.goto('/works-offline.html'); await context.clearCookies();
+  }
+  await page.goto('/?screen=popia'); const ticks = page.locator('[data-action="pc.toggle"]'); await expect(ticks).toHaveCount(3); for (let i = 0; i < 3; i++) await ticks.nth(i).click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  const c = 'fw_' + Math.random().toString(36).slice(2, 10); await page.fill('input[name="handle"]', c); await page.fill('input[name="passphrase"]', PASS);
+  if (before.endsWith('nothing')) await page.evaluate(() => localStorage.removeItem('mcsa.journal.mark.v1')); // the phone has no marker: no store has been written here
+  await page.locator('[data-host-screen="join"] button.primary').click();
+  const codes = page.locator('[data-host-screen="codes"]'); await expect(codes.locator('.codes li')).toHaveCount(5); await page.evaluate(() => { (window as unknown as { same: boolean }).same = true; }); await expect.poll(() => now(page), { timeout: 20_000 }).toBe(tag(c)); await page.waitForTimeout(1000); await expect(codes.locator('.codes li')).toHaveCount(5);
+  await codes.locator('input[type="checkbox"]').check(); await codes.locator('button.primary').click(); await expect(codes).toHaveCount(0); await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same), 'the page never left, as it does after a log-out elsewhere').toBe(true); await expect(page.locator('body')).not.toContainText(/logged out|This phone is cleared/i); expect(await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)).toBe(c);
+  await page.goto('/goals'); await expect(main(page)).toBeVisible(); await page.waitForTimeout(500); await expect(page.locator('body')).not.toContainText(WORDS);
 });
 test('F280: what a man writes before he has signed in on this phone becomes his when he does', async ({ page }) => {
   await page.goto('/better-man/plans/new'); await fillPlan(page); await PAGES[0].save(page); await page.waitForURL(/\/better-man\/plans\/\d+/);

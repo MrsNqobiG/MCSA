@@ -151,7 +151,7 @@ export function createHelpRequester(deps) {
       run.kept = false;
       if (!was) return; // not kept yet: start() sees it
       if (run.done) window.addEventListener('online', run.onOnline);
-      if (!run.busy && !run.went) deps.setState('notSaved');
+      if (!run.went) deps.setState(run.busy ? 'sending' : 'notSaved'); // on its way right now: never "saved"
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

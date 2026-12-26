@@ -168,10 +168,12 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
   await open(page, 'help'); await page.waitForLoadState('networkidle'); await page.clock.install();
+  let tries = 0; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) tries++; });
   await context.route('**/api/crisis/tickets', (r) => (onItsWay ? undefined : r.abort())); // on its way: no answer comes
   await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
-  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
-  await other.getByRole('button', { name: STILL }).click({ timeout: 25_000 }); // F270: one more try first, then he says it a second time
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await expect(other.getByRole('button', { name: STILL })).toBeVisible({ timeout: 25_000 });
+  if (onItsWay) await expect.poll(() => tries, { timeout: 40_000, message: 'its next try is on its way' }).toBe(2);
+  await other.getByRole('button', { name: STILL }).click(); // F270: one more try first, then he says it a second time
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });

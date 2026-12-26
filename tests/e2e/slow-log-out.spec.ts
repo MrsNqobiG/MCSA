@@ -137,7 +137,7 @@ async function hold(context: BrowserContext, names: string[]) {
   return () => tab.close();
 }
 /** `asked`: his request for a person waits on this phone, so he is asked a second time after one more try (F270) */
-const slowOut = async (page: Page, asked = false) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); if (asked) await page.getByRole('button', { name: 'Log out: my request will not be sent' }).click({ timeout: 25_000 }); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
+const slowOut = async (page: Page, asked = false, when = async () => {}) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); if (asked) { const b = page.getByRole('button', { name: 'Log out: my request will not be sent' }); await expect(b).toBeVisible({ timeout: 25_000 }); await when(); await b.click(); } await page.waitForURL((u) => u.pathname === '/' && !u.search); };
 const over = (page: Page) => expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
 const theme = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.theme.v1'));
 
@@ -332,13 +332,25 @@ test('his recovery codes are up when he is logged out in another tab: they stay 
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click(); await outAt(page);
 });
 
+test('his request had not gone and was between two tries when he was logged out in another tab: this page tells him, at the numbers, before it leaves', async ({ page, context }) => {
+  await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await context.route('**/api/crisis/tickets', (r) => r.abort());
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
+  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
+  const other = await context.newPage(); await slowOut(other, true); await over(other);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.waitForTimeout(1000); await expect(page.locator('.phone[data-screen="help"]')).toBeVisible();
+  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+});
+
 for (const how of ['goes', 'can not go']) test(`his request for a person is on its way when he is logged out in another tab, and it ${how}: he sees what became of it before this page leaves`, async ({ page, context }) => {
   await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') await page.clock.install();
-  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); let tries = 0; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) tries++; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
-  const other = await context.newPage(); await slowOut(other, true); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
+  const other = await context.newPage(); await slowOut(other, true, () => expect.poll(() => tries, { timeout: 40_000, message: 'its next try is on its way' }).toBe(2)); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
   if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);

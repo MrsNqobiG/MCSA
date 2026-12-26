@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+import { leftOf } from './left';
 
 /**
  * F63 (operator, 23 Dec): "I'm not safe right now" pressed before the app's code is running. The numbers open at once, as
@@ -142,7 +143,7 @@ test('log-out removes it with everything else of his', async ({ page, context })
   expect(await noteKept(page)).toBe(true);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); // F93: on this branch log-out asks first (F20)
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect((await stored(page)).exists).toBe(false);
+  expect(await leftOf(page, /^mcsa-queue$/)).toEqual([]);
 });
 
 test('nobody has signed in on this phone: the numbers, and nothing is kept or created', async ({ page }) => {

@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
+import { leftOf } from './left';
 
 /**
  * L795: a log-out whose delete takes over 3 s leaves "this phone still needs clearing" written down (F206), and every open of the app
@@ -111,7 +112,7 @@ test('what the last man left is really gone once the delete can finish (this mus
   await expect(page.locator('main')).not.toContainText('Words of the first man');
   // no store left has his words' tables under a place that is not the next man's
   const his = await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!); return w.now ? 'mcsa-journal~' + w.now : 'mcsa-journal'; });
-  expect((await stores(page)).filter((n) => n?.startsWith('mcsa-journal') && n !== his)).toEqual([]);
+  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => n !== his)).toEqual([]);
 });
 
 test('nothing owed: "I\'m not safe" is kept, and still there at the next open (the check the two above rest on)', async ({ page }) => {
@@ -262,13 +263,13 @@ test('he logs out before a slow phone has written down whose records these are: 
   await page.goto('/journal', { waitUntil: 'commit' }); await page.waitForURL((u) => u.pathname === '/'); await over(page); // that page clears the phone and leaves for the first page itself await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
 });
 
-test('he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told', async ({ page, context, browserName }) => {
+test('he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await page.goto('/works-offline.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mcsa.theme.v1', 'dark'); });
   await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-journal', 1); r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => { r.result.close(); ok(); }; }));
   let ask = () => {}; const asked = new Promise<void>((ok) => { ask = ok; }); await context.addInitScript((t) => { if (!sessionStorage.getItem('named')) { sessionStorage.setItem('named', '1'); document.cookie = `mcsa_named=${t}; path=/; secure; samesite=strict`; } }, tag(a));
   await page.route('**/api/me', () => { ask(); }); await page.goto('/?screen=settings'); await asked; expect(await page.evaluate(() => [localStorage.getItem('mcsa.whose.v1'), document.cookie.includes('mcsa_named=')])).toEqual([null, true]); // all three together
   const out = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); expect((await out).ok()).toBe(true);
-  await expect.poll(async () => { await page.waitForTimeout(300); return owed(page); }).toBeNull(); expect(await theme(page)).toBeNull(); await nothingLeft(page, browserName);
+  await expect.poll(async () => { await page.waitForTimeout(300); return owed(page); }).toBeNull(); expect(await theme(page)).toBeNull(); expect(await leftOf(page)).toEqual([]);
 });
 
 test('Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once', async ({ page, context, browserName }) => {
@@ -291,8 +292,6 @@ const inside = (page: Page) => page.evaluate(async () => Object.fromEntries(awai
   const r = indexedDB.open(d.name!), has: Record<string, unknown> = {}; r.onupgradeneeded = () => r.transaction!.abort(); r.onerror = () => ok([d.name!, { gone: true }]);
   r.onsuccess = () => { const db = r.result, all = [...db.objectStoreNames]; if (!all.length) { db.close(); ok([d.name!, has]); return; } const tx = db.transaction(all); for (const n of all) { const k = tx.objectStore(n).getAllKeys(); k.onsuccess = () => { has[n] = n === 'keys' ? k.result : k.result.length; }; } tx.oncomplete = () => { db.close(); ok([d.name!, has]); }; tx.onabort = () => no(tx.error); };
 }))))) as Promise<Record<string, Record<string, unknown>>>;
-/** Nothing of his is left. A store is gone; only in Firefox, one that was left open may stand there emptied: no things, and nothing beside them but the mark (private-wipe.js wipeDb). */
-const nothingLeft = async (page: Page, browserName: string) => { const left = await inside(page); if (browserName !== 'firefox') { expect(left).toEqual({}); return; } for (const [store, { keys, ...tables }] of Object.entries(left)) { expect(keys, store).toEqual(['emptied']); expect(Object.values(tables).every((n) => n === 0), store + ' holds nothing').toBe(true); } };
 
 test('a queue that was emptied stays as it is when a signed-out page looks into it: no key is made for it', async ({ page }) => {
   await page.goto('/works-offline.html'); await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onupgradeneeded = () => { r.result.createObjectStore('items', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys').put('made-up mark', 'emptied'); }; r.onsuccess = () => { r.result.close(); ok(); }; }));
@@ -311,29 +310,29 @@ test('he is still saving in another tab as his stores go: it is not kept, he is 
   await other.close(); await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(main(page)).not.toContainText('Late words');
 });
 
-test('his journal, goals, messages and home are open in other tabs when the only man on this phone logs out: none shows or keeps anything of his after it', async ({ page, context, browserName }) => {
+test('his journal, goals, messages and home are open in other tabs when the only man on this phone logs out: none shows or keeps anything of his after it', async ({ page, context }) => {
   const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
   const goal = 'Walk with my son', tabs = await Promise.all([1, 2, 3, 4].map(() => context.newPage())), [journal, goals, messages, home] = tabs;
   await goals.goto('/goals'); await goals.getByRole('button', { name: 'Set a goal' }).click(); await goals.getByLabel('Body & fitness').check(); await goals.getByLabel('Your goal, in your own words').fill(goal); await goals.getByLabel('When (a time or a place)').fill('after supper'); await goals.getByLabel('I will (one tiny step)').fill('put on my shoes'); await goals.getByRole('button', { name: 'Save my goal' }).click(); await expect(main(goals)).toContainText(goal);
   await journal.goto('/journal'); await expect(main(journal)).toContainText('Words of the first man'); await messages.goto('/messages'); await expect(main(messages)).toBeVisible(); await messages.waitForLoadState('networkidle'); await home.goto('/?screen=home'); await home.waitForLoadState('networkidle');
   await journal.getByLabel('Write what you want').fill('Half a thought'); await slowOut(page); await over(page);
   for (const [t, what] of [[journal, 'journal'], [goals, 'goals'], [messages, 'messages']] as [Page, string][]) await t.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 10_000 }).catch(() => { throw new Error(`${what} stayed open`); });
-  await expect(home.locator('body')).not.toContainText(goal); for (const t of tabs) await expect(t.locator('body')).not.toContainText(/Words of the first man|Half a thought|Walk with my son/); await nothingLeft(page, browserName);
+  await expect(home.locator('body')).not.toContainText(goal); for (const t of tabs) await expect(t.locator('body')).not.toContainText(/Words of the first man|Half a thought|Walk with my son/); expect(await leftOf(page)).toEqual([]);
   await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.getByLabel('Write what you want')).toHaveValue(''); await page.goto('/goals'); await expect(main(page)).not.toContainText(goal);
 });
 
-test('a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save', async ({ page, context, browserName }) => {
+test('a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);
   await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page); await expect(main(other)).toContainText('Words of the first man');
-  await other.getByLabel('Write what you want').fill('Late words'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForURL((u) => u.pathname === '/'); await nothingLeft(page, browserName);
+  await other.getByLabel('Write what you want').fill('Late words'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForURL((u) => u.pathname === '/'); expect(await leftOf(page)).toEqual([]);
 });
 
-test('a journal page brought back by the Back button after a log-out leaves', async ({ page, context, browserName }) => {
+test('a journal page brought back by the Back button after a log-out leaves', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);
   await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page);
-  await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); await nothingLeft(page, browserName); // the browser's own event, sent by hand: Playwright turns the kept pages off
+  await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); expect(await leftOf(page)).toEqual([]); // the browser's own event, sent by hand: Playwright turns the kept pages off
 });
 
 const homeOf = (page: Page) => page.locator('.phone[data-screen="home"]'), outAt = async (p: Page) => { await p.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 }); await expect(p.locator('.phone[data-screen="landing"]')).toBeVisible(); };
@@ -381,6 +380,6 @@ test('the phone\'s storage is full, so nothing can be written down: his log-out 
   await page.evaluate(() => { for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(`fill.${n}.${i}`, 'x'.repeat(n)); } catch { break; } });
   expect(await page.evaluate(() => { try { localStorage.setItem('one.more.key', 'x'); return true; } catch { return false; } }), 'it is really full').toBe(false);
   await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect((await stores(page)).filter((n) => n?.startsWith('mcsa-journal'))).toEqual([]);
+  expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.') || k === 'mcsa.whose.v1'))).toEqual([]);
 });

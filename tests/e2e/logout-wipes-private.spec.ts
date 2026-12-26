@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { leftOf } from './left';
 
 /**
  * K4 (found by Knip: wipeAllPrivate had no caller). Log-out and account deletion must remove his encrypted journal and
@@ -30,5 +31,5 @@ test('log-out removes the journal store from the phone at once', async ({ page }
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  await expect.poll(() => stores(page)).toEqual([]);
+  await expect.poll(() => leftOf(page, /^mcsa-(journal|goals|courses|growth)/)).toEqual([]);
 });

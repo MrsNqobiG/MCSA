@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
+import { leftOf } from './left';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
@@ -441,14 +442,8 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   // F206: his messages are gone. A browser lists a store until its delete has finished, and an open waits for that delete, then makes a
   // new empty one: that was the "version 1, no stores" Firefox showed in CI (shown on purpose, in Firefox and Chromium). So the open itself
-  // is asked: it had to make the store (the old one is gone), or it found one (left behind: that fails, empty or not).
-  const found = await page.evaluate(() => new Promise<string>((done) => {
-    let made = false; const r = indexedDB.open('mcsa-messages');
-    r.onupgradeneeded = (e) => { made = e.oldVersion === 0; if (made) r.transaction!.abort(); };
-    r.onerror = () => done(made ? 'gone' : 'could not be opened');
-    r.onsuccess = () => { const names = [...r.result.objectStoreNames]; r.result.close(); done(`left behind: version ${r.result.version}, ${names.join() || 'no stores'}`); };
-  }));
-  expect(found).toBe('gone');
+  // is asked (left.ts): it had to make the store (the old one is gone), or it found one, and then what is in it counts.
+  expect(await leftOf(page, /^mcsa-messages$/)).toEqual([]);
   await ctx.close();
 });
 

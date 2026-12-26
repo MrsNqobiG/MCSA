@@ -459,3 +459,17 @@ test('the phone\'s storage is full, so nothing can be written down: his log-out 
   expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.') || k === 'mcsa.whose.v1'))).toEqual([]);
 });
+
+test('F281: the phone is still writing down whose it is when he logs out in another tab: his name is not written back', async ({ page, context }) => {
+  const a = name(); await page.goto('/help');
+  expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [a, PASS])).toBe(200);
+  await context.addCookies([{ name: 'mcsa_named', value: tag(a), url: page.url(), sameSite: 'Strict', secure: true }]); // as /signin/next leaves it: no store opened yet
+  const holder = await context.newPage(); await holder.goto('/works-offline.html'); // the list of whose is whose is busy, as on a slow phone
+  await holder.evaluate(() => new Promise<void>((held) => { void navigator.locks.request('mcsa.whose.v1', () => { held(); return new Promise<void>((go) => { (window as unknown as { go: () => void }).go = go; }); }); }));
+  const slow = await context.newPage(); await slow.goto('/journal'); await expect.poll(() => holder.evaluate(async () => (await navigator.locks.query()).pending?.filter((l) => l.name === 'mcsa.whose.v1').length), { message: 'the journal waits its turn' }).toBeGreaterThan(0);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect.poll(() => context.cookies().then((c) => c.some((x) => x.name === 'mcsa_named'))).toBe(false);
+  await holder.evaluate(() => (window as unknown as { go: () => void }).go()); await holder.waitForTimeout(1500);
+  expect(await holder.evaluate(() => localStorage.getItem('mcsa.whose.v1') ?? ''), 'his name is off this phone').not.toContain(tag(a));
+});

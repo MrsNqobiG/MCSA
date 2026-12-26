@@ -67,9 +67,11 @@ if (typeof window !== 'undefined') {
   addEventListener('pageshow', (e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
 }
 
-/** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below). @param {string} tag */
-const isHere = (tag) => inTurn(WHOSE, async () => {
+/** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below).
+ *  @param {string} tag @param {() => boolean} [stands] asked when its turn comes: is he still the one to name? */
+const isHere = (tag, stands = () => true) => inTurn(WHOSE, async () => {
   const w = whose(), was = w.now, nobodys = !w.men[was];
+  if (w.men[was] !== tag && !stands()) throw new Error('logged out meanwhile'); // F281: while this waited its turn
   let now = w.men.indexOf(tag);
   // a new man takes the place nobody has (what was written here before anybody signed in goes to the first man who does), else a free one
   if (now < 0 && nobodys && was < SLOTS) now = was;
@@ -93,8 +95,8 @@ export const nobodyYet = () => !whose().men.length;
 async function named() {
   const tag = cookieMan();
   if (!tag) return;
-  if (whose().men[whose().now] !== tag) await isHere(tag);
-  document.cookie = `${NAMED}=; path=/; max-age=0; secure; samesite=strict`;
+  if (whose().men[whose().now] !== tag) await isHere(tag, () => cookieMan() === tag); // a log-out takes the cookie away first (log-out-owed.js owe)
+  if (cookieMan() === tag) document.cookie = `${NAMED}=; path=/; max-age=0; secure; samesite=strict`;
 }
 /** His stores go, and nobody else's. True when he is the man here now, so the whole phone may be cleared instead. @param {string} handle */
 export const forgetMan = async (handle) => {

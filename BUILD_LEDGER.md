@@ -8391,3 +8391,4 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.te
 **Limits first:** a join, not a merge into main. Browser tests here ran in Chromium only.
 - **What:** the log-out fix, with the twelve approved commits of batch 1 (L827) at the same hashes and the help-request repair (L883).
 - Four files clashed. This log, entry by entry. The recovery address keeps both the log-out fix's note of whose phone it is and the passphrase limit. The message and check-in week tests ask `leftOf()`; the week test also waits, as before, until the page he left is gone. `tests/e2e/store-gone.ts` was the weaker second rule and nothing uses it any more, so it is removed.
+- One clash git did not show: the help card now has two buttons that begin with "Yes" (PR 102's "Yes, but this isn't my account"), so `hint-after-log-out.spec.ts` presses "Yes, send it" by its action, not by its first word.

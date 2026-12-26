@@ -17,6 +17,8 @@ describe.skipIf(!HAVE_DB)('limits hold when asked at the same moment (Tier 1)', 
   let dm: typeof import('../../src/lib/server/dm');
   let rally: typeof import('../../src/lib/server/rally');
   let fc: typeof import('../../src/lib/server/fireside-community');
+  let auth: typeof import('../../src/lib/server/auth');
+  let triage: typeof import('../../src/lib/server/triage');
   let owner: pg.Pool;
   const was = { threads: dmCfg.maxNewThreadsPerDay, messages: dmCfg.maxMessagesPerHour, rallies: rallyCfg.maxRequestsPerDay };
   beforeAll(async () => {
@@ -25,6 +27,8 @@ describe.skipIf(!HAVE_DB)('limits hold when asked at the same moment (Tier 1)', 
     dm = await import('../../src/lib/server/dm');
     rally = await import('../../src/lib/server/rally');
     fc = await import('../../src/lib/server/fireside-community');
+    auth = await import('../../src/lib/server/auth');
+    triage = await import('../../src/lib/server/triage');
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     await posts.ensureRooms();
     return async () => { await owner.end(); };
@@ -123,5 +127,42 @@ describe.skipIf(!HAVE_DB)('limits hold when asked at the same moment (Tier 1)', 
     const got = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => fc.requestFireside(m.accountId, { name: 'Morning Runs ' + i, purpose: 'to run', language: 'English' })));
     expect(reasons(got)).toEqual(['too_many_open', 'too_many_open', 'too_many_open']);
     expect(await count(`fireside_requests WHERE account_id = $1 AND status = 'requested'`, [m.accountId])).toBe(3);
+  });
+
+  it('his 40 messages at once, stuck behind a slow turn, hold up nobody else: a session check and "I\'m not safe" are answered', async () => {
+    const a = await man(), b = await man(), [p] = await pros(a, 1);
+    const t = ((await dm.openThread(a.accountId, p.handle)) as { threadId: string }).threadId;
+    const s = await auth.createSession(b.accountId);
+    dmCfg.maxMessagesPerHour = 3;
+    const slow = await owner.connect(); // another server is in the middle of his turn
+    let sent: ReturnType<typeof dm.send>[] = [];
+    try {
+      await slow.query('BEGIN');
+      await slow.query(`SELECT pg_advisory_xact_lock(hashtext('dm-send'), hashtext($1))`, [a.accountId]);
+      sent = Array.from({ length: 40 }, (_, i) => dm.send(a.accountId, t, 'word ' + i, randomUUID()));
+      await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`)).rows[0].n, { timeout: 5000 }).toBeGreaterThan(0);
+      await new Promise((r) => setTimeout(r, 300)); // every one of his that can take a connection has it by now
+      const from = performance.now();
+      expect((await auth.getSession(s))?.accountId).toBe(b.accountId);
+      expect(await triage.raiseTicket({ raisedBy: b.accountId, source: 'help', hint: 'not_safe', clientRef: randomUUID() })).toMatchObject({ tier: 1 });
+      expect(performance.now() - from).toBeLessThan(1500); // they wait for nothing; with every connection taken it was 4 seconds and an error
+    } finally { await slow.query('ROLLBACK'); slow.release(); }
+    const got = await Promise.all(sent);
+    expect(got.filter((r) => r.ok)).toHaveLength(3);
+    expect(new Set(reasons(got))).toEqual(new Set(['rate_limited']));
+  });
+
+  it('one that fails in his line does not stop the next, and an empty line is forgotten', async () => {
+    const { oneTurn, waitingLines } = await import('../../src/lib/server/one-turn');
+    const order: number[] = [];
+    const got = await Promise.allSettled([
+      oneTurn('test', 'x', async () => { order.push(1); throw new Error('no'); }),
+      oneTurn('test', 'x', async (q) => { order.push(2); return (await q.query('SELECT 2 AS n')).rows[0].n; }),
+      oneTurn('test', 'x', async () => { order.push(3); return 3; })
+    ]);
+    expect(got.map((r) => (r.status === 'fulfilled' ? r.value : r.reason.message))).toEqual(['no', 2, 3]);
+    expect(order).toEqual([1, 2, 3]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(waitingLines()).toBe(0);
   });
 });

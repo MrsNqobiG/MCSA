@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, finishClearing, leavingMan, makeRoom, clearingBegun, notCleared, tagOf } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, tagOf } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -674,11 +674,16 @@
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();
   }
-  /** who is here? a log-out still owed goes first, and until it has gone nobody is */
+  /** who is here? a log-out still owed goes first, and until it has gone nobody is. F287: he may log out in another tab while the answer is on its
+   *  way: every log-out takes the phone's marker away, so an answer from before one is dropped, and it is asked again, once. */
   async function askMe() {
-    await settleOut();
-    if (owes('o')) throw new Error('log-out owed');
-    return api('/api/me');
+    for (let again = true; ; again = false) {
+      await settleOut();
+      if (owes('o')) throw new Error('log-out owed');
+      const life = cookieMan() ? makeMark() : markNow(), me = await api('/api/me'); // made only where somebody has just signed in: a visitor's phone gets none
+      if (!life || markNow() === life) return me;
+      if (!again) throw new Error('logged out meanwhile');
+    }
   }
   function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
 
@@ -1009,7 +1014,7 @@
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       askAboutEarlyTap();
-      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
+      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn && myHandle === again.handle) applyMe(again); } }); // F295: another man may have signed in meanwhile
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
       if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back

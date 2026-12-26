@@ -25,6 +25,7 @@
         <button class="lk-btn sm" class:ghost={v.rallyPost.solBorder !== 'var(--t-text)'} data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity}>Solidarity</button></div>
     </div>
     <div class="lk-sec"><h2>Words</h2></div>
+    {#if v.rallyNewest}<p class="lk-note">Many majita wrote here. Only the newest {v.rallyNewest} show.</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ L879 -->
     <div class="words">
       {#each v.rallyComments as c}
         <div class="cmt">

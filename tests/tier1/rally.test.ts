@@ -94,8 +94,14 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     await owner.query(`UPDATE operational.posts SET rally_opened_at = now() WHERE id = $1`, [p]);
     await owner.query(`INSERT INTO operational.posts (account_id, room_id, parent_id, body, created_at, reviewed_at) SELECT $1, 'father', $2, 'w' || g, now() - make_interval(mins => 300 - g), now() FROM generate_series(1, 205) g`, [peer.accountId, p]);
     await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'thank you all', parentId: p });
-    const words = (await rally.rallyView(author.accountId, p))!.words.map((w) => w.body);
+    const view = (await rally.rallyView(author.accountId, p))!, words = view.words.map((w) => w.body);
+    expect(view.more).toBe(true); // L879: the page says so
     expect(words).toEqual([...Array.from({ length: 199 }, (_, i) => `w${i + 7}`), 'thank you all']);
+    await owner.query(`UPDATE operational.posts SET hidden = true WHERE parent_id = $1 AND body = ANY($2)`, [p, ['w1', 'w2', 'w3', 'w4', 'w5']]);
+    expect(await rally.rallyView(author.accountId, p)).toMatchObject({ more: true }); // 201 left
+    await owner.query(`UPDATE operational.posts SET hidden = true WHERE parent_id = $1 AND body = 'w6'`, [p]);
+    const all = (await rally.rallyView(author.accountId, p))!;
+    expect([all.more, all.words.length, all.words[0].body]).toEqual([false, 200, 'w7']); // exactly two hundred: nothing is left out, and nothing says so
   });
 
   it('F6: a brother asks: the man is asked once, privately; nothing opens without his yes, and his no is never shown', async () => {

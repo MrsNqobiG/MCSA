@@ -326,6 +326,7 @@ export function wire(logic, host) {
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
         v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);
+        v.rallyNewest = x.more ? x.words.length : 0; // L879: more were written than he sees here
         const noRing = STYLE.other.bg;
         v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
         if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN };

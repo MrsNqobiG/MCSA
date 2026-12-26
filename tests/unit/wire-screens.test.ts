@@ -110,6 +110,13 @@ describe('W4 A12 Rally: Solidarity on a real rally is saved', () => {
     expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
     expect(logic.state.reacted['r:p9'].sol).toBe(true);
   });
+  it('L879: says how many show when there are more, and nothing when they all do', () => {
+    const { logic, v } = harness({ start: 'rally' }), word = { id: 'w', handle: 'Lindani_7', body: 'Sharp', badge: '', pending: false, mine: false };
+    for (const [more, n] of [[true, 2], [false, 0], [undefined, 0]]) {
+      logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: { ...rally, words: [word, word], more } });
+      expect(v().rallyNewest).toBe(n);
+    }
+  });
   it('a rally whose post is not in the feed shows the SERVER\'s post, never the design\'s fallback, and saves', () => {
     const { logic, calls, v } = harness({ start: 'rally' });
     logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: rally });

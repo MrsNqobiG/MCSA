@@ -145,6 +145,20 @@ test('ask for a rally → moderator opens words → a peer word is in review unt
   await b.locator('[data-screen-label^="A4"] [data-action="p.open"]', { hasText: marker }).first().click();
   await expect(b.locator('[data-screen-label="A12 Rally moment"]')).toContainText('holding you up, bra');
   await expect(b.locator('[data-screen-label="A12 Rally moment"]')).not.toContainText('In review');
+  const note = b.getByText('Only the newest 200 show.');
+  await expect(note).toHaveCount(0);
+
+  // L879: past two hundred words it says that only the newest show
+  await b.route('**/api/rally/*', async (r) => {
+    const real = await r.fetch(), answer = await real.json();
+    await r.fulfill({ response: real, json: { ...answer, more: true, words: Array.from({ length: 200 }, (_, n) => ({ ...answer.words[0], id: 'w' + n })) } });
+  });
+  await b.setViewportSize({ width: 320, height: 640 });
+  await b.goto('/?screen=home');
+  await b.locator('[data-screen-label^="A4"] [data-action="p.open"]', { hasText: marker }).first().click();
+  await expect(note).toBeVisible();
+  expect(await b.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page: b }).analyze()).violations.map((x) => x.id)).toEqual([]);
   await broCtx.close();
   await modCtx.close();
 });

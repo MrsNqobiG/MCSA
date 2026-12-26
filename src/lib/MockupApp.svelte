@@ -90,7 +90,7 @@ import { createRequestWatch } from './request-watch.js';
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
-  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words, more: r.more } }); }).catch(() => {}); };
   /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
   async function sendPost(post) {
     const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();

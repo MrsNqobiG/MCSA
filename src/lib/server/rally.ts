@@ -114,6 +114,7 @@ export async function decideRally(mod: { accountId: string; role: string }, post
   return { ok: true };
 }
 
+const WORDS = 200;
 /** A12 — the rally for one opened post: the words with badges and review state. Nothing clinical. */
 export async function rallyView(accountId: string, postId: string) {
   if (!(await visible(accountId, postId))) return null;
@@ -130,7 +131,9 @@ export async function rallyView(accountId: string, postId: string) {
   const { rows } = await op.query(
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, a.role, a.expert_status AS "expertStatus", c.reviewed_at AS "reviewedAt", (c.account_id = $2) AS mine
        FROM operational.posts c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at DESC, c.id DESC LIMIT 200`, [postId, accountId]);
+      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at DESC, c.id DESC LIMIT ${WORDS + 1}`, [postId, accountId]);
+  const more = rows.length > WORDS;
+  if (more) rows.pop();
   rows.reverse(); // L811: the newest 200, oldest of them first; the oldest 200 hid every new comment in a busy rally (as F10)
   const words = rows.map((c) => {
     const staff = STAFF.has(c.role) && (c.role !== 'expert' || c.expertStatus === 'verified');
@@ -138,7 +141,7 @@ export async function rallyView(accountId: string, postId: string) {
     const pending = t === 'live' ? false : t === 'pre' ? !c.reviewedAt : (!staff && !c.reviewedAt);
     return { id: c.id, handle: c.handle, body: c.body, createdAt: c.createdAt, badge, pending, mine: c.mine };
   });
-  return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy }, timing: t, words };
+  return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy }, timing: t, words, more };
 }
 
 /** For the moderator: peers' words on open rallies not yet seen. */

@@ -1803,8 +1803,8 @@
     },
     "HP-32": {
       "status": "partly",
-      "evidence": "/directory/[id]",
-      "note": "F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry"
+      "evidence": "/directory/[id], /admin/directory — tests/tier1/directory-problems.test.ts",
+      "note": "F259, L838: a problem with an entry can be reported with no account, and an admin checks it. No entry is published yet, so nobody can open one. Not built: directions, what to bring"
     },
     "+error": {
       "status": "works",

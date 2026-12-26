@@ -9188,3 +9188,12 @@ GUARD: `tests/tier1/studies.test.ts`, `tests/e2e/studies.spec.ts`
 - **Found and fixed on the way:** `static/plain-forms.js` read `form.method`. A field named "method" hides that, so the form skipped the check for signal and what was typed could be lost. It reads the attribute now. The test failed first.
 - **Open, not explained:** in Chromium the press on "Start the draft" hung twice in the first runs of this test (the page waited for an answer until the test ended). It did not come back in about 470 presses in the same order and 24 more runs of the two tests. The cause is not known.
 GUARD: `tests/tier1/research-requests.test.ts`, `tests/e2e/research-requests.spec.ts`
+
+### L838 — a problem with a directory entry can be reported, and a person checks it (HP-32) (26 Dec 2026)
+Asked for by the supervisor session; the screen is a proposal in the screens list. ⟦COPY-UNREVIEWED⟧
+- **Limits first:** no entry is published yet, so nobody can open one. Who checks is an admin, as the screens list says; how fast is not decided and not promised. The limit of 10 an hour from one connection is a stand-in for the operator. Men who share a connection share the limit; the page then says nothing was sent.
+- **BUILT:** on the entry's page: the number doesn't work, it has closed, the details are wrong, or something else. No account and no scripts needed. The page says that nobody answers there, with "I need help now" beside it. There is no box to write in, so nobody can ask for help where nobody answers.
+- **Kept:** the entry, what is wrong, how often and when. Never who: no account, no address. The limit keeps a scrambled key of the address until its hour is over, as every limit here does.
+- **The check:** `/admin/directory`, admins only. He picks what he found and writes how he checked. A new report that came in while he checked keeps it open. Nothing in the directory changes by itself: a correction goes in through `tools/directory-verify.mjs`, as before.
+- Migration 0183.
+GUARD: `tests/tier1/directory-problems.test.ts`

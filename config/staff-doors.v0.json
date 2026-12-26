@@ -296,6 +296,17 @@
       ]
     },
     {
+      "name": "Problems people report in the directory",
+      "men": "Anybody can send one, with no account. Nobody is told what came of it.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "The entry and what is wrong. Never who reported it: we don't know.",
+      "doors": [
+        "admin/directory"
+      ]
+    },
+    {
       "name": "How a community partner was checked",
       "men": "Everybody reads the listing once it is live. Never how he was checked.",
       "expert": "no",

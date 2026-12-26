@@ -5,10 +5,10 @@
     "partly": 181,
     "demo": 5,
     "listed-built": 5,
-    "code+test": 7,
+    "code+test": 8,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 139,
+    "not-found": 138,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -2433,8 +2433,8 @@
       "section": "§4 Help: the human safety net",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/directory/[id]",
-      "note": "F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry"
+      "evidence": "/directory/[id], /admin/directory — tests/tier1/directory-problems.test.ts",
+      "note": "F259, L838: a problem with an entry can be reported with no account, and an admin checks it. No entry is published yet, so nobody can open one. Not built: directions, what to bring"
     },
     {
       "code": "N121",
@@ -5555,9 +5555,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/admin/directory/+page.svelte, tests/tier1/directory-problems.test.ts",
       "note": ""
     },
     {

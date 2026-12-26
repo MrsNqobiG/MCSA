@@ -12,10 +12,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | partly works | 181 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
-| named in code and tests (unchecked) | 7 |
+| named in code and tests (unchecked) | 8 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 139 |
+| not found in code | 138 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 1 | 0 | 0 | 13 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
@@ -278,7 +278,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
 | /directory | Free services directory | [B] changed | partly works | set by hand | /directory — tests/e2e/directory.spec.ts — F259: works from the published file, with no scripts too; it stays empty until a person has checked entries by phone |
-| HP-32 | Directory entry detail | [P] NEW | partly works | set by hand | /directory/[id] — F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry |
+| HP-32 | Directory entry detail | [P] NEW | partly works | set by hand | /directory/[id], /admin/directory — tests/tier1/directory-problems.test.ts — F259, L838: a problem with an entry can be reported with no account, and an admin checks it. No entry is published yet, so nobody can open one. Not built: directions, what to bring |
 | N121 | Community partners directory | [D] moved | partly works | set by hand | /partners — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/tier1/pro-lessons.test.ts — F268: partners an admin checked come first, A to Z, with filters; three made-up ones below them say so. Not kept on the phone; which area is a province only |
 | N122 | Partner profile | [D] moved | partly works | set by hand | /partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: offer, cost, languages, province, lessons, a report a person reads, "No longer listed". Not kept on the phone; talks by a partner are not built |
 
@@ -592,7 +592,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N64 | Breach flow | [D] keep | partly works | set by hand | /admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts — F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here |
 | N65 | Rights requests | [D] changed | partly works | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts — F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199) |
 | N69 | Transparency report builder | [D] changed | works (checked) | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230, F262: build, check, send; a different admin agrees and it is public (N78). An agreed report can't be taken back in the app |
-| AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
+| AD-08 | Verified numbers list [P screen; D rule] | [-] changed | named in code and tests (unchecked) | text search | src/routes/admin/directory/+page.svelte, tests/tier1/directory-problems.test.ts |
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
 | AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |
 | N71 | Clinical rules status [B banner; P screen] | [-] keep | works (checked) | set by hand | /admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts — F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built |

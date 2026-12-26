@@ -1,18 +1,22 @@
 <!-- HP-32 Directory entry detail (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). Plain copy like the directory
      list. Shows provenance: who checked each field, the verified-on date, the dial date of every number shown, and the
      source link. Removed from Gemini's draft: a maps link to a third-party service (no source for it) and a
-     "report a problem" sheet that toasted "Thank you, flagged" while sending nothing (no route exists yet). -->
+     "report a problem" sheet that toasted "Thank you, flagged" while sending nothing. L838: the real report, ⟦COPY-UNREVIEWED⟧;
+     no box to write in, because nobody answers it. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
+  import { WHAT } from '$lib/directory-problem-says';
   import LookPage from '$lib/look/LookPage.svelte';
 
-  let { data } = $props();
+  let { data, form } = $props();
   const rec = $derived(data.record);
 </script>
 
 <svelte:head><title>{rec.organisation} · Help directory</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
   <main class="native" data-screen-code="HP-32">
     <h1>{rec.organisation}</h1>
@@ -44,7 +48,19 @@
       </p>
     </section>
 
-    <p class="state">Reporting a wrong listing from here isn't connected yet.</p>
+    <section class="rec" aria-labelledby="problem-h">
+      <h2 id="problem-h">Is something wrong here?</h2>
+      <p class="state">A person checks this entry. We don’t ask who you are, and nobody will answer you here. It is not a way to ask for help.</p>
+      <a class="help" href="/help" data-sveltekit-reload>I need help now</a>
+      {#if form?.message}<p class="note" role="alert">{form.message}</p>
+      {:else if data.reported}<p class="note" role="status">Sent. A person will check this entry. Until then it stays as it is.</p>{/if}
+      <form method="POST" action="?/problem">
+        <fieldset><legend>What is wrong?</legend>
+          {#each Object.entries(WHAT) as [value, words] (value)}<label><input type="radio" name="what" {value} required /> {words}</label>{/each}
+        </fieldset>
+        <button>Report a problem with this entry</button>
+      </form>
+    </section>
     <p class="small"><a href="/directory">Back to the help directory</a></p>
   </main>
 </LookPage>
@@ -55,6 +71,12 @@
   .rec h2 { margin: 0; }
   .state { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   .call { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(13px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.08em; text-decoration: none; }
+  form, fieldset { display: grid; gap: 8px; margin: 0; }
+  fieldset { border: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font-weight: 700; }
+  label { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  input { width: 22px; height: 22px; margin: 0; accent-color: var(--w-ember); }
+  .help, button { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: var(--lk-radius-btn); background: transparent; color: var(--t-text); font: 700 calc(15px * var(--lk-a)) / 1.3 var(--lk-label); text-decoration: none; }
   dl { margin: 0; display: grid; gap: 6px; }
   dt { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); }
   dd { margin: 0; font-size: calc(15px * var(--lk-a)); }

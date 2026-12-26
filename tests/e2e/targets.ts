@@ -222,6 +222,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38
   { name: '/admin/lessons/partner (signed in)', url: '/admin/lessons/partner', group: 'staff' }, // F251, CP-04
   { name: '/admin/studies (signed in)', url: '/admin/studies', group: 'staff' }, // F270, RS-02
+  { name: '/admin/directory (signed in)', url: '/admin/directory', group: 'staff' }, // L838
   { name: '/admin/partners (signed in)', url: '/admin/partners', group: 'staff' }, // F268, CP-01, CP-02
   { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10
   { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66

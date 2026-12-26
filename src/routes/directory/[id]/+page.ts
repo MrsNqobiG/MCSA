@@ -35,12 +35,13 @@ function waHref(val: string): string {
   return 'https://wa.me/' + val.replace(/\D/g, '').replace(/^0/, '27');
 }
 
-export const load = ({ params }: { params: { id: string } }) => {
+export const load = ({ params, url }: { params: { id: string }; url: URL }) => {
   const records = directory.records as DirRec[];
   const found = records.find((r) => r.id === params.id && r.status !== 'dead');
   if (!found) error(404, 'Service not found');
 
   return {
+    reported: url.searchParams.has('reported'), // L838
     record: {
       id: found.id,
       organisation: found.organisation,

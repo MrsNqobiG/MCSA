@@ -2,6 +2,13 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 00000000. Update, 26 Dec 2026, 22:50 UTC (wins over the sections below where they differ)
+**Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands.
+- **Log-out candidate:** `build/own-logout-final` `4fec387f` (1a39e175 plus the Crisis builder's F287). **Not final:** the parent session found two cases where the "someone was signed in" hint is still written after a log-out, so another person's "I'm not safe" can go out as the first man's: no marker on the phone yet, and a late /api/me answer. The Crisis builder fixes both on top of 4fec387f. Then: join, one full run, both reads, helper 1, then ask the operator about putting it on PR 138.
+- **Handle trace:** not rare after a log-out with no signal. The operator was told and answered again: "Yes, until batch 2".
+- **Batch 2 log-out work:** `build/named-late-draft` `ac9fff00` (F281, F282, F283). App code read by the supervisor, nothing blocking; tests not read line by line; the wider runs are not finished.
+- **Batch 1 `ad70d07d` has a fault and must be redone:** pressing "I'm not (name)" after another tab's log-out keeps a new copy and says it is saved. `claude/queue-rehearsal` `a131a4fb` (reference only, never merge) has the fix in help-request.js; keep batch 1's line `if (run.gone) await unkeep(run);` as well. Crisis review before it counts.
+
 ## 0000000. Update, 26 Dec 2026, 22:36 UTC (wins over the sections below where they differ)
 **Still no merges.** "Read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
 - **PR 138 is still `0149a8b6` and must not be merged as it stands:** a slow page can save the last man's words after his log-out, and the next man can read them.

@@ -39,9 +39,9 @@ test('logged out in another tab, then "I\'m not him" with no signal: one request
   await logOut(other);
   await context.route(TICKETS, (r) => r.abort());
   await page.locator('[data-action="notHim"]').click();
-  await expect(status(page)).toContainText(/not sent/i);
+  await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.');
   await expect.poll(() => bodies.length).toBeGreaterThan(1); oneMarked(bodies);
-  expect(await waiting(page)).toBeLessThanOrEqual(1);
+  expect(await waiting(page), 'nothing is kept again on a phone another tab has cleared').toBe(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   const his = await context.newPage(); const sent: string[] = []; his.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) sent.push(r.url()); });
   await other.close(); await page.close(); await context.unroute(TICKETS);

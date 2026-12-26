@@ -8295,3 +8295,12 @@ GUARD: `tests/unit/not-him-log-out.test.ts`
 - DEFECT: when the log-out landed while the kept copy was being swapped for the marked one, the new copy was written to a phone that had just been cleared. Nothing is written once the log-out has landed.
 GUARD: `tests/unit/not-him-log-out.test.ts`, and on the real queue `tests/e2e/not-him-log-out.spec.ts`: one request, marked, and the next man on the phone neither sends it nor has it.
 - **Batch 1:** the final log-out commit, then PRs 103, 100, 101, 102, 122, 125, 126, 129, 130, 131, 132 and 124, each as approved. By hand: the three files above, and this log, joined entry by entry. L765 was written twice; the newer text (PR 103) stands.
+
+## L883 — "I'm not <name>" after a log-out in another tab, and after the queue delivered it first (26 Dec 2026)
+**Limits first:** for batch 1. Shown with unit tests; the real pages were run in Chromium only.
+- FINDING (the merge queue rehearsal, L882 on `claude/queue-rehearsal`): on batch 1 as joined, a man logged out by another tab who then pressed "I'm not <name>" got a new copy of the request kept on the cleared phone, and was told it was saved. Git showed no clash. The rehearsal's fix is taken over: once logged out elsewhere, nothing is kept again and he is never told it is.
+- Kept from batch 1: if the log-out comes while the marked copy is being kept, that copy is removed as well.
+- FINDING (new, in PR 102 and in both joins): the queue can deliver the first copy while this page's own try is still on its way. If he then pressed "I'm not <name>", the page never sent the marked request: a kept copy waited for the queue's next turn, and if the phone could keep nothing it was never sent. It now goes as soon as the first try lands, with the same reference.
+- What L827 did and this no longer does: after a log-out in another tab, "I'm not <name>" with no signal kept a marked copy. Now nothing is kept, so if he closes the page before signal is back the request is gone. He is told it is not sent and not kept, and the numbers stay on the screen. L827's tests now ask for this.
+- OPEN, not changed here: a NEW "I'm not safe" press on a page still open under his name, after another tab logged him out, still keeps a copy and says "Saved on this phone" (seen in Chromium, no signal). For the crisis review to decide.
+GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.test.ts`, `tests/e2e/not-him-log-out.spec.ts`

@@ -1,5 +1,6 @@
 <!-- BM-26 Awards, in his profile (F47). His alone: the awards his crews gave him, month by month. No total, no place, no winner,
-     and nothing leaves without his tap (operator, 29 Oct). ⟦COPY-UNREVIEWED⟧ -->
+     and nothing leaves without his tap (operator, 29 Oct). ⟦COPY-UNREVIEWED⟧
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -27,7 +28,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="BM-26" data-state={got}>
+  <main class="lk-open" data-screen-code="BM-26" data-state={got}>
     <h1>My awards</h1>
     <p class="lede">What your crews gave you. Only you see this list.</p>
     {#if got !== 'ok'}<PageState state={got} what="your awards" retry={load}/>
@@ -56,8 +57,8 @@
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
   p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-  .name { font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .name { font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); }
   .small { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   .small a, .quiet { color: var(--t-text); font-weight: 700; text-decoration: underline; display: inline-flex; align-items: center; min-height: 48px; }
   .quiet { align-self: flex-start; font-size: calc(14px * var(--lk-a)); }

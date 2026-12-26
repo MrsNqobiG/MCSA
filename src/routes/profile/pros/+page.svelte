@@ -1,6 +1,7 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
-     they exist: free sessions left, sponsor code, refer a brother. -->
+     they exist: free sessions left, sponsor code, refer a brother.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -41,7 +42,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="my-pros" data-screen-code="PF-07" data-state={result?.state ?? 'loading'}>
+  <main class="my-pros lk-open" data-screen-code="PF-07" data-state={result?.state ?? 'loading'}>
     <h1>My pros and bookings</h1>
     <p class="lede">Your sessions and the professionals you booked. Only you see this page.</p>
 
@@ -87,10 +88,10 @@
 
 <style>
   .my-pros { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .item { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 6px; }
   .item p { margin: 0; }
   .item .lk-btn { align-self: flex-start; min-height: 48px; }
   .who { font-weight: 700; overflow-wrap: anywhere; }

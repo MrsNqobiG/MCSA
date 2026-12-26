@@ -1,3 +1,4 @@
+<!-- G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   // L431 — Better Man → My goals (N91 My goals, N92 Set a goal + if-then step; Brotherhood Growth spec §3). Private and
   // encrypted on this phone, works offline, nothing sent. Done / Not today / Change the step; no run counts, no loss;
@@ -158,7 +159,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="goals" data-screen-code="N91" data-state={view}>
+<main class="goals lk-open" data-screen-code="N91" data-state={view}>
   <h1>My goals</h1>
   <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with a man you pick. No points to keep up, nothing to lose.</p>
 
@@ -293,13 +294,13 @@
 </LookPage>
 
 <style>
-  h3 { margin: 0; font: 500 calc(23px * var(--lk-a)) / 1.15 var(--lk-display); overflow-wrap: anywhere; }
+  h3 { margin: 0; font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); overflow-wrap: anywhere; }
   p { margin: 0; overflow-wrap: anywhere; }
   .meta, .today { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .status { min-height: 1.5em; font-weight: 700; }
   section { display: flex; flex-direction: column; gap: 12px; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  li, .add, .lookback { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  li, .add, .lookback { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .row p { flex-basis: 100%; }
   .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 0 12px; }
@@ -310,12 +311,12 @@
   label { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   .radio { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 500; }
   input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
-  .add input:not([type='radio']), .lookback input, .edit input { background: var(--t-page); }
+  .add input:not([type='radio']), .lookback input, .edit input { background: var(--t-surface); }
   .lk-chip { text-align: left; background: var(--t-wash); }
   .goals :is(.lk-chip, .lk-btn)[aria-pressed='true'] { background: var(--w-ember); color: var(--w-on-ember); }
   .error { min-height: 1.2em; font-weight: 700; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-height: 48px; }
+  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   .share-agree { display: flex; align-items: flex-start; gap: 10px; }

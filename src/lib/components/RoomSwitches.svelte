@@ -1,5 +1,6 @@
 <!-- G36: one switch for each of his rooms, shared by Notifications (N32, "Notify me") and Edit profile (N14, "Show this room
-     on my profile"): the same server switches as Room settings. A switch moves only once the server has saved it. -->
+     on my profile"): the same server switches as Room settings. A switch moves only once the server has saved it.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -58,9 +59,8 @@
 {#if failed}<p class="err" role="alert">{failed}</p>{/if}
 
 <style>
-  .panel { border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; border-top: 1px solid var(--t-line); background: none; color: var(--t-text); font: inherit; text-align: left; cursor: pointer; }
-  .row:first-child { border-top: 0; }
+  .panel { border-bottom: 1px solid var(--lk-hair); }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: inherit; text-align: left; cursor: pointer; }
   .row b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .sw { flex: none; width: 44px; height: 26px; padding: 2px; border: 1.5px solid var(--t-text); border-radius: 13px; box-sizing: border-box; }
   .sw i { display: block; width: 19px; height: 19px; border-radius: 50%; background: var(--t-text); }

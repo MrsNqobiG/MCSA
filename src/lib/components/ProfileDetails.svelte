@@ -1,5 +1,6 @@
 <!-- N14 (F23, 22 Dec 2026): the province and languages other men see on his profile. Fixed lists, empty until he picks. Nothing is
-     saved until he taps Save, and the page says so; if it can't be saved, his picks stay where they are. -->
+     saved until he taps Save, and the page says so; if it can't be saved, his picks stay where they are.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { read, send, type Failed } from '$lib/recovered-client';
@@ -49,7 +50,7 @@
 {:else if !got}<p class="panel" role="status">Loading…</p>{/if}
 
 <style>
-  .panel { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { margin: 0; padding: 12px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
   fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   legend { padding: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }

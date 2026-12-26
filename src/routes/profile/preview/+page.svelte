@@ -1,5 +1,6 @@
 <!-- PF-01 How others see me. F3 (22 Dec 2026): his real profile, from the same readers another man's phone uses. Each part says
-     where to change it. F23: the crew-mate view, and his province and languages. -->
+     where to change it. F23: the crew-mate view, and his province and languages.
+     G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -20,7 +21,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="PF-01" data-state={got?.state ?? 'loading'}>
+  <main class="lk-open" data-screen-code="PF-01" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{as === 'crew' ? copy.leadCrew : copy.lead}</p>
     {#if got?.state === 'ok'}
@@ -73,17 +74,17 @@
 
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
   .who-as { border: 0; margin: 0; min-width: 0; }
   .who-as legend { padding: 0; float: left; font-weight: 700; }
   .who-as label { clear: both; min-height: 48px; display: flex; align-items: center; gap: 12px; }
   .who-as input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--t-accent); }
-  .who { align-items: center; text-align: center; }
+  .who { align-items: flex-start; border-top: 0; }
   img { border-radius: 50%; }
-  .name { font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel .name { font: 500 calc(40px * var(--lk-a)) / 1.1 var(--lk-display); }
   .panel p { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
-  .panel p a { color: var(--t-text); }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel p a { color: var(--t-text); min-height: 48px; display: inline-flex; align-items: center; }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
 </style>

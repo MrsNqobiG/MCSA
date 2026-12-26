@@ -8099,3 +8099,10 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 - *Checked and not a fault:* a log-out before the server has said who is here clears the whole phone, as he is told. A test says so.
 - *Still open:* the note is per tab. A log-out in one tab while another tab's dead page holds the store still waits, and stays written down. `static/early-help.js` opens the queue without the note. The slowed-disk run is by hand, not in CI.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/unit/private-store-place.test.ts`
+
+## L825 — the two Chromium browser jobs run in two parts each (26 Dec 2026)
+**Limits first:** checked here with the real test lists and the real report step; no full CI run has used it yet. The parts are cut by number of tests, not by sign-ups or time, so they will not be even: on this code WebKit's second part already counted 405 of the 480 allowed, and these two should come out much the same. The split in the queue (L764) shares by measured time and replaces this one when it lands.
+- **DEFECT:** on the log-out pull request every mobile-chrome test passed and the job was still stopped: 580 sign-ups on one server, over the 480 where one slow answer can refuse one at random (L765). Chromium runs the same tests and more in one part; its own count had not been checked, because a failed test ended the job first. With the queued split its two parts add up to 536 to 559 on older code, so it was over as well.
+- **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
+- **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
+GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`

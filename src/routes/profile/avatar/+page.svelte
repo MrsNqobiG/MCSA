@@ -34,6 +34,7 @@
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your avatar" retry={load}/>
     {/if}
+    <a class="quiet" href="/avatar/do-over" data-do-over-link>Ask the brothers for a do-over (demo)</a>
     <a class="quiet" href="/?screen=profile">Back to my profile</a>
   </main>
 </LookPage>

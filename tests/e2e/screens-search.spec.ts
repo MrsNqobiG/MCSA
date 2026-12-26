@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import { BASE } from './base';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * L600 (W1, A16 Search): the box filters on the phone. Signed in, a real post another man wrote is found by a word in

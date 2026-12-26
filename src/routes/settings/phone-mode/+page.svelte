@@ -42,6 +42,7 @@
     <p><a class="back" href="/settings/phone-mode/mix">Fine-tune my mode</a></p>
 
     <p><a class="back" href="/settings/low-battery">Is my battery low?</a></p>
+    <p><a class="back" href="/settings/dead-zone">When your signal drops</a></p>
     <p><a class="back" href="/better-man/downloads">Pictures kept on this phone</a></p>
     <p><a class="back" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>
   </main>

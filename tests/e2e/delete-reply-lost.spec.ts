@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 
 /** F36 (ST-23): he presses Delete and the reply is lost. The app finds out what really happened; it never guesses. */

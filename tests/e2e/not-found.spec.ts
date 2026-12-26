@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** X-15: a link that leads nowhere says so in plain words and leads home or to help, in both themes, with no script too. */
 for (const theme of ['light', 'dark']) test(`a page that is not there (${theme})`, async ({ page }) => {

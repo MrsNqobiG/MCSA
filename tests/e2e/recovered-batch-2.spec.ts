@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PARTS } from '../../src/lib/offline-ready';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G34: MS-05 conversation info, N32 notifications, ON-03 ready without signal, ST-16 backup — recovered from Gemini. */
 async function shell(page: Page, code: string) {
@@ -110,6 +110,33 @@ test.describe('with the service worker', () => {
     await expect(page.locator('main')).toContainText('Help is saved');
   });
 });
+
+// G74: the check finishes under his thumb. The list used to push the links about 400 px down, and the tap was lost.
+for (const state of ['none', 'saving', 'partly', 'ready', 'unsupported']) {
+  test(`ON-03: a tap that is under way when the check ends (${state}) still opens the page he chose`, async ({ page }) => {
+    await page.addInitScript((state) => {
+      const gate = new Promise<void>((r) => { (window as any).endCheck = r; });
+      const worker = state === 'none' ? undefined : state === 'saving' ? { installing: {} } : { active: {} };
+      navigator.serviceWorker.getRegistration = async () => { await gate; if (state === 'unsupported') throw new Error('refused'); return worker as any; };
+      CacheStorage.prototype.keys = async () => ['mcsa-shell-x'];
+      CacheStorage.prototype.match = async (p) => (state === 'ready' || p === '/help' ? new Response('') : undefined);
+    }, state);
+    await page.goto('/welcome/ready');
+    const main = page.locator('main'), link = page.locator('[data-custom-link]');
+    await expect(main).toHaveAttribute('data-state', 'checking');
+    await link.scrollIntoViewIfNeeded();
+    // where the link sits, less its own press (a pressed button sinks and shrinks: 1.5 px here, which left half a pixel of the limit)
+    const sits = () => link.evaluate((e: HTMLElement) => { const m = new DOMMatrix(getComputedStyle(e).transform); return e.getBoundingClientRect().top - m.f - e.offsetHeight * (1 - m.d) / 2; });
+    const box = (await link.boundingBox())!, top = await sits();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.evaluate(() => (window as any).endCheck());
+    await expect(main).toHaveAttribute('data-state', state);
+    expect(Math.abs((await sits()) - top), 'the link moved').toBeLessThan(2);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/welcome\/customise$/);
+  });
+}
 
 test('ST-16: reached from the journal, says there is no backup, and offers nothing to switch on', async ({ page }) => {
   await page.goto('/journal');

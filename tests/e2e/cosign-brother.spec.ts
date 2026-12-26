@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 
 /** F12 through the real screens (N116, BM-07, N117, BM-08): ask a crew brother, he suggests a line, it is used, he co-signs; another passes. */

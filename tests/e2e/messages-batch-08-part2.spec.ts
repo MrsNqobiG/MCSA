@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 08 part 2 (reviewed 19 Dec 2026): N10 Block (real POST /api/dm, mocked here so each server answer can be

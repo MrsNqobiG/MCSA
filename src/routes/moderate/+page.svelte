@@ -47,6 +47,8 @@
   {#if form?.weekly}<p class="ok" role="status">The weekly Fireside is {form.weekly === 'open' ? 'open for an hour. Stay with them' : 'closed'}.</p>{/if}
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
+  <p><a href="/moderate/demo" data-sveltekit-reload>More pages to try (demos)</a></p>
+
   {#if data.needsWhy}
     <form method="GET" class="why">
       <label for="why">Why are you opening this queue? (logged)</label>

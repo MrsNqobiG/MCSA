@@ -81,6 +81,7 @@
       <a class="lk-btn ghost wide" href="/ask-expert">Ask a new question</a>
     </section>
 
+    <p><a class="back" href="/grootman/request">Ask for a grootman</a></p>
     <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>

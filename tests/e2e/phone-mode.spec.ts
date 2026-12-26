@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { openGate } from './gate';
 
 /** F44: N113 the modes do what they say, ST-01 the sheet before a switch, ST-02 his own mix, ST-03 the low-battery offer. */

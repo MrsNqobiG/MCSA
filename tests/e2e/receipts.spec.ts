@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F35 (N33, N34, ST-19): from the privacy centre he reaches who saw his record and his receipts; a change he makes gets one. */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'block' });

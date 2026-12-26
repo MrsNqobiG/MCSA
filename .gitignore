@@ -40,3 +40,5 @@ handoff/ACCOUNTS.md
 .lighthouseci/
 test-results/lhci/
 test-results/unlighthouse/
+tools/variations/dist
+tools/variations/out

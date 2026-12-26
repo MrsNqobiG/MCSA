@@ -5,12 +5,14 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
-  import { checkThisPhone, type Ready } from '$lib/offline-ready';
+  import { checkThisPhone, PARTS, type Ready } from '$lib/offline-ready';
 
   let ready = $state<Ready | null>(null);
+  // G74: the list is there from the start and the words keep their room, so the links below never move under his thumb
+  const rows = $derived(PARTS.map((p) => ({ ...p, saved: ready?.parts.find((x) => x.path === p.path)?.saved ?? false })));
   const SAY: Record<Ready['state'], [string, string]> = {
     ready: ["You're ready", 'These open with no signal and no data.'],
-    partly: ['Help is saved', 'The rest will finish next time you open MCSA with signal.'],
+    partly: ['Help is saved', 'The rest is saved while MCSA is open with signal. Check again in a moment.'],
     saving: ['Getting your phone ready', 'Still saving. Keep MCSA open for a moment, then check again.'],
     none: ['Not saved yet', 'Nothing is ready for no signal on this phone. Open MCSA with signal, then check again.'],
     unsupported: ["This browser can't save MCSA", 'It keeps nothing for later (private browsing can do this). You need signal to open MCSA here.']
@@ -28,25 +30,25 @@
 <HelpLink />
 <LookPage>
   <main class="ready" data-screen-code="ON-03" data-state={ready?.state ?? 'checking'}>
-    <div role="status" aria-live="polite">
+    <div class="say" role="status" aria-live="polite">
       <h1>{ready ? SAY[ready.state][0] : 'Checking this phone…'}</h1>
       {#if ready}<p class="lede">{SAY[ready.state][1]}</p>{/if}
     </div>
-    {#if ready && ready.parts.length > 0}
-      <ul class="panel" aria-label="Saved on this phone">
-        {#each ready.parts as p (p.path)}
-          <li data-part={p.path} data-saved={p.saved}><Icon name={p.saved ? 'check' : 'minus'} size={18} /><span>{p.label}</span><b>{p.saved ? 'Saved' : 'Not saved'}</b></li>
-        {/each}
-      </ul>
-      <p class="small">Rooms, messages and bookings always need signal.</p>
-    {/if}
+    <ul class="panel" aria-label="Saved on this phone">
+      {#each rows as p (p.path)}
+        <li data-part={p.path} data-saved={p.saved}><Icon name={p.saved ? 'check' : 'minus'} size={18} /><span>{p.label}</span><b>{ready ? (p.saved ? 'Saved' : 'Not saved') : 'Checking'}</b></li>
+      {/each}
+    </ul>
+    <p class="small">Rooms, messages and bookings always need signal.</p>
     <button type="button" class="lk-btn ghost wide" onclick={check} disabled={ready === null}>Check again</button>
+    <a class="lk-btn ghost wide" href="/welcome/customise" data-custom-link>Make it work better for me</a>
     <a class="lk-btn wide" href="/" data-sveltekit-reload>Continue to MCSA</a>
   </main>
 </LookPage>
 
 <style>
   .ready { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .say { min-height: calc(11.5rem * var(--lk-a)); }
   .panel { list-style: none; margin: 0; padding: 4px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--t-line); }
   li:first-child { border-top: 0; }

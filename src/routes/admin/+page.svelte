@@ -15,6 +15,7 @@
   const queues = [
     { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.', live: false },
     { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports.', live: false },
+    { href: '/admin/demos', title: 'Pages to try', what: 'Made-up pages that show what is planned: staff, sponsors, partners, research and grootmen.', live: false },
     { href: '/', title: 'Back to the app', what: 'The rooms, as members see them.', live: false }
   ];
   const people = $derived([

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** G28: N37 blocked list, MS-14 unblock, ST-25 area, PF-07 my pros — recovered from Gemini, on the real stores. */

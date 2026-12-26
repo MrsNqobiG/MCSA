@@ -6,6 +6,22 @@
 
 **Batch 3 (G36):** `profile/edit`, `settings/shared-phone`, `better-man/downloads`, `messages/lock-preview`, `settings/low-battery`.
 
+**Batch 4 (G44):** `public/faq`, `public/glossary`, `public/guidelines`, `avatar/pick`, `messages/notifications-ask`.
+
+**Batch 5 (G45):** `welcome/customise`, `settings/phone-mode/fine-tune`, `messages/read-receipts`, `settings/messages-privacy`, `profile/man-power/how`.
+
+**Batch 6 (G49):** `avatar/making`, `avatar/do-over`, `avatar/do-over/vote`, `avatar/do-over/result`, `messages/mute`.
+
+**Batch 7 (G51):** `bookings/sessions` (also `settings/sponsor-code` and `bookings/waitlist`), `bookings/session`, `bookings/share-details`, `bookings/refer`.
+
+**Batch 8 (G58):** `welcome/invite`, `settings/dead-zone`, `better-man/courses/awards` (from `profile/awards/vote` and `results`), `expert/sessions` (from `pro/availability`).
+
+**Batch 9 (G59), the mentor pages:** `grootman/become` (from `apply`), `request` (from `request` and `profile/grootman`), `training`, `support` (from `support`, `availability` and `crew-guide/handover`), `crews` (from `crew-guide`, `rota`, `goal` and `awards`), `tasks`. `mentee/[handle]` already exists as `grootman/[id]`. Left out: `crew-guide/moves`, `linkups` and `reachout`, which act on real men and have no server.
+
+**Not recovered: `bookings/thread` and `welcome/notifications`.** A man can already message a professional, and `messages/notifications-ask` already covers the second.
+
+**Not recovered, because PR 5 has built the real thing:** `bookings/reminders`, `first-questions`, `feedback` and `share`; `messages/edit`, `delete` and `delete-thread`; `safety/block/crew-mate`; `profile/awards` and `man-power`; `settings/contact` and `devices`; `welcome/first-crew`.
+
 **Held back:** `welcome/pin-offer` and `welcome/phone-safety` until the app really asks for the PIN; `welcome/back` is a banner on the home feed (Δ055), not a page.
 
 Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.
@@ -216,3 +232,9 @@ Rules for every recovered page: keep the layout and wording, use our stores, end
 | `/system/service-status` | none | Not on the 612 list; no source for any status |
 | `/system/sync-conflict` | X-11 | Marked roadmap on the 612 list |
 | `/welcome/striving` | N98 | Health and faith data in plain browser storage; consent wording unsigned |
+
+## Professional pages, 24 Dec 2026 (G61)
+
+Built from the 612 list in the layouts the operator picked, not from a Gemini draft: `/expert/questions` (PR-20), `/expert/prepare` (PR-25), `/expert/task` (PR-50).
+
+More pages on one address, `/expert/demo/` (G62): PR-21, PR-23, PR-24, PR-26, PR-36, PR-37, PR-43, PR-44, PR-45, PR-46, PR-52.

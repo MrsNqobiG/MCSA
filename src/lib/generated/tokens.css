@@ -98,15 +98,30 @@
 }
 [data-theme="dark"] .phone {
   --t-page: #0c0806;
-  --t-surface: #140e0a;
-  --t-text: #f3eadf;
-  --t-muted: #a8988a;
-  --t-line: #a8988a;
-  --t-accent: #cf9c74;
-  --t-tint: #66412a;
-  --t-wash: #1d1510;
-  --t-soft: #2a1f17;
+  --t-surface: #281b13;
+  --t-text: #fbf4ea;
+  --t-muted: #cdbcaa;
+  --t-line: #cdbcaa;
+  --t-accent: #e8b084;
+  --t-tint: #7d5136;
+  --t-wash: #38281d;
+  --t-soft: #4a3526;
   --w-ink: #0c0806;
+  --w-ink-2: #281b13;
+  --w-ink-3: #38281d;
+  --w-ink-4: #4a3526;
+  --w-paper: #fbf4ea;
+  --w-sand: #e6d7c4;
+  --w-muted: #cdbcaa;
+  --w-ember: #d3946a;
+  --w-glow: #e8b084;
+  --w-copper: #a87048;
+  --w-copper-deep: #7d5136;
+  --w-on-ember: #0c0806;
+  --w-ember-text: #e8b084;
+  color-scheme: dark;
+}
+[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {
   --w-ink-2: #140e0a;
   --w-ink-3: #1d1510;
   --w-ink-4: #2a1f17;
@@ -117,9 +132,27 @@
   --w-glow: #cf9c74;
   --w-copper: #8a5b3b;
   --w-copper-deep: #66412a;
-  --w-on-ember: #0c0806;
   --w-ember-text: #cf9c74;
-  color-scheme: dark;
+}
+[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {
+  --t-page: #0c0806;
+  --t-surface: #140e0a;
+  --t-text: #f3eadf;
+  --t-muted: #a8988a;
+  --t-line: #a8988a;
+  --t-accent: #cf9c74;
+  --t-tint: #66412a;
+  --t-wash: #1d1510;
+  --t-soft: #2a1f17;
+  --ink: var(--t-text);
+  --white: var(--t-surface);
+  --paper: var(--t-page);
+  --muted: var(--t-muted);
+  --line: var(--t-line);
+  --accent: var(--t-accent);
+  --tint: var(--t-tint);
+  --wash: var(--t-wash);
+  color: var(--t-text);
 }
 .phone:not([data-screen="crisis"]):not([data-screen="help"]) [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {
   font-family: "Cormorant Garamond", Georgia, serif;

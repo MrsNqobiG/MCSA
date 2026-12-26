@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /**
@@ -39,6 +39,9 @@ for (const [theme, mode, width, bigText] of [
       await settled(page); // GC14: the screen as it stands, not half-way through its ease-in
       if (bigText) await page.evaluate(() => document.documentElement.setAttribute('data-access-text', '2'));
       if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
+      // operator, 25 Dec: axe can't read contrast over a gradient and would skip those words without saying so, so dark mode's
+      // warm light is off while it reads; the words over the light itself are computed in website-palette.test.ts
+      if (theme === 'dark') await page.evaluate(() => { for (const e of document.querySelectorAll<HTMLElement>('.lk')) e.style.setProperty('--lk-lamp', 'none'); });
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
       for (const v of axe.violations) {
         // what the browser had on screen at that moment, so a contrast reading can be told from a screen still easing in

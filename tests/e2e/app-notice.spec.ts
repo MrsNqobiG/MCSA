@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F24 (N82, N83): he is told on the page he is on. A second worker really takes over; the kept help card is really deleted. */
 test.use({ serviceWorkers: 'allow', viewport: { width: 320, height: 640 } });

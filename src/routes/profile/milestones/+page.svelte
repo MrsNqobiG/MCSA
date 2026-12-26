@@ -37,6 +37,7 @@
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your milestones" retry={load}/>
     {/if}
+    <a class="quiet" href="/profile/man-power/how">How Man Power works</a>
     <a class="quiet" href="/?screen=profile">Back to my profile</a>
   </main>
 </LookPage>

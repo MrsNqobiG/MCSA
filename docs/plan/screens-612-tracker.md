@@ -8,36 +8,35 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 150 |
-| partly works | 63 |
-| demo only | 7 |
+| works (checked) | 154 |
+| partly works | 87 |
+| demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 15 |
-| named in code, no test (unchecked) | 23 |
-| named in a test only | 11 |
-| not found in code | 292 |
-| skeleton only: hidden, not built (still to do) | 5 |
-| not started (set by hand) | 7 |
+| named in code and tests (unchecked) | 14 |
+| named in code, no test (unchecked) | 17 |
+| named in a test only | 6 |
+| not found in code | 57 |
+| skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 2 | 0 | 13 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 6 | 0 | 59 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 13 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
+| §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
+| §6 Profile and Settings | 25 | 15 | 16 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 4 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 2 | 0 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 11 | 13 | 17 | 4 | 0 | 1 | 0 | 2 | 2 | 0 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
@@ -46,11 +45,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-01 | Install prompt | [D] changed | works (checked) | set by hand | /welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026) — F29: offered on Home from the second visit, once a visit; "Not now" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone |
 | ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | ON-03 | Getting your phone ready | [P] keep | works (checked) | set by hand | /welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026) — F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part |
-| N1 | Splash / app start | [P] changed | not found in code | text search |  |
+| N1 | Splash / app start | [P] changed | partly works | set by hand | static/manifest.webmanifest — the phone shows its own start picture from the app name and icon; no splash page of ours, so nothing delays help |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | works (checked) | set by hand | / (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap on the landing; the server still refuses an account without the 18+ tick |
 | ON-28 | Welcome story (skippable) | [D] NEW | works (checked) | set by hand | /welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — between the role choice and the notice; opens with no signal |
-| ON-31 | Invite code entry (founding cohort) | [P] NEW | named in a test only | text search | tests/e2e/onboarding-batch-03-part1.spec.ts |
+| ON-31 | Invite code entry (founding cohort) | [P] NEW | demo only | set by hand | /welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec) |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
 | N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
@@ -58,15 +57,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; the guidance waits for a clinician |
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-29 | Make it work better for me | [D] NEW | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
+| ON-29 | Make it work better for me | [D] NEW | partly works | set by hand | /welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them |
 | ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |
 | ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
 | ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
 | ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-10 | Making your avatar | [P] keep | named in a test only | text search | tests/e2e/onboarding-batch-03-part3.spec.ts |
-| ON-11 | Pick your avatar | [D] keep | named in a test only | text search | tests/unit/batch-03-part3.test.ts |
+| ON-10 | Making your avatar | [P] keep | demo only | set by hand | /avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — says plainly that nothing is drawn; no picture maker exists (section 12.3) |
+| ON-11 | Pick your avatar | [D] keep | partly works | set by hand | /avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more' |
 | ON-12 | Ready-made avatars | [D] keep | partly works | set by hand | /avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — real save via /api/profile/avatar (e2e mocks 401/500); placeholder art |
 | ON-13 | Pick your scene | [D] keep | works (checked) | set by hand | /avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays |
 | N2 | Pick your handle and passphrase | [B] changed | partly works | set by hand | the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — asked when he joins, not at his first post, booking or crew |
@@ -83,9 +82,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
 | N101 | First milestone | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
-| ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
-| ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
-| ON-23 | Do-over result | [P] keep | not found in code | text search |  |
+| ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; three yes votes in 7 days, no vote on the server |
+| ON-22 | Do-over vote card | [D] changed | demo only | set by hand | /avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — made-up man; a yes is never counted |
+| ON-23 | Do-over result | [P] keep | demo only | set by hand | /avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — both answers shown as examples; nobody can have one |
 | ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
@@ -198,15 +197,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-12 | Quiet help card (journal) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED |
 | BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-14 | Export or delete journal | [D] keep | works (checked) | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — export to a file, delete one, delete all |
-| BM-15 | Backup choice (journal and goals) | [D] keep | not found in code | text search |  |
-| BM-33 | Journal request received | [D] NEW | not found in code | text search |  |
-| BM-34 | Choose entries to send | [D] NEW | not found in code | text search |  |
-| BM-42 | Share into my journal (from another app) | [D] NEW | not found in code | text search |  |
-| BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
-| N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
+| BM-15 | Backup choice (journal and goals) | [D] keep | demo only | set by hand | /demo/journal-backup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| BM-33 | Journal request received | [D] NEW | demo only | set by hand | /demo/journal-asked — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| BM-34 | Choose entries to send | [D] NEW | demo only | set by hand | /demo/journal-choose — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| BM-42 | Share into my journal (from another app) | [D] NEW | demo only | set by hand | /demo/journal-save — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| BM-43 | Share my story (lived-experience consent) | [D] NEW | demo only | set by hand | /demo/share-story — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; no story can be typed, and no consent is recorded, because no consent purpose for stories exists yet; needs a clinician's review step first |
+| N26 | Indaba: live talks and webinars | [D] changed | demo only | set by hand | /webinars — tests/e2e/onboarding-batch-03-part1.spec.ts — demo talks only; no recordings exist |
 | BM-16 | Talk detail and sign-up | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
-| BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
-| BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
+| BM-17 | Live talk | [D] changed | demo only | set by hand | /demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; no stream, no captions and no way to count 15 minutes exist |
+| BM-18 | Recorded talk player | [D] keep | demo only | set by hand | /demo/recorded-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; there is no recording and no player |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N12 | Events and conferences | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte, src/routes/events/[id]/+page.svelte |
 | BM-45 | Ask the brother's fund (private) | [D] NEW | works (checked) | set by hand | /better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app |
@@ -256,26 +255,26 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
 | N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
 | HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
-| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
+| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts |
 | HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
-| HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
+| HP-24 | Your free sessions and sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no count, limit or code on the server; says what works today |
+| HP-25 | No sessions left: waitlist | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no waitlist exists, so no Join |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N28 | Share my details with this professional | [D] keep | not found in code | text search |  |
+| N28 | Share my details with this professional | [D] keep | demo only | set by hand | /bookings/share-details — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — lists what a professional really sees; nothing can take or withdraw his details |
 | HP-26 | Booking confirmation | [P] changed | works (checked) | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | works (checked) | set by hand | /bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: once, after the first confirmed booking; answers kept with no name, booking or time |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | partly works | set by hand | /bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA |
 | N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal |
 | HP-28 | Reschedule or cancel | [P] keep | works (checked) | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again |
-| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
+| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | partly works | set by hand | /bookings/session — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — his next confirmed session is real; nothing in the app carries a call (section 12.3), so no Join |
 | HP-29 | After the session ("How was it?") | [P] changed | partly works | set by hand | /bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer |
 | HP-30 | Share how it went | [D] NEW | partly works | set by hand | /bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
-| N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
+| N110 | Refer a brother to this professional | [D] keep | demo only | set by hand | /bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — nothing can be sent until a lawyer clears referrals; example card is made up |
 | /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |
 | HP-32 | Directory entry detail | [P] NEW | named in code, no test (unchecked) | text search | src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts |
 | N121 | Community partners directory | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts |
@@ -314,11 +313,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-20 | "Ask for a second look" | [D] keep | works (checked) | set by hand | /appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — once per decision |
 | MS-21 | Appeal outcome | [D] keep | works (checked) | set by hand | /appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — no time is promised |
 | MS-22 | Ask-an-expert thread | [-] MERGED into HP-22 | removed or merged | list disposition | MERGED into HP-22 |
-| MS-23 | Booking thread (member side) | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
+| MS-23 | Booking thread (member side) | [P] keep | demo only | set by hand | /demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built |
 | MS-24 | "Why am I seeing this?" | [P] changed | works (checked) | set by hand | /messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — a line from before 22 Dec says it cannot show where it came from |
 | MS-25 | Delete a conversation | [P] keep | works (checked) | set by hand | /messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: out of his own inbox; the other man keeps his copy |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MS-26 | Notification permission ask | [P] keep | not found in code | text search |  |
+| MS-26 | Notification permission ask | [P] keep | partly works | set by hand | /messages/notifications-ask — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — shows the browser's real permission and says nothing is sent; no Allow button or time picker until a sender exists |
 | MS-27 | Neutral lock-screen preview | [D] changed | partly works | set by hand | /messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — shows the server's one lock-screen line; no push or SMS sender exists |
 
 ## §6 Profile and Settings
@@ -350,31 +349,31 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | ST-06 | Messages and privacy | [D] changed | works (checked) | set by hand | /settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built |
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
-| ST-08 | Who sees my mood ring | [D] changed | named in code, no test (unchecked) | text search | src/routes/settings/messages/+page.svelte |
+| ST-08 | Who sees my mood ring | [D] changed | demo only | set by hand | /demo/mood-ring — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ST-10 | Research: your say | [D] changed | not found in code | text search |  |
-| ST-11 | Join a study (Tier B) | [R] changed | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
-| ST-12 | Interview or group consent (Tier C) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
-| ST-13 | Leave a study | [D] changed | not found in code | text search |  |
-| ST-26 | Research prompt (micro-survey) | [D] NEW | not found in code | text search |  |
-| ST-14 | Your data helped | [P] keep | not found in code | text search |  |
-| ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
+| ST-10 | Research: your say | [D] changed | demo only | set by hand | /demo/research — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| ST-11 | Join a study (Tier B) | [R] changed | demo only | set by hand | /demo/research-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a study exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026 |
+| ST-12 | Interview or group consent (Tier C) | [R] keep | demo only | set by hand | /demo/research-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a talk exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026 |
+| ST-13 | Leave a study | [D] changed | demo only | set by hand | /demo/research-leave — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| ST-26 | Research prompt (micro-survey) | [D] NEW | demo only | set by hand | /demo/research-question — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| ST-14 | Your data helped | [P] keep | demo only | set by hand | /demo/research-helped — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| ST-15 | Today's mood on the map | [D] changed | demo only | set by hand | /demo/mood-map — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
-| ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
-| ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
+| ST-17 | Dead-zone forecast | [D] keep | demo only | set by hand | /settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — nothing records sync times, so no switch; says what works now |
+| ST-18 | Who can see my details | [P] keep | demo only | set by hand | /demo/my-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N33 | Access log | [P] changed | works (checked) | set by hand | /privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed |
 | N34 | Consent receipts | [P] keep | works (checked) | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md |
 | ST-19 | Receipt detail | [P] keep | works (checked) | set by hand | /privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: the answer, whether it still counts, the words kept with it, and a file to keep |
 | N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
-| ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
-| ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
+| ST-20 | Sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no code checker, so no code box |
+| ST-21 | PIN and quick exit | [D] changed | demo only | set by hand | /demo/pin-and-exit — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
-| ST-24 | Choose an app icon | [D] NEW | not found in code | text search |  |
+| ST-24 | Choose an app icon | [D] NEW | demo only | set by hand | /demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N39 | Devices and sessions | [P] keep | partly works | set by hand | Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026) — F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md) |
-| N40 | Change passphrase / new recovery codes | [P] changed | not found in code | text search |  |
+| N40 | Change passphrase / new recovery codes | [P] changed | partly works | set by hand | /recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts — a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase |
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
 | ST-27 | Contact us | [P] NEW | works (checked) | set by hand | /settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026) — F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise "within two working days" is left out until a staff owner is named |
 | N38 | Log out | [B] keep | works (checked) | set by hand | the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026) — F42: says what goes and what has not been sent; a log-out the server did not answer is finished later |
@@ -382,90 +381,90 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-23 | Deletion pending | [D] changed | works (checked) | set by hand | Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again |
 | N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | works (checked) | set by hand | /profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026) — F47: his crews' awards, for him alone. Course awards are not built |
-| BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
-| BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |
+| BM-27 | Cast a vote | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no vote on the server, so no ballot; finishers vote once a year (operator, 24 Dec) |
+| BM-28 | Vote saved and results | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the course awards page; no winner shown, none exists |
 
 ## §7 Grootman (mentor) journey
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| GM-01 | Become a grootman | [P] changed | not found in code | text search |  |
-| GM-49 | Become a grootman later (pay-it-forward card) | [D] NEW | not found in code | text search |  |
-| GM-02 | Grootman application | [P] changed | not found in code | text search |  |
-| GM-03 | Invitation from the coordinator | [P] keep | not found in code | text search |  |
-| GM-04 | Application status | [P] changed | not found in code | text search |  |
-| GM-05 | Vetting steps | [P] keep | not found in code | text search |  |
-| GM-06 | Grootman notice and agreement (role consents) | [P] changed | not found in code | text search |  |
-| N54 | Grootman onboarding and training | [P] changed | not found in code | text search |  |
-| GM-07 | Training module | [P] keep | not found in code | text search |  |
-| GM-08 | Training check | [P] keep | not found in code | text search |  |
-| GM-09 | You're a grootman | [P] keep | not found in code | text search |  |
-| N52 | Grootman home | [P] changed | not found in code | text search |  |
-| GM-10 | Match suggestion | [D] changed | not found in code | text search |  |
-| GM-11 | My men | [P] changed | not found in code | text search |  |
-| N53 | Mentee view (limited) | [P] changed | not found in code | text search |  |
-| GM-12 | Mentee conversation | [D] changed | not found in code | text search |  |
-| GM-13 | Plan a check-in | [P] keep | not found in code | text search |  |
-| GM-47 | Set a task (grootman) | [D] NEW | not found in code | text search |  |
+| GM-01 | Become a grootman | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — what a grootman is and what it asks; nothing stored |
+| GM-49 | Become a grootman later (pay-it-forward card) | [D] NEW | demo only | set by hand | /grootman/demo/later — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-02 | Grootman application | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — form works on the page only; nothing is sent or kept, and it says so |
+| GM-03 | Invitation from the coordinator | [P] keep | demo only | set by hand | /grootman/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-04 | Application status | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows the steps after applying; no application exists |
+| GM-05 | Vetting steps | [P] keep | named in code, no test (unchecked) | text search | src/routes/grootman/become/+page.svelte |
+| GM-06 | Grootman notice and agreement (role consents) | [P] changed | demo only | set by hand | /grootman/demo/agree — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| N54 | Grootman onboarding and training | [P] changed | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — lesson titles only; content waits for a clinician |
+| GM-07 | Training module | [P] keep | named in code, no test (unchecked) | text search | src/routes/grootman/training/+page.svelte |
+| GM-08 | Training check | [P] keep | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one example question; nobody reads the answer, and it says so |
+| GM-09 | You're a grootman | [P] keep | demo only | set by hand | /grootman/demo/youre-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — his men by handle, goals to co-sign and the help card; no check-in dates |
+| GM-10 | Match suggestion | [D] changed | demo only | set by hand | /grootman/request — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the man's side: theme and language only; no coordinator receives it |
+| GM-11 | My men | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — same page as N52; a row per man with goals shared; no last message or next check-in |
+| N53 | Mentee view (limited) | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — /grootman/[id]: only the goals he shared; no message, task or check-in buttons |
+| GM-12 | Mentee conversation | [D] changed | demo only | set by hand | /grootman/demo/talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-13 | Plan a check-in | [P] keep | demo only | set by hand | /grootman/demo/check-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-47 | Set a task (grootman) | [D] NEW | demo only | set by hand | /grootman/tasks — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows what he would get; nothing is sent; the fixed task list is not written |
 | GM-14 | Voice call | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| GM-15 | Crews I guide | [D] keep | not found in code | text search |  |
-| GM-16 | Crew huddle: guide view | [D] changed | not found in code | text search |  |
-| GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
-| GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
-| GM-19 | Co-sign requests | [P] keep | not found in code | text search |  |
+| GM-15 | Crews I guide | [D] keep | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one made-up crew |
+| GM-16 | Crew huddle: guide view | [D] changed | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the three questions; no huddle to open or close |
+| GM-17 | Crew reports (guide view) | [P] changed | demo only | set by hand | /grootman/demo/crew-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-18 | Rally words waiting (grootman on duty) | [D] keep | demo only | set by hand | /grootman/demo/rally-words — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-19 | Co-sign requests | [P] keep | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — co-sign from /grootman/[id]; no separate list |
 | N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
-| GM-20 | Suggest a tweak | [D] keep | not found in code | text search |  |
-| GM-21 | I can't co-sign this one | [P] keep | not found in code | text search |  |
-| GM-22 | Co-signed goal progress | [P] keep | not found in code | text search |  |
+| GM-20 | Suggest a tweak | [D] keep | demo only | set by hand | /grootman/demo/tweak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-21 | I can't co-sign this one | [P] keep | demo only | set by hand | /grootman/demo/cant-cosign — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-22 | Co-signed goal progress | [P] keep | demo only | set by hand | /grootman/demo/progress — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | GM-23 | "I'm worried about him" (grootman) | [D] keep | not found in code | text search |  |
 | GM-24 | Worried flag sent | [D] keep | not found in code | text search |  |
 | GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |
 | GM-26 | After a hand-off: support offer | [P] changed | not found in code | text search |  |
-| GM-27 | Grootman rules | [P] changed | not found in code | text search |  |
-| GM-28 | Grootman awards ("most likely to") | [P] changed | named in code, no test (unchecked) | text search | src/routes/crews/[id]/awards/suggest/+page.svelte |
-| GM-29 | My pay | [P] keep | not found in code | text search |  |
-| GM-30 | My support | [P] changed | not found in code | text search |  |
-| GM-48 | Grootman huddle | [D] NEW | not found in code | text search |  |
-| GM-31 | What's recorded about me | [P] changed | not found in code | text search |  |
-| GM-32 | Pairing ended or he asked for another | [P] changed | not found in code | text search |  |
-| GM-33 | Paused while a report is reviewed | [P] changed | not found in code | text search |  |
-| GM-34 | Take a break | [P] keep | not found in code | text search |  |
-| GM-35 | Step back | [P] changed | not found in code | text search |  |
-| N106 | Goodbye (grootman) | [P] changed | not found in code | text search |  |
-| GM-36 | Coordinator home | [P] changed | not found in code | text search |  |
-| GM-37 | Applications queue | [P] keep | not found in code | text search |  |
-| GM-38 | Applicant review and decision | [P] keep | not found in code | text search |  |
-| GM-39 | Training progress | [P] keep | not found in code | text search |  |
-| GM-40 | Match a man with a grootman | [D] changed | not found in code | text search |  |
-| GM-41 | Caseloads and waitlist | [D] changed | not found in code | text search |  |
-| GM-42 | "Ask for another" requests | [D] keep | not found in code | text search |  |
-| GM-43 | Grootman support log | [P] keep | not found in code | text search |  |
-| GM-44 | Reports about grootmen | [P] changed | not found in code | text search |  |
-| GM-45 | Breaks and step-back handovers | [P] keep | not found in code | text search |  |
-| GM-46 | Grootman settings (open values) | [P] changed | not found in code | text search |  |
+| GM-27 | Grootman rules | [P] changed | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the decided rules (612 list); nothing to sign yet |
+| GM-28 | Grootman awards ("most likely to") | [P] changed | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one example award; suggestions cannot be sent |
+| GM-29 | My pay | [P] keep | demo only | set by hand | /grootman/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-30 | My support | [P] changed | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — links to help and the professionals; no coordinator messages |
+| GM-48 | Grootman huddle | [D] NEW | demo only | set by hand | /grootman/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-31 | What's recorded about me | [P] changed | demo only | set by hand | /grootman/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-32 | Pairing ended or he asked for another | [P] changed | demo only | set by hand | /grootman/demo/pairing-ended — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-33 | Paused while a report is reviewed | [P] changed | demo only | set by hand | /grootman/demo/paused — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| GM-34 | Take a break | [P] keep | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows what would happen; nothing changes |
+| GM-35 | Step back | [P] changed | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the break choice; nothing changes |
+| N106 | Goodbye (grootman) | [P] changed | demo only | set by hand | /moderate/demo/goodbye, /grootman/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check and open page; nothing is sent or kept |
+| GM-36 | Coordinator home | [P] changed | demo only | set by hand | /admin/demos/grootman-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-37 | Applications queue | [P] keep | demo only | set by hand | /admin/demos/grootman-applications — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-38 | Applicant review and decision | [P] keep | demo only | set by hand | /admin/demos/grootman-applicant — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-39 | Training progress | [P] keep | demo only | set by hand | /admin/demos/grootman-training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-40 | Match a man with a grootman | [D] changed | demo only | set by hand | /admin/demos/grootman-match — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-41 | Caseloads and waitlist | [D] changed | demo only | set by hand | /admin/demos/grootman-places — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-42 | "Ask for another" requests | [D] keep | demo only | set by hand | /admin/demos/grootman-another — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-43 | Grootman support log | [P] keep | demo only | set by hand | /admin/demos/grootman-support — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-44 | Reports about grootmen | [P] changed | demo only | set by hand | /admin/demos/grootman-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-45 | Breaks and step-back handovers | [P] keep | demo only | set by hand | /admin/demos/grootman-breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| GM-46 | Grootman settings (open values) | [P] changed | demo only | set by hand | /admin/demos/grootman-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 
 ## §8 Professional (pro) journey
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| PR-01 | Professional notice | [P] changed | not found in code | text search |  |
-| N42 | Professional agreement and ethics | [P] changed | not found in code | text search |  |
+| PR-01 | Professional notice | [P] changed | demo only | set by hand | /expert/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N42 | Professional agreement and ethics | [P] changed | demo only | set by hand | /expert/demo/agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | E1 | Professional onboarding (your practice) | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | E2 | Verify credentials | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-02 | Prove it's you: ID, live selfie, reference | [D] keep | not found in code | text search |  |
+| PR-02 | Prove it's you: ID, live selfie, reference | [D] keep | demo only | set by hand | /expert/demo/prove — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | /mfa/enrol | Set up your second factor | [B] keep | named in code, no test (unchecked) | route exists | src/routes/mfa/enrol/+page.svelte |
 | /mfa | Second-factor sign-in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/mfa/+page.svelte |
 | E3 | Verification status | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-03 | More information needed | [P] keep | not found in code | text search |  |
-| PR-04 | Not verified, and appeal | [P] keep | not found in code | text search |  |
-| N107 | Professional walk-out (verified welcome) | [P] changed | not found in code | text search |  |
-| N49 | Professional profile editor | [P] changed | not found in code | text search |  |
-| N45 | Availability and on-call rota | [P] changed | not found in code | text search |  |
-| N44 | Alert settings | [D] changed | not found in code | text search |  |
-| N51 | My pay | [D] changed | not found in code | text search |  |
+| PR-03 | More information needed | [P] keep | demo only | set by hand | /expert/demo/more-needed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-04 | Not verified, and appeal | [P] keep | demo only | set by hand | /expert/demo/declined — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N107 | Professional walk-out (verified welcome) | [P] changed | demo only | set by hand | /expert/demo/welcome — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N49 | Professional profile editor | [P] changed | demo only | set by hand | /expert/demo/profile — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N45 | Availability and on-call rota | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert — shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps |
+| N44 | Alert settings | [D] changed | demo only | set by hand | /expert/demo/alert-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N51 | My pay | [D] changed | demo only | set by hand | /expert/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-05 | Registration re-check | [D] keep | not found in code | text search |  |
-| PR-06 | Status strip and status page | [D] keep | not found in code | text search |  |
+| PR-05 | Registration re-check | [D] keep | demo only | set by hand | /expert/demo/recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-06 | Status strip and status page | [D] keep | demo only | set by hand | /expert/demo/system-status — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |
 | PR-08 | Why are you opening this? | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
@@ -481,157 +480,157 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-16 | Quiet after a reply | [D] keep | not found in code | text search |  |
 | PR-17 | Next-morning follow-ups | [D] keep | not found in code | text search |  |
 | PR-18 | Close or hand over | [D] changed | not found in code | text search |  |
-| PR-51 | Shift summary | [D] NEW | not found in code | text search |  |
+| PR-51 | Shift summary | [D] NEW | demo only | set by hand | /expert/demo/shift-summary — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-19 | Practice shift | [D] keep | not found in code | text search |  |
-| PR-20 | Ask an expert inbox | [D] changed | named in code, no test (unchecked) | text search | src/lib/server/ask-expert.ts |
-| PR-21 | Answer a question | [D] keep | named in code, no test (unchecked) | text search | src/lib/server/ask-expert.ts |
-| N46 | Bookings list | [P] changed | not found in code | text search |  |
-| PR-22 | Booking request detail | [P] keep | not found in code | text search |  |
-| PR-23 | Reschedule, cancel or no-show | [P] keep | not found in code | text search |  |
-| PR-24 | Details he shared with you | [D] changed | not found in code | text search |  |
-| PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
-| PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
-| PR-50 | Set a task (pro) | [D] NEW | not found in code | text search |  |
-| PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
-| PR-25 | Before the session | [P] changed | not found in code | text search |  |
+| PR-20 | Ask an expert inbox | [D] changed | demo only | set by hand | /expert/questions — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up questions; no question can be sent, so no Answer button |
+| PR-21 | Answer a question | [D] keep | demo only | set by hand | /expert/demo/answer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N46 | Bookings list | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar |
+| PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts — the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no "Propose another time" |
+| PR-23 | Reschedule, cancel or no-show | [P] keep | demo only | set by hand | /expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-24 | Details he shared with you | [D] changed | demo only | set by hand | /expert/demo/his-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-48 | Request journal entries | [D] NEW | demo only | set by hand | /expert/demo/ask-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-49 | Shared journal entries | [D] NEW | demo only | set by hand | /expert/demo/shared-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-50 | Set a task (pro) | [D] NEW | demo only | set by hand | /expert/task — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — shows his card as the professional types; nothing is sent |
+| PR-52 | His tool use and trends (with consent) | [D] NEW | demo only | set by hand | /expert/demo/his-tools — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-25 | Before the session | [P] changed | demo only | set by hand | /expert/prepare — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — four checks in order; nothing recorded and no session starts; words clinician-unsigned |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N47 | Session room | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| PR-26 | Session notes | [D] keep | not found in code | text search |  |
+| PR-26 | Session notes | [D] keep | demo only | set by hand | /expert/demo/notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-27 | AI transcript and summary sign-off | [R] changed | roadmap, not in scope now | list tag [R] |  |
-| PR-28 | Export notes to my practice system | [D] keep | not found in code | text search |  |
-| PR-29 | His request for his notes | [D] keep | not found in code | text search |  |
-| PR-30 | Correction request from him | [P] keep | not found in code | text search |  |
-| PR-31 | Ask for edit history | [D] keep | not found in code | text search |  |
-| PR-32 | Edit history received | [D] keep | not found in code | text search |  |
-| PR-33 | Refer out | [D] keep | not found in code | text search |  |
-| PR-34 | My referrals | [D] keep | not found in code | text search |  |
+| PR-28 | Export notes to my practice system | [D] keep | demo only | set by hand | /expert/demo/export-notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-29 | His request for his notes | [D] keep | demo only | set by hand | /expert/demo/notes-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-30 | Correction request from him | [P] keep | demo only | set by hand | /expert/demo/correction — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-31 | Ask for edit history | [D] keep | demo only | set by hand | /expert/demo/edit-history-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-32 | Edit history received | [D] keep | demo only | set by hand | /expert/demo/edit-history — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-33 | Refer out | [D] keep | demo only | set by hand | /expert/demo/refer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-34 | My referrals | [D] keep | demo only | set by hand | /expert/demo/referrals — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-35 | Sponsor-funded sessions | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PR-36 | My lessons | [P] keep | not found in code | text search |  |
-| N120 | Lesson authoring: SMART templates | [D] changed | not found in code | text search |  |
-| PR-37 | Second-expert review | [P] keep | not found in code | text search |  |
-| PR-38 | Course outline drafting help | [P] changed | not found in code | text search |  |
-| PR-39 | Host a live talk (Indaba) | [P] keep | not found in code | text search |  |
+| PR-36 | My lessons | [P] keep | demo only | set by hand | /expert/demo/lessons — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N120 | Lesson authoring: SMART templates | [D] changed | demo only | set by hand | /expert/demo/lesson-steps — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-37 | Second-expert review | [P] keep | demo only | set by hand | /expert/demo/review-lesson — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-38 | Course outline drafting help | [P] changed | demo only | set by hand | /expert/demo/course-outline — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-39 | Host a live talk (Indaba) | [P] keep | demo only | set by hand | /expert/demo/host-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N48 | Supervision | [P] keep | not found in code | text search |  |
-| PR-53 | Pro huddle | [D] NEW | not found in code | text search |  |
+| N48 | Supervision | [P] keep | demo only | set by hand | /expert/demo/supervision — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-53 | Pro huddle | [D] NEW | demo only | set by hand | /expert/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
-| PR-42 | My record | [D] changed | not found in code | text search |  |
-| PR-43 | Exposure and breaks | [D] keep | not found in code | text search |  |
-| PR-44 | Awards and ratings (professional view) | [P] changed | not found in code | text search |  |
-| N50 | CPD course | [D] changed | not found in code | text search |  |
-| PR-45 | Pause or step back | [P] changed | not found in code | text search |  |
-| PR-46 | Hand over open work | [P] keep | not found in code | text search |  |
-| N105 | Goodbye (professional) | [P] changed | not found in code | text search |  |
-| PR-47 | Suspended, lapsed or removed | [P] keep | not found in code | text search |  |
-| PR-54 | A report about you | [P] NEW | not found in code | text search |  |
+| PR-42 | My record | [D] changed | demo only | set by hand | /expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-43 | Exposure and breaks | [D] keep | demo only | set by hand | /expert/demo/breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-44 | Awards and ratings (professional view) | [P] changed | demo only | set by hand | /expert/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N50 | CPD course | [D] changed | demo only | set by hand | /expert/demo/course-for-pros — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-45 | Pause or step back | [P] changed | demo only | set by hand | /expert/demo/pause — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-46 | Hand over open work | [P] keep | demo only | set by hand | /expert/demo/hand-over — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N105 | Goodbye (professional) | [P] changed | demo only | set by hand | /expert/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-47 | Suspended, lapsed or removed | [P] keep | demo only | set by hand | /expert/demo/status-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-54 | A report about you | [P] NEW | demo only | set by hand | /expert/demo/report-about-you — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 
 ## §9 Moderators
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N61 | Moderator onboarding and training [D/P] | [-] changed | not found in code | text search |  |
-| MD-26 | Join by invite link | [D] NEW | not found in code | text search |  |
-| MD-01 | Staff notice (read and acknowledge) | [P] changed | not found in code | text search |  |
-| MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
-| MD-03 | Shift hub (Today) | [P] changed | not found in code | text search |  |
+| N61 | Moderator onboarding and training [D/P] | [-] changed | demo only | set by hand | /moderate/demo/training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-26 | Join by invite link | [D] NEW | demo only | set by hand | /moderate/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-01 | Staff notice (read and acknowledge) | [P] changed | demo only | set by hand | /moderate/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-02 | Optional staff consents | [P] changed | demo only | set by hand | /moderate/demo/choices — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-03 | Shift hub (Today) | [P] changed | demo only | set by hand | /moderate/demo/today — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MD-04 | Room rules, pins and auto-rules | [D] changed | not found in code | text search |  |
+| MD-04 | Room rules, pins and auto-rules | [D] changed | demo only | set by hand | /moderate/demo/room-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
-| MD-07 | Held posts (approve or remove) | [D] changed | not found in code | text search |  |
-| MD-27 | Spam burst: hold all | [D] NEW | not found in code | text search |  |
-| N60 | Room requests approval | [P] changed | not found in code | text search |  |
+| MD-07 | Held posts (approve or remove) | [D] changed | demo only | set by hand | /moderate/demo/held — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-27 | Spam burst: hold all | [D] NEW | demo only | set by hand | /moderate/demo/burst — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| N60 | Room requests approval | [P] changed | demo only | set by hand | /moderate/demo/room-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
-| MD-08 | Report detail | [D] changed | not found in code | text search |  |
-| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | not found in code | text search |  |
-| MD-10 | Member actions panel [D/P] | [-] keep | not found in code | text search |  |
-| MD-11 | Timeout sheet | [D] changed | not found in code | text search |  |
-| MD-12 | Rally requests | [D] changed | not found in code | text search |  |
-| MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
-| MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
+| MD-08 | Report detail | [D] changed | demo only | set by hand | /moderate/demo/report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | demo only | set by hand | /moderate/demo/decide — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-10 | Member actions panel [D/P] | [-] keep | demo only | set by hand | /moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-11 | Timeout sheet | [D] changed | demo only | set by hand | /moderate/demo/timeout — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-12 | Rally requests | [D] changed | demo only | set by hand | /moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-28 | Live talk moderation | [P] NEW | demo only | set by hand | /moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-13 | Next-shift review of auto-opened words | [D] keep | demo only | set by hand | /moderate/demo/auto-opened — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
-| MD-15 | Edit history (staff only) | [D] keep | not found in code | text search |  |
-| MD-16 | Send edit history to a professional | [D] changed | not found in code | text search |  |
+| MD-15 | Edit history (staff only) | [D] keep | demo only | set by hand | /moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-16 | Send edit history to a professional | [D] changed | demo only | set by hand | /moderate/demo/send-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
-| N57 | QA second review | [D] changed | not found in code | text search |  |
+| N57 | QA second review | [D] changed | demo only | set by hand | /moderate/demo/second-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N55 | Statutory report | [D] changed | not found in code | text search |  |
-| MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
-| N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
-| MD-18 | Shift handover | [P] changed | not found in code | text search |  |
-| N59 | Moderators' room (private peer space) | [D] changed | not found in code | text search |  |
-| MD-19 | Policy library and runbook | [P] keep | not found in code | text search |  |
-| MD-20 | Practice shift | [P] keep | not found in code | text search |  |
-| MD-21 | What the system watches you for | [P] changed | not found in code | text search |  |
-| MD-22 | My record | [P] changed | not found in code | text search |  |
-| MD-23 | Moderation log (audit trail view) | [P] keep | not found in code | text search |  |
-| MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
-| MD-25 | Access paused or removed | [P] keep | not found in code | text search |  |
-| N106 | Goodbye (moderator) | [P] changed | not found in code | text search |  |
+| N55 | Statutory report | [D] changed | demo only | set by hand | /moderate/demo/law-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-17 | Request-abuse queue ("Something feels off") | [P] keep | demo only | set by hand | /moderate/demo/feels-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | demo only | set by hand | /moderate/demo/how-you-are — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-18 | Shift handover | [P] changed | demo only | set by hand | /moderate/demo/handover — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| N59 | Moderators' room (private peer space) | [D] changed | demo only | set by hand | /moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-19 | Policy library and runbook | [P] keep | demo only | set by hand | /moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-20 | Practice shift | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-21 | What the system watches you for | [P] changed | demo only | set by hand | /moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-22 | My record | [P] changed | demo only | set by hand | /moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/e2e/moderate-decisions.spec.ts — decisions on reports, with who, why and when; not yet split by room |
+| MD-24 | Moderator alert settings | [P] changed | demo only | set by hand | /moderate/demo/alerts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-25 | Access paused or removed | [P] keep | demo only | set by hand | /moderate/demo/access-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| N106 | Goodbye (moderator) | [P] changed | demo only | set by hand | /moderate/demo/goodbye, /grootman/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check and open page; nothing is sent or kept |
 
 ## §10 Admin, partners, sponsors and research
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N62 | Admin cockpit | [D] changed | not found in code | text search |  |
-| N72 | Staff and roles | [P] keep | not found in code | text search |  |
-| AD-01 | Role permissions matrix | [P] changed | not found in code | text search |  |
-| AD-02 | Two-person approvals | [P] keep | not found in code | text search |  |
-| AD-03 | Access review (join, move, leave) | [P] keep | not found in code | text search |  |
-| AD-04 | Break-glass record | [P] changed | not found in code | text search |  |
+| N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/e2e/staff-look.spec.ts, src/routes/admin/+page.server.ts — links and live counts; no incident or rights-request queue yet |
+| N72 | Staff and roles | [P] keep | demo only | set by hand | /admin/demos/staff — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-01 | Role permissions matrix | [P] changed | demo only | set by hand | /admin/demos/who-sees-what — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-02 | Two-person approvals | [P] keep | demo only | set by hand | /admin/demos/two-people — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-03 | Access review (join, move, leave) | [P] keep | demo only | set by hand | /admin/demos/access-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-04 | Break-glass record | [P] changed | demo only | set by hand | /admin/demos/sealed-account — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
-| AD-05 | Credential re-check queue | [P] keep | not found in code | text search |  |
-| N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
+| AD-05 | Credential re-check queue | [P] keep | demo only | set by hand | /admin/demos/registration-checks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N112 | Professional ratings oversight | [D] changed | demo only | set by hand | /admin/demos/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
 | AD-07 | Audit log viewer | [P] keep | named in a test only | text search | tests/unit/prelaunch-gates-audit.test.ts |
-| N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
+| N73 | Audit chain verify [B tool; P screen] | [-] keep | works (checked) | set by hand | /admin/chain — tests/e2e/admin-chain.spec.ts |
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
-| N63 | Incident doc | [D] keep | not found in code | text search |  |
-| N64 | Breach flow | [D] keep | not found in code | text search |  |
-| N65 | Rights requests | [D] changed | not found in code | text search |  |
-| N69 | Transparency report builder | [D] changed | not found in code | text search |  |
+| N63 | Incident doc | [D] keep | demo only | set by hand | /admin/demos/incident — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N64 | Breach flow | [D] keep | demo only | set by hand | /admin/demos/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N65 | Rights requests | [D] changed | demo only | set by hand | /admin/demos/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N69 | Transparency report builder | [D] changed | demo only | set by hand | /admin/demos/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
-| AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |
-| N71 | Clinical rules status [B banner; P screen] | [-] keep | not found in code | text search |  |
-| N70 | Content management | [P] changed | not found in code | text search |  |
-| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | not found in code | text search |  |
+| AD-19 | Dial-check audit sample | [P] NEW | demo only | set by hand | /admin/demos/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N71 | Clinical rules status [B banner; P screen] | [-] keep | demo only | set by hand | /admin/demos/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N70 | Content management | [P] changed | demo only | set by hand | /admin/demos/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | demo only | set by hand | /admin/demos/sign-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | AD-11 | Man Power catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-12 | Man Power code issuance | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| AD-13 | Man Power earn rules [D rules] | [-] changed | not found in code | text search |  |
-| AD-14 | Config | [P] changed | not found in code | text search |  |
-| N67 | System health [B monitors; D views] | [-] keep | not found in code | text search |  |
-| N66 | Roster and staffing | [D] changed | not found in code | text search |  |
-| AD-15 | Load-shedding plan [D design; R build] | [-] keep | not found in code | text search |  |
-| AD-16 | Demo and hallway-test controls | [D] changed | not found in code | text search |  |
-| CP-01 | Partner verification review [D role; R screen] | [-] keep | not found in code | text search |  |
-| CP-02 | Partner listing editor | [P] changed | not found in code | text search |  |
-| N123 | Partner onboarding and verification | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-03 | Partner agreement | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-04 | Partner webinar submission | [D] keep | not found in code | text search |  |
-| CP-05 | Partner dashboard | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
-| SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
-| N75 | Sponsor dashboard (Tier 1) | [D] changed | not found in code | text search |  |
-| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | not found in code | text search |  |
-| SP-04 | Session pool counts | [D] changed | not found in code | text search |  |
-| SP-05 | Group-total report download | [P] changed | not found in code | text search |  |
-| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | not found in code | text search |  |
+| AD-13 | Man Power earn rules [D rules] | [-] changed | demo only | set by hand | /admin/demos/man-power-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-14 | Config | [P] changed | demo only | set by hand | /admin/demos/settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N67 | System health [B monitors; D views] | [-] keep | demo only | set by hand | /admin/demos/health — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N66 | Roster and staffing | [D] changed | demo only | set by hand | /admin/demos/roster — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-15 | Load-shedding plan [D design; R build] | [-] keep | demo only | set by hand | /admin/demos/power-cuts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| AD-16 | Demo and hallway-test controls | [D] changed | demo only | set by hand | /admin/demos/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CP-01 | Partner verification review [D role; R screen] | [-] keep | demo only | set by hand | /admin/demos/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CP-02 | Partner listing editor | [P] changed | demo only | set by hand | /admin/demos/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N123 | Partner onboarding and verification | [R] keep | demo only | set by hand | /admin/demos/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026 |
+| CP-03 | Partner agreement | [R] keep | demo only | set by hand | /admin/demos/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026 |
+| CP-04 | Partner webinar submission | [D] keep | demo only | set by hand | /admin/demos/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CP-05 | Partner dashboard | [R] keep | demo only | set by hand | /admin/demos/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; the "I'm worried about him" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026 |
+| SP-01 | Sponsor sign-in | [P] keep | demo only | set by hand | /admin/demos/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| SP-02 | Sponsor contract and pool setup | [P] keep | demo only | set by hand | /admin/demos/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N75 | Sponsor dashboard (Tier 1) | [D] changed | demo only | set by hand | /admin/demos/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | demo only | set by hand | /admin/demos/sponsor-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| SP-04 | Session pool counts | [D] changed | demo only | set by hand | /admin/demos/sponsor-sessions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| SP-05 | Group-total report download | [P] changed | demo only | set by hand | /admin/demos/sponsor-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | demo only | set by hand | /admin/demos/general-pool — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
-| RS-01 | Research console home | [D] changed | not found in code | text search |  |
-| RS-02 | Study register and ethics gate | [D] changed | not found in code | text search |  |
-| RS-03 | Synthetic twin workspace | [D] changed | not found in code | text search |  |
+| RS-01 | Research console home | [D] changed | demo only | set by hand | /admin/demos/research-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| RS-02 | Study register and ethics gate | [D] changed | demo only | set by hand | /admin/demos/studies — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| RS-03 | Synthetic twin workspace | [D] changed | demo only | set by hand | /admin/demos/made-up-data — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
-| RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | not found in code | text search |  |
-| N68 | Data releases | [D] changed | not found in code | text search |  |
-| N78 | Public release register and transparency report | [D] changed | not found in code | text search |  |
-| N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
-| N77 | Methodology and disclosure policy | [D] keep | not found in code | text search |  |
-| RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
-| RS-06 | Research ID custodian [D separation; P screen] | [-] keep | not found in code | text search |  |
-| RS-07 | R9 sub-study governance | [D] changed | not found in code | text search |  |
-| N76 | Research request (Tier 2) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows |
+| RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | demo only | set by hand | /admin/demos/check-output — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N68 | Data releases | [D] changed | demo only | set by hand | /admin/demos/releases — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N78 | Public release register and transparency report | [D] changed | demo only | set by hand | /demo/what-we-shared — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| N74 | Open indicators (Tier 0) | [D] changed | demo only | set by hand | /demo/open-numbers — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| N77 | Methodology and disclosure policy | [D] keep | demo only | set by hand | /demo/how-we-count — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| RS-05 | Consent tiers overview | [P] keep | demo only | set by hand | /admin/demos/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| RS-06 | Research ID custodian [D separation; P screen] | [-] keep | demo only | set by hand | /admin/demos/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, behind the admin check; no research IDs exist, and a separate custodian role does not either |
+| RS-07 | R9 sub-study governance | [D] changed | demo only | set by hand | /admin/demos/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| N76 | Research request (Tier 2) | [R] keep | demo only | set by hand | /admin/demos/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026 |
 
 ## §11 Screens and states that cut across every journey
 
@@ -641,72 +640,72 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-02 | Back control | [B] keep | partly works | set by hand | the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026) — an unfinished post and journal words are kept; other boxes are not |
 | X-03 | Status line | [D] keep | partly works | set by hand | the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — says what waits and links to it; no "up to date" claim |
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
-| X-04 | Encrypted offline queue and sync | [D] changed | not found in code | text search |  |
-| N80 | Needs signal | [D] keep | not found in code | text search |  |
-| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | not found in code | text search |  |
-| X-06 | Cold open with no signal [D fix] | [-] changed | not found in code | text search |  |
+| X-04 | Encrypted offline queue and sync | [D] changed | partly works | set by hand | src/lib/offline-queue.js — tests/e2e/offline-queue.spec.ts, tests/tier1/offline-queue.test.ts — check-ins and consent only; posts, reactions, messages and reports are not queued |
+| N80 | Needs signal | [D] keep | partly works | set by hand | tests/e2e/sync-honest-states.spec.ts — said on each screen that needs signal; no page of its own |
+| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | partly works | set by hand | tests/e2e/slow-network.spec.ts, tests/e2e/stalled-files.spec.ts — help and Home checked on a stuck line; not every screen |
+| X-06 | Cold open with no signal [D fix] | [-] changed | works (checked) | set by hand | src/service-worker.ts — tests/e2e/offline-cold-open.spec.ts — G63 changed the worker; review pending. No real phone used |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |
-| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | not found in code | text search |  |
-| X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | not found in code | text search |  |
+| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | skeleton only: hidden, not built (still to do) | set by hand | /settings/dead-zone — src/routes/settings/dead-zone/+page.svelte, tests/e2e/a11y.spec.ts — says plainly that nothing learns his signal times yet |
+| X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | demo only | set by hand | /demo/power-cut — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
-| X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
+| X-11 | Edited on two phones | [R] keep | demo only | set by hand | /demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026 |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
-| X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |
+| X-12 | Staff idle sign-out | [D] keep | demo only | set by hand | /moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
-| X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
-| X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
+| X-13 | Notification permission prompt | [P] keep | demo only | set by hand | /demo/message-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-14 | Lock-screen notification text | [D] changed | demo only | set by hand | /demo/locked-phone — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
-| N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
-| X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |
-| X-17 | Read-aloud control | [D] keep | not found in code | text search |  |
-| X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
-| X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
-| X-33 | Offline placeholder art | [D] keep | not found in code | text search |  |
+| N85 | Empty states for every list [B some; D all] | [-] keep | partly works | set by hand | tests/e2e/empty-states.spec.ts — main member screens; not every list checked |
+| X-16 | Language switcher and its effects [B/D] | [-] changed | partly works | set by hand | /settings/language — tests/e2e/languages.spec.ts — five languages listed, missing words marked; no native speaker has checked any |
+| X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/access-prefs.js — tests/e2e/access-settings.spec.ts — reads aloud with the phone's own voice; no speed or pause control checked |
+| X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | demo only | set by hand | /demo/voice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-19 | Accessibility baseline [B/D] | [-] changed | partly works | set by hand | tests/e2e/a11y.spec.ts, tests/e2e/scan-steps.spec.ts — automated checks only; TalkBack and a real phone are human tasks |
+| X-33 | Offline placeholder art | [D] keep | demo only | set by hand | /demo/no-picture — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | X-20 | Notification badge (batched) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-21 | Toasts and confirmations | [D] changed | not found in code | text search |  |
-| X-22 | "Did that help?" sheet | [D] changed | not found in code | text search |  |
-| X-25 | Consent receipt | [P] keep | not found in code | text search |  |
-| X-36 | Role consents (staff) | [D] NEW | not found in code | text search |  |
-| X-37 | Make it work for me (staff customisation) | [D] NEW | not found in code | text search |  |
-| X-38 | Applicant waiting room | [D] NEW | not found in code | text search |  |
-| X-39 | Demo tour (applicants) | [D] NEW | not found in code | text search |  |
-| X-40 | Public Majita wall (read-only, applicants) | [D] NEW | not found in code | text search |  |
-| X-41 | Flexes (team board, opt-in) | [D] NEW | not found in code | text search |  |
-| X-42 | Cross-role huddle | [D] NEW | not found in code | text search |  |
-| X-26 | "Not an emergency service" notice [P app; D website] | [-] changed | not found in code | text search |  |
-| X-27 | Who runs this app [D fix] | [-] keep | not found in code | text search |  |
+| X-22 | "Did that help?" sheet | [D] changed | demo only | set by hand | /demo/did-it-help — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/consent-receipts.spec.ts — a page of receipts; no receipt at the moment of the change, no download |
+| X-36 | Role consents (staff) | [D] NEW | demo only | set by hand | /moderate/demo/choices — tests/e2e/demo-pages.spec.ts — same page as MD-02 |
+| X-37 | Make it work for me (staff customisation) | [D] NEW | demo only | set by hand | /demo/make-it-yours — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-38 | Applicant waiting room | [D] NEW | demo only | set by hand | /demo/waiting-room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-39 | Demo tour (applicants) | [D] NEW | demo only | set by hand | /demo/look-around — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-40 | Public Majita wall (read-only, applicants) | [D] NEW | demo only | set by hand | /demo/read-the-wall — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| X-41 | Flexes (team board, opt-in) | [D] NEW | demo only | set by hand | /moderate/demo/flexes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| X-42 | Cross-role huddle | [D] NEW | demo only | set by hand | /moderate/demo/team-huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| X-26 | "Not an emergency service" notice [P app; D website] | [-] changed | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts — the line is on the About page; beside the help numbers it belongs to the Crisis builder |
+| X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts — company name and number left out until known |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
-| X-30 | Practice marker (staff) | [P] keep | not found in code | text search |  |
+| X-30 | Practice marker (staff) | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts — the marker shows on the practice page only; not on every practice item |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| X-24 | Staff status strip | [P] keep | not found in code | text search |  |
-| X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |
+| X-24 | Staff status strip | [P] keep | demo only | set by hand | /expert/demo/system-status, /admin/demos/health — tests/e2e/demo-pages.spec.ts — made-up answers; no live strip |
+| X-31 | PIN lock and quick exit | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts — PIN lock not switched on (operator item); no quick-exit button |
 | X-34 | No-JavaScript route to help | [B] keep | works (checked) | set by hand | /help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026) — both JavaScript-off tests |
-| X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | not found in code | text search |  |
+| X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | works (checked) | set by hand | src/lib/mockup-runtime/wire.js — tests/e2e/honest-copy.spec.ts — the false line is removed before it is shown |
 
 ## §12 Channels outside the app: WhatsApp and USSD
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| CH-W1 | WhatsApp menu (front door) [D surface; P screen] | [-] NEW | not found in code | text search |  |
-| CH-W2 | WhatsApp: what is MCSA + install link [D surface; P screen] | [-] NEW | not found in code | text search |  |
+| CH-W1 | WhatsApp menu (front door) [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-W2 | WhatsApp: what is MCSA + install link [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-W3 | WhatsApp: distress message in → fixed help block only [D surface; P screen] | [-] NEW | not found in code | text search |  |
-| CH-W4 | WhatsApp: event notice and opt-out [D surface; P screen] | [-] NEW | not found in code | text search |  |
-| CH-U00 | USSD start [D draft; R build] | [-] NEW | not found in code | text search |  |
+| CH-W4 | WhatsApp: event notice and opt-out [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-U00 | USSD start [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U01 | USSD 1 Help now [D draft; R build] | [-] NEW | not found in code | text search |  |
 | CH-U02 | USSD 1.1 Show help numbers [D draft; R build] | [-] NEW | not found in code | text search |  |
 | CH-U03 | USSD 1.2 A counsellor calls me (+ done) [D draft; R build] | [-] NEW | not found in code | text search |  |
 | CH-U04 | USSD 1.3 Someone else is in danger [D draft; R build] | [-] NEW | not found in code | text search |  |
 | CH-U05 | USSD 1.4 Things are hard at home [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U06 | USSD 2 Meet-ups: pick province [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U07 | USSD 2 Meet-ups: town and events + SMS reminder [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U08 | USSD 3 A small step today [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U09 | USSD 4 Talk to a grootman [D draft; R build] | [-] NEW | not found in code | text search |  |
+| CH-U06 | USSD 2 Meet-ups: pick province [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-U07 | USSD 2 Meet-ups: town and events + SMS reminder [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-U08 | USSD 3 A small step today [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-U09 | USSD 4 Talk to a grootman [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U10 | USSD 4.1 Ask a grootman to call me [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U11 | USSD 4.2 Crews that meet near me [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U12 | USSD 5 Language [D draft; R build] | [-] NEW | not found in code | text search |  |
+| CH-U11 | USSD 4.2 Crews that meet near me [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
+| CH-U12 | USSD 5 Language [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |

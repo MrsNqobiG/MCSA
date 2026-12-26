@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 06, part 1: Playwright behaviour tests for MJ-30, MJ-31, MJ-32, N11, MJ-06 and MJ-09.

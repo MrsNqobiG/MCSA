@@ -51,6 +51,7 @@ export const actions: Actions = {
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });
+    if (r.reason === 'deleting') return fail(409, { message: 'You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy.' }); // L830
     return fail(400, { message: 'Could not send that. Nothing was sent.' });
   }
 };

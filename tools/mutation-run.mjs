@@ -52,6 +52,9 @@ export const MODULES = {
   'chain-check': { file: 'src/lib/server/chain-check.ts', tests: [T('chain-check'), T('audit-unwritten')] },
   'consent-wording': { file: 'src/lib/server/consent-wording.ts', tests: [T('consent-integrity'), T('consent-receipts'), T('identity-consent'), T('crisis-ask-now'), T('receipts'), T('firesides'), U('consent-notice'), U('consent-said-exactly')] },
   'crisis-consent': { file: 'src/lib/server/crisis-consent.ts', tests: [T('crisis-ask-now'), U('consent-said-exactly')] },
+  // L807: what tells a person that a man is not safe
+  'alert-outbox': { file: 'src/lib/server/alert-outbox.ts', tests: [T('alert-outbox'), T('staff-push')] },
+  'staff-push': { file: 'src/lib/server/staff-push.ts', tests: [T('staff-push')] },
   care: { file: 'src/lib/server/care.ts', tests: [T('care-conversation'), T('care-thread'), T('shared-phone-help'), T('rights-checkin'), T('care-edges')] },
   reports: { file: 'src/lib/server/reports.ts', tests: [T('reports'), T('report-decisions'), T('ai-moderation'), T('notices'), T('gh-harvest-adversarial'), T('walls'), T('own-post'), T('access-log'), T('reports-edges')] }
 };

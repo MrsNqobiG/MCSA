@@ -450,9 +450,9 @@ test('the phone\'s storage is full, so nothing can be written down: his log-out 
 });
 
 const isNamed = (page: Page, handle: string) => page.evaluate((t) => (localStorage.getItem('mcsa.whose.v1') ?? '').includes(t), tag(handle));
-const INBOX = 'Made up words of a brother';
+const INBOX = 'Made up words of a brother', ROW = { id: '11111111-1111-4111-8111-111111111111', handle: 'made_up_brother', state: 'open', last: INBOX, lastAt: new Date().toISOString(), unread: 0, mine: false };
 /** MCSA's own answer, with one made-up conversation in it while it says somebody is signed in */
-const withWords = (context: BrowserContext) => context.route('**/api/dm', async (r) => { const res = await r.fetch(), body = await res.json(); if (body.me) body.threads = [{ id: '11111111-1111-4111-8111-111111111111', handle: 'made_up_brother', state: 'open', last: INBOX, lastAt: new Date().toISOString(), unread: 0, mine: false }]; await r.fulfill({ response: res, json: body }); });
+const withWords = (context: BrowserContext) => context.route('**/api/dm', async (r) => { const res = await r.fetch(), body = await res.json(); if (body.me) body.threads = [ROW]; await r.fulfill({ response: res, json: body }); });
 /** the phone has no signal now, and somebody opens Messages */
 const noSignal = async (page: Page, context: BrowserContext) => { await page.goto('/works-offline.html'); await context.unroute('**/api/dm'); await context.route('**/api/**', (r) => r.abort()); await page.goto('/messages'); };
 const outWithNoSignal = async (page: Page, context: BrowserContext) => { await context.route('**/api/auth/signout', (r) => r.abort()); await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect.poll(() => owed(page)).toBe('o'); };
@@ -463,7 +463,7 @@ for (const how of ['the page is closed before MCSA answers the log-out', 'MCSA d
   if (how.startsWith('the page')) { await context.unroute('**/api/auth/signout'); await context.route('**/api/auth/signout', () => { /* on its way */ }); }
   await page.goto('/messages'); await expect(main(page), 'MCSA still says it is him').toContainText(INBOX); await page.waitForTimeout(700);
   if (!how.startsWith('the page')) { await page.goto('/messages'); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700); }
-  await page.goto('/works-offline.html'); expect.soft(await leftOf(page), 'nothing of his is on this phone').toEqual([]);
+  await page.goto('/works-offline.html'); expect.soft(await isNamed(page, a), 'his mark').toBe(false); expect.soft(await leftOf(page), 'nothing of his is on this phone').toEqual([]);
   await noSignal(page, context); await expect(main(page)).toContainText("Couldn't get your messages"); await expect(main(page)).not.toContainText(INBOX);
 });
 
@@ -482,4 +482,31 @@ test('F284: records of the last man are still here while his log-out is owed, an
   await context.route('**/api/auth/signout', (r) => r.abort()); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.setItem('mcsa.out.v1', 'o')); await context.clearCookies(); // as an earlier version could leave a phone
   await page.goto('/messages'); await expect(main(page)).toContainText('Sign in'); await page.waitForTimeout(700); expect(await owed(page), 'still owed').toBe('o');
   await noSignal(page, context); await expect(main(page)).toContainText("Couldn't get your messages"); await expect(main(page)).not.toContainText(INBOX);
+});
+
+/** MCSA answers the inbox as him, then ends his sign-in; the log-out's answer reaches the page first, and the inbox just after it, also on a page that asks to load again (that never comes) */
+async function outFirst(page: Page, context: BrowserContext) {
+  let got = () => {}, out = () => {}, landed = () => {}, asked = 0; const watch = await context.newPage(); await watch.goto('/works-offline.html'); // a page that waits to load again answers no questions: this one is asked
+  const late = new Promise<void>((ok) => { landed = ok; }), read = new Promise<void>((ok) => { got = ok; }), ended = new Promise<void>((ok) => { out = ok; });
+  await context.unroute('**/api/auth/signout'); await context.route('**/api/auth/signout', async (r) => { await read; const res = await r.fetch(); await r.fulfill({ response: res }); out(); });
+  await context.unroute('**/api/dm'); await context.route('**/api/dm', async (r) => { if (asked++) return r.fallback(); const res = await r.fetch(), body = await res.json(); expect(body.me, 'MCSA still says it is him').toBeTruthy(); got(); await ended;
+    await expect.poll(() => owed(watch)).toBeNull(); await r.fulfill({ response: res, json: { ...body, threads: [ROW] } }).catch(() => {}); landed(); });
+  await page.goto('/works-offline.html'); let opened = 0; await page.route((u) => u.pathname === '/messages', (r) => (opened++ ? undefined : r.continue()));
+  return { watch, late, again: () => opened > 1 };
+}
+for (const how of ['the page is about to load again', 'he has typed, so the page does not load again']) test(`F284: he logged out with no signal, and Messages is opened with signal; the log-out is answered first and the inbox lands after it, and ${how}: it is not kept`, async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await outWithNoSignal(page, context); const { watch, late, again } = await outFirst(page, context);
+  if (how.startsWith('he')) await page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { const t = setInterval(() => { if (document.querySelector('main')) dispatchEvent(new Event('input')); }, 20); setTimeout(() => clearInterval(t), 5000); }); }); // what a key in any box tells the page
+  await page.goto('/messages', { waitUntil: 'commit' }); await late; if (how.startsWith('he')) await expect(main(page)).toContainText(INBOX); await watch.waitForTimeout(1500); expect(again(), 'it asked to load again').toBe(!how.startsWith('he'));
+  expect.soft(await leftOf(watch), 'nothing of his is in this phone\'s stores, before the page is closed').toEqual([]); await page.close(); const next = watch; expect.soft(await leftOf(next), 'nor after it').toEqual([]); expect.soft(await isNamed(next, a), 'his mark').toBe(false);
+  await noSignal(next, context); await expect(main(next)).toContainText("Couldn't get your messages"); await expect(main(next)).not.toContainText(INBOX);
+});
+for (const who of ['another man', 'the same man']) test(`F284: Messages was opened while a log-out was owed, and stays open; ${who} signs in in another tab: the open page keeps his inbox and a message he can't send yet`, async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await outWithNoSignal(page, context);
+  await page.goto('/messages'); await expect(main(page)).toContainText(/Inbox/); await page.waitForTimeout(500); expect(await owed(page)).toBe('o'); await context.unroute('**/api/auth/signout');
+  await context.clearCookies({ name: 'mcsa_session' }); const other = await context.newPage(); await through(other, who === 'another man' ? b : a); await withWords(context);
+  await page.evaluate(() => { dispatchEvent(new Event('online')); }); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700);
+  await context.unroute('**/api/dm'); await context.route('**/api/**', (r) => r.abort()); await page.getByRole('link', { name: /made_up_brother/ }).click();
+  await page.getByLabel('Message made_up_brother').fill('Goes when there is signal'); await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('listitem').filter({ hasText: 'Goes when there is signal' })).toContainText('Not sent yet');
+  await other.goto('/messages'); await expect(main(other)).toContainText(INBOX); await expect(main(other).getByRole('link', { name: /made_up_brother/ })).toContainText('Not sent yet');
 });

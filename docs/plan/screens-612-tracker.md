@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 200 |
-| partly works | 148 |
+| partly works | 149 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 172 |
+| not found in code | 171 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 6 | 15 | 0 | 0 | 1 | 1 | 0 | 27 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 6 | 16 | 0 | 0 | 1 | 1 | 0 | 26 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -602,8 +602,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |
 | AD-14 | Config | [P] changed | partly works | set by hand | /admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built |
 | N67 | System health [B monitors; D views] | [-] keep | partly works | set by hand | /admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts — F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page |
-| N66 | Roster and staffing | [D] changed | partly works | set by hand | /admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts — F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself |
-| AD-15 | Load-shedding plan [D design; R build] | [-] keep | not found in code | text search |  |
+| N66 | Roster and staffing | [D] changed | partly works | set by hand | /admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts — F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself. Power cuts: AD-15 (F243) |
+| AD-15 | Load-shedding plan [D design; R build] | [-] keep | partly works | set by hand | /admin/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cuts.spec.ts — F243: an admin types in the cuts, sees who is on duty then and where a backup is short; staff see it on their own shift. No schedule source (it may cost money: the operator decides). Not built: saving things ahead on phones, and the note to men (X-10), which needs the area a man picks |
 | AD-16 | Demo and hallway-test controls | [D] changed | not found in code | text search |  |
 | CP-01 | Partner verification review [D role; R screen] | [-] keep | not found in code | text search |  |
 | CP-02 | Partner listing editor | [P] changed | not found in code | text search |  |

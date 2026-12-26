@@ -52,6 +52,7 @@
       "lookAsked": "You see this because you are an admin.",
       "lookAnswered": "You see this because you asked for a second look.",
       "inviteWrong": "You see this because you are an admin.",
+      "powerCut": "You see this because you work here.",
       "rotaAsked": "You see this because you work here.",
       "rotaOff": "You see this because you work here.",
       "rotaNo": "You see this because you planned the shift.",

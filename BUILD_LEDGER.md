@@ -8980,3 +8980,9 @@ GUARD: `tests/tier1/grootman-heavy.test.ts`, `tests/e2e/grootman-heavy.spec.ts`
 - **BUILT:** `/numbers`, for anyone, signed in or not, also a man who is banned and a professional who waits. Each number on it is read from the setting the app works with. The test counts real groups with those settings, so the page and the app can't drift apart.
 - **LAUNCH LIST:** `papers-second-server` (asked for by the supervisor, from PR 124): with two servers, a deleted professional's papers go from one disk only. It blocks production until a person signs it.
 GUARD: `tests/tier1/numbers-page.test.ts`, `tests/e2e/numbers.spec.ts`, `scripts/audit/prelaunch-gates.mjs`
+
+### F243 — Power cuts and who is on duty (AD-15, partly) (26 Dec 2026)
+- **Limits first:** the app fetches no schedule; somebody types it. A schedule service may cost money, so the operator picks it (§12.2, §12.3). One more backup in a cut is a stand-in. It looks at the plan, not at who is really on call. Men are told nothing yet (X-10), and phones save nothing ahead. We don't ask staff where they live, so everybody on duty then is told, whatever the province.
+- **BUILT:** migration 0153, `/admin/power-cuts`: the cuts by province, who is on the plan then, and the hours that are short of one on call and two backups. A short one waits on `/admin`. A cut shows on the shift of the one who works then (`/staff/rota`). The same cut typed twice is one.
+- **OPEN (operator):** who supervises professionals (N48)? The screens list wants a supervisor who can open a flagged thread, scoped and logged. Nobody holds that role, so N48 is not started.
+GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cuts.spec.ts`

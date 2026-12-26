@@ -14,6 +14,7 @@ import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
 import { rotaNos } from './rota';
+import { cutsShort } from './power-cuts';
 import { reportsWaiting } from './transparency';
 
 /** N62 (F234) — how many of each thing wait for an admin. Counts only: no names, no words. Each is counted on its own; one that fails is null ("we can't tell"), never 0. */
@@ -30,6 +31,7 @@ const COUNTS = {
   rechecks: () => count(`FROM operational.accounts a WHERE ${RECHECK_DUE}`),
   looks: looksWaiting,
   rota: rotaNos,
+  cuts: cutsShort,
   sessions: sessionsWaiting,
   contact: contactWaiting,
   fund: fundWaiting,

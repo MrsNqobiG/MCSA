@@ -18,7 +18,9 @@
   {:else if data.shifts.length}
     <p>Say yes or no to each. You can change your answer until it starts. A no needs no reason.</p>
     {#if data.role === 'expert'}<p>This does not switch your alerts on. When your shift starts, put yourself on call.</p>{/if}
+    {#if !data.cuts}<p role="alert">We could not check for power cuts just now.</p>{/if}
     <ul class="rows">{#each data.shifts as s (s.id)}<li data-answer={s.answer ?? 'none'}><b>{DUTY[s.duty]}</b><span>{at(s.from)} to {at(s.to)}</span><span>{s.answer === 'yes' ? 'You said yes.' : s.answer === 'no' ? 'You said no. The team finds somebody else.' : 'You have not answered yet.'}</span>
+      {#each data.cuts?.[s.id] ?? [] as c (c.where + c.from)}<p class="box" data-cut>A power cut is planned: {c.where.replace('The whole', 'the whole')}, {at(c.from)} to {at(c.to)}. If you are there, charge your phone first, and tell the team if you can't stay reachable.</p>{/each}
       {#if s.from > data.now}<div class="row">{#each ['yes', 'no'] as say (say)}{#if s.answer !== say}<form method="POST"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="say" value={say} /><button class:ghost={say === 'no'} aria-label="{say === 'yes' ? 'Yes, I can' : "No, I can't"}: {at(s.from)}">{say === 'yes' ? 'Yes, I can' : "No, I can't"}</button></form>{/if}{/each}</div>{/if}</li>{/each}</ul>
   {:else}<p>Nothing is planned for you.</p>{/if}
   <a class="back" href={home}>Back to your desk</a>

@@ -1592,7 +1592,7 @@
     "N66": {
       "status": "partly",
       "evidence": "/admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts",
-      "note": "F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself"
+      "note": "F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself. Power cuts: AD-15 (F243)"
     },
     "N65": {
       "status": "partly",
@@ -1613,6 +1613,11 @@
       "status": "works",
       "evidence": "/numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts",
       "note": "F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician"
+    },
+    "AD-15": {
+      "status": "partly",
+      "evidence": "/admin/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cuts.spec.ts",
+      "note": "F243: an admin types in the cuts, sees who is on duty then and where a backup is short; staff see it on their own shift. No schedule source (it may cost money: the operator decides). Not built: saving things ahead on phones, and the note to men (X-10), which needs the area a man picks"
     }
   }
 }

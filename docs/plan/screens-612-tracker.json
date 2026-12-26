@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 200,
-    "partly": 148,
+    "partly": 149,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 172,
+    "not-found": 171,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5679,7 +5679,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts",
-      "note": "F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself"
+      "note": "F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself. Power cuts: AD-15 (F243)"
     },
     {
       "code": "AD-15",
@@ -5687,10 +5687,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cuts.spec.ts",
+      "note": "F243: an admin types in the cuts, sees who is on duty then and where a backup is short; staff see it on their own shift. No schedule source (it may cost money: the operator decides). Not built: saving things ahead on phones, and the note to men (X-10), which needs the area a man picks"
     },
     {
       "code": "AD-16",

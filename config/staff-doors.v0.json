@@ -296,6 +296,7 @@
     "admin/incidents/breach",
     "admin/rights",
     "admin/rota",
+    "admin/power-cuts",
     "admin/transparency",
     "staff/guide",
     "staff/practice",

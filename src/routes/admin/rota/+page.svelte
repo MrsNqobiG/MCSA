@@ -48,6 +48,7 @@
     </form>
     {:else}<p>There is nobody to put on yet.</p>{/if}
   {/if}
+  <a class="back" href="/admin/power-cuts">Power cuts</a>
   <a class="back" href="/admin">Admin home</a>
 </main>
 

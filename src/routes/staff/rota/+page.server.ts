@@ -3,13 +3,14 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { answerRota, myRota } from '$lib/server/rota';
+import { cutsIn } from '$lib/server/power-cuts';
 
 export const csr = false;
 const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin']);
 /** N66 (F238): his own shifts on the plan, and his yes or no. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = staff(locals); try { return { down: false, role: me.role, now: new Date().toISOString(), shifts: await myRota(me.accountId) }; } catch { return { down: true, role: me.role, now: '', shifts: [] }; }
+  const me = staff(locals); try { const shifts = await myRota(me.accountId); return { down: false, cuts: await cutsIn(shifts).catch(() => null), role: me.role, now: new Date().toISOString(), shifts }; } catch { return { down: true, cuts: null, role: me.role, now: '', shifts: [] }; }
 };
 export const actions: Actions = {
   default: async ({ locals, request }) => {

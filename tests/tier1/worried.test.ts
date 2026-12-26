@@ -247,7 +247,7 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     expect(new Set(told.map((t) => t.line))).toEqual(new Set([cfg.alertText]));
     told.length = 0;
     await send(await man(), a);
-    expect(told, 'the same waiting case never alerts twice').toEqual([]);
+    expect(told, 'a waiting case somebody was told of lately does not alert again').toEqual([]);
     await w.claimWorry(c, p2.id);
     await send(await man(), a);
     expect(told.map((t) => t.who)).toEqual([p2.id]);
@@ -263,6 +263,80 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     const c = await man();
     expect(await w.raiseWorry({ accountId: m.id, aboutHandle: c.handle, from: 'brother' }, async () => { throw new Error('synthetic'); })).toEqual({ ok: true, onDuty: true });
     expect(await caseOf(c)).toHaveLength(1);
+  });
+
+  // Review, 26 Dec: a worry must never wait with nobody told
+  const toldOf = async (c: string) => (await cl.query(`SELECT told_at FROM clinical.worries WHERE id = $1`, [c])).rows[0].told_at as Date | null;
+  const quiet = () => cl.query(`UPDATE clinical.worries SET told_at = now() WHERE closed_at IS NULL`); // the ones other tests left are not due
+  const onNow = (p: Who) => op.query(`UPDATE operational.on_call SET active = true WHERE account_id = $1`, [p.id]);
+  const who = () => told.map((t) => t.who).sort();
+
+  it('raised with nobody on call: the background check tells whoever is on call next, once', async () => {
+    await quiet();
+    const p = await pro('off'), { c } = await raised();
+    await w.alertWaiting(tell);
+    expect([told, await toldOf(c)]).toEqual([[], null]);
+    await onNow(p);
+    await w.alertWaiting(tell);
+    expect(who()).toEqual([p.id]); expect(new Set(told.map((t) => t.line))).toEqual(new Set([cfg.alertText]));
+    await w.alertWaiting(tell);
+    expect(told).toHaveLength(1);
+  });
+
+  it('he goes on call while a worry waits: he is told at once, though the others were told before; never of one about himself', async () => {
+    await quiet();
+    const p = await pro(), late = await pro('off'); await raised(); told.length = 0;
+    const { setOnCall } = await import('../../src/lib/server/bookings');
+    expect((await setOnCall(late.id, true, tell)).ok).toBe(true);
+    expect(who()).toEqual([late.id]);
+    await cl.query(`UPDATE clinical.worries SET claimed_by = $1, claimed_at = now(), claimed_until = now() + interval '1 hour' WHERE closed_at IS NULL AND about_ref <> $1`, [p.id]);
+    const him = await pro('off'); told.length = 0; await send(await man(), him); told.length = 0;
+    await setOnCall(him.id, true, tell);
+    expect(told, 'the only one waiting is about him').toEqual([]);
+    await cl.query(`UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL WHERE closed_at IS NULL AND claimed_by = $1`, [p.id]);
+  });
+
+  it('put back, or the claim ran out: the others are told', async () => {
+    await quiet();
+    const p = await pro(), p2 = await pro(), { c } = await raised();
+    await w.claimWorry(c, p.id); told.length = 0;
+    await w.putBackWorry(c, p.id, tell);
+    expect(who(), 'not the one who has just put it back').toEqual([p2.id]);
+    await w.claimWorry(c, p.id); told.length = 0;
+    await w.alertWaiting(tell);
+    expect(told, 'held: nobody is told').toEqual([]);
+    await cl.query(`UPDATE clinical.worries SET told_at = now() - interval '2 minutes', claimed_until = now() - interval '1 minute' WHERE id = $1`, [c]);
+    await w.alertWaiting(tell); await w.alertWaiting(tell);
+    expect(who()).toEqual([p.id, p2.id].sort());
+  });
+
+  it('a second man\'s report alerts again when the last alert reached nobody, or was long ago', async () => {
+    await quiet();
+    const { a, c } = await raised(), p = await pro();
+    await send(await man(), a);
+    expect(who()).toEqual([p.id]);
+    await cl.query(`UPDATE clinical.worries SET told_at = now() - make_interval(hours => $2) - interval '1 minute' WHERE id = $1`, [c, cfg.alertAgainHours]);
+    await send(await man(), a);
+    expect(who()).toEqual([p.id, p.id]);
+  });
+
+  it('an alert that failed counts as nobody told, and is tried again; several waiting are one alert each', async () => {
+    await quiet();
+    const p = await pro(), one = await raised(), two = await raised(); told.length = 0;
+    await cl.query(`UPDATE clinical.worries SET told_at = NULL WHERE id = ANY($1::uuid[])`, [[one.c, two.c]]);
+    await w.alertWaiting(async () => { throw new Error('synthetic'); });
+    expect(await toldOf(one.c)).toBeNull();
+    await w.alertWaiting(tell);
+    expect(who()).toEqual([p.id]); expect(await toldOf(two.c)).not.toBeNull();
+  });
+
+  it('a professional the worry is about is never told, by any of these ways', async () => {
+    await quiet();
+    const p = await pro(); await send(await man(), p);
+    await w.alertWaiting(tell);
+    expect(told).toEqual([]);
+    const p2 = await pro(); await w.alertWaiting(tell);
+    expect(who()).toEqual([p2.id]);
   });
 
   // operator, 25 Dec: "a professional can re-read a worry he has already claimed during a lockdown, every read is logged, and unclaimed worries stay closed"

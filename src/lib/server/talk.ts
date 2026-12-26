@@ -1,6 +1,6 @@
 import cfg from '../../../config/dm.v0.json';
-import type { PoolClient } from 'pg';
 import { getPool } from './db';
+import { inTx, oneTurn } from './one-turn';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
 import { account, metKind, openTo, type Met } from './dm';
@@ -21,19 +21,6 @@ const MASKED = `r.status IN ('waiting', 'not_now') AND ${IN_DAYS}`;
 const REACHABLE = `NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = r.from_id AND b.blocked_id = r.to_id) OR (b.blocker_id = r.to_id AND b.blocked_id = r.from_id))
   AND NOT EXISTS (SELECT 1 FROM operational.accounts x WHERE x.id IN (r.from_id, r.to_id) AND (x.deletion_requested_at IS NOT NULL OR x.role IN ('moderator', 'admin') OR (x.role = 'expert' AND x.expert_status = 'verified')))`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function inTx<T>(job: (q: PoolClient) => Promise<T>): Promise<T> {
-  const q = await getPool('operational').connect();
-  try {
-    await q.query('BEGIN');
-    const out = await job(q);
-    await q.query('COMMIT');
-    return out;
-  } catch (e) {
-    await q.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally { q.release(); }
-}
 
 export type Standing =
   | { state: 'open'; threadId: string | null } // a conversation exists, or needs no request (crew mates)
@@ -87,8 +74,7 @@ export async function ask(meId: string, handle: string, note: string): Promise<A
   if (now) return now;
   // counted and written in one turn per man, so many taps at once can't pass the daily number; one live request per pair,
   // whichever way round, so two men asking each other at the same moment leave one
-  const r = await inTx(async (q) => {
-    await q.query(`SELECT pg_advisory_xact_lock(hashtext('talk'), hashtext($1))`, [meId]);
+  const r = await oneTurn('talk', meId, async (q) => {
     const today = (await q.query(`SELECT count(*)::int AS n FROM operational.talk_requests WHERE from_id = $1 AND asked_at > now() - interval '1 day'`, [meId])).rows[0].n;
     return today >= A.perDay ? null : (await q.query(`INSERT INTO operational.talk_requests (from_id, to_id, note) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id, line || null]));
   });

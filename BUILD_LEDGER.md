@@ -8102,4 +8102,5 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 ### G107 — "Pull up to the fire": Your week, Days you showed up, a milestone (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up days. The brief does not name these screens; its rule "each screen has one strong thing" is used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
 - **WHAT:** the cards are gone. His days are the large number on Your week, his total on Days you showed up, and the name of what he reached on a milestone. Each day he came is a round ember. Words, order, what is counted and who sees it are as they were; still nothing about the days he was not here. After review (26 Dec): a 0 is the same size as the other two numbers, so a quiet week is not a telling-off.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the milestone he reached. The rest stays open.
 GUARD: `tests/e2e/fire-days.spec.ts` (the five look tests failed on the old pages; the sixth holds what must not change), `tests/e2e/progress.spec.ts` (unchanged)

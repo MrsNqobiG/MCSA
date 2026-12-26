@@ -24,7 +24,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, dt, dd')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button, a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${b.width}x${b.height}`); }
-        for (const e of el.querySelectorAll('section, dl > div')) if (getComputedStyle(e).boxShadow !== 'none') out.push('a box');
+        for (const e of el.querySelectorAll('section, dl > div')) if ((getComputedStyle(e).boxShadow !== 'none') !== e.matches('.card')) out.push('a box, or the milestone without its card'); // operator, 26 Dec
         return out; }), path).toEqual([]);
       expect((await new AxeBuilder({ page }).include('main').analyze()).violations.map((v) => v.id + ' ' + v.nodes[0]?.target), path).toEqual([]);
     }

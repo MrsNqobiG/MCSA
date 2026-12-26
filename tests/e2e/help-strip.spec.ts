@@ -19,8 +19,8 @@ for (const theme of ['light', 'dark'] as const)
         const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
         const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
         const k = img.width / 390;
-        return (spots as number[][]).map(([a, d]) => [...x.getImageData(Math.round(a * k), Math.round(d * k), 1, 1).data].slice(0, 3).join(','));
-      }, [png, [[4, b.y + b.height / 2], [195, 4], [386, b.y + b.height / 2], [4, b.y + b.height + 12]]] as const);
+        return spots.map(([a, d]) => [...x.getImageData(Math.round(a * k), Math.round(d * k), 1, 1).data].slice(0, 3).join(','));
+      }, [png, [[4, b.y + b.height / 2], [195, 4], [386, b.y + b.height / 2], [4, b.y + b.height + 12]]] as [string, number[][]]);
       expect(new Set(seen).size, `${url}: ${seen.join(' | ')}`).toBe(1);
       expect(seen[0].split(',').map(Number).every((n) => (theme === 'dark' ? n < 60 : n > 200)), `${url}: ${seen[0]}`).toBe(true);
       expect((await behind(page)).join(' '), `${url}: what shows when he pulls the page down past its top`).toBe(`${seen[0]} ${seen[0]}`);

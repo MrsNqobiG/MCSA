@@ -9015,4 +9015,5 @@ GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `scripts/
 - **BUILT:** migration 0157. An admin writes a thank-you, with an award name if it is one. The professional is told, and reads it at `/expert/thanks` with who wrote it. The same page shows his sessions this month and his fullest month.
 - **RULES HELD BY THE SERVER:** only a checked professional can be thanked; the same form sent twice thanks him once; only he and the admins read it, never men; it is in his download and goes with his account.
 - **OPEN (operator):** is "sessions in his fullest month" the right personal best?
-GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`
+- **CAUGHT BY THE FULL RUN:** the "why you see this" line for a thank-you did not start from the reader himself, as every one must. The line was reworded; the test was not touched.
+GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`, `tests/unit/batch-08-part3.test.ts`

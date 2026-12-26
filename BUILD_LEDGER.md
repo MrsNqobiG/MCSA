@@ -8252,6 +8252,16 @@ GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no b
 - **A test that failed 2 times in 60 on a busy computer:** "a reaction the server refused makes no tone". At the moment the offline worker takes over, a request can go around the answer the test makes up, and the real server said yes; the tone was right. The test now runs without the worker, as `mutes.spec.ts` does: 70 of 70. What it checks is the same. About 30 other test files also make up answers with the worker on. None has failed this way, so they are left as they are.
 - **Not in here yet:** PRs 84 and 91, which go in first. `main` comes in once more after them.
 GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages), `tests/e2e/best-motion.spec.ts`
+### G79 — A brighter, warmer dark mode (25 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
+- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
+- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
+- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
+- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
+- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
+- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
+GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
+
 
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
@@ -8271,6 +8281,16 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
+
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.

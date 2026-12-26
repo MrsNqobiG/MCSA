@@ -49,11 +49,11 @@
       "webpBytes": 11764
     },
     "room-faith": {
-      "from": "sunrise.webp",
+      "from": "docs/design/fire-2026-12-25/img/r-faith.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 2867,
-      "webpBytes": 3762
+      "avifBytes": 3617,
+      "webpBytes": 3982
     },
     "room-bmj": {
       "from": "open-hand.webp",
@@ -84,5 +84,5 @@
       "webpBytes": 1958
     }
   },
-  "version": "254843cca4"
+  "version": "1118ea49dd"
 }

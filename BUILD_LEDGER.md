@@ -8132,3 +8132,9 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - To find the rest at once, the tests that log out or delete were run in Firefox on a throwaway build in which every store counts as left open. Ten files had the weakness, L842's four checks among them: the messages store can also hold this phone's random number, written by a later look.
 - **Now:** `tests/e2e/left.ts` holds L842's check, for all of them. In Firefox only, a store is let off if it has the mark, nothing in any other table, and no key but a new unused one and, in the private stores, that number. The same sweep then found none.
 GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F278 — Two Firefox tests that could go red by chance (26 Dec 2026)
+**Limits first:** test only; nothing in the app changes.
+- FINDING (`early-press-stuck.spec.ts`, "leaves the note beside the queue still opening"): red 5 of 40, twice over. The test makes its account without the sign-up page, then waited half a second for the app to write down whose phone it is. When that came later, the early press kept nothing, which is right when nobody is named. A real man is named at once: signing up, signing in and a recovery code each set the cookie the early press reads. Now the test waits until he is named, not for a time.
+- FINDING (`first-draw.spec.ts`, "so is every other page"): one test opened all 169 pages. In CI's Firefox it used 2.4 of its 3 minutes; here it ran out once. Now four tests share the pages, each with the same limit, and every page is still opened.
+GUARD: `tests/e2e/early-press-stuck.spec.ts`, `tests/e2e/first-draw.spec.ts`

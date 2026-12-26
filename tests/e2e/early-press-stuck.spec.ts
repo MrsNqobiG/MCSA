@@ -13,10 +13,12 @@ test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — th
 const PASS = 'correct horse battery', name = () => 'ep_' + Math.random().toString(36).slice(2, 10);
 const settle = (page: Page, url: string) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto(url)]);
 const make = async (page: Page, handle: string) => { await page.goto('/help'); expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [handle, PASS])).toBe(200); };
+/** the app has written down whose phone it is. The pages he signs in on say so at once, in a cookie; `make` goes round them, and an early press keeps nothing for nobody. */
+const named = (page: Page) => expect.poll(() => page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return !!w.men[w.now]; }), { timeout: 20_000 }).toBe(true);
 async function signIn(page: Page, handle: string) {
   await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
   await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/);
-  await expect.poll(() => page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return !!w.men[w.now]; }), { timeout: 20_000 }).toBe(true);
+  await named(page);
 }
 const databases = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 const beside = async (page: Page) => (await databases(page)).includes('mcsa-queue~1');
@@ -107,7 +109,7 @@ test('nobody has signed in since the log-out: the numbers, and nothing is made',
 const logOutIn = async (tab: Page) => { await tab.locator('[data-action="logOut"]').click(); await tab.locator('[data-action="logOutNow"]').click(); };
 /** he pressed early, has come back, and the question stands on HELP; his settings are open in another tab */
 async function asked(page: Page, context: BrowserContext) {
-  const a = name(); await make(page, a); await settle(page, '/?screen=home'); await page.waitForTimeout(500);
+  const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page);
   const other = await context.newPage(); await settle(other, '/?screen=settings');
   await pressEarly(page); await settle(page, '/'); await expect(ask(page)).toBeVisible();
   return other;
@@ -144,7 +146,7 @@ test.describe('Firefox keeps a store open to a page that has gone (L795)', () =>
   test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' }); // the note is made for Firefox only; this checks the note, not Firefox itself
   const left = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('mcsa.leftopen.v1') ?? '[]') as string[]);
   for (const beside of [false, true]) test(`an early press that leaves ${beside ? 'the note beside the queue' : 'the queue'} still opening writes it down, and the app reads it`, async ({ page }) => {
-    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await page.waitForTimeout(500);
+    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page);
     const store = beside ? 'mcsa-queue~1' : 'mcsa-queue';
     await page.evaluate((owed) => { sessionStorage.clear(); if (owed) localStorage.setItem('mcsa.left.mcsa-queue', 'x'); }, beside);
     await pressEarly(page); expect(await left(page), 'answered: crossed off').toEqual([]);

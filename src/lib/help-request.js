@@ -54,7 +54,7 @@ export function createHelpRequester(deps) {
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : ''); // F271: it is with the team, whatever comes after
+      if (outcome === 'sent' || !run.went) deps.setState(outcome === 'sent' ? (line ?? 'sent') : ''); // F281: it is with the team, whatever comes after
       if (outcome === 'ask' && !run.went) deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
@@ -65,7 +65,7 @@ export function createHelpRequester(deps) {
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
-  /** F271 (operator, 30 Nov, "do both"): the team has it, without his name, because the server could not tell who he is just now. The page and
+  /** F281 (operator, 30 Nov, "do both"): the team has it, without his name, because the server could not tell who he is just now. The page and
    *  the kept copy go on, to put his name to the same request; from here on nothing says that it has not gone. @param {any} run @param {string | undefined} line */
   function went(run, line) {
     if (!run.went) void deps.markWent?.(run.ref).catch(() => {});

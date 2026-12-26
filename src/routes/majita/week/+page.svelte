@@ -23,7 +23,7 @@
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
       <dl aria-label="Your week">
-        <div class="stat"><dt>{copy.daysLabel}</dt><dd data-week="days">{got.week.days}</dd></div>
+        <div class="stat"><dt>{copy.daysLabel}</dt><dd data-week="days" class:big={got.week.days > 0}>{got.week.days}</dd></div>
         <div class="stat"><dt>{copy.backedLabel}</dt><dd data-week="backed">{got.week.backed}</dd></div>
         <div class="stat"><dt>{copy.stepsLabel}</dt><dd data-week="steps">{got.week.steps}</dd></div>
       </dl>
@@ -46,6 +46,6 @@
   dl { margin: 0; border-top: 1px solid var(--lk-hair); }
   .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--lk-hair); }
   dt { min-width: 0; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); font-weight: 600; }
-  .stat:first-child dd { font-size: calc(84px * var(--lk-a)); line-height: 0.9; }
-  dd { margin: 0; font: 500 calc(44px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); font-variant-numeric: lining-nums; }
+    dd { margin: 0; font: 500 calc(44px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); font-variant-numeric: lining-nums; }
+  .big { font-size: calc(84px * var(--lk-a)); line-height: 0.9; } /* only a day he came is large: a big 0 would read as a telling-off */
 </style>

@@ -48,3 +48,10 @@ test('the months show the days he was here and nothing about the others', async 
   await expect(page.locator('main li')).toHaveCount(10); // a day he was not here has no mark, no gap and no word
   await expect(page.locator('main')).not.toContainText(/missed|streak|in a row/i);
 });
+
+test('in a quiet week the 0 is no larger than the other two numbers', async ({ page }) => {
+  await page.route('**/api/me/progress', (r) => r.fulfill({ json: { ok: true, progress: { days: ['2026-12-01'], weekStart: '2026-12-21', backedThisWeek: 0, milestones: [] } } }));
+  await page.goto(PAGES[0]); await expect(page.locator('[data-quiet-week]')).toBeVisible();
+  await expect(page.locator('[data-week]')).toHaveText(['0', '0', '0']);
+  expect(await page.locator('[data-week]').evaluateAll((all) => new Set(all.map((e) => getComputedStyle(e).fontSize)).size)).toBe(1);
+});

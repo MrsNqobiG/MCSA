@@ -1,0 +1,505 @@
+its    —
+  ✓  198 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /crews/start (2.7s)
+A11Y /events                              fits    —
+  ✓  199 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /events (2.0s)
+A11Y /events/linkups                      fits    —
+  ✓  200 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /events/linkups (1.9s)
+A11Y /events/linkups/new                  fits    —
+  ✓  201 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /events/linkups/new (2.1s)
+  ✓  195 [firefox] › tests/e2e/bookings-native.spec.ts:97:1 › F21, HP-26, HP-27, HP-28, HP-31: two questions once, reminders saved, a new time in one step, honest when it fails (15.5s)
+A11Y /firesides/request                   fits    —
+  ✓  202 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /firesides/request (2.4s)
+A11Y /firesides/ritual                    fits    —
+  ✓  204 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /firesides/ritual (3.4s)
+A11Y /firesides/rules                     fits    —
+  ✓  205 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /firesides/rules (2.5s)
+A11Y /firesides/timeout                   fits    —
+  ✓  206 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /firesides/timeout (2.3s)
+A11Y /for-family                          fits    —
+  ✓  207 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /for-family (2.6s)
+  ✓  203 [firefox] › tests/e2e/bookings-native.spec.ts:165:1 › F21, HP-29, N29: after the session he can say how it was, change it and take it back; the professional never gets it (15.0s)
+A11Y /goodbye                             fits    —
+  ✓  208 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /goodbye (2.3s)
+A11Y /lock/pin                            fits    —
+  ✓  210 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /lock/pin (2.4s)
+A11Y /lock/unlock                         fits    —
+  ✓  211 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /lock/unlock (2.7s)
+[WebServer] {"t":"2026-12-25T23:33:29.321Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:33:29.322Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:33:29.324Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+A11Y /majita/map                          fits    —
+  ✓  212 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /majita/map (2.7s)
+A11Y /majita/new-brothers                 fits    —
+  ✓  213 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /majita/new-brothers (2.4s)
+A11Y /majita/week/check-ins               fits    —
+  ✓  214 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /majita/week/check-ins (1.9s)
+  ✓  209 [firefox] › tests/e2e/bookings-native.spec.ts:200:1 › HP-30: he shares how it went in one place he picks, sees who will see it, and never names the professional (14.0s)
+A11Y /majita/week                         fits    —
+  ✓  215 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /majita/week (3.4s)
+A11Y /messages/notices                    fits    —
+  ✓  217 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /messages/notices (2.7s)
+A11Y /messages/notices/decision           fits    —
+  ✓  218 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /messages/notices/decision (2.5s)
+A11Y /messages/why                        fits    —
+  ✓  219 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /messages/why (2.2s)
+  ✓  216 [firefox] › tests/e2e/bookings.spec.ts:9:1 › a member books a verified expert; the expert confirms and goes on call (9.8s)
+  ✓  221 [firefox] › tests/e2e/brothers-fund.spec.ts:15:1 › signed out: he is asked to sign in, and the desk is closed to him (2.2s)
+A11Y /partners                            fits    —
+  ✓  220 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /partners (2.8s)
+A11Y /pass-it-down                        fits    —
+  ✓  223 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /pass-it-down (2.6s)
+A11Y /posts/held                          fits    —
+  ✓  224 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /posts/held (2.5s)
+A11Y /posts/report                        fits    —
+  ✓  225 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /posts/report (2.5s)
+[WebServer] {"t":"2026-12-25T23:33:59.322Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:33:59.323Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:33:59.324Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+A11Y /profile/avatar                      fits    —
+  ✓  226 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/avatar (2.1s)
+A11Y /profile/awards                      fits    —
+  ✓  227 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/awards (2.2s)
+A11Y /profile/days                        fits    —
+  ✓  222 [firefox] › tests/e2e/brothers-fund.spec.ts:22:1 › empty, then money: he asks, an admin says yes, the balance drops, he reads it; a brother is named (14.5s)
+  ✓  228 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/days (2.8s)
+A11Y /profile/milestones                  fits    —
+  ✓  230 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/milestones (2.5s)
+A11Y /profile/preview                     fits    —
+  ✓  231 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/preview (2.6s)
+A11Y /rally/confirm                       fits    —
+  ✓  232 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /rally/confirm (2.4s)
+  ✓  229 [firefox] › tests/e2e/care-thread.spec.ts:17:1 › he asks for help, writes, is answered, closes the messages, and writes again (10.0s)
+A11Y /rally/request                       fits    —
+  ✓  233 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /rally/request (2.2s)
+A11Y /recover/cant-get-in                 fits    —
+  ✓  235 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /recover/cant-get-in (2.3s)
+A11Y /safety/block                        fits    —
+  ✓  236 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /safety/block (2.4s)
+A11Y /session-expired                     fits    —
+  ✓  237 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /session-expired (2.4s)
+  ✓  234 [firefox] › tests/e2e/care-thread.spec.ts:65:1 › signed out: the page still gives the numbers, and no thread; an expert without the claim is refused (7.5s)
+  ✓  239 [firefox] › tests/e2e/care-thread.spec.ts:74:1 › works with JavaScript off (2.1s)
+A11Y /profile/pros                        fits    —
+  ✓  238 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/pros (2.4s)
+  ✓  240 [firefox] › tests/e2e/care-thread.spec.ts:85:1 › from the crisis screen: once his request is sent, the link under the numbers opens his messages (2.6s)
+A11Y /settings/area                       fits    —
+  ✓  241 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/area (2.7s)
+  ✓  242 [firefox] › tests/e2e/challenges.spec.ts:23:1 › signed out: every page says so and offers the way in; the server refuses (2.7s)
+[WebServer] {"t":"2026-12-25T23:34:29.343Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:34:29.345Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:34:29.346Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:34:29.346Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+A11Y /profile/edit                        fits    —
+  ✓  243 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /profile/edit (3.5s)
+A11Y /privacy/receipts                    fits    —
+  ✓  245 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /privacy/receipts (2.4s)
+A11Y /privacy/receipts/1                  fits    —
+  ✓  246 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /privacy/receipts/1 (1.8s)
+A11Y /settings/contact                    fits    —
+  ✓  247 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/contact (1.9s)
+  ✓  244 [firefox] › tests/e2e/challenges.spec.ts:45:3 › with the database › Man Power: he switches it on, a finished lesson earns it once, he pauses it, then clears it (7.5s)
+A11Y /settings/phone-mode/mix             fits    —
+  ✓  248 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/phone-mode/mix (2.6s)
+A11Y /settings/waiting                    fits    —
+  ✓  250 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/waiting (2.1s)
+  ✓  249 [firefox] › tests/e2e/challenges.spec.ts:88:3 › with the database › Learn: a new man starts at nothing, not at the demo’s progress; finishing a lesson says what he earned (BM-25) (4.4s)
+A11Y /settings/devices                    fits    —
+  ✓  251 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/devices (2.8s)
+A11Y /settings/keep-account               fits    —
+  ✓  253 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/keep-account (2.5s)
+A11Y /settings/shared-phone               fits    —
+  ✓  254 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/shared-phone (2.4s)
+A11Y /settings/low-battery                fits    —
+  ✓  255 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/low-battery (2.2s)
+A11Y /better-man/downloads                fits    —
+  ✓  256 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /better-man/downloads (3.3s)
+A11Y /messages/lock-preview               fits    —
+  ✓  257 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /messages/lock-preview (2.6s)
+A11Y /settings/notifications              fits    —
+  ✓  258 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/notifications (2.1s)
+[WebServer] {"t":"2026-12-25T23:34:59.349Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:34:59.350Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:34:59.351Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:34:59.351Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+A11Y /settings/backup                     fits    —
+  ✓  259 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/backup (2.5s)
+  ✓  252 [firefox] › tests/e2e/challenges.spec.ts:104:3 › with the database › a challenge: sent, accepted, played and cheered, finished, and on the board; never a number (21.0s)
+A11Y /welcome/ready                       fits    —
+  ✓  260 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/ready (2.6s)
+  ✓  261 [firefox] › tests/e2e/challenges.spec.ts:180:3 › with the database › "No thanks" is his alone and costs nothing (4.1s)
+A11Y /messages/[id]/info                  fits    —
+  ✓  262 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /messages/[id]/info (2.5s)
+  ✓  263 [firefox] › tests/e2e/challenges.spec.ts:196:3 › with the database › the server cannot be reached: the page says so and can try again (2.4s)
+A11Y /settings/blocked                    fits    —
+  ✓  264 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/blocked (2.6s)
+  ✓  265 [firefox] › tests/e2e/challenges.spec.ts:206:3 › with the database › the walkthrough: four stops, forward and back, and Skip from any of them (2.0s)
+A11Y /settings/blocked/unblock            fits    —
+  ✓  266 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/blocked/unblock (2.3s)
+  ✓  267 [firefox] › tests/e2e/checkin-session-race.spec.ts:30:3 › the heaviest mood, tapped before the session check answers, still reaches the server (2.0s)
+A11Y /settings/about                      fits    —
+  ✓  268 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/about (2.7s)
+  ✓  269 [firefox] › tests/e2e/checkin-session-race.spec.ts:30:3 › an ordinary mood, tapped before the session check answers, still reaches the server (2.1s)
+A11Y /settings/download-data              fits    —
+  ✓  270 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/download-data (2.5s)
+  ✓  271 [firefox] › tests/e2e/checkin-session-race.spec.ts:48:1 › an early tap stays checked in once the session check answers: no second tap, so no second ticket (2.4s)
+A11Y /settings/language                   fits    —
+  ✓  273 [firefox] › tests/e2e/checkin-session-race.spec.ts:67:1 › signed in, the session check fails: the tap is not lost silently, he is told it was not sent (1.8s)
+  ✓  272 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/language (3.2s)
+A11Y /settings/phone-mode                 fits    —
+  ✓  275 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /settings/phone-mode (2.4s)
+  ✓  274 [firefox] › tests/e2e/checkin-session-race.spec.ts:76:1 › the session check answers with an error body: that is not "signed out", he is told it was not sent (3.6s)
+A11Y /cosign                              fits    —
+  ✓  276 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /cosign (2.3s)
+  ✓  277 [firefox] › tests/e2e/checkin-session-race.spec.ts:85:1 › the heaviest face with a failed session check: the numbers first, and he is still told (2.6s)
+A11Y /shoutouts                           fits    —
+  ✓  278 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /shoutouts (2.2s)
+  ✓  279 [firefox] › tests/e2e/checkin-session-race.spec.ts:98:1 › signed out, a tap sends nothing: the wait never turns into a request under no name, and no false notice (1.7s)
+A11Y /shoutouts/new                       fits    —
+  ✓  280 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /shoutouts/new (2.3s)
+[WebServer] {"t":"2026-12-25T23:35:29.327Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:35:29.329Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:35:29.331Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:35:29.331Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+A11Y /system/maintenance                  fits    —
+  ✓  282 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /system/maintenance (1.8s)
+A11Y /system/storage-cleared              fits    —
+  ✓  283 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /system/storage-cleared (1.7s)
+A11Y /system/update-available             fits    —
+  ✓  284 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /system/update-available (1.6s)
+A11Y /webinars                            fits    —
+  ✓  285 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /webinars (1.8s)
+A11Y /welcome/about                       fits    —
+  ✓  286 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/about (1.6s)
+A11Y /welcome/access                      fits    —
+  ✓  287 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/access (2.6s)
+  ✓  281 [firefox] › tests/e2e/checkin-session-race.spec.ts:116:1 › signed in, the session check never answers: after its own timeout he is told it was not sent, and nothing goes (13.9s)
+A11Y /welcome/age                         fits    —
+  ✓  288 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/age (1.9s)
+A11Y /welcome/card                        fits    —
+  ✓  290 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/card (2.3s)
+  ✓  289 [firefox] › tests/e2e/claim-repeat.spec.ts:11:1 › a double claim: the button waits with words, and the repeat says the ticket is his (5.1s)
+A11Y /welcome/install                     fits    —
+  ✓  291 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/install (2.4s)
+  ✓  292 [firefox] › tests/e2e/composer-early-words.spec.ts:7:1 › words typed in the composer before the app has started are kept, and the help card sees them (1.8s)
+A11Y /welcome/install/iphone              fits    —
+  ✓  293 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/install/iphone (2.7s)
+  ✓  294 [firefox] › tests/e2e/consent-cards.spec.ts:8:1 › A2b: every switch shows On or Off in words, matching its real state, and carries an icon, never a bare letter (1.8s)
+A11Y /welcome/no-signal                   fits    —
+  ✓  296 [firefox] › tests/e2e/consent-cards.spec.ts:28:1 › S2: the same four switches carry the same icon and On/Off word as A2b (2.1s)
+  ✓  295 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/no-signal (2.8s)
+A11Y /welcome/someone-else                fits    —
+  ✓  298 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/someone-else (2.7s)
+  ✓  297 [firefox] › tests/e2e/consent-explainer.spec.ts:9:1 › A2b: What each one means explains each switch in its own words, and the full notice is one button away (4.6s)
+A11Y /welcome/story                       fits    —
+  ✓  299 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/story (1.9s)
+A11Y /welcome/tour                        fits    —
+[WebServer] {"t":"2026-12-25T23:35:59.322Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:35:59.324Z","level":"warn","msg":"monitor_alert","name":"claim_latency_drift","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:35:59.324Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:35:59.326Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:35:59.326Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  301 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/tour (2.3s)
+  ✓  300 [firefox] › tests/e2e/consent-explainer.spec.ts:60:1 › A2b: axe passes and nothing overflows at 320 px with the explainer and the full notice open (2.6s)
+  ✓  303 [firefox] › tests/e2e/consent-receipts.spec.ts:14:1 › signed out: asks him to sign in, help route first, never cached (1.3s)
+A11Y /welcome/under-18                    fits    —
+  ✓  302 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/under-18 (2.7s)
+A11Y /welcome/walkout                     fits    —
+  ✓  304 [firefox] › tests/e2e/consent-receipts.spec.ts:23:1 › signed in: his receipts with the words he saw; a withdrawal goes on top; no account id; the address cannot change the list (4.1s)
+  ✓  306 [firefox] › tests/e2e/consent-receipts.spec.ts:54:1 › works with JavaScript off (signed out view) (517ms)
+  ✓  305 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/walkout (3.8s)
+  ✓  307 [firefox] › tests/e2e/consent-session-race.spec.ts:40:1 › a switch moved before the session check answers is saved, and stays where he put it (2.3s)
+A11Y /wins                                fits    —
+  ✓  308 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /wins (2.5s)
+A11Y /wins/new                            fits    —
+  ✓  310 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /wins/new (2.3s)
+  ✓  309 [firefox] › tests/e2e/consent-session-race.spec.ts:61:1 › two moves before the session check answers: his last choice is what is kept, sent once (3.6s)
+A11Y /worried                             fits    —
+  ✓  311 [firefox] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /worried (2.0s)
+  ✓  312 [firefox] › tests/e2e/consent-session-race.spec.ts:84:1 › three moves before the session check answers (on, off, on): one record, on, and it stays on (3.2s)
+  ✓  314 [firefox] › tests/e2e/consent-session-race.spec.ts:105:1 › an older move kept on the phone never lands after his newer one (step 6 review) (5.1s)
+  ✓  315 [firefox] › tests/e2e/consent-session-race.spec.ts:132:1 › on A2b before sign-up with no signal at start: no false "not sent" (the switches go with the sign-up) (1.4s)
+  ✓  316 [firefox] › tests/e2e/consent-session-race.spec.ts:141:1 › signed in, the session check fails: the move is not lost silently, he is told it was not sent (2.6s)
+  ✓  317 [firefox] › tests/e2e/consent-session-race.spec.ts:151:1 › signed out: a move sends nothing and shows no false notice (1.4s)
+[WebServer] {"t":"2026-12-25T23:36:29.304Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.314Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.320Z","level":"error","msg":"incident_opened","name":"tier1_unclaimed","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.320Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.322Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.323Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:36:29.323Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+
+A11Y SWEEP — staff pages (signed in)
+/expert (claim view, signed in)      fits    —
+/expert/alerts (signed in)           fits    —
+/review (asks why, signed in)        fits    —
+/review (queue, signed in)           fits    —
+/mfa/enrol (enrolled; add a passkey) fits    —
+/moderate (asks why, signed in)      fits    —
+/moderate (queue, signed in)         fits    —
+/moderate/decisions (asks why, signed in) fits    —
+/moderate/decisions (log, signed in) fits    —
+/verify (asks why, signed in)        fits    —
+/verify (queue, signed in)           fits    —
+
+  ✓  313 [firefox] › tests/e2e/a11y.spec.ts:47:1 › axe + 320 px overflow on the staff pages, signed in (17.6s)
+  ✓  318 [firefox] › tests/e2e/contact.spec.ts:13:1 › he writes, it is sent once, an admin answers it, he reads the answer and deletes it (9.5s)
+  ✓  320 [firefox] › tests/e2e/contact.spec.ts:100:1 › only an admin reads the desk: a member and a moderator are refused (1.2s)
+  ✓  321 [firefox] › tests/e2e/contact.spec.ts:114:1 › signed out he is asked to sign in, and a failed load says so and can be tried again (1.8s)
+
+A11Y SWEEP — admin pages (signed in)
+/admin/chain (signed in)             fits    —
+/admin/decrypt (signed in)           fits    —
+/admin/security (signed in)          fits    —
+/admin/security/verify (signed in)   fits    —
+/admin/fund (signed in)              fits    —
+/admin/contact (signed in)           fits    —
+/admin/goodbyes (signed in)          fits    —
+/admin/sessions (signed in)          fits    —
+/expert/alerts (admin, signed in)    fits    —
+/admin (signed in)                   fits    —
+
+  ✓  319 [firefox] › tests/e2e/a11y.spec.ts:61:1 › axe + 320 px overflow on the admin pages, signed in (13.5s)
+  ✓  322 [firefox] › tests/e2e/contact.spec.ts:127:1 › with no signal the page opens, what he writes waits encrypted, can be taken back, and goes by itself once (7.1s)
+  ✓  324 [firefox] › tests/e2e/courses.spec.ts:8:1 › finish lessons: ticked, kept after a reload, undone, shown again later, nothing sent, unreadable in storage (6.8s)
+  ✓  325 [firefox] › tests/e2e/courses.spec.ts:77:1 › a browser that keeps nothing: the course still opens and says why nothing is ticked (2.0s)
+[WebServer] {"t":"2026-12-25T23:36:59.329Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.331Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.334Z","level":"error","msg":"incident_opened","name":"fallback_fired","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.334Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.335Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.336Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:36:59.336Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  326 [firefox] › tests/e2e/crew-huddles.spec.ts:43:3 › with the database › the huddle: the turn passes, both talk, the man who opens closes it, and it stays closed (7.6s)
+  ✓  323 [firefox] › tests/e2e/cosign-brother.spec.ts:28:1 › a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then one who passes (23.3s)
+  ✓  327 [firefox] › tests/e2e/crew-huddles.spec.ts:91:3 › with the database › crew chat says who reads it for THIS man; the heavy-words offer stays in chat and when the huddle ends as he sends; leaving names what is deleted (7.2s)
+  ✓  329 [firefox] › tests/e2e/crew-huddles.spec.ts:131:3 › with the database › he comes early: the page opens the huddle by itself, and his presence is sent (2.4s)
+  ✓  328 [firefox] › tests/e2e/crews.spec.ts:22:1 › start a crew → a moderator holds it → join by code → chat, goal, win → leave (21.7s)
+[WebServer] {"t":"2026-12-25T23:37:29.342Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:29.343Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:29.343Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:29.344Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:37:29.344Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:37:29.344Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  330 [firefox] › tests/e2e/crew-huddles.spec.ts:149:3 › with the database › awards: a moderator reads the names, each man opts in, suggests in private, and next month everyone has one (19.5s)
+  ✓  331 [firefox] › tests/e2e/crews.spec.ts:156:1 › match me: no crew fits → the wait list, kept after a reload, and he can stop waiting (5.2s)
+  ✓  332 [firefox] › tests/e2e/crew-huddles.spec.ts:214:3 › with the database › merge: a small crew is offered another; stay keeps him, yes moves only him (6.5s)
+  ✓  334 [firefox] › tests/e2e/crisis-ask-now.spec.ts:28:1 › switch off, Yes: numbers first, then the question; Yes sends it as his, and "Sent" only after the server confirms (2.5s)
+  ✓  333 [firefox] › tests/e2e/crews.spec.ts:180:1 › signed out: each crew page asks him to sign in, and nothing of a crew is shown (8.7s)
+  ✓  336 [firefox] › tests/e2e/crisis-label.spec.ts:16:1 › the help card carries the corrected label, the same number, and no unverified hours/cost claim for it (586ms)
+  ✓  337 [firefox] › tests/e2e/crisis-label.spec.ts:29:1 › the in-app help screen says the same thing as the card (614ms)
+  ✓  338 [firefox] › tests/e2e/crisis-label.spec.ts:37:1 › the static fallback copy of the card is corrected too (434ms)
+  ✓  339 [firefox] › tests/e2e/crisis-path.spec.ts:47:1 › the crisis card: ≤50 KB, zero scripts, all six links present (368ms)
+  ✓  340 [firefox] › tests/e2e/crisis-path.spec.ts:56:1 › crisis card renders with JavaScript disabled (358ms)
+  ✓  335 [firefox] › tests/e2e/crisis-ask-now.spec.ts:46:1 › switch off, No: the question goes, nothing is sent, the numbers stay (5.5s)
+  ✓  341 [firefox] › tests/e2e/crisis-path.spec.ts:64:1 › JS disabled: the app itself still offers a working route to the numbers (775ms)
+  ✓  342 [firefox] › tests/e2e/crisis-ask-now.spec.ts:57:1 › switch on: no question — the request goes at once, as before (2.9s)
+  ✓  343 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "landing" (2.8s)
+  ✓  345 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "role" (2.5s)
+  ✓  344 [firefox] › tests/e2e/crisis-ask-now.spec.ts:71:1 › the phone thought the switch was on, the server says off: he is asked, not left in silence (2.9s)
+  ✓  346 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "popia" (2.2s)
+  ✓  347 [firefox] › tests/e2e/crisis-ask-now.spec.ts:90:1 › signed out: never asked; numbers only (2.8s)
+  ✓  348 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "consent" (3.7s)
+  ✓  350 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "avatar" (1.5s)
+[WebServer] {"t":"2026-12-25T23:37:59.299Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.327Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.328Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.329Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.330Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.330Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:37:59.330Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  351 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "home" (1.7s)
+  ✓  352 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "composer" (2.0s)
+  ✓  353 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "crisis" (1.4s)
+  ✓  354 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "help" (603ms)
+  ✓  355 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "room" (1.8s)
+  ✓  356 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "rooms" (1.6s)
+  ✓  357 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "rally" (1.7s)
+  ✓  358 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "map" (1.7s)
+  ✓  349 [firefox] › tests/e2e/crisis-retry.spec.ts:46:1 › two lost attempts, the third lands: numbers first, one ref throughout, "sent" only after the server says so (18.8s)
+  ✓  359 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "profile" (3.4s)
+  ✓  361 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "member" (1.9s)
+  ✓  362 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "search" (1.6s)
+  ✓  363 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "saved" (1.8s)
+  ✓  364 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "roomSettings" (1.7s)
+  ✓  365 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "dms" (1.5s)
+  ✓  366 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "dm" (1.7s)
+  ✓  367 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "experts" (1.7s)
+  ✓  368 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "expertProfile" (1.7s)
+[WebServer] {"t":"2026-12-25T23:38:29.330Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:29.331Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:29.332Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:29.333Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:38:29.333Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:38:29.333Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  369 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "book" (1.9s)
+  ✓  360 [firefox] › tests/e2e/crisis-retry.spec.ts:70:1 › every attempt fails: the numbers stay, he is told plainly, and nothing ever says "sent" (20.2s)
+  ✓  370 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "bigbro" (3.6s)
+  ✓  371 [firefox] › tests/e2e/crisis-retry.spec.ts:87:1 › no signal at all: kept encrypted on the phone, never shown as sent, and sent first when signal returns (2.6s)
+  ✓  372 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "notifs" (2.4s)
+  ✓  374 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "learn" (2.4s)
+  ✓  375 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "lesson" (1.7s)
+  ✓  376 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "settings" (1.5s)
+  ✓  377 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "privacy" (1.8s)
+  ✓  378 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "pro1" (1.6s)
+  ✓  379 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "pro2" (1.8s)
+  ✓  380 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "pro3" (1.5s)
+  ✓  381 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "expert" (1.3s)
+  ✓  382 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "session" (3.1s)
+  ✓  383 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "health" (1.4s)
+  ✓  373 [firefox] › tests/e2e/crisis-retry.spec.ts:108:1 › consent withdrawn mid-retry: the server refuses the next attempt, and the phone sends no more (18.5s)
+  ✓  384 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "mod" (2.1s)
+  ✓  386 [firefox] › tests/e2e/crisis-path.spec.ts:74:3 › numbers within 3 taps from mock-up screen "escalation" (2.1s)
+[WebServer] {"t":"2026-12-25T23:38:59.341Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:59.342Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:59.345Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:38:59.345Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:38:59.347Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:38:59.347Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  387 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /signin (1.5s)
+  ✓  388 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /expert (1.6s)
+  ✓  389 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /directory (1.3s)
+  ✓  390 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /recover (1.4s)
+  ✓  391 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /review (1.3s)
+  ✓  392 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /moderate (1.4s)
+  ✓  393 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /verify (2.5s)
+  ✓  394 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /mfa (1.3s)
+  ✓  395 [firefox] › tests/e2e/crisis-path.spec.ts:89:3 › numbers within 3 taps from native page /mfa/enrol (1.3s)
+  ✓  396 [firefox] › tests/e2e/crisis-path.spec.ts:96:1 › 320px: no horizontal overflow on the crisis surfaces (1.8s)
+  ✓  385 [firefox] › tests/e2e/crisis-retry.spec.ts:131:1 › signed out mid-retry: no further attempt goes, and nothing is left on the phone (20.4s)
+  ✓  397 [firefox] › tests/e2e/crisis-path.spec.ts:109:1 › the service worker itself › offline: card served from service-worker cache (2.5s)
+  ✓  398 [firefox] › tests/e2e/crisis-ticket.spec.ts:28:1 › signed in with Crisis features on: numbers at once AND a Tier-1 ticket (3.7s)
+  ✓  400 [firefox] › tests/e2e/crisis-ticket.spec.ts:43:1 › consent OFF + slow phone storage: never a ticket in the start-up window (L66) (5.2s)
+  ✓  401 [firefox] › tests/e2e/crisis-ticket.spec.ts:72:1 › pressed before the sign-in check answers: numbers at once, and the ticket still goes (L67) (2.7s)
+[WebServer] {"t":"2026-12-25T23:39:29.354Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:29.355Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:29.356Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:29.357Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:39:29.358Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:39:29.358Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  402 [firefox] › tests/e2e/crisis-ticket.spec.ts:89:1 › signed in with Crisis features OFF: numbers only, no request (7.7s)
+  ✓  403 [firefox] › tests/e2e/crisis-ticket.spec.ts:99:1 › signed out: numbers only, no request — the help path stays data-free (4.9s)
+  ✓  404 [firefox] › tests/e2e/delete-reply-lost.spec.ts:29:1 › it went through but the reply was lost, with no signal after: it says it is checking, and clears the phone once it knows (3.9s)
+  ✓  405 [firefox] › tests/e2e/delete-reply-lost.spec.ts:51:1 › the app was closed before he knew: the next time he opens it, it finds out and tells him (5.0s)
+  ✓  406 [firefox] › tests/e2e/delete-reply-lost.spec.ts:63:1 › it never reached us: nothing is deleted, nothing is cleared, and he is told so (2.9s)
+  ✓  407 [firefox] › tests/e2e/delete-reply-lost.spec.ts:75:1 › a session that ended by itself is not taken for a deletion: he is asked to sign in and keeps his phone as it is (2.5s)
+  ✓  408 [firefox] › tests/e2e/delete-reply-lost.spec.ts:85:1 › another man signs in before it is known: his own things stay when nothing was deleted (2.9s)
+[WebServer] {"t":"2026-12-25T23:39:59.300Z","level":"warn","msg":"tier1_timeouts_swept","count":3}
+[WebServer] {"t":"2026-12-25T23:39:59.308Z","level":"warn","msg":"tier1_claims_returned","count":2}
+[WebServer] {"t":"2026-12-25T23:39:59.365Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:59.366Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:59.366Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:39:59.367Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:39:59.367Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:39:59.367Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  409 [firefox] › tests/e2e/delete-reply-lost.spec.ts:94:1 › he kept his account from another phone meanwhile: this phone is not cleared (3.6s)
+  ✓  410 [firefox] › tests/e2e/delete-reply-lost.spec.ts:107:1 › he opens Help while it is checking: the answer never covers the numbers (3.0s)
+  ✓  411 [firefox] › tests/e2e/demo-heavy-words.spec.ts:21:1 › wins: his win is on the wall, and so is the way to help; a reload clears it (3.2s)
+  ✓  412 [firefox] › tests/e2e/demo-heavy-words.spec.ts:41:1 › shoutout: the offer goes with him to the next page (3.6s)
+  ✓  413 [firefox] › tests/e2e/demo-heavy-words.spec.ts:56:1 › pass it down: a question, then an answer: both go, and the offer stays by each (7.3s)
+  ✓  414 [firefox] › tests/e2e/demo-rehearsal.spec.ts:60:1 › the help path: the numbers in one tap, no account, the card small and script-free (1.7s)
+[WebServer] {"t":"2026-12-25T23:40:29.323Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:29.324Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:29.324Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:29.325Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:40:29.325Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:40:29.325Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  399 [firefox] › tests/e2e/csp.spec.ts:11:1 › every page carries default-src, and no screen triggers a CSP violation (1.2m)
+  ✓  415 [firefox] › tests/e2e/demo-rehearsal.spec.ts:75:1 › member, expert, moderator: one story across the roles (16.8s)
+  ✓  416 [firefox] › tests/e2e/devices.spec.ts:11:1 › he signs out his other phone; a lost answer is never called done (5.4s)
+  ✓  418 [firefox] › tests/e2e/devices.spec.ts:45:1 › signed out: asked to sign in; no answer: says so (1.9s)
+  ✓  417 [firefox] › tests/e2e/demo-rehearsal.spec.ts:161:1 › no signal › failure handling: no signal at all — the app still opens and the numbers are one tap away (3.3s)
+  ✓  419 [firefox] › tests/e2e/direct-words.spec.ts:4:1 › "I want to kill myself" in the composer: the help card is there, the post still goes, ordinary talk shows none (2.7s)
+  ✓  420 [firefox] › tests/e2e/directory.spec.ts:13:1 › directory: renders what was published, states its own state, passes axe, and fits 320 px (2.1s)
+  ✓  422 [firefox] › tests/e2e/directory.spec.ts:32:1 › directory works with JavaScript disabled (831ms)
+  ✓  421 [firefox] › tests/e2e/dm.spec.ts:31:1 › A21 → A19: a new man is locked out of starting, not of help; the old address leads to the new page (4.9s)
+  ✓  423 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=landing opens the numbers (4.7s)
+  ✓  425 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=role opens the numbers (1.4s)
+  ✓  426 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=popia opens the numbers (1.3s)
+  ✓  427 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=consent opens the numbers (1.1s)
+  ✓  428 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=avatar opens the numbers (840ms)
+  ✓  424 [firefox] › tests/e2e/dm.spec.ts:46:1 › ask, yes, write, block: the whole way on two phones (8.0s)
+  ✓  429 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=home opens the numbers (2.0s)
+  ✓  431 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=composer opens the numbers (1.8s)
+[WebServer] {"t":"2026-12-25T23:40:59.292Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+  ✓  432 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=crisis opens the numbers (2.8s)
+[WebServer] {"t":"2026-12-25T23:40:59.335Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.335Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.336Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.336Z","level":"warn","msg":"monitor_alert","name":"claim_latency_drift","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.336Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.338Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:40:59.338Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  433 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=help opens the numbers (1.3s)
+  ✓  434 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=room opens the numbers (1.4s)
+  ✓  430 [firefox] › tests/e2e/dm.spec.ts:108:1 › Not now tells the man who asked nothing, and may become a yes; Withdraw takes it back (10.6s)
+  ✓  435 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=rooms opens the numbers (4.9s)
+  ✓  437 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=rally opens the numbers (1.1s)
+  ✓  438 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=map opens the numbers (615ms)
+  ✓  439 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=profile opens the numbers (1.1s)
+  ✓  440 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=member opens the numbers (870ms)
+  ✓  441 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=search opens the numbers (1.1s)
+  ✓  442 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=saved opens the numbers (649ms)
+  ✓  443 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=roomSettings opens the numbers (633ms)
+  ✓  444 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=dms opens the numbers (863ms)
+  ✓  445 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=dm opens the numbers (590ms)
+  ✓  436 [firefox] › tests/e2e/dm.spec.ts:170:1 › MS-06, MS-07, MS-08: change a message, then delete it for both; the other man sees Edited, then that it is gone (10.4s)
+  ✓  446 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=experts opens the numbers (4.2s)
+  ✓  448 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=expertProfile opens the numbers (698ms)
+  ✓  447 [firefox] › tests/e2e/dm.spec.ts:211:1 › MS-07, MS-08: a changed or deleted message changes on his own screen even when the page can not load again (5.4s)
+  ✓  449 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=book opens the numbers (712ms)
+  ✓  451 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=bigbro opens the numbers (879ms)
+  ✓  452 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=notifs opens the numbers (1.3s)
+  ✓  453 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=learn opens the numbers (1.1s)
+  ✓  454 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=lesson opens the numbers (728ms)
+  ✓  455 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=settings opens the numbers (1.3s)
+  ✓  450 [firefox] › tests/e2e/dm.spec.ts:231:1 › MS-07: when the time to change it runs out while he types, his words are kept, ready to send as a new message (5.8s)
+  ✓  456 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=privacy opens the numbers (929ms)
+  ✓  458 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=pro1 opens the numbers (1.3s)
+[WebServer] {"t":"2026-12-25T23:41:29.301Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2026-12-25T23:41:29.382Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.386Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.388Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.389Z","level":"warn","msg":"monitor_alert","name":"claim_latency_drift","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.389Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.404Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:29.404Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  459 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=pro2 opens the numbers (4.2s)
+  ✓  460 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=pro3 opens the numbers (943ms)
+  ✓  461 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=expert opens the numbers (815ms)
+  ✓  462 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=session opens the numbers (643ms)
+  ✓  463 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=health opens the numbers (895ms)
+  ✓  464 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=mod opens the numbers (801ms)
+  ✓  465 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=escalation opens the numbers (681ms)
+  ✓  466 [firefox] › tests/e2e/early-help.spec.ts:38:3 › no app code: every help button on /?screen=home&overlay=checkin opens the numbers (2.4s)
+  ✓  457 [firefox] › tests/e2e/dm.spec.ts:248:1 › MS-09, ST-07: Sent, Delivered, Read; turning receipts off asks first, is saved, and hides Read both ways (14.5s)
+  ✓  467 [firefox] › tests/e2e/early-help.spec.ts:53:1 › the crisis screen: all four are covered, and an early "I'm not safe" never says anything was sent (1.2s)
+  ✓  468 [firefox] › tests/e2e/dm.spec.ts:309:1 › MS-25: removing a conversation takes it out of his inbox only (7.8s)
+  ✓  469 [firefox] › tests/e2e/early-help.spec.ts:64:1 › no screen lost its help button: the ones a man meets first each show at least one (9.9s)
+  ✓  471 [firefox] › tests/e2e/early-help.spec.ts:74:1 › with the app running, the same buttons open HELP inside the app, with no page load (3.4s)
+  ✓  472 [firefox] › tests/e2e/early-help.spec.ts:85:1 › with the app running, "Talk to someone" opens the crisis screen inside the app, not the plain page (1.4s)
+  ✓  473 [firefox] › tests/e2e/early-help.spec.ts:96:1 › if the app is running but its help screen did not open, the browser still goes to the numbers (1.3s)
+[WebServer] {"t":"2026-12-25T23:41:59.342Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.344Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.345Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.345Z","level":"warn","msg":"monitor_alert","name":"claim_latency_drift","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.345Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.346Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:41:59.346Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  470 [firefox] › tests/e2e/dm.spec.ts:344:1 › F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back (12.6s)
+  ✓  474 [firefox] › tests/e2e/dm.spec.ts:407:1 › F20: a message that waits goes only as the man who wrote it, a refused one says so, and log-out takes it off the phone (8.3s)
+  ✓  475 [firefox] › tests/e2e/dm.spec.ts:455:1 › F20: busy keeps a message waiting; taken back and sent again lands once; a removed conversation stays removed; signed out shows nothing (4.7s)
+  ✓  476 [firefox] › tests/e2e/dm.spec.ts:504:1 › F20: another man on this phone, or nobody signed in, never sees the kept inbox, with signal or without (5.8s)
+  ✓  477 [firefox] › tests/e2e/dm.spec.ts:537:1 › F20: a phone that can not keep things still sends and reads (8.5s)
+[WebServer] {"t":"2026-12-25T23:42:29.331Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.332Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.332Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.334Z","level":"warn","msg":"monitor_alert","name":"claim_latency_drift","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.334Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.336Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2026-12-25T23:42:29.336Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+  ✓  478 [firefox] › tests/e2e/dm.spec.ts:554:1 › F20: after log-out in another tab nothing is written back, and a real "signed out" keeps his words in the box (3.6s)
+  ✓  479 [firefox] › tests/e2e/dm.spec.ts:579:1 › F20: a removal with no answer stops what waits; "Keep it" is honest; what he takes back survives a page change (8.6s)
+
+  Slow test file: [firefox] › tests/e2e/a11y.spec.ts (8.2m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  479 passed (14.3m)

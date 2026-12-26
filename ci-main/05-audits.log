@@ -1,0 +1,112 @@
+crisis-override OK (6 label corrections applied, 0 withdrawal(s); number/href overrides refused; a withdrawal removes exactly its row)
+isiZulu    5 of 5 switchable strings translated; 5 of 5 unreviewed; 0 of 5 still English
+           accessible names (A2): 0 of 5 supplied; 5 spoken in English
+isiXhosa   5 of 5 switchable strings translated; 5 of 5 unreviewed; 0 of 5 still English
+           accessible names (A2): 0 of 5 supplied; 5 spoken in English
+Setswana   0 of 5 switchable strings translated; 0 of 0 unreviewed; 5 of 5 still English
+           accessible names (A2): 0 of 5 supplied; 5 spoken in English
+Afrikaans  0 of 5 switchable strings translated; 0 of 0 unreviewed; 5 of 5 still English
+           accessible names (A2): 0 of 5 supplied; 5 spoken in English
+i18n-coverage OK
+secret-scan OK
+token-diff OK
+no-raw-html OK
+log-scan OK
+first load "/": 131.1 KB gz (budget 300); shell alone 47.8 KB gz
+heaviest first load: / 131.1 KB gz across 199 routes
+all client JS chunks together: 694.7 KB gz (information only: lazy routes load when opened)
+bundle-budget OK
+monitor-boundary OK (3 files: no decrypt path, no content/identity columns, writes only to its own schema, monitor credential only, alert keys whitelisted)
+PASS extraction-accuracy — 3 records, 0 verified rows, 0 published; publication rules hold.
+A0   landing        route yes  test yes  ledger yes
+A1   role           route yes  test yes  ledger yes
+A2   popia          route yes  test yes  ledger yes
+A2b  consent        route yes  test yes  ledger yes
+A3   avatar         route yes  test yes  ledger yes
+A4   home           route yes  test yes  ledger yes
+A5   composer       route yes  test yes  ledger yes
+A7   crisis         route yes  test yes  ledger yes
+A8   help           route yes  test yes  ledger yes
+A10  room           route yes  test yes  ledger yes
+A11  rooms          route yes  test yes  ledger yes
+A12  rally          route yes  test yes  ledger yes
+A13  map            route yes  test yes  ledger yes
+A14  profile        route yes  test yes  ledger yes
+A19  dms            route yes  test yes  ledger yes
+A21  (markup-only)  route yes  test yes  ledger yes
+A20  dm             route yes  test yes  ledger yes
+A25  bigbro         route yes  test yes  ledger yes
+A26  notifs         route yes  test yes  ledger yes
+E4   expert         route yes  test yes  ledger yes
+D2   mod            route yes  test yes  ledger yes
+E1   pro1           route yes  test yes  ledger yes
+E2   pro2           route yes  test yes  ledger yes
+E3   pro3           route yes  test yes  ledger yes
+E5   session        route yes  test yes  ledger yes
+D1   health         route yes  test yes  ledger yes
+D3   escalation     route yes  test yes  ledger yes
+S1   settings       route yes  test yes  ledger yes
+S2   privacy        route yes  test yes  ledger yes
+A15  member         route yes  test yes  ledger yes
+A16  search         route yes  test yes  ledger yes
+A17  saved          route yes  test yes  ledger yes
+A18  roomSettings   route yes  test yes  ledger yes
+A22  experts        route yes  test yes  ledger yes
+A23  expertProfile  route yes  test yes  ledger yes
+A24  book           route yes  test yes  ledger yes
+L1   learn          route yes  test yes  ledger yes
+L2   lesson         route yes  test yes  ledger yes
+A9   checkin        route yes  test yes  ledger yes
+A6   sticker        route yes  test yes  ledger yes
+
+40 reconciled screens: route 40, tested 40, named in the ledger 40 (the rest are still the design's demo state).
+PASS screen-parity
+PASS two-queues — enforcement and distress cannot see each other; no gesture-only handlers
+PASS staff-authz — 29 staff route files authorise through authz.ts; none decides from role alone
+ratchet: 368 ledger entries; 98 record a defect/finding; 98 carry a guard that exists; 7 declared "none possible" (operator-reviewed).
+PASS ratchet
+PASS prefs-local — no accessibility-preference key in server code, API routes, migrations, telemetry or seeds
+PASS handover-drift — 23 documented commands resolve (0 operator-side lines skipped)
+PASS ci-pins — 2 workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; npm pinned before every npm ci; every job gates its own steps; every run: block parses as shell
+store-isolation OK (5 stores, cross-reads denied, audit append-only, channel FK-free)
+PASS db-grants: 107 role×relation rows, 6 flags, 0 unexpected — docs/audit/U4-db-grants.md
+PASS ai-boundary — AI lives only in src/lib/server/ai/, is imported only by src/routes/moderate/+page.server.ts, touches no crisis or clinical code, and screens distress out before sending
+PASS stpa-trace — 27 unsafe control actions: 26 guarded by existing tests/audits, 1 OPEN with a named decision (UCA-20 (config/crisis-ticket-lifecycle.v0.json))
+PASS plan-tracker — 378 rows (337 Annex B): done 21, in progress 13, parked 0, todo 329, never 13, rules 2
+PASS no-typed-numbers — 1399 hand-written files carry no phone-shaped literal (3 reviewed exceptions)
+PASS type-ratchet — svelte-check errors 239 (src 177), explicit any 18, unvalidated handlers 9 — LOWER than baseline (svelte-check errors in src: 207 → 177; handlers reading a body with no zod schema: 10 → 9): run with --write to lock it in
+PASS dead-code — files 0, dependencies 0, devDependencies 0, unlisted 0, binaries 0, unresolved 0, exports 0, types 0, duplicates 0
+PASS no-flash — 431 client files: no animation, timer or image that can flash more than 3 times a second
+PASS security-boundary — the security folder reads metadata only, is imported only by admin pages and the decryption guard, and nothing that acts reaches the learned model
+prelaunch-gates: 19 gates, every one sourced; 19 blocking gate(s) open.
+PASS prelaunch-gates — production would be BLOCKED (npm run prelaunch:production).
+
+=== audit summary ===
+PASS  crisis-override
+PASS  i18n-coverage
+PASS  secret-scan
+PASS  token-diff
+PASS  no-raw-html
+PASS  log-scan
+PASS  bundle-budget
+PASS  monitor-boundary
+PASS  extraction-accuracy
+PASS  screen-parity
+PASS  two-queues
+PASS  staff-authz
+PASS  ratchet
+PASS  prefs-local
+PASS  handover-drift
+PASS  ci-pins
+PASS  store-isolation
+PASS  db-grants
+PASS  ai-boundary
+PASS  stpa-trace
+PASS  plan-tracker
+PASS  no-typed-numbers
+PASS  type-ratchet
+PASS  dead-code
+PASS  no-flash
+PASS  security-boundary
+PASS  prelaunch-gates
+27 of 27 audits PASS

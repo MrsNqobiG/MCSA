@@ -1,0 +1,4433 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:ae1d4f26-51b0-4226-8ad3-6096548939e0",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-25T22:56:37.761Z",
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "tools": [
+      {
+        "vendor": "npm",
+        "name": "cli",
+        "version": "11.21.3"
+      }
+    ],
+    "component": {
+      "bom-ref": "mcsa@0.1.0",
+      "type": "library",
+      "name": "MCSA",
+      "version": "0.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/mcsa@0.1.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": []
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "@anthropic-ai/sdk@1.23.0",
+      "type": "library",
+      "name": "@anthropic-ai/sdk",
+      "version": "1.23.0",
+      "scope": "required",
+      "author": "Anthropic <support@anthropic.com>",
+      "description": "The official TypeScript library for the Anthropic API",
+      "purl": "pkg:npm/%40anthropic-ai/sdk@1.23.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-1.23.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "474784391afe30bcb06d75645079e20c1702a6c6a7de42ec06b8134bd51492b097a4eeb764d90de3909f6df45819941be3b6e0dadb019236044a6520c4969df4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ark/schema@0.56.9",
+      "type": "library",
+      "name": "@ark/schema",
+      "version": "0.56.9",
+      "scope": "optional",
+      "author": "David Blass",
+      "purl": "pkg:npm/%40ark/schema@0.56.9",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@ark/schema/-/schema-0.56.9.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/arktypeio/arktype.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "de4154c1e13d3da82acc40bd1443a2ac146b571063d03ea8f148990c3ac2cab71a05ea511478d47b37fa32e4e4f2629f27834acd2b1a5023952be8f3726f9d3f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ark/util@0.56.9",
+      "type": "library",
+      "name": "@ark/util",
+      "version": "0.56.9",
+      "scope": "optional",
+      "author": "David Blass",
+      "purl": "pkg:npm/%40ark/util@0.56.9",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@ark/util/-/util-0.56.9.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/arktypeio/arktype.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ff203599ef8032623be55690e68c33d40d68c28a40274659157cbd488d50ebd904ac97f1ba09500588c678e4c5cb28098d9f517f85230ad0f95d3b8488d8861f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@babel/runtime@7.29.7",
+      "type": "library",
+      "name": "@babel/runtime",
+      "version": "7.29.7",
+      "scope": "required",
+      "author": "The Babel Team (https://babel.dev/team)",
+      "description": "babel's modular runtime helpers",
+      "purl": "pkg:npm/%40babel/runtime@7.29.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.7.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/babel/babel.git"
+        },
+        {
+          "type": "website",
+          "url": "https://babel.dev/docs/en/next/babel-runtime"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "36af0e8465a264864657a84b1e8c8028b2dc26284fff115e04c189a14af14d7da9b08f1d0a27f32e16484856fe5564b7c053110e6086c3947e74ec920aa3cb87"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@epic-web/invariant@1.0.0",
+      "type": "library",
+      "name": "@epic-web/invariant",
+      "version": "1.0.0",
+      "scope": "required",
+      "author": "Kent C. Dodds <me@kentcdodds.com> (https://kentcdodds.com/)",
+      "description": "Type safe utilities for throwing errors (and responses) if things aren't quite right. Inspired by npm.im/invariant",
+      "purl": "pkg:npm/%40epic-web/invariant@1.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@epic-web/invariant/-/invariant-1.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/epicweb-dev/invariant"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/epicweb-dev/invariant#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/epicweb-dev/invariant/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "96b4cfaa0bdf150b51fde63faa4233a7df0e19d349bb49b98e2deafe7248f2fdd25e444a1275a23b13266ef712a00233bff7068aebd1cb9ee4e2cb8a41201dc0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@exodus/schemasafe@1.3.0",
+      "type": "library",
+      "name": "@exodus/schemasafe",
+      "version": "1.3.0",
+      "scope": "optional",
+      "description": "JSON Safe Parser & Schema Validator",
+      "purl": "pkg:npm/%40exodus/schemasafe@1.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@exodus/schemasafe/-/schemasafe-1.3.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ExodusMovement/schemasafe.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ExodusMovement/schemasafe"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ExodusMovement/schemasafe/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e406a9fc6691ba980dc7f7de181c0b2d356ff0e4057efde9ab694f4733e0f51f883819c3820853196ee5ec4b955cebe0e5c73fc52025456f2b06b8c80b736fab"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@hexagon/base64@1.1.28",
+      "type": "library",
+      "name": "@hexagon/base64",
+      "version": "1.1.28",
+      "scope": "required",
+      "author": "Hexagon <github.com/hexagon>",
+      "description": "Base64 and base64url to string or arraybuffer, and back. Node, Deno or browser.",
+      "purl": "pkg:npm/%40hexagon/base64@1.1.28",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@hexagon/base64/-/base64-1.1.28.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/hexagon/base64"
+        },
+        {
+          "type": "website",
+          "url": "https://base64.56k.guru"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/hexagon/base64/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "961a83100bd68b1cb76d9f943986cfc146c193006ae42d4b009ff13c2f0e8be94be78a326a4bff9e96c0d1a5368600acc7fd4d51de0806f574dfe694056c5eaf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@levischuck/tiny-cbor@0.2.11",
+      "type": "library",
+      "name": "@levischuck/tiny-cbor",
+      "version": "0.2.11",
+      "scope": "required",
+      "description": "Tiny CBOR library",
+      "purl": "pkg:npm/%40levischuck/tiny-cbor@0.2.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@levischuck/tiny-cbor/-/tiny-cbor-0.2.11.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/levischuck/tiny-cbor.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/levischuck/tiny-cbor/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9650519b8753e19f3d691b26eaeda8119f2d7f02ffda5e81c2967b25cca27a8ba788310233902a360affcb4f336a5108bd6dd148ae2ea58cb26c37268d7a80a3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@noble/hashes@2.4.0",
+      "type": "library",
+      "name": "@noble/hashes",
+      "version": "2.4.0",
+      "scope": "required",
+      "author": "Paul Miller (https://paulmillr.com)",
+      "description": "Audited & minimal 0-dependency JS implementation of SHA, RIPEMD, BLAKE, HMAC, HKDF, PBKDF & Scrypt",
+      "purl": "pkg:npm/%40noble/hashes@2.4.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@noble/hashes/-/hashes-2.4.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/paulmillr/noble-hashes.git"
+        },
+        {
+          "type": "website",
+          "url": "https://paulmillr.com/noble/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f95da5566480424fb1c76469b923b6505c3c0b1be6c65ee4ab310016fbb66f97cee1d6499cd5907555244972951fa14ac6429e05928c66e6467e32cf9a5be78"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/core@13.5.0",
+      "type": "library",
+      "name": "@otplib/core",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "Core interfaces, types, and crypto abstraction for otplib",
+      "purl": "pkg:npm/%40otplib/core@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/core/-/core-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dab5117646246f704384cb378ffa0208f4ef7b5c9b27aaee2df2df49ed5948f57ecba4454db2df02e4f49b46429e9b3cf2882422af6dffe2e2fe48394687d0c1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/hotp@13.5.0",
+      "type": "library",
+      "name": "@otplib/hotp",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "RFC 4226 HOTP implementation for otplib",
+      "purl": "pkg:npm/%40otplib/hotp@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/hotp/-/hotp-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d44c3002d8b4e42796267e315ce54c04af4de9d209949c3f710910ca22fd395964792e39db002f7b77dfa1d8bee48519756a05d70c55ba0dfc462b1dc43a835b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/plugin-base32-scure@13.5.0",
+      "type": "library",
+      "name": "@otplib/plugin-base32-scure",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "Base32 plugin for otplib using @scure/base",
+      "purl": "pkg:npm/%40otplib/plugin-base32-scure@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/plugin-base32-scure/-/plugin-base32-scure-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dc91081e29dd50c88878d2f48d77a9480919ffb2245aae2c3dd1bd7972b496b317646f5174abb9a33ff8b6eb93a1db6c1543d884a95132abf9c54bd022430868"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/plugin-crypto-noble@13.5.0",
+      "type": "library",
+      "name": "@otplib/plugin-crypto-noble",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "Pure JavaScript crypto implementation using noble-hashes for otplib",
+      "purl": "pkg:npm/%40otplib/plugin-crypto-noble@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/plugin-crypto-noble/-/plugin-crypto-noble-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7e284e00616f7386fc5d32b220ade389f14fda72eb50d7366ce689dd49142898f2d5723615b1ca1b45a6387fa316c3df6ba56c3a7a2e0a71264b39c3c487b4a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/totp@13.5.0",
+      "type": "library",
+      "name": "@otplib/totp",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "RFC 6238 TOTP implementation for otplib",
+      "purl": "pkg:npm/%40otplib/totp@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/totp/-/totp-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "183f4bcd09db1c3c170a9efdb3c01a880e5c251ea5b97e5f12bf40377d805b1e28a11be594f6cc906f34807480d236c60a70085ff0a1c8eb5367cb602473244a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@otplib/uri@13.5.0",
+      "type": "library",
+      "name": "@otplib/uri",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "otpauth:// URI parsing and generation for otplib",
+      "purl": "pkg:npm/%40otplib/uri@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@otplib/uri/-/uri-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2ec2f586a4c48091d8e3453679bfd0a7a391d6d2a4346c07413aeaaa322e263d1c6b019690b12679414ad4c1f35814386e0cb921d781e44b7b8080d2007fc247"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-android@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-android",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for Android key attestation extensions, including legacy Keymaster and newer KeyMint structures.",
+      "purl": "pkg:npm/%40peculiar/asn1-android@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-android/-/asn1-android-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/android#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "20729d60be4c456efa0ce402bf61d213fbd430e7f68ea1f813bca1b5061eff1c7e471a4f8977e451d85ec74378fece5caec9d70867ed44dcf2e11267d6ce8264"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-asym-key@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-asym-key",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for asymmetric key packages and OneAsymmetricKey structures defined in RFC 5958.",
+      "purl": "pkg:npm/%40peculiar/asn1-asym-key@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-asym-key/-/asn1-asym-key-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/asym-key#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d51f315137aa7144d230b1534c2cc9c85b8a8aadf2db91102acf437b351eb49f2a32a6c9cb1a375e4cf2922c304ff5f396de7fbd1cd2fec5b8335afea6ad454e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-cms@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-cms",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for Cryptographic Message Syntax (CMS) defined in RFC 5652.",
+      "purl": "pkg:npm/%40peculiar/asn1-cms@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-cms/-/asn1-cms-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/cms#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0a45f41f834220e307394deb876c57672c229d867f12726568e9498862347b92f85e316a1dfe221f7d0b31b5d60a1569a5d03d9636da9e3b734053a10cd7d35a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-csr@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-csr",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for PKCS #10 certificate signing requests defined in RFC 2986.",
+      "purl": "pkg:npm/%40peculiar/asn1-csr@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-csr/-/asn1-csr-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/csr#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8d33d3afff6bc4a33e9e240b305de388031bd2558752150722e48e85d18221fa41e0501061ff52a225ce8313fc6d2ffaf0807e6e3fb5387bd59c354241f55467"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-ecc@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-ecc",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for elliptic-curve private keys and related identifiers defined in RFC 5915, RFC 5480, and RFC 3279.",
+      "purl": "pkg:npm/%40peculiar/asn1-ecc@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-ecc/-/asn1-ecc-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/ecc#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "18577788e8c5ad65fe4161f647674ee50489cb2446bfd08804ab5194694f342bdbd91be609b0437b17bdd4c26057be9cebd77df7c5ec6be0afb90f7cb1ea223e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-pfx@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-pfx",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for PKCS #12 personal information exchange structures defined in RFC 7292.",
+      "purl": "pkg:npm/%40peculiar/asn1-pfx@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pfx/-/asn1-pfx-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/pfx#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d72dd02bd647d483e57803264682653d2d747869005a750b1135bccc314d50ad5f7eaa46ef398363e91804c61083095c419da28ad2e6db3d8404fd31cd15e968"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-pkcs8@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-pkcs8",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for PKCS #8 private key information structures defined in RFC 5208.",
+      "purl": "pkg:npm/%40peculiar/asn1-pkcs8@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pkcs8/-/asn1-pkcs8-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/pkcs8#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "462f81653f5b9f0aa51d69a1b3b96f5a3bc947129ebf6840dbee046d96a381e61609b47c872bf4ce71780e1b05a2e3a1323da748357f88627a0cc42dc084e70b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-pkcs9@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-pkcs9",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for PKCS #9 selected attribute types defined in RFC 2985.",
+      "purl": "pkg:npm/%40peculiar/asn1-pkcs9@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pkcs9/-/asn1-pkcs9-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/pkcs9#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5c85ec6c34057b3624e9fb9d73392ebdac24443e06369212182a9f621764265bdc185fd11649d4fb40c325a80e689a817fe3dd3f393827da0ca8319cbdf47d1d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-rsa@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-rsa",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for RSA keys and algorithms defined in RFC 8017.",
+      "purl": "pkg:npm/%40peculiar/asn1-rsa@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-rsa/-/asn1-rsa-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/rsa#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e09be6c25877819021359e3fbbb252c8bb9c7bd8687ce159e28dcf60a01c7022261a7c9a4f908cca6fc04e0bc0beaa4e605356e77d683d9bc9944061272f557c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-schema@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-schema",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "Decorators and helper APIs for declaring ASN.1 schemas in TypeScript.",
+      "purl": "pkg:npm/%40peculiar/asn1-schema@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/schema#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1a1a240f8d65578810aeb2d89b7c029077c13a726b9e10cc82de1778c5bc8337c4d54749a88b92c2c13e8207fcd97063517449ca5726f8a2064056b8bad2152f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-x509@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-x509",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for X.509 certificates, certificate revocation lists, and related profile structures defined in RFC 5280.",
+      "purl": "pkg:npm/%40peculiar/asn1-x509@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-x509/-/asn1-x509-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/x509#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b9c35583cf8036f793a4c3777f2f650366a5af238d7577360387041b684c9e259bbd0b7e60e6687bc048f3461834ef0505cb83635a9b0d0e2e406415ada1f118"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-x509-attr@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-x509-attr",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for X.509 attribute certificates defined in RFC 5755.",
+      "purl": "pkg:npm/%40peculiar/asn1-x509-attr@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-x509-attr/-/asn1-x509-attr-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/x509-attr#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ffce46b4a38a9a0bee4893656857f019635d452659fa1a45d36372334d57882773a5a64e362065b43c9f96e14fbc5c7deba091f991cd486d639e2c29cb4ee81a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/asn1-x509-post-quantum@2.10.0",
+      "type": "library",
+      "name": "@peculiar/asn1-x509-post-quantum",
+      "version": "2.10.0",
+      "scope": "required",
+      "author": "PeculiarVentures, LLC",
+      "description": "ASN.1 schema for composite public keys, private keys, and signatures for post-quantum Internet PKI drafts.",
+      "purl": "pkg:npm/%40peculiar/asn1-x509-post-quantum@2.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-x509-post-quantum/-/asn1-x509-post-quantum-2.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/asn1-schema"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/x509-post-quantum#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/asn1-schema/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "71729c677d3029b52444ae512b86775b58a67b05ef1c007d6a9100b88a89d0e3a43900a926bc0b3ae377f1096c117a8e23ede0b54bfc29fdd46688549826dfdf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/utils@2.0.3",
+      "type": "library",
+      "name": "@peculiar/utils",
+      "version": "2.0.3",
+      "scope": "required",
+      "author": "PeculiarVentures",
+      "description": "Modern byte, encoding, converter registry, and PEM utilities for TypeScript projects.",
+      "purl": "pkg:npm/%40peculiar/utils@2.0.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/utils/-/utils-2.0.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/pvtsutils"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/pvtsutils#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/pvtsutils/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fa82f71cf151219d52b762b9d255825e28a82204a8c73cfb475277b85ea778edb2975b209a9818e975c91f805da680e4316ce741379817aa1634364b09d43879"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@peculiar/x509@2.1.0",
+      "type": "library",
+      "name": "@peculiar/x509",
+      "version": "2.1.0",
+      "scope": "required",
+      "author": "Peculiar Ventures LLC",
+      "description": "@peculiar/x509 is an easy to use TypeScript/Javascript library based on @peculiar/asn1-schema that makes generating X.509 Certificates and Certificate Requests as well as validating certificate chains easy",
+      "purl": "pkg:npm/%40peculiar/x509@2.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/x509/-/x509-2.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/x509"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/x509#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/x509/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2186e0d51d370924065b0976e241b2aab755b62c4d49b45a0ef060d6be70c988d33fe5703d09246b50734e0539fafc62bb0aa0d383b176f749d7161814875448"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@phc/format@1.0.0",
+      "type": "library",
+      "name": "@phc/format",
+      "version": "1.0.0",
+      "scope": "required",
+      "author": "Simone Primarosa <simonepri@outlook.com> (https://simoneprimarosa.com)",
+      "description": "PHC string format serializer/deserializer",
+      "purl": "pkg:npm/%40phc/format@1.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@phc/format/-/format-1.0.0.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/simonepri/phc-format#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/simonepri/phc-format/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9bb5fd53a046dbe27e47595239d0a22132cbaf19be71694d2371d4140f76a0b3bbece6c637368a761f2930ba9d65cb21b642ae57ce2894d3570df31ce057b305"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@poppinss/macroable@1.1.2",
+      "type": "library",
+      "name": "@poppinss/macroable",
+      "version": "1.1.2",
+      "scope": "optional",
+      "author": "virk,poppinss",
+      "description": "Extend classes from outside in using Macros and getters",
+      "purl": "pkg:npm/%40poppinss/macroable@1.1.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@poppinss/macroable/-/macroable-1.1.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/poppinss/macroable.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/poppinss/macroable#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/poppinss/macroable/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "140541473cd68583f9980de50b02c7d40d1f281aaae5a9f28c67adf7467cd5a44ae5cffe2d3194135cc9859ac4ae369e9c148e388f41554b375959a8b6778540"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@poppinss/types@1.2.1",
+      "type": "library",
+      "name": "@poppinss/types",
+      "version": "1.2.1",
+      "scope": "optional",
+      "author": "Harminder Virk <virk@adonisjs.com>",
+      "description": "A collection of types-only helpers used across all the AdonisJS, Edge, VineJS, and Japa packages",
+      "purl": "pkg:npm/%40poppinss/types@1.2.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@poppinss/types/-/types-1.2.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/poppinss/types.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/poppinss/types#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/poppinss/types/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a94627ce5d26f472535ac5edafc5e8ec2c03c7ac1c8ebbe8d786ce55b20c2252890b32ab9b72d7e797514c3af5ff1e0fa52bca5609b1bc2e8bcb6622a9728ebd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@scure/base@2.4.0",
+      "type": "library",
+      "name": "@scure/base",
+      "version": "2.4.0",
+      "scope": "required",
+      "author": "Paul Miller (https://paulmillr.com)",
+      "description": "Secure, audited & 0-dep implementation of base64, bech32, base58, base32 & base16",
+      "purl": "pkg:npm/%40scure/base@2.4.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@scure/base/-/base-2.4.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/paulmillr/scure-base.git"
+        },
+        {
+          "type": "website",
+          "url": "https://paulmillr.com/noble/#scure"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b616754ee27017005b94e860b230cabef1a2ac1c4da7ec12bd8fc347ab490493930e174001c1c9f156ebd9e167a9ac5e71ae3eb748bd2817feb876065b064e46"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@simplewebauthn/browser@14.2.0",
+      "type": "library",
+      "name": "@simplewebauthn/browser",
+      "version": "14.2.0",
+      "scope": "required",
+      "author": "Matthew Miller <matthew@millerti.me>",
+      "description": "SimpleWebAuthn for Browsers",
+      "purl": "pkg:npm/%40simplewebauthn/browser@14.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@simplewebauthn/browser/-/browser-14.2.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/MasterKale/SimpleWebAuthn.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/MasterKale/SimpleWebAuthn/tree/master/packages/browser#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/MasterKale/SimpleWebAuthn/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "350948dcfa8604227a1cdfd574496d196af87ea3dac1b0dfb6050b80c24a77d1fce2b709fc8eeed75cd78c2cfb8411dfdff46584e85721eb8f268ee36c986eef"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@simplewebauthn/server@14.2.1",
+      "type": "library",
+      "name": "@simplewebauthn/server",
+      "version": "14.2.1",
+      "scope": "required",
+      "author": "Matthew Miller <matthew@millerti.me>",
+      "description": "SimpleWebAuthn for Servers",
+      "purl": "pkg:npm/%40simplewebauthn/server@14.2.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@simplewebauthn/server/-/server-14.2.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/MasterKale/SimpleWebAuthn.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/MasterKale/SimpleWebAuthn/tree/master/packages/server#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/MasterKale/SimpleWebAuthn/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "49757da0e56c5684b6db06b123942f3958d4499fa7ec14c86db324976328009d83f84a022da4d43959b8e78c1549c2c39aefff1f74a935fbc35abc197ec33678"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@stablelib/base64@1.0.1",
+      "type": "library",
+      "name": "@stablelib/base64",
+      "version": "1.0.1",
+      "scope": "required",
+      "author": "Dmitry Chestnykh",
+      "description": "Base64 encoding and decoding",
+      "purl": "pkg:npm/%40stablelib/base64@1.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@stablelib/base64/-/base64-1.0.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/StableLib/stablelib"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/StableLib/stablelib/tree/master/packages/base64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d5b9cf42a4b14ae737222e8c841caca160a0e7c8fdeda523b82499ac64a60f136ab72b488b493cbad51e9c0c1364de15e665d7606b15508f73781ab2fa304e49"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@types/validator@13.15.11",
+      "type": "library",
+      "name": "@types/validator",
+      "version": "13.15.11",
+      "scope": "optional",
+      "description": "TypeScript definitions for validator",
+      "purl": "pkg:npm/%40types/validator@13.15.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/validator/-/validator-13.15.11.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/validator"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1e9935939c2699b57241224c0ebafaa74040a17117406c2baee37a5c820dc5b3761002b944a85a8d9496b37c6a4927d4e3e8bf361b45dc4ce51c4f8a42dea7d1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@typeschema/class-validator@0.3.0",
+      "type": "library",
+      "name": "@typeschema/class-validator",
+      "version": "0.3.0",
+      "scope": "optional",
+      "author": "André Costa",
+      "description": "Reusable adapter for class-validator classes",
+      "purl": "pkg:npm/%40typeschema/class-validator@0.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@typeschema/class-validator/-/class-validator-0.3.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/decs/typeschema.git"
+        },
+        {
+          "type": "website",
+          "url": "https://typeschema.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3894857990c843c10ad474e58ca2d3e4222d336c2c6e07332cdf2d3047f3dc8d4b9a17394c17e46747a2905cd40b5ead23777535a83bba6e937c2829d88d81c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@typeschema/core@0.14.0",
+      "type": "library",
+      "name": "@typeschema/core",
+      "version": "0.14.0",
+      "scope": "optional",
+      "author": "André Costa",
+      "description": "Universal adapter for schema validation",
+      "purl": "pkg:npm/%40typeschema/core@0.14.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@typeschema/core/-/core-0.14.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/decs/typeschema.git"
+        },
+        {
+          "type": "website",
+          "url": "https://typeschema.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "21ae8fb591dc2f72aab005978cc8b9c48c99ed7307e1a4a73907acf267cc2f1fb01851ad191365c1ee98edc62f5fe59f34aebb38bd3f1d27bdb7c403ca0574ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@valibot/to-json-schema@1.8.1",
+      "type": "library",
+      "name": "@valibot/to-json-schema",
+      "version": "1.8.1",
+      "scope": "optional",
+      "author": "Fabian Hiller",
+      "description": "The official JSON schema converter for Valibot",
+      "purl": "pkg:npm/%40valibot/to-json-schema@1.8.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@valibot/to-json-schema/-/to-json-schema-1.8.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/open-circle/valibot"
+        },
+        {
+          "type": "website",
+          "url": "https://valibot.dev"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "effdd9676da6136f73ed8f933e0d315b9fca86f66d4c48604430700383dfc542916890571fed3550ee7225c8bb61d4a53783e47a3e2c7a140f6998049e80eaf8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vinejs/compiler@4.2.0",
+      "type": "library",
+      "name": "@vinejs/compiler",
+      "version": "4.2.0",
+      "scope": "optional",
+      "author": "virk,vinejs",
+      "description": "Low level compiler for VineJS validator",
+      "purl": "pkg:npm/%40vinejs/compiler@4.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@vinejs/compiler/-/compiler-4.2.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/vinejs/compiler.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/vinejs/compiler#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/vinejs/compiler/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c0c42347b7f108e14c4f9435a7ac630ac1fadd7802bf03d418018646a8871e36bb3f0270701c7a14f43d5fdd16b6a21c1793eaa51c8735243593eb4a88809532"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vinejs/vine@4.4.0",
+      "type": "library",
+      "name": "@vinejs/vine",
+      "version": "4.4.0",
+      "scope": "optional",
+      "author": "virk,vinejs",
+      "description": "Form data validation library for Node.js",
+      "purl": "pkg:npm/%40vinejs/vine@4.4.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@vinejs/vine/-/vine-4.4.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/vinejs/vine.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/vinejs/vine#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/vinejs/vine/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "71f9cd5e3b3df9ffb6d9ddc46fc928ca0daa9426da4f7f785c194be00784af558cf8d1f5a2615c5f07b5ceb916e211f03c349f51de2515474d3ba13e6274de59"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "argon2@0.45.3",
+      "type": "library",
+      "name": "argon2",
+      "version": "0.45.3",
+      "scope": "required",
+      "author": "Ranieri Althoff <ranisalt+argon2@gmail.com>",
+      "description": "An Argon2 library for Node",
+      "purl": "pkg:npm/argon2@0.45.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/argon2/-/argon2-0.45.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/ranisalt/node-argon2.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ranisalt/node-argon2#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ranisalt/node-argon2/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b21355d30e9b00270459c1c8298357b2a80fe9debaaa31b753a805c22718c7d126dcbd268c42b73930e925e88c02b04db90aed83d135d5fecf2faff798b26f4e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "arkregex@0.0.15",
+      "type": "library",
+      "name": "arkregex",
+      "version": "0.0.15",
+      "scope": "optional",
+      "author": "David Blass",
+      "description": "A drop-in replacement for new RegExp() with types",
+      "purl": "pkg:npm/arkregex@0.0.15",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/arkregex/-/arkregex-0.0.15.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/arktypeio/arktype.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9aef6f4b86fc9138a9aabd807d520bd4d621187e3b09980f75817307beb696ee3f76cc66ee198db0dddac836a170cf4e85ea4ea5341cf96ef8e32878284fa603"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "arktype@2.2.10",
+      "type": "library",
+      "name": "arktype",
+      "version": "2.2.10",
+      "scope": "optional",
+      "author": "David Blass",
+      "description": "TypeScript's 1:1 validator, optimized from editor to runtime",
+      "purl": "pkg:npm/arktype@2.2.10",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/arktype/-/arktype-2.2.10.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/arktypeio/arktype.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c5fba6dfefb54468d42c505e797a61dd7ade8c48407ecc199691ff5799b7db88fc699ff9ded1d477c38f097135bf9894ff6504927fd90c5513d04c648eff7ac4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "asn1.js@5.4.1",
+      "type": "library",
+      "name": "asn1.js",
+      "version": "5.4.1",
+      "scope": "required",
+      "author": "Fedor Indutny",
+      "description": "ASN.1 encoder and decoder",
+      "purl": "pkg:npm/asn1.js@5.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/asn1.js/-/asn1.js-5.4.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git@github.com:indutny/asn1.js"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/indutny/asn1.js"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/indutny/asn1.js/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f88fffe1c60f71c57c2dd9812e25fc098bdff52a77bd0b2baaed9035745cadb896bdcc7f51d9458aa509273c5143182c666be15e19f871229e4a6a058d576ea4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "asn1js@3.0.10",
+      "type": "library",
+      "name": "asn1js",
+      "version": "3.0.10",
+      "scope": "required",
+      "author": "Yury Strozhevsky",
+      "description": "asn1js is a pure JavaScript library implementing this standard. ASN.1 is the basis of all X.509 related data structures and numerous other protocols used on the web",
+      "purl": "pkg:npm/asn1js@3.0.10",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/asn1js/-/asn1js-3.0.10.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/ASN1.js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4b6b3768ecad88a74545dba5c36a8f139d4cce3cd53a2b29a5c56fee354547e2b0d24c70bc5ac371803487b35da9b9a3d0790c2176166a88fb7e58bc920c757a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "bits-ui@2.24.3",
+      "type": "library",
+      "name": "bits-ui",
+      "version": "2.24.3",
+      "scope": "required",
+      "author": "Hunter Johnston <https://github.com/huntabyte>",
+      "description": "The headless components for Svelte.",
+      "purl": "pkg:npm/bits-ui@2.24.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/bits-ui/-/bits-ui-2.24.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "45e2ccf3f4c97f00cfe5f45cd09b6fd411c54877d559f18a59e1161032064de86778514dd0a1fd5661349c12627384de611ca4aae94623863a6456cd8e0a1946"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "bn.js@4.12.5",
+      "type": "library",
+      "name": "bn.js",
+      "version": "4.12.5",
+      "scope": "required",
+      "author": "Fedor Indutny <fedor@indutny.com>",
+      "description": "Big number implementation in pure javascript",
+      "purl": "pkg:npm/bn.js@4.12.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/bn.js/-/bn.js-4.12.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git@github.com:indutny/bn.js"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/indutny/bn.js"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/indutny/bn.js/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dda460ebf2717df7c50fe3a53a3385477568efd977f68a014c5b9cc71f8c4f77610adce7dc49a250f428fbafce66e2368db5e2dd82a09a24c50600a140cc0845"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "buffer-equal-constant-time@1.0.1",
+      "type": "library",
+      "name": "buffer-equal-constant-time",
+      "version": "1.0.1",
+      "scope": "required",
+      "author": "GoInstant Inc., a salesforce.com company",
+      "description": "Constant-time comparison of Buffers",
+      "purl": "pkg:npm/buffer-equal-constant-time@1.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/buffer-equal-constant-time/-/buffer-equal-constant-time-1.0.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cd1a54883c1dff193a003a8f3004c6f2f73d54fae4724ed3d3b388c748278e62409c79d35573501b7bdfbd636e899224c2ef4aaca740d6224a7ec7d357113a34"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "camelcase@9.0.0",
+      "type": "library",
+      "name": "camelcase",
+      "version": "9.0.0",
+      "scope": "optional",
+      "author": "Sindre Sorhus",
+      "description": "Convert a dash/dot/underscore/space separated string to camelCase or PascalCase: `foo-bar` → `fooBar`",
+      "purl": "pkg:npm/camelcase@9.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/camelcase/-/camelcase-9.0.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4cef719b25d367d1d41c8f0cd4e9ef131c58074798552ff57b9b3b20331302821cc1477e68d705383b3a5e4f379a86e4d2f7a5c87150800d7222bbd873ac1c97"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "class-validator@0.14.4",
+      "type": "library",
+      "name": "class-validator",
+      "version": "0.14.4",
+      "scope": "optional",
+      "author": "TypeStack contributors",
+      "description": "Decorator-based property validation for classes.",
+      "purl": "pkg:npm/class-validator@0.14.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/class-validator/-/class-validator-0.14.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/typestack/class-validator.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "03036eb0209a9b9d6aef4ddd5bcdb1f79b4ea90a7aa02f4735497bdb82b124939f9cab1c23c74e9685c58327b3ecb6d34ca5ae441037ec549ca956c9128abc63"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "clsx@2.1.1",
+      "type": "library",
+      "name": "clsx",
+      "version": "2.1.1",
+      "scope": "required",
+      "author": "Luke Edwards",
+      "description": "A tiny (239B) utility for constructing className strings conditionally.",
+      "purl": "pkg:npm/clsx@2.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7989b441606d52b0566561b4777f3a386030d7a67df793e2395a3607b6e35926c779d1a5e5ed1959aabae6438681448d7ac1080e407d2126d383f24af5d84264"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "cross-env@10.1.0",
+      "type": "library",
+      "name": "cross-env",
+      "version": "10.1.0",
+      "scope": "required",
+      "author": "Kent C. Dodds <me@kentcdodds.com> (https://kentcdodds.com)",
+      "description": "Run scripts that set and use environment variables across platforms",
+      "purl": "pkg:npm/cross-env@10.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/cross-env/-/cross-env-10.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/kentcdodds/cross-env.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/kentcdodds/cross-env#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/kentcdodds/cross-env/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1ac628b209c00994c00dc984c8972d909228a808478edb70ed1b05ad5a093576ec596a9aaba626fbb9198eaea64b8e4ed238a3eafb6245ea6929012da96cba0f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dayjs@1.11.23",
+      "type": "library",
+      "name": "dayjs",
+      "version": "1.11.23",
+      "scope": "optional",
+      "author": "iamkun",
+      "description": "2KB immutable date time library alternative to Moment.js with the same modern API ",
+      "purl": "pkg:npm/dayjs@1.11.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dayjs/-/dayjs-1.11.23.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/iamkun/dayjs.git"
+        },
+        {
+          "type": "website",
+          "url": "https://day.js.org"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4034c25343343314778507e794325fc1e91089a6a79b5b9b383db7d6eef758172443f7ec6a6c112e2136181cfa0f76bfc45d4d81f8832c98d705ad6160e613b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dequal@2.0.3",
+      "type": "library",
+      "name": "dequal",
+      "version": "2.0.3",
+      "scope": "required",
+      "author": "Luke Edwards",
+      "description": "A tiny (304B to 489B) utility for check for deep equality",
+      "purl": "pkg:npm/dequal@2.0.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dequal/-/dequal-2.0.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d237bea8f28710ca21bdf453084a370ab3c6e9c033018826ccacb1462612483912e9e1897725499bb59a600e4409a003f702c1d93e0411eca603968555c61708"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "devalue@5.9.4",
+      "type": "library",
+      "name": "devalue",
+      "version": "5.9.4",
+      "scope": "required",
+      "description": "Gets the job done when JSON.stringify can't",
+      "purl": "pkg:npm/devalue@5.9.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/devalue/-/devalue-5.9.4.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b0f013e29ced6eeeb9f3afe1ae13a730a4b5ec826bbe0d769978923d24b75b9a8378dd911a0bd9d1d8990a6df57416e77af7d59ae8cd3b720cdb0ad2e18d9186"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dlv@1.1.3",
+      "type": "library",
+      "name": "dlv",
+      "version": "1.1.3",
+      "scope": "optional",
+      "author": "Jason Miller <jason@developit.ca> (http://jasonformat.com)",
+      "description": "Safely get a dot-notated property within an object.",
+      "purl": "pkg:npm/dlv@1.1.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dlv/-/dlv-1.1.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f87972b728e53ca9c81bc5ee446f16be604ff31b3c3fbd72f9228a4ba6575a81202ee78fc6d0e8504887ed691d78f5ab439241a44e9aa15a9f65f2544248d7c0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "ecdsa-sig-formatter@1.0.11",
+      "type": "library",
+      "name": "ecdsa-sig-formatter",
+      "version": "1.0.11",
+      "scope": "required",
+      "author": "D2L Corporation",
+      "description": "Translate ECDSA signatures between ASN.1/DER and JOSE-style concatenation",
+      "purl": "pkg:npm/ecdsa-sig-formatter@1.0.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ecdsa-sig-formatter/-/ecdsa-sig-formatter-1.0.11.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+ssh://git@github.com/Brightspace/node-ecdsa-sig-formatter.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/Brightspace/node-ecdsa-sig-formatter#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/Brightspace/node-ecdsa-sig-formatter/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9da825dd162b6cdbfa91091e248a6de8d259cbcb702c1ff6bedcfac8df59e2f44a1cde3f41924811baa88402d283029d9e4b2e63793901d769e6583cb15a1571"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "effect@3.22.6",
+      "type": "library",
+      "name": "effect",
+      "version": "3.22.6",
+      "scope": "optional",
+      "description": "The missing standard library for TypeScript, for writing production-grade software.",
+      "purl": "pkg:npm/effect@3.22.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/effect/-/effect-3.22.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/Effect-TS/effect.git"
+        },
+        {
+          "type": "website",
+          "url": "https://effect.website"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f413d15289da2394177e6ec27bae17b8db4b1ae0a73a773fd56b4da21080ac83e6d8c588f41e17ec7e2b6dc175846c516fba42d25f7eeeaa1fb6439f5b4cdf7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "fast-check@3.23.2",
+      "type": "library",
+      "name": "fast-check",
+      "version": "3.23.2",
+      "scope": "optional",
+      "author": "Nicolas DUBIEN <github@dubien.org>",
+      "description": "Property based testing framework for JavaScript (like QuickCheck)",
+      "purl": "pkg:npm/fast-check@3.23.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-check/-/fast-check-3.23.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/dubzzz/fast-check.git"
+        },
+        {
+          "type": "website",
+          "url": "https://fast-check.dev/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/dubzzz/fast-check/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "879fb53b3cdf082dc47fb55bb4a75cbfbcecb2d510c140e5629513be3794b0902cb0f80b9fb4336dba0fb4be6ba34e0cab4acf3ac33397bab98486d1b36c03d4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pure-rand@6.1.0",
+      "type": "library",
+      "name": "pure-rand",
+      "version": "6.1.0",
+      "scope": "optional",
+      "author": "Nicolas DUBIEN <github@dubien.org>",
+      "description": " Pure random number generator written in TypeScript",
+      "purl": "pkg:npm/pure-rand@6.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pure-rand/-/pure-rand-6.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/dubzzz/pure-rand.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/dubzzz/pure-rand#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/dubzzz/pure-rand/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6d559ac2fa19a01629a7ac88a10b505c76639b3df94525479d439379f97c55c8ebf2c9d33d8d709e948f3167a4705c1bc48ea0b664fbad260f16fcfbd6576238"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "fast-sha256@1.3.0",
+      "type": "library",
+      "name": "fast-sha256",
+      "version": "1.3.0",
+      "scope": "required",
+      "author": "Dmitry Chestnykh",
+      "description": "SHA-256, HMAC and PBKDF2 implementation with typed arrays for modern browsers and Node.js",
+      "purl": "pkg:npm/fast-sha256@1.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-sha256/-/fast-sha256-1.3.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dchest/fast-sha256-js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9f5d5118ffe5ad610523f6d677280bc6123ea557a8d59608570bef3e45bb6b397facecbe1771d8459d8ae73784f669a4850a69caff6c405c7424cf5469b9e93d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Unlicense"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "http_ece@1.2.1",
+      "type": "library",
+      "name": "http_ece",
+      "version": "1.2.1",
+      "scope": "required",
+      "author": "Martin Thomson",
+      "description": "Encrypted Content-Encoding for HTTP",
+      "purl": "pkg:npm/http_ece@1.2.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/http_ece/-/http_ece-1.2.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/martinthomson/encrypted-content-encoding.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/martinthomson/encrypted-content-encoding"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fadccba0c6205ef89cbbad2c545a2cc138aee81890e845f70ce451250dd6d9d3693560b2677b5c9911596778e0572c3cce259409e50044a0a460363a260171fb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "inline-style-parser@0.2.7",
+      "type": "library",
+      "name": "inline-style-parser",
+      "version": "0.2.7",
+      "scope": "required",
+      "description": "An inline style parser.",
+      "purl": "pkg:npm/inline-style-parser@0.2.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/inline-style-parser/-/inline-style-parser-0.2.7.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/remarkablemark/inline-style-parser.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/remarkablemark/inline-style-parser/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "35bd9cb4ec8d47c0ea4284743b0446f79b8d5880b40b594281fe4d6b3e47e898bbd8a67c39c1592f3d8fe6c360c25ca827c6227f5d6832e62ce690506bce9cb0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "json-schema-to-ts@3.1.1",
+      "type": "library",
+      "name": "json-schema-to-ts",
+      "version": "3.1.1",
+      "scope": "required",
+      "author": "Thomas Aribart",
+      "description": "Infer typescript types from your JSON schemas!",
+      "purl": "pkg:npm/json-schema-to-ts@3.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/json-schema-to-ts/-/json-schema-to-ts-3.1.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/ThomasAribart/json-schema-to-ts.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ThomasAribart/json-schema-to-ts#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ThomasAribart/json-schema-to-ts/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f835a0f230891b64c49e9cbb90e9bfeff031698a1a45b8d50782c564bc926655a7f1ec46b3703838b251f7ae9c56f536e8ded7f535b197e26cc3b77302a293ea"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "jwa@2.0.1",
+      "type": "library",
+      "name": "jwa",
+      "version": "2.0.1",
+      "scope": "required",
+      "author": "Brian J. Brennan <brianloveswords@gmail.com>",
+      "description": "JWA implementation (supports all JWS algorithms)",
+      "purl": "pkg:npm/jwa@2.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/jwa/-/jwa-2.0.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianloveswords/node-jwa.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "851174e1fa8920ff006db92ae4d28637405baf7271950faa859b9f5d5af40efba32b2f776426d764c1c32f810eb687526c25b13aa47c312d6d5c0e61c2a0970e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "jws@4.0.1",
+      "type": "library",
+      "name": "jws",
+      "version": "4.0.1",
+      "scope": "required",
+      "author": "Brian J Brennan",
+      "description": "Implementation of JSON Web Signatures",
+      "purl": "pkg:npm/jws@4.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/jws/-/jws-4.0.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianloveswords/node-jws.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "10a23f33fcaa3e7706514878e31cf43f14a275716bffeaf4a40ef4fa0218863bfe7adef2c4cfacdbd63e5460e4a2f4687d07a6d1fb3b52f7f8f9898077245db8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "libphonenumber-js@1.13.18",
+      "type": "library",
+      "name": "libphonenumber-js",
+      "version": "1.13.18",
+      "scope": "optional",
+      "author": "catamphetamine <purecatamphetamine@gmail.com>",
+      "description": "A simpler (and smaller) rewrite of Google Android's libphonenumber library in javascript",
+      "purl": "pkg:npm/libphonenumber-js@1.13.18",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/libphonenumber-js/-/libphonenumber-js-1.13.18.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://gitlab.com/catamphetamine/libphonenumber-js.git"
+        },
+        {
+          "type": "website",
+          "url": "https://gitlab.com/catamphetamine/libphonenumber-js#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://gitlab.com/catamphetamine/libphonenumber-js/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d8b973dd62476044578344b6dc6f6848ad855f67950f08c994d8826ae8c8ec23de74fe38b457c2841bfa7fade1cee1d02679085e830ec5067433e5e610a8dcdd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "lz-string@1.5.0",
+      "type": "library",
+      "name": "lz-string",
+      "version": "1.5.0",
+      "scope": "required",
+      "author": "pieroxy <pieroxy@pieroxy.net>",
+      "description": "LZ-based compression algorithm",
+      "purl": "pkg:npm/lz-string@1.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/lz-string/-/lz-string-1.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pieroxy/lz-string.git"
+        },
+        {
+          "type": "website",
+          "url": "http://pieroxy.net/blog/pages/lz-string/index.html"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/pieroxy/lz-string/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8796e0256a7124db306d4eea0ab574b4829009a4b76e53c3aea296c7e431ceeccbd73194ce28fd5c258bad22ec24fbb9b7e79603fc9c7adcd800ee4838c71601"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "memoize-weak@1.0.2",
+      "type": "library",
+      "name": "memoize-weak",
+      "version": "1.0.2",
+      "scope": "required",
+      "author": "Tim Kendrick <timkendrick@gmail.com>",
+      "description": "Garbage-collected memoizer for variadic functions",
+      "purl": "pkg:npm/memoize-weak@1.0.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/memoize-weak/-/memoize-weak-1.0.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/timkendrick/memoize-weak.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/timkendrick/memoize-weak#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/timkendrick/memoize-weak/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "823dfdc64ae3130ee70a7e272753399acebe332325ca21a6b6dceca8052c00a9fa6d82b0b931e1fc03b770a3c5f0806b4c8613c5bd3059716cdc4fff63c56859"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "node-addon-api@8.9.2",
+      "type": "library",
+      "name": "node-addon-api",
+      "version": "8.9.2",
+      "scope": "required",
+      "description": "Node.js API (Node-API)",
+      "purl": "pkg:npm/node-addon-api@8.9.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/node-addon-api/-/node-addon-api-8.9.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/nodejs/node-addon-api.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/nodejs/node-addon-api"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/nodejs/node-addon-api/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5628cb5db8b750008debd2342555c9b17e2d8c00a336840382fda04c5eacc76c16122f2d912836797f29e60488162f33dbe0cbde81e663a3b229c7b7f120e896"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "node-gyp-build@4.8.4",
+      "type": "library",
+      "name": "node-gyp-build",
+      "version": "4.8.4",
+      "scope": "required",
+      "author": "Mathias Buus (@mafintosh)",
+      "description": "Build tool and bindings loader for node-gyp that supports prebuilds",
+      "purl": "pkg:npm/node-gyp-build@4.8.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/node-gyp-build/-/node-gyp-build-4.8.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/prebuild/node-gyp-build.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/prebuild/node-gyp-build"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/prebuild/node-gyp-build/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2c0e198f096751b947560ab4a01177265ffa87f36fb397f304bc1d105e27bb19c576c7da8dd7b859fc6d26bdc26a21fe17a7b070807fab88d0e14ccfca277e09"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "otplib@13.5.0",
+      "type": "library",
+      "name": "otplib",
+      "version": "13.5.0",
+      "scope": "required",
+      "author": "Gerald Yeo <support@yeojz.dev>",
+      "description": "TypeScript-first library for TOTP and HOTP with multi-runtime and plugin support",
+      "purl": "pkg:npm/otplib@13.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/otplib/-/otplib-13.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/yeojz/otplib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://otplib.yeojz.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/yeojz/otplib/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "469702e9aab8ac0357e8cbdeaccb94de9a8754b80c3ceeef97aa91f206bb633a041e53c9927279f1c49501a7f78c16276ac8905501d75e5da68ffe29625b1511"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg@8.23.1",
+      "type": "library",
+      "name": "pg",
+      "version": "8.23.1",
+      "scope": "required",
+      "author": "Brian Carlson <brian.m.carlson@gmail.com>",
+      "description": "PostgreSQL client - pure javascript & libpq with the same API",
+      "purl": "pkg:npm/pg@8.23.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "68bf7a00700db568cf2c338baa7871fa7829f7e50aec44c453c549ac3086bec4928bf9862dc598b12e877ab83b96668125ee2ec2b7eab1aee04c415a4a2cc3a1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-cloudflare@1.4.1",
+      "type": "library",
+      "name": "pg-cloudflare",
+      "version": "1.4.1",
+      "scope": "optional",
+      "description": "A socket implementation that can run on Cloudflare Workers using native TCP connections.",
+      "purl": "pkg:npm/pg-cloudflare@1.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e8f41bb05599729f44989130cb97064362daf80316a4fe3a9606dbf17f94fd7b07214c1e603342a5eb8a724e51c4bd8c755162ee4adb6c48b99d7e1987b261ad"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-connection-string@2.14.1",
+      "type": "library",
+      "name": "pg-connection-string",
+      "version": "2.14.1",
+      "scope": "required",
+      "author": "Blaine Bublitz <blaine@iceddev.com> (http://iceddev.com/)",
+      "description": "Functions for dealing with a PostgreSQL connection string",
+      "purl": "pkg:npm/pg-connection-string@2.14.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/brianc/node-postgres/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a91de418d3c12e908db73d1ebdb280d18fcc4455f0492753fa94c9bd8a7f6d74dc45e65bbd7d64cc5d08c93735427c6a17b0196ce78184d2fc47999841957f30"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-pool@3.14.0",
+      "type": "library",
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "scope": "required",
+      "author": "Brian M. Carlson",
+      "description": "Connection pool for node-postgres",
+      "purl": "pkg:npm/pg-pool@3.14.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/brianc/node-postgres/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "80ab4f9057503d4dc392ca2854b8bd2ec8d9c6bb015192296beeda571f8b579a4d8742b33f86657ae776a68f82a27af16ee5c6049e877deafa85d829201a416b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pgpass@1.0.5",
+      "type": "library",
+      "name": "pgpass",
+      "version": "1.0.5",
+      "scope": "required",
+      "author": "Hannes Hörl <hannes.hoerl+pgpass@snowreporter.com>",
+      "description": "Module for reading .pgpass",
+      "purl": "pkg:npm/pgpass@1.0.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/hoegaarden/pgpass.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "15d5bdaff8d066149ea21b35677b08d72c4540d16f31c9e67ee8f85813144f13ab0322cc693704d5a00c0624e56cc35a5ef04242e562d11ee177cb9d0d23fbba"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pvtsutils@1.3.6",
+      "type": "library",
+      "name": "pvtsutils",
+      "version": "1.3.6",
+      "scope": "required",
+      "author": "PeculiarVentures",
+      "description": "pvtsutils is a set of common utility functions used in various Peculiar Ventures TypeScript based projects.",
+      "purl": "pkg:npm/pvtsutils@1.3.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pvtsutils/-/pvtsutils-1.3.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/PeculiarVentures/pvtsutils"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/PeculiarVentures/pvtsutils#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/PeculiarVentures/pvtsutils/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3cb8105d0e87d8558269e45a93cbef935196e3ada5331079b37266ebbdcdf36cc8e2faad5543ee65d7df7596cf0c546853c900848b5616d3c25a23e9a78fc40e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pvutils@1.2.0",
+      "type": "library",
+      "name": "pvutils",
+      "version": "1.2.0",
+      "scope": "required",
+      "author": "Yury Strozhevsky",
+      "description": "Common utilities for products from Peculiar Ventures",
+      "purl": "pkg:npm/pvutils@1.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pvutils/-/pvutils-1.2.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/PeculiarVentures/pvutils"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "05bb9b7821324ee42354c6a4bc943f4b16dcf77176a7099bb3138d4ff651af053b51adfc77cba7613c17a5354b00a278043b87f481b3b428d071dfcdff7f43be"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "reflect-metadata@0.2.2",
+      "type": "library",
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "scope": "required",
+      "author": "Ron Buckton",
+      "description": "Polyfill for Metadata Reflection API",
+      "purl": "pkg:npm/reflect-metadata@0.2.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/rbuckton/reflect-metadata.git"
+        },
+        {
+          "type": "website",
+          "url": "http://rbuckton.github.io/reflect-metadata"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/rbuckton/reflect-metadata/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bab07081faef54ffde0325f1e2196e262bc12b3b846d242cf6b2960ab0a46d2c4dbfc9b13dc51929eba8177532e26265dcbc29ae9eb2cb9ff7f555a2819e0ae9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "runed@0.38.0",
+      "type": "library",
+      "name": "runed",
+      "version": "0.38.0",
+      "scope": "required",
+      "purl": "pkg:npm/runed@0.38.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/runed/-/runed-0.38.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/svecosystem/runed"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "147163e7bb9fdb739180e6cc8ac2e5a04b054aa3f64ccceeeda1a66d94a95fd360570d7e1c6a0e9ca4cfb92e2f649dd193642e1682e3b77a2c5c041d6cc7e03b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "split2@4.2.0",
+      "type": "library",
+      "name": "split2",
+      "version": "4.2.0",
+      "scope": "required",
+      "author": "Matteo Collina <hello@matteocollina.com>",
+      "description": "split a Text Stream into a Line Stream, using Stream 3",
+      "purl": "pkg:npm/split2@4.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/mcollina/split2.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "http://github.com/mcollina/split2/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "51c8dc24e5a49eb36417a3cb5fcdea70733a28781528d915eb663c6b9b980d5bfdc9d19057000730aa877498ded554d6a658c6d1662908386b09d00e607e135a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "standardwebhooks@1.1.1",
+      "type": "library",
+      "name": "standardwebhooks",
+      "version": "1.1.1",
+      "scope": "required",
+      "author": "Standard Webhooks",
+      "description": "Standard Webhooks for TypeScript",
+      "purl": "pkg:npm/standardwebhooks@1.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/standardwebhooks/-/standardwebhooks-1.1.1.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6c26d7f5913216458fb11cfb065dcdb90509a219b01927afff286beef85a18f95ce007c8aeca4845ae9c3d306e23522d9ab4c327877f4b6842b1f7b8faf4069d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "style-to-object@1.0.14",
+      "type": "library",
+      "name": "style-to-object",
+      "version": "1.0.14",
+      "scope": "required",
+      "author": "Mark <mark@remarkablemark.org>",
+      "description": "Parse CSS inline style to JavaScript object.",
+      "purl": "pkg:npm/style-to-object@1.0.14",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/style-to-object/-/style-to-object-1.0.14.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/remarkablemark/style-to-object.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/remarkablemark/style-to-object/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2c837bad42c8d2306c716418692b30a6dc9d7ab95aac592343eb7bf67cedcbcb5c20071e5689845652f31f954fe029acbfa32d2a1b3ba9a022c25729f8c81ac7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "svelte-toolbelt@0.10.7",
+      "type": "library",
+      "name": "svelte-toolbelt",
+      "version": "0.10.7",
+      "scope": "required",
+      "purl": "pkg:npm/svelte-toolbelt@0.10.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/svelte-toolbelt/-/svelte-toolbelt-0.10.7.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/huntabyte/svelte-toolbelt.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "823b94544129a37f14242788d6cb04dcdc46df5b5810d7333d37131935dfe37dfca8040d751f48d680046d06342901666dd5288cd2211ee44d8b1ed387014dc5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "sveltekit-superforms@3.1.0",
+      "type": "library",
+      "name": "sveltekit-superforms",
+      "version": "3.1.0",
+      "scope": "required",
+      "author": "Andreas Söderlund <ciscoheat@gmail.com> (https://blog.encodeart.dev)",
+      "description": "Making SvelteKit forms a pleasure to use!",
+      "purl": "pkg:npm/sveltekit-superforms@3.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/sveltekit-superforms/-/sveltekit-superforms-3.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ciscoheat/sveltekit-superforms"
+        },
+        {
+          "type": "website",
+          "url": "https://superforms.rocks"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "466a8bd47234307c3d36d58035f9379376262d25b65cffa4bc81398b1a46df17be5f6b21a06b54f7147b19ab7e93ebe472620073d8299dbd8fcffbb29174fd43"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "tabbable@6.5.3",
+      "type": "library",
+      "name": "tabbable",
+      "version": "6.5.3",
+      "scope": "required",
+      "author": "David Clark",
+      "description": "Returns an array of all tabbable DOM nodes within a containing node.",
+      "purl": "pkg:npm/tabbable@6.5.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tabbable/-/tabbable-6.5.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/focus-trap/tabbable.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/focus-trap/tabbable#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/focus-trap/tabbable/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8f848872dc55286df4645a93f8d1139b57fa352e5f884e961825efc2fc27513281d46a6da11cd8d681db06ba06d81eda01a95b08e5705d9a2e517aa06f09c401"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "ts-algebra@2.0.0",
+      "type": "library",
+      "name": "ts-algebra",
+      "version": "2.0.0",
+      "scope": "required",
+      "author": "Thomas Aribart",
+      "description": "Types on steroids 💊",
+      "purl": "pkg:npm/ts-algebra@2.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ts-algebra/-/ts-algebra-2.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/ThomasAribart/ts-algebra.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ThomasAribart/ts-algebra#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ThomasAribart/ts-algebra/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "14f02134f14cae4c33efa3fb71d8dd9a24a1c0cca765837a4a03ae8c3d6ead8e28366f343aef6831d99b478e4ba2d70a397a32ef04a61e444513a3316eb85e7f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "ts-deepmerge@8.0.0",
+      "type": "library",
+      "name": "ts-deepmerge",
+      "version": "8.0.0",
+      "scope": "required",
+      "author": "Raice Hannay <voodoocreation@gmail.com>",
+      "description": "A TypeScript deep merge function.",
+      "purl": "pkg:npm/ts-deepmerge@8.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ts-deepmerge/-/ts-deepmerge-8.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git@github.com:voodoocreation/ts-deepmerge.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/voodoocreation/ts-deepmerge#readme"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d77dcefb5d27266548f30e7179564f12fe4f22bbfb89a51a7b4ef0bf5687f17247f7952be982215803e13f23f560f95b3d2f5f09570d2194eeee6f2ead1545d0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "tsyringe@4.10.0",
+      "type": "library",
+      "name": "tsyringe",
+      "version": "4.10.0",
+      "scope": "required",
+      "author": "Steven Hobson-Campbell",
+      "description": "Lightweight dependency injection container for JavaScript/TypeScript",
+      "purl": "pkg:npm/tsyringe@4.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tsyringe/-/tsyringe-4.10.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/Microsoft/tsyringe.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/Microsoft/tsyringe#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/Microsoft/tsyringe/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6b1af721d36e548c6768ae571845054eedd898043a965960aefa9f128475ea0fc71a7618ffa59ee2858436d027ccaebf2e9276babf4f01bf34441b7bfd4e2e83"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "tslib@1.14.1",
+      "type": "library",
+      "name": "tslib",
+      "version": "1.14.1",
+      "scope": "required",
+      "author": "Microsoft Corp.",
+      "description": "Runtime library for TypeScript helper functions",
+      "purl": "pkg:npm/tslib@1.14.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tslib/-/tslib-1.14.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/Microsoft/tslib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://www.typescriptlang.org/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/Microsoft/TypeScript/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5e78b7e4d2b38e032bc1ebf2b074c202bb4b0e93efc9ef3357fd04e04c989f8dcfeffeeabd0c0f87d0469077b06ccba5567b5b8a099c4fbadd5f704da3dc1126"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "typebox@1.4.9",
+      "type": "library",
+      "name": "typebox",
+      "version": "1.4.9",
+      "scope": "optional",
+      "author": "sinclairzx81",
+      "description": "Json Schema Type Builder with Static Type Resolution for TypeScript",
+      "purl": "pkg:npm/typebox@1.4.9",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/typebox/-/typebox-1.4.9.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/sinclairzx81/typebox"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6460338dde114fbaa7e30d57999fc9f6da7cc4cdeb84151c749202b0570386e1886a9b52349f306e4bd60e68bfd50e53b7b722e35276668e135a26eae45fadb3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "validator@13.15.35",
+      "type": "library",
+      "name": "validator",
+      "version": "13.15.35",
+      "scope": "optional",
+      "author": "Chris O'Hara <cohara87@gmail.com>",
+      "description": "String validation and sanitization",
+      "purl": "pkg:npm/validator@13.15.35",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/validator/-/validator-13.15.35.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/validatorjs/validator.js.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/validatorjs/validator.js"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/validatorjs/validator.js/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4d0e6900685de70852b66a96bd81783a34113a59aff5230556ddfbaa808176a45f7eeba495661094236712cd99688043d646513678a4899392d5eaa091aaf48b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "web-push@4.0.0",
+      "type": "library",
+      "name": "web-push",
+      "version": "4.0.0",
+      "scope": "required",
+      "author": "Marco Castelluccio",
+      "description": "Web Push library for Node.js",
+      "purl": "pkg:npm/web-push@4.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/web-push/-/web-push-4.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/web-push-libs/web-push.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/web-push-libs/web-push#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/web-push-libs/web-push/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "88acc62bfab793e923a0f2be7e46ecf32998bc4aaee5124d032a44b245be50062c0b8e2ea6a6f47fe4fc412616e276a8c25f5bce394745ef02234345081cd979"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "zod-v3-to-json-schema@4.0.0",
+      "type": "library",
+      "name": "zod-v3-to-json-schema",
+      "version": "4.0.0",
+      "scope": "optional",
+      "author": "Stefan Terdell",
+      "description": "Converts Zod 3 schemas to Json Schemas",
+      "purl": "pkg:npm/zod-v3-to-json-schema@4.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/zod-v3-to-json-schema/-/zod-v3-to-json-schema-4.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/StefanTerdell/zod-to-json-schema"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2a2c4bae15ffb8f9911670e0b19af3ae4e31e5248903e3e6684e5a75b7c80fdfb728f25c771a91a1b687537f7b11f581a9f422adcae32aabc4a99fe65b9407eb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "mcsa@0.1.0",
+      "dependsOn": [
+        "@anthropic-ai/sdk@1.23.0",
+        "@simplewebauthn/browser@14.2.0",
+        "@simplewebauthn/server@14.2.1",
+        "argon2@0.45.3",
+        "bits-ui@2.24.3",
+        "otplib@13.5.0",
+        "pg@8.23.1",
+        "sveltekit-superforms@3.1.0",
+        "web-push@4.0.0"
+      ]
+    },
+    {
+      "ref": "@anthropic-ai/sdk@1.23.0",
+      "dependsOn": [
+        "standardwebhooks@1.1.1",
+        "json-schema-to-ts@3.1.1"
+      ]
+    },
+    {
+      "ref": "@ark/schema@0.56.9",
+      "dependsOn": [
+        "@ark/util@0.56.9"
+      ]
+    },
+    {
+      "ref": "@ark/util@0.56.9",
+      "dependsOn": []
+    },
+    {
+      "ref": "@babel/runtime@7.29.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "@epic-web/invariant@1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@exodus/schemasafe@1.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@hexagon/base64@1.1.28",
+      "dependsOn": []
+    },
+    {
+      "ref": "@levischuck/tiny-cbor@0.2.11",
+      "dependsOn": []
+    },
+    {
+      "ref": "@noble/hashes@2.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@otplib/core@13.5.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@otplib/hotp@13.5.0",
+      "dependsOn": [
+        "@otplib/core@13.5.0",
+        "@otplib/uri@13.5.0"
+      ]
+    },
+    {
+      "ref": "@otplib/plugin-base32-scure@13.5.0",
+      "dependsOn": [
+        "@scure/base@2.4.0",
+        "@otplib/core@13.5.0"
+      ]
+    },
+    {
+      "ref": "@otplib/plugin-crypto-noble@13.5.0",
+      "dependsOn": [
+        "@noble/hashes@2.4.0",
+        "@otplib/core@13.5.0"
+      ]
+    },
+    {
+      "ref": "@otplib/totp@13.5.0",
+      "dependsOn": [
+        "@otplib/core@13.5.0",
+        "@otplib/hotp@13.5.0",
+        "@otplib/uri@13.5.0"
+      ]
+    },
+    {
+      "ref": "@otplib/uri@13.5.0",
+      "dependsOn": [
+        "@otplib/core@13.5.0"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-android@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-asym-key@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-pkcs8@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-cms@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "@peculiar/asn1-x509-attr@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-csr@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-ecc@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-pfx@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-cms@2.10.0",
+        "@peculiar/asn1-pkcs8@2.10.0",
+        "@peculiar/asn1-rsa@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-pkcs8@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-pkcs9@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-cms@2.10.0",
+        "@peculiar/asn1-pfx@2.10.0",
+        "@peculiar/asn1-pkcs8@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "@peculiar/asn1-x509-attr@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-rsa@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-schema@2.10.0",
+      "dependsOn": [
+        "@peculiar/utils@2.0.3",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-x509@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/utils@2.0.3",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-x509-attr@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/asn1-x509-post-quantum@2.10.0",
+      "dependsOn": [
+        "@peculiar/asn1-asym-key@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "asn1js@3.0.10"
+      ]
+    },
+    {
+      "ref": "@peculiar/utils@2.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "@peculiar/x509@2.1.0",
+      "dependsOn": [
+        "@peculiar/asn1-cms@2.10.0",
+        "@peculiar/asn1-csr@2.10.0",
+        "@peculiar/asn1-ecc@2.10.0",
+        "@peculiar/asn1-pkcs9@2.10.0",
+        "@peculiar/asn1-rsa@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "@peculiar/asn1-x509-post-quantum@2.10.0",
+        "pvtsutils@1.3.6",
+        "tsyringe@4.10.0"
+      ]
+    },
+    {
+      "ref": "@phc/format@1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@poppinss/macroable@1.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "@poppinss/types@1.2.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "@scure/base@2.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@simplewebauthn/browser@14.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@simplewebauthn/server@14.2.1",
+      "dependsOn": [
+        "@hexagon/base64@1.1.28",
+        "@levischuck/tiny-cbor@0.2.11",
+        "@peculiar/asn1-android@2.10.0",
+        "@peculiar/asn1-ecc@2.10.0",
+        "@peculiar/asn1-rsa@2.10.0",
+        "@peculiar/asn1-schema@2.10.0",
+        "@peculiar/asn1-x509@2.10.0",
+        "@peculiar/asn1-x509-post-quantum@2.10.0",
+        "@peculiar/x509@2.1.0",
+        "reflect-metadata@0.2.2"
+      ]
+    },
+    {
+      "ref": "@stablelib/base64@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "@types/validator@13.15.11",
+      "dependsOn": []
+    },
+    {
+      "ref": "@typeschema/class-validator@0.3.0",
+      "dependsOn": [
+        "class-validator@0.14.4",
+        "@typeschema/core@0.14.0"
+      ]
+    },
+    {
+      "ref": "@typeschema/core@0.14.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@valibot/to-json-schema@1.8.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "@vinejs/compiler@4.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@vinejs/vine@4.4.0",
+      "dependsOn": [
+        "@poppinss/macroable@1.1.2",
+        "@poppinss/types@1.2.1",
+        "@types/validator@13.15.11",
+        "@vinejs/compiler@4.2.0",
+        "camelcase@9.0.0",
+        "dayjs@1.11.23",
+        "dlv@1.1.3",
+        "validator@13.15.35"
+      ]
+    },
+    {
+      "ref": "argon2@0.45.3",
+      "dependsOn": [
+        "@phc/format@1.0.0",
+        "cross-env@10.1.0",
+        "node-addon-api@8.9.2",
+        "node-gyp-build@4.8.4"
+      ]
+    },
+    {
+      "ref": "arkregex@0.0.15",
+      "dependsOn": [
+        "@ark/util@0.56.9"
+      ]
+    },
+    {
+      "ref": "arktype@2.2.10",
+      "dependsOn": [
+        "@ark/util@0.56.9",
+        "@ark/schema@0.56.9",
+        "arkregex@0.0.15"
+      ]
+    },
+    {
+      "ref": "asn1.js@5.4.1",
+      "dependsOn": [
+        "bn.js@4.12.5"
+      ]
+    },
+    {
+      "ref": "asn1js@3.0.10",
+      "dependsOn": [
+        "pvtsutils@1.3.6",
+        "pvutils@1.2.0"
+      ]
+    },
+    {
+      "ref": "bits-ui@2.24.3",
+      "dependsOn": [
+        "runed@0.38.0",
+        "svelte-toolbelt@0.10.7",
+        "tabbable@6.5.3"
+      ]
+    },
+    {
+      "ref": "bn.js@4.12.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "buffer-equal-constant-time@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "camelcase@9.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "class-validator@0.14.4",
+      "dependsOn": [
+        "@types/validator@13.15.11",
+        "libphonenumber-js@1.13.18",
+        "validator@13.15.35"
+      ]
+    },
+    {
+      "ref": "clsx@2.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "cross-env@10.1.0",
+      "dependsOn": [
+        "@epic-web/invariant@1.0.0"
+      ]
+    },
+    {
+      "ref": "dayjs@1.11.23",
+      "dependsOn": []
+    },
+    {
+      "ref": "dequal@2.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "devalue@5.9.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "dlv@1.1.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "ecdsa-sig-formatter@1.0.11",
+      "dependsOn": []
+    },
+    {
+      "ref": "effect@3.22.6",
+      "dependsOn": [
+        "fast-check@3.23.2"
+      ]
+    },
+    {
+      "ref": "fast-check@3.23.2",
+      "dependsOn": [
+        "pure-rand@6.1.0"
+      ]
+    },
+    {
+      "ref": "pure-rand@6.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "fast-sha256@1.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "http_ece@1.2.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "inline-style-parser@0.2.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "json-schema-to-ts@3.1.1",
+      "dependsOn": [
+        "@babel/runtime@7.29.7",
+        "ts-algebra@2.0.0"
+      ]
+    },
+    {
+      "ref": "jwa@2.0.1",
+      "dependsOn": [
+        "buffer-equal-constant-time@1.0.1",
+        "ecdsa-sig-formatter@1.0.11"
+      ]
+    },
+    {
+      "ref": "jws@4.0.1",
+      "dependsOn": [
+        "jwa@2.0.1"
+      ]
+    },
+    {
+      "ref": "libphonenumber-js@1.13.18",
+      "dependsOn": []
+    },
+    {
+      "ref": "lz-string@1.5.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "memoize-weak@1.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "node-addon-api@8.9.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "node-gyp-build@4.8.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "otplib@13.5.0",
+      "dependsOn": [
+        "@otplib/core@13.5.0",
+        "@otplib/uri@13.5.0",
+        "@otplib/totp@13.5.0",
+        "@otplib/hotp@13.5.0",
+        "@otplib/plugin-base32-scure@13.5.0",
+        "@otplib/plugin-crypto-noble@13.5.0"
+      ]
+    },
+    {
+      "ref": "pg@8.23.1",
+      "dependsOn": [
+        "pg-connection-string@2.14.1",
+        "pg-pool@3.14.0",
+        "pgpass@1.0.5",
+        "pg-cloudflare@1.4.1"
+      ]
+    },
+    {
+      "ref": "pg-cloudflare@1.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pg-connection-string@2.14.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pg-pool@3.14.0",
+      "dependsOn": [
+        "pg@8.23.1"
+      ]
+    },
+    {
+      "ref": "pgpass@1.0.5",
+      "dependsOn": [
+        "split2@4.2.0"
+      ]
+    },
+    {
+      "ref": "pvtsutils@1.3.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "pvutils@1.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "reflect-metadata@0.2.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "runed@0.38.0",
+      "dependsOn": [
+        "dequal@2.0.3",
+        "lz-string@1.5.0"
+      ]
+    },
+    {
+      "ref": "split2@4.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "standardwebhooks@1.1.1",
+      "dependsOn": [
+        "@stablelib/base64@1.0.1",
+        "fast-sha256@1.3.0"
+      ]
+    },
+    {
+      "ref": "style-to-object@1.0.14",
+      "dependsOn": [
+        "inline-style-parser@0.2.7"
+      ]
+    },
+    {
+      "ref": "svelte-toolbelt@0.10.7",
+      "dependsOn": [
+        "clsx@2.1.1",
+        "runed@0.38.0",
+        "style-to-object@1.0.14"
+      ]
+    },
+    {
+      "ref": "sveltekit-superforms@3.1.0",
+      "dependsOn": [
+        "devalue@5.9.4",
+        "memoize-weak@1.0.2",
+        "ts-deepmerge@8.0.0",
+        "@exodus/schemasafe@1.3.0",
+        "@typeschema/class-validator@0.3.0",
+        "@valibot/to-json-schema@1.8.1",
+        "@vinejs/vine@4.4.0",
+        "arktype@2.2.10",
+        "class-validator@0.14.4",
+        "effect@3.22.6",
+        "json-schema-to-ts@3.1.1",
+        "typebox@1.4.9",
+        "zod-v3-to-json-schema@4.0.0"
+      ]
+    },
+    {
+      "ref": "tabbable@6.5.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "ts-algebra@2.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "ts-deepmerge@8.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "tsyringe@4.10.0",
+      "dependsOn": [
+        "tslib@1.14.1"
+      ]
+    },
+    {
+      "ref": "tslib@1.14.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "typebox@1.4.9",
+      "dependsOn": []
+    },
+    {
+      "ref": "validator@13.15.35",
+      "dependsOn": []
+    },
+    {
+      "ref": "web-push@4.0.0",
+      "dependsOn": [
+        "asn1.js@5.4.1",
+        "http_ece@1.2.1",
+        "jws@4.0.1"
+      ]
+    },
+    {
+      "ref": "zod-v3-to-json-schema@4.0.0",
+      "dependsOn": []
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-26T00:00:22.481Z",
+  "cdpMethod": "Network.emulateNetworkConditionsByRule + Network.overrideNetworkState",
+  "serviceWorkerThrottled": false,
+  "serviceWorkerProbe": {
+    "probeLatencyMs": 3000,
+    "directRequestMs": 3005,
+    "workerServedNavigationMs": 27
+  },
+  "caveats": [
+    "If serviceWorkerThrottled is false, anything the service worker fetches itself (navigations it serves network-first, its precache) runs at full speed here — those timings are OPTIMISTIC versus a real slow link.",
+    "Packet loss is not emulated (CDP packetLoss is WebRTC-only); see tools/netem.md.",
+    "No pass/fail budgets: the operator sets them from this report."
+  ],
+  "results": [
+    {
+      "profile": "lighthouse-3g",
+      "page": "/help (cold)",
+      "msToVisible": 196,
+      "bytesToVisible": 2134,
+      "msToSettled": 672,
+      "bytesToSettled": 2134
+    },
+    {
+      "profile": "lighthouse-3g",
+      "page": "/ (first visit)",
+      "msToVisible": 962,
+      "bytesToVisible": 60846,
+      "msToSettled": 3308,
+      "bytesToSettled": 372280
+    },
+    {
+      "profile": "lighthouse-3g",
+      "page": "/?screen=home (signed in; shell may now come from the service worker)",
+      "msToVisible": 64,
+      "bytesToVisible": 0,
+      "msToSettled": 972,
+      "bytesToSettled": 3683
+    },
+    {
+      "profile": "lighthouse-3g",
+      "page": "A7 not-safe → numbers",
+      "msToVisible": 2,
+      "ticketArrivedWithin12s": true
+    },
+    {
+      "profile": "harsh",
+      "page": "/help (cold)",
+      "msToVisible": 913,
+      "bytesToVisible": 2134,
+      "msToSettled": 1360,
+      "bytesToSettled": 2134
+    },
+    {
+      "profile": "harsh",
+      "page": "/ (first visit)",
+      "msToVisible": 5133,
+      "bytesToVisible": 49740,
+      "msToSettled": 14563,
+      "bytesToSettled": 339808
+    },
+    {
+      "profile": "harsh",
+      "page": "/?screen=home (signed in; shell may now come from the service worker)",
+      "msToVisible": 133,
+      "bytesToVisible": 0,
+      "msToSettled": 2599,
+      "bytesToSettled": 3695
+    },
+    {
+      "profile": "harsh",
+      "page": "A7 not-safe → numbers",
+      "msToVisible": 1,
+      "ticketArrivedWithin12s": true
+    }
+  ]
+}

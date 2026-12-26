@@ -1,0 +1,71 @@
+commit: f873c2905c426411916eea842eeadcf9ed2e6dfc
+run: https://github.com/MrsNqobiG/MCSA/actions/runs/51860372111
+install:   success
+depaudit:  success
+sbom:      success
+migrate:   success
+provision: success
+seed:      success
+image:     success
+build:     success
+audits:    success
+formal:    success
+quality:   success
+trivy:     success
+trivy-image: success
+tier1:     success
+drills | install:   success
+drills | fault:     success
+drills | setup:     success
+drills | load:      success
+drills | gameday:   success
+scorecard: success
+chromium-1-of-1 | install:   success
+chromium-1-of-1 | setup:     success
+chromium-1-of-1 | e2e:       success
+firefox-1-of-3 | install:   success
+firefox-1-of-3 | setup:     success
+firefox-1-of-3 | e2e:       success
+firefox-2-of-3 | install:   success
+firefox-2-of-3 | setup:     success
+firefox-2-of-3 | e2e:       success
+firefox-3-of-3 | install:   success
+firefox-3-of-3 | setup:     success
+firefox-3-of-3 | e2e:       success
+webkit-1-of-2 | install:   success
+webkit-1-of-2 | setup:     success
+webkit-1-of-2 | e2e:       success
+webkit-2-of-2 | install:   success
+webkit-2-of-2 | setup:     success
+webkit-2-of-2 | e2e:       success
+mobile-safari-1-of-2 | install:   success
+mobile-safari-1-of-2 | setup:     success
+mobile-safari-1-of-2 | e2e:       success
+mobile-safari-2-of-2 | install:   success
+mobile-safari-2-of-2 | setup:     success
+mobile-safari-2-of-2 | e2e:       success
+mobile-chrome-1-of-1 | install:   success
+mobile-chrome-1-of-1 | setup:     success
+mobile-chrome-1-of-1 | e2e:       success
+  1363 passed (19.8m)
+  479 passed (14.3m)
+  419 passed (8.6m)
+  443 passed (17.4m)
+  1341 passed (23.3m)
+  690 passed (10.0m)
+  642 passed (23.9m)
+  690 passed (9.3m)
+  642 passed (17.6m)
+PASS e2e-skips — 1363 tests (chromium): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 479 tests (firefox): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 419 tests (firefox): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 443 tests (firefox): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 1341 tests (mobile-chrome): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 690 tests (mobile-safari): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 642 tests (mobile-safari): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 690 tests (webkit): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 642 tests (webkit): every one passed, none flaky, none silently skipped
+  OpenSSF Scorecard 7.1/10 — Dependency-Update-Tool 10, Maintained 10, Packaging -1, Code-Review 9, Security-Policy 4, Dangerous-Workflow 10, Token-Permissions 10, Binary-Artifacts 10, CII-Best-Practices 0, Signed-Releases -1, License 0, Pinned-Dependencies 6, SAST 0, Fuzzing 10, Branch-Protection -1, Contributors 3, Vulnerabilities 0, CI-Tests 10
+  interaction latency (4x CPU, budget 200 ms): A7 not-safe → numbers 48 ms; A7 not-safe → numbers, after warm-up 40 ms; home → help 48 ms
+  webkit offline card: full offline load from the service worker
+  mobile-safari offline card: full offline load from the service worker

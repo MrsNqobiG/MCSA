@@ -1,0 +1,10 @@
+gameday: PASS — server process killed mid-session — help card served from the service-worker cache with the server dead
+gameday: PASS — database unreachable — help 200 with numbers; ticket API answered in 45 ms with the help pointer; / 200
+gameday: PASS — audit store unreachable — ticket API 200, ticket rows 38093 → 38094, audit events buffered on disk: 2 (AD1)
+gameday: PASS — on-call roster emptied — ticket 200; fallback fired within 80 s of the timeout passing (sweeper every 30 s)
+gameday: PASS — load-shedding: server and roster down together — ticket 200 before the outage; card served from cache during it; after restart the stalled ticket fell back
+gameday: PASS — database stalls (accepts, never answers) — help 200 with numbers in 3 ms; ticket API 500 with the help pointer in 4060 ms; app page 200; health 200 in 1006 ms
+gameday: PASS — database resets every connection — help 200 with numbers in 3 ms; ticket API 500 with the help pointer in 12 ms; app page 200; health 200 in 8 ms
+gameday: PASS — claimed, then silent — ticket 200; claimed by a demo expert, lease lapsed; returned to the queue (lease_lapsed, fallback, a new alert round)
+gameday: PASS — connections dropped mid-claim (as in a database restart) — 5 app connection(s) terminated; the next request 200 in 24 ms; help with numbers; the claim survived; after its lease lapsed the sweep returned it
+gameday: all scenarios held → docs/demo/gameday-report.md

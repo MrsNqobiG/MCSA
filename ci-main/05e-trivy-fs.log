@@ -1,0 +1,21 @@
+2026-12-25T23:00:57Z	INFO	[vulndb] Need to update DB
+2026-12-25T23:00:57Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-25T23:00:57Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-25T23:01:02Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-25T23:01:02Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-25T23:01:03Z	INFO	[npm] Run "npm install" to collect the license information of packages	dir="handoff/frontend_reference/mcsaweb/node_modules"
+2026-12-25T23:01:03Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-12-25T23:01:03Z	INFO	Number of language-specific files	num=2
+2026-12-25T23:01:03Z	INFO	[npm] Detecting vulnerabilities...
+
+Report Summary
+
+┌───────────────────┬──────┬─────────────────┐
+│      Target       │ Type │ Vulnerabilities │
+├───────────────────┼──────┼─────────────────┤
+│ package-lock.json │ npm  │        0        │
+└───────────────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

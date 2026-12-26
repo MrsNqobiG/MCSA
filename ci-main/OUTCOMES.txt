@@ -1,0 +1,14 @@
+install:   success
+depaudit:  success
+sbom:      success
+migrate:   success
+provision: success
+seed:      success
+image:     success
+build:     success
+audits:    success
+formal:    success
+quality:   success
+trivy:     success
+trivy-image: success
+tier1:     success

@@ -1,0 +1,9 @@
+load: sign-up rush: 40 sign-ups in 13 s, p50 2034 ms, p95 2738 ms, errors 0
+load: browse (feed + room reads, signed in): 23886 req in 31 s (783.1 rps), p50 26 ms, p95 38 ms, errors 0, monitor: {"audit_chain_broken":1,"background_failures":1,"fallback_fired":1,"tier1_unclaimed":1}
+load: Tier-1 burst (help → not_safe tickets): 24167 req in 31 s (791.7 rps), p50 21 ms, p95 33 ms, errors 0, monitor: {"audit_chain_broken":2,"background_failures":2,"fallback_fired":2,"tier1_unclaimed":2}
+load:   audit-heavy burst (posts + reactions, every write audited under one advisory lock): 5086 requests refused 429 by the per-account write limit (by design; not counted as errors)
+load: audit-heavy burst (posts + reactions, every write audited under one advisory lock): 22168 req in 30 s (727.5 rps), p50 26 ms, p95 45 ms, errors 0, monitor: {"audit_chain_broken":1,"background_failures":1,"fallback_fired":1,"tier1_unclaimed":1}
+load: crisis day (help page + tickets, 4× the burst): 48114 req in 31 s (1535.4 rps), p50 7 ms, p95 87 ms, errors 0, monitor: {"audit_chain_broken":1,"background_failures":1,"fallback_fired":1,"tier1_unclaimed":1}
+load:   strain (AD2: 60 users on the app page + art + feed; help and tickets mixed in): shed 0; man's path 3330 of 3330 answered 200
+load: strain (AD2: 60 users on the app page + art + feed; help and tickets mixed in): 8459 req in 32 s (266.1 rps), p50 137 ms, p95 681 ms, errors 0, monitor: {"audit_chain_broken":1,"background_failures":1,"fallback_fired":1,"tier1_unclaimed":1}
+load: wrote docs/demo/load-report.md

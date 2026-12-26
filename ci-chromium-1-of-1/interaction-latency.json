@@ -1,0 +1,31 @@
+{
+  "budgetMs": 200,
+  "cpuSlowdown": 4,
+  "runId": "1798242304837-4244",
+  "rows": [
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 48,
+      "worstEvent": "pointerdown",
+      "inputDelayMs": 4,
+      "processingMs": 5,
+      "presentationMs": 39
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 40,
+      "worstEvent": "pointerdown",
+      "inputDelayMs": 4,
+      "processingMs": 1,
+      "presentationMs": 35
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 48,
+      "worstEvent": "pointerdown",
+      "inputDelayMs": 5,
+      "processingMs": 2,
+      "presentationMs": 42
+    }
+  ]
+}

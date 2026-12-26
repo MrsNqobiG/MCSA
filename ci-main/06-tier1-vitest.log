@@ -1,0 +1,533 @@
+hared phone (F41, Tier 1)[2m > [22m[2mthe second man finds nothing of it: his export, his access list, his notices, his threads
+[22m[39m{"t":"2026-12-25T23:09:16.032Z","level":"info","msg":"tier1_broadcast","ticketId":"ca4aec2f-30cd-41bc-9017-290e95cad526"}
+
+[90mstdout[2m | tests/tier1/shared-phone-help.test.ts[2m > [22m[2m"I'm not safe" on a shared phone (F41, Tier 1)[2m > [22m[2mhis own page, or a page that does not know whose it is: his request, as before
+[22m[39m{"t":"2026-12-25T23:09:16.403Z","level":"info","msg":"tier1_broadcast","ticketId":"874a6bc9-43b6-4b68-af8e-2784b99a4194"}
+
+[90mstdout[2m | tests/tier1/shared-phone-help.test.ts[2m > [22m[2m"I'm not safe" on a shared phone (F41, Tier 1)[2m > [22m[2mhis own page, or a page that does not know whose it is: his request, as before
+[22m[39m{"t":"2026-12-25T23:09:16.408Z","level":"info","msg":"tier1_broadcast","ticketId":"c379e296-5fd0-4125-b0de-9e6021977548"}
+
+[90mstdout[2m | tests/tier1/shared-phone-help.test.ts[2m > [22m[2m"I'm not safe" on a shared phone (F41, Tier 1)[2m > [22m[2mhis own page, or a page that does not know whose it is: his request, as before
+[22m[39m{"t":"2026-12-25T23:09:16.413Z","level":"info","msg":"tier1_broadcast","ticketId":"8f46dead-bf50-4b24-8e6f-e9fa2ab61945"}
+
+[90mstdout[2m | tests/tier1/shared-phone-help.test.ts[2m > [22m[2m"I'm not safe" on a shared phone (F41, Tier 1)[2m > [22m[2mthe first try reached us as his and the reply was lost: the repeat after the other man signed in is the same request
+[22m[39m{"t":"2026-12-25T23:09:17.658Z","level":"info","msg":"tier1_broadcast","ticketId":"7629d82b-8639-429d-84ae-704cfa29d7ff"}
+
+ [32m✓[39m tests/tier1/shared-phone-help.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 3744[2mms[22m[39m
+   [32m✓[39m "I'm not safe" on a shared phone (F41, Tier 1) [2m(6)[22m
+     [33m[2m✓[22m[39m another man is signed in: raised at once, top tier, without a name, and the answer says so[33m 731[2mms[22m[39m
+     [33m[2m✓[22m[39m the second man's settings never refuse it, and no consent is written for him[33m 632[2mms[22m[39m
+     [33m[2m✓[22m[39m the second man finds nothing of it: his export, his access list, his notices, his threads[33m 710[2mms[22m[39m
+     [33m[2m✓[22m[39m his own page, or a page that does not know whose it is: his request, as before[33m 321[2mms[22m[39m
+     [33m[2m✓[22m[39m a request kept on the phone keeps its 409[33m 615[2mms[22m[39m
+     [33m[2m✓[22m[39m the first try reached us as his and the reply was lost: the repeat after the other man signed in is the same request[33m 632[2mms[22m[39m
+ [32m✓[39m tests/unit/text-size-seam.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/consent-words.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/unit/help-request-answers.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m tests/tier1/stickers.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 4644[2mms[22m[39m
+   [32m✓[39m stickers on posts (A6) [2m(6)[22m
+     [33m[2m✓[22m[39m a member sends a sticker: it is saved on the post, counted, and listed as his recent[33m 710[2mms[22m[39m
+     [33m[2m✓[22m[39m one per man per post: a second sticker replaces his first, never piles up[33m 625[2mms[22m[39m
+     [33m[2m✓[22m[39m an expert never sends a sticker; a moderator may[33m 926[2mms[22m[39m
+     [33m[2m✓[22m[39m the Better Man Journey room keeps its allowed categories[33m 646[2mms[22m[39m
+     [33m[2m✓[22m[39m only on a post he may see; an unknown category or number is refused[33m 921[2mms[22m[39m
+     [33m[2m✓[22m[39m exported to him (s23); gone with his account[33m 680[2mms[22m[39m
+ [32m✓[39m tests/tier1/report-decisions.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2964[2mms[22m[39m
+   [32m✓[39m moderator decision log (Tier 1) [2m(3)[22m
+     [33m[2m✓[22m[39m a member and an expert are refused; a moderator and an admin may read[33m 327[2mms[22m[39m
+     [33m[2m✓[22m[39m decided only, newest decision first, with who/when/what/note; never the reporter; an open report is absent[33m 1261[2mms[22m[39m
+     [33m[2m✓[22m[39m pages by cursor with no overlap; a bad cursor is refused[33m 1291[2mms[22m[39m
+ [32m✓[39m tests/unit/ui-kit.test.ts [2m([22m[2m694 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.258Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.260Z","level":"error","msg":"incident_opened","name":"tier1_unclaimed","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.260Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.261Z","level":"error","msg":"incident_opened","name":"fallback_fired","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.261Z","level":"error","msg":"monitor_alert","name":"roster_empty","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.262Z","level":"error","msg":"incident_opened","name":"roster_empty","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.262Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.264Z","level":"error","msg":"evidence_pack_opened","name":"decrypt_volume","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.264Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+{"t":"2026-12-25T23:09:26.264Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.297Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.297Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.298Z","level":"error","msg":"monitor_alert","name":"roster_empty","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.298Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma net-health alert opens ONE incident; the next tick adds none; it carries counts only
+[22m[39m{"t":"2026-12-25T23:09:26.298Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+{"t":"2026-12-25T23:09:26.298Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.360Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.361Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.361Z","level":"error","msg":"monitor_alert","name":"audit_chain_broken","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.362Z","level":"error","msg":"incident_opened","name":"audit_chain_broken","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.379Z","level":"error","msg":"evidence_pack_opened","name":"audit_chain_broken","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.379Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.380Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+{"t":"2026-12-25T23:09:26.380Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.408Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.408Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.409Z","level":"error","msg":"monitor_alert","name":"audit_chain_broken","kind":"net-health","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.410Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+
+[90mstderr[2m | tests/tier1/incidents.test.ts[2m > [22m[2mincidents and evidence packs (Tier 1)[2m > [22m[2ma chain break opens an evidence pack with the broken row id and a running clock
+[22m[39m{"t":"2026-12-25T23:09:26.410Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+{"t":"2026-12-25T23:09:26.410Z","level":"warn","msg":"monitor_alert","name":"off_hours_privileged","kind":"investigative","count":1}
+
+ [32m✓[39m tests/tier1/incidents.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 309[2mms[22m[39m
+[90mstdout[2m | tests/tier1/run-once.test.ts[2m > [22m[2mrun-once background jobs (Tier 1)[2m > [22m[2mtwo deletion sweeps at once: the account is deleted ONCE, with ONE audit entry
+[22m[39m{"t":"2026-12-25T23:09:27.178Z","level":"info","msg":"deletion_sweep","count":4}
+
+[90mstdout[2m | tests/tier1/run-once.test.ts[2m > [22m[2mrun-once background jobs (Tier 1)[2m > [22m[2mtwo timeout sweeps at once: each ticket falls back ONCE (one timeout event, one fallback event, one audit entry)
+[22m[39m{"t":"2026-12-25T23:09:27.190Z","level":"info","msg":"tier1_broadcast","ticketId":"5eccc206-b884-4e72-9af4-220a658af5ff"}
+
+[90mstderr[2m | tests/tier1/run-once.test.ts[2m > [22m[2mrun-once background jobs (Tier 1)[2m > [22m[2mtwo timeout sweeps at once: each ticket falls back ONCE (one timeout event, one fallback event, one audit entry)
+[22m[39m{"t":"2026-12-25T23:09:27.200Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+
+[90mstdout[2m | tests/tier1/run-once.test.ts[2m > [22m[2mrun-once background jobs (Tier 1)[2m > [22m[2ma sweep that skips because another holds the lock still lets the help path work (it never touches it)
+[22m[39m{"t":"2026-12-25T23:09:27.310Z","level":"info","msg":"tier1_broadcast","ticketId":"1105a3e5-27b4-45aa-9c54-3c05bf25a98e"}
+
+ [32m✓[39m tests/tier1/run-once.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 771[2mms[22m[39m
+   [32m✓[39m run-once background jobs (Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m two deletion sweeps at once: the account is deleted ONCE, with ONE audit entry[33m 372[2mms[22m[39m
+[90mstdout[2m | tests/unit/security-group.test.ts[2m > [22m[2mS3 attacker grouping (synthetic attackers)[2m > [22m[2mthree sources, seven attacks: grouped by pattern, with the error rate reported
+[22m[39mS3 GROUPING: 3 groups for 3 synthetic sources; pairwise error 0.0% (7 episodes)
+
+[90mstdout[2m | tests/unit/security-group.test.ts[2m > [22m[2mS3 attacker grouping (synthetic attackers)[2m > [22m[2m20 seeds with drawn source habits: the error rate is reported and stays low; empty and lone inputs are sound
+[22m[39mS3 GROUPING over 20 seeds: mean pairwise error 0.0%, worst 0.0%
+
+[90mstdout[2m | tests/unit/security-group.test.ts[2m > [22m[2mS3 attacker grouping (synthetic attackers)[2m > [22m[2ma hard case is reported, not hidden: two sources with the same kind and similar speed may be merged
+[22m[39mS3 HARD CASE (two different sources, same habit): 1 group(s); pairwise error 100% — a group is a pattern, never proof of one source
+
+ [32m✓[39m tests/unit/security-group.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/unit/goals.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+[90mstdout[2m | tests/tier1/notification-privacy.test.ts[2m > [22m[2mno notification reveals a pending crisis or a sensitive room (WP-6, Tier 1)[2m > [22m[2ma ticket by every route, a distress item and a heavy check-in leave him no notification at all
+[22m[39m{"t":"2026-12-25T23:09:28.073Z","level":"info","msg":"tier1_broadcast","ticketId":"c7d77b67-f330-4a88-adef-cb3a1f70410e"}
+
+ [32m✓[39m tests/tier1/notification-privacy.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4496[2mms[22m[39m
+   [32m✓[39m no notification reveals a pending crisis or a sensitive room (WP-6, Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m a ticket by every route, a distress item and a heavy check-in leave him no notification at all[33m 678[2mms[22m[39m
+     [33m[2m✓[22m[39m a reaction and a reply on a post in Better Man Journey tell the author without naming the room[33m 1243[2mms[22m[39m
+     [33m[2m✓[22m[39m a reaction and a reply on a post in Mental Health tell the author without naming the room[33m 1255[2mms[22m[39m
+     [33m[2m✓[22m[39m a reaction and a reply on a post in Faith tell the author without naming the room[33m 1247[2mms[22m[39m
+ [32m✓[39m tests/tier1/booking-availability.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 2258[2mms[22m[39m
+   [32m✓[39m booking availability (A24) [2m(5)[22m
+     [33m[2m✓[22m[39m the next five real days, in South African time, with the design's six times[33m 344[2mms[22m[39m
+     [33m[2m✓[22m[39m today: a time inside the lead time is off (it would otherwise roll to next week)[33m 311[2mms[22m[39m
+     [33m[2m✓[22m[39m a time he is already booked for is off; a declined one frees it[33m 619[2mms[22m[39m
+     [33m[2m✓[22m[39m an expert who is not verified, or no such handle: not found (never a demo calendar)[33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m what the screen sends back ("Fri 6", "14:00") books exactly the moment it showed[33m 603[2mms[22m[39m
+ [32m✓[39m tests/unit/consent-said-exactly.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m tests/unit/look-static.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/unit/crisis-withdraw.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 483[2mms[22m[39m
+ [32m✓[39m tests/tier1/monitor.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 162[2mms[22m[39m
+ [32m✓[39m tests/unit/load-shed.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-04-part2.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m tests/unit/crisis-card-what.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-03-part1.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[90mstdout[2m | tests/unit/security-iforest.test.ts[2m > [22m[2mS2 unusual-session detector (isolation forest, learned model, synthetic)[2m > [22m[2mheld-out: 30 normal days on seeds never used to train or tune — no day over the budget
+[22m[39mS2 HELD-OUT: 0 false alarms over 30 days; worst day 0
+
+[90mstdout[2m | tests/unit/security-iforest.test.ts[2m > [22m[2mS2 unusual-session detector (isolation forest, learned model, synthetic)[2m > [22m[2mwhat S2 adds: the low-volume night session S1 misses, on 10 seeds
+[22m[39mS2 ADDS: night_mix flagged by S2 and missed by S1 on 10 of 10 seeds
+
+[90mstdout[2m | tests/unit/security-iforest.test.ts[2m > [22m[2mS2 unusual-session detector (isolation forest, learned model, synthetic)[2m > [22m[2mten normal synthetic days: false alarms counted and within budget
+[22m[39mS2 FALSE ALARMS on 10 normal synthetic days: 0; budget 1/day
+
+[90mstdout[2m | tests/unit/security-iforest.test.ts[2m > [22m[2mS2 unusual-session detector (isolation forest, learned model, synthetic)[2m > [22m[2mflags the bursts S1 flags, and the comparison with S1 alone is reported
+[22m[39mS2 vs S1: bulk_decrypt: S1 flagged, S2 flagged; credential_stuffing: S1 flagged, S2 flagged; export_burst: S1 flagged, S2 flagged; slow_decrypt_ramp: S1 flagged, S2 flagged; night_mix: S1 missed, S2 flagged. Both 4, S1 only 0, S2 only 1.
+
+ [32m✓[39m tests/unit/security-iforest.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32m✓[39m tests/tier1/notifications-learn.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 2612[2mms[22m[39m
+   [32m✓[39m notifications and learn progress (Tier 1) [2m(2)[22m
+     [33m[2m✓[22m[39m a reaction leaves ONE Rooms line with the count; a reply tells the author; neither carries the post[33m 2243[2mms[22m[39m
+     [33m[2m✓[22m[39m learn progress is a count per track that never goes backwards[33m 314[2mms[22m[39m
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mthe idle connection is killed from the database side: counted, the process lives, the next query works
+[22m[39m{"t":"2026-12-25T23:09:39.276Z","level":"error","msg":"db_connection_dropped","store":"operational","_dropped_code":true}
+{"t":"2026-12-25T23:09:39.277Z","level":"error","msg":"db_connection_dropped","store":"operational","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:39.792Z","level":"error","msg":"db_connection_dropped","store":"operational","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:39.794Z","level":"error","msg":"db_connection_dropped","store":"operational","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:40.308Z","level":"error","msg":"db_connection_dropped","store":"clinical","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:40.309Z","level":"error","msg":"db_connection_dropped","store":"clinical","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:40.819Z","level":"error","msg":"db_connection_dropped","store":"audit","_dropped_code":true}
+
+[90mstderr[2m | tests/tier1/db-pool-drop.test.ts[2m > [22m[2ma dropped database connection never takes the server down (L62)[2m > [22m[2mGC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down
+[22m[39m{"t":"2026-12-25T23:09:40.820Z","level":"error","msg":"db_connection_dropped","store":"audit","_dropped_code":true}
+
+ [32m✓[39m tests/tier1/db-pool-drop.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2119[2mms[22m[39m
+   [32m✓[39m a dropped database connection never takes the server down (L62) [2m(3)[22m
+     [33m[2m✓[22m[39m the idle connection is killed from the database side: counted, the process lives, the next query works[33m 523[2mms[22m[39m
+     [33m[2m✓[22m[39m GC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down[33m 1535[2mms[22m[39m
+ [32m✓[39m tests/unit/plans.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/journal.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-08-part2.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/receipts.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2217[2mms[22m[39m
+   [32m✓[39m consent receipts (Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m numbers are his own, newest first; an answer he changed is not the one that counts[33m 726[2mms[22m[39m
+     [33m[2m✓[22m[39m a yes to one moment is never shown as standing, and carries its words[33m 336[2mms[22m[39m
+     [33m[2m✓[22m[39m each receipt carries the words kept with it, even after the words change; a private Fireside is not named in the list, and leaving reads as stopped[33m 329[2mms[22m[39m
+     [33m[2m✓[22m[39m his data file lists the staff members who read something of his, by role only[33m 690[2mms[22m[39m
+ [32m✓[39m tests/unit/no-flash.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m tests/tier1/staff-summary.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 140[2mms[22m[39m
+bash: line 1: 323501 Killed                     sudo -n sh -c 'echo $$ > "/tmp/install-browser-qdoyt2/pid"; exec sleep 60'
+ [32m✓[39m tests/unit/install-browser.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 4609[2mms[22m[39m
+   [32m✓[39m the browser install has a time limit [2m(6)[22m
+     [33m[2m✓[22m[39m 23 Dec: the first try hangs, the second works[33m 1017[2mms[22m[39m
+     [33m[2m✓[22m[39m gives up after two tries, hung or failed[33m 1027[2mms[22m[39m
+     [33m[2m✓[22m[39m stops what the hung try had started, not only the try itself[33m 1016[2mms[22m[39m
+     [33m[2m✓[22m[39m 25 Dec: stops what it started as root, or in a group of its own, so apt's lock is free for the second try[33m 1531[2mms[22m[39m
+ [32m✓[39m tests/unit/verify-evidence-cut.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 64[2mms[22m[39m
+ [32m✓[39m tests/unit/bundle-budget.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 192[2mms[22m[39m
+ [32m✓[39m tests/unit/sound-gate.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/unit/prelaunch-gates-audit.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 712[2mms[22m[39m
+ [32m✓[39m tests/tier1/chain-timezone.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 298[2mms[22m[39m
+[90mstdout[2m | tests/tier1/triage-routing.test.ts[2m > [22m[2ma new ticket carries the level of its route (L756, Tier 1)[2m > [22m[2mhelp / not_safe: level 1, and only Tier 1 is broadcast with a timeout
+[22m[39m{"t":"2026-12-25T23:09:50.983Z","level":"info","msg":"tier1_broadcast","ticketId":"c3368392-7109-4a4e-b544-78cb0d8ee6f9"}
+
+[90mstdout[2m | tests/tier1/triage-routing.test.ts[2m > [22m[2ma new ticket carries the level of its route (L756, Tier 1)[2m > [22m[2mhelp / other_danger: level 1, and only Tier 1 is broadcast with a timeout
+[22m[39m{"t":"2026-12-25T23:09:51.002Z","level":"info","msg":"tier1_broadcast","ticketId":"929d60fa-4414-4de7-ae1f-024595f1c570"}
+
+[90mstdout[2m | tests/tier1/triage-routing.test.ts[2m > [22m[2ma new ticket carries the level of its route (L756, Tier 1)[2m > [22m[2mprogress on a claimed ticket is audited against that ticket
+[22m[39m{"t":"2026-12-25T23:09:51.027Z","level":"info","msg":"tier1_broadcast","ticketId":"78b67b57-6f4e-4129-a567-845d7cff82ed"}
+
+[90mstdout[2m | tests/tier1/triage-routing.test.ts[2m > [22m[2ma new ticket carries the level of its route (L756, Tier 1)[2m > [22m[2ma sweep counts the claims it returns, whether or not other tickets timed out
+[22m[39m{"t":"2026-12-25T23:09:51.035Z","level":"info","msg":"tier1_broadcast","ticketId":"a45f16a8-2ed1-4bba-839e-393465e154bc"}
+
+[90mstderr[2m | tests/tier1/triage-routing.test.ts[2m > [22m[2ma new ticket carries the level of its route (L756, Tier 1)[2m > [22m[2ma sweep counts the claims it returns, whether or not other tickets timed out
+[22m[39m{"t":"2026-12-25T23:09:51.042Z","level":"warn","msg":"tier1_claims_returned","count":1}
+
+ [32m✓[39m tests/tier1/triage-routing.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m tests/tier1/search-posts.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1442[2mms[22m[39m
+   [32m✓[39m search all posts (Tier 1) [2m(2)[22m
+     [33m[2m✓[22m[39m every word must be there, in any order and case; a sign that means something to the database is only a letter[33m 700[2mms[22m[39m
+     [33m[2m✓[22m[39m never a sensitive room (his own post there too), a room-only or trusted post, a reply, a deleted or hidden one, or a man who blocked him or is muted[33m 669[2mms[22m[39m
+ [32m✓[39m tests/unit/triage-properties.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-11-part1.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[90mstdout[2m | tests/tier1/claim-repeat.test.ts[2m > [22m[2ma repeated claim by the same expert (E-133, Tier 1)[2m > [22m[2mtwo claims by him at the same moment: one wins, the other is told it is his; nothing is written twice
+[22m[39m{"t":"2026-12-25T23:09:52.991Z","level":"info","msg":"tier1_broadcast","ticketId":"9caaaad2-d75f-4914-8da4-92c5421e46c5"}
+
+[90mstdout[2m | tests/tier1/claim-repeat.test.ts[2m > [22m[2ma repeated claim by the same expert (E-133, Tier 1)[2m > [22m[2mhis claim, then another expert: the other is told it is taken; neither attempt writes anything
+[22m[39m{"t":"2026-12-25T23:09:53.014Z","level":"info","msg":"tier1_broadcast","ticketId":"b596a9fc-b87c-4d33-822e-e2c906dcde19"}
+
+[90mstdout[2m | tests/tier1/claim-repeat.test.ts[2m > [22m[2ma repeated claim by the same expert (E-133, Tier 1)[2m > [22m[2ma lapsed lease the sweep returned: the ticket is claimable again and the next tap wins
+[22m[39m{"t":"2026-12-25T23:09:53.025Z","level":"info","msg":"tier1_broadcast","ticketId":"a434f75d-7062-4cce-8720-5d5b2decd304"}
+
+[90mstderr[2m | tests/tier1/claim-repeat.test.ts[2m > [22m[2ma repeated claim by the same expert (E-133, Tier 1)[2m > [22m[2ma lapsed lease the sweep returned: the ticket is claimable again and the next tap wins
+[22m[39m{"t":"2026-12-25T23:09:53.034Z","level":"warn","msg":"tier1_claims_returned","count":1}
+
+ [32m✓[39m tests/tier1/claim-repeat.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.241Z","level":"info","msg":"tier1_broadcast","ticketId":"3a90960f-6719-4da1-8c69-8c9c3da976fd"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.251Z","level":"info","msg":"tier1_broadcast","ticketId":"81fa3504-69c5-4ea2-81fe-e012350afc79"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.255Z","level":"info","msg":"tier1_broadcast","ticketId":"e013d75f-aa06-4970-b2eb-8402ad0954f4"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.259Z","level":"info","msg":"tier1_broadcast","ticketId":"f344edcb-deaa-4e56-b084-35bc1ae6dabf"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.262Z","level":"info","msg":"tier1_broadcast","ticketId":"fefe42c2-dc21-44c6-88f9-f0d548da3780"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.264Z","level":"info","msg":"tier1_broadcast","ticketId":"c80809e6-8105-4810-82d6-f2c2f5369ef7"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.267Z","level":"info","msg":"tier1_broadcast","ticketId":"071817f6-2d1b-4de6-91ed-d2f6f0284130"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.270Z","level":"info","msg":"tier1_broadcast","ticketId":"8e20a5f2-b709-4b5d-9fc1-b6fc3b8ce5e9"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.272Z","level":"info","msg":"tier1_broadcast","ticketId":"fa562db5-84f0-4169-b366-d3286f7269d2"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.276Z","level":"info","msg":"tier1_broadcast","ticketId":"ed8563f6-ec24-40d4-b4a7-049a1a2e27f2"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.279Z","level":"info","msg":"tier1_broadcast","ticketId":"e8151cc3-06a3-46f6-bd8f-b9115571656f"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.282Z","level":"info","msg":"tier1_broadcast","ticketId":"a3cd242e-2da3-4430-ba1e-1cd2b3909b8a"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.284Z","level":"info","msg":"tier1_broadcast","ticketId":"3a06b201-8d69-4487-8b67-46ca406c4ce2"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.288Z","level":"info","msg":"tier1_broadcast","ticketId":"ff40985a-56c9-47d9-aea0-d0d81f7b4104"}
+
+[90mstdout[2m | tests/tier1/triage-properties.test.ts[2m > [22m[2mtriage properties (Tier 1)[2m > [22m[2m"I'm not safe" is Tier 1 whatever the delivery facts say (late, flood-labelled, with or without a ref)
+[22m[39m{"t":"2026-12-25T23:09:53.291Z","level":"info","msg":"tier1_broadcast","ticketId":"b33da999-395f-49e0-b19c-1edbe6e9340f"}
+
+ [32m✓[39m tests/tier1/triage-properties.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 560[2mms[22m[39m
+   [32m✓[39m triage properties (Tier 1) [2m(2)[22m
+     [33m[2m✓[22m[39m whatever he writes, the post is published — the pre-sort only adds a review item for a person[33m 416[2mms[22m[39m
+ [32m✓[39m tests/unit/better-man.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-03-part2.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/consent-receipts.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1623[2mms[22m[39m
+   [32m✓[39m consent receipts (Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m lists every record he has, newest first, each with the exact words of its wording version[33m 347[2mms[22m[39m
+     [33m[2m✓[22m[39m a withdrawal is a new receipt on top, and the earlier yes stays listed (append-only)[33m 308[2mms[22m[39m
+     [33m[2m✓[22m[39m never shows another man's records, and no row carries an account id[33m 609[2mms[22m[39m
+ [32m✓[39m tests/unit/lexicon-v2.test.ts [2m([22m[2m78 tests[22m[2m)[22m[32m 175[2mms[22m[39m
+ [32m✓[39m tests/unit/identity-seams.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/tier1/contact.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2566[2mms[22m[39m
+   [32m✓[39m Contact us (Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m is kept encrypted, counts once when sent twice, and is seen by nobody else[33m 773[2mms[22m[39m
+     [33m[2m✓[22m[39m two sent at the same moment never pass five waiting[33m 342[2mms[22m[39m
+     [33m[2m✓[22m[39m an admin reads and answers it once; he is told, and sees who read it by role[33m 671[2mms[22m[39m
+     [33m[2m✓[22m[39m a man on his way out is not on the desk[33m 659[2mms[22m[39m
+[90mstderr[2m | tests/tier1/audit-failopen.test.ts[2m > [22m[2maudit store failure is loud (LF1)[2m > [22m[2mwith the audit store unwritable: the Tier-1 ticket is still created and broadcast, the loss is counted, the detector fires
+[22m[39m{"t":"2026-12-25T23:09:58.847Z","level":"error","msg":"audit_write_failed","eventType":"ticket.created"}
+
+[90mstderr[2m | tests/tier1/audit-failopen.test.ts[2m > [22m[2maudit store failure is loud (LF1)[2m > [22m[2mwith the audit store unwritable: the Tier-1 ticket is still created and broadcast, the loss is counted, the detector fires
+[22m[39m{"t":"2026-12-25T23:09:58.853Z","level":"error","msg":"audit_write_failed","eventType":"ticket.broadcast"}
+
+[90mstdout[2m | tests/tier1/audit-failopen.test.ts[2m > [22m[2maudit store failure is loud (LF1)[2m > [22m[2mwith the audit store unwritable: the Tier-1 ticket is still created and broadcast, the loss is counted, the detector fires
+[22m[39m{"t":"2026-12-25T23:09:58.853Z","level":"info","msg":"tier1_broadcast","ticketId":"ccd2cd7c-384e-40af-9dab-4b5e16f3a3e1"}
+
+ [32m✓[39m tests/tier1/audit-failopen.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 98[2mms[22m[39m
+ [32m✓[39m tests/unit/post-client.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-02-part1.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/sw-look-photos.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/gh-harvest-adversarial.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1371[2mms[22m[39m
+   [32m✓[39m GH1/GH2 adversarial (Tier 1) [2m(4)[22m
+     [33m[2m✓[22m[39m receipts: another man's rows never show, and no account id leaves the function[33m 653[2mms[22m[39m
+     [33m[2m✓[22m[39m decisions: the reporter's handle and id never appear, even when the reporter is also the moderator who decided another report[33m 628[2mms[22m[39m
+ [32m✓[39m tests/unit/first-load.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/doors.test.ts [2m([22m[2m82 tests[22m[2m)[22m[32m 138[2mms[22m[39m
+ [32m✓[39m tests/unit/demo-db.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/brotherhood-map.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-04-part3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/theme-seam.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/unit/security-explain.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/tier1/verify-view-log.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 98[2mms[22m[39m
+ [32m✓[39m tests/unit/e2e-parts.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/tier1/lockdown-rows.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m tests/unit/directory-filter.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/session-life.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1297[2mms[22m[39m
+   [32m✓[39m a session and its trail (Tier 1) [2m(3)[22m
+     [33m[2m✓[22m[39m every way in gives twelve hours, the same as the cookie: sign-up, sign-in and a recovery code[33m 492[2mms[22m[39m
+     [33m[2m✓[22m[39m a session past its time is nobody[33m 310[2mms[22m[39m
+     [33m[2m✓[22m[39m a wrong passphrase and a sign-in are each on the audit trail once, with nothing he typed[33m 425[2mms[22m[39m
+ [32m✓[39m tests/unit/client-copy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m tests/unit/sw-kept-pages.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/convert-mockup.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 702[2mms[22m[39m
+ [32m✓[39m tests/tier1/profile-and-map-province.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1256[2mms[22m[39m
+   [32m✓[39m his profile province and his map province are kept apart [2m(3)[22m
+     [33m[2m✓[22m[39m a no to the map erases the map province only; his profile still shows his[33m 424[2mms[22m[39m
+     [33m[2m✓[22m[39m a province on his profile does not put him on the map, and changing it does not move where he is counted[33m 348[2mms[22m[39m
+     [33m[2m✓[22m[39m his download names both, each for what it is[33m 378[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-05-part1.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/shutdown.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32m✓[39m tests/unit/honest-pages.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/tier1/seed-screens-demo.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 165[2mms[22m[39m
+ [32m✓[39m tests/unit/recovered-batch-2.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m tests/tier1/help-numbers.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/unit/clinical-rules.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-05-part2.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/tier1/post-taken-back.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1390[2mms[22m[39m
+   [32m✓[39m a post taken back (Tier 1) [2m(3)[22m
+     [33m[2m✓[22m[39m landed first: it is deleted and its words are wiped; asking twice is no fault; another man cannot[33m 686[2mms[22m[39m
+     [33m[2m✓[22m[39m the take-back overtakes the post: the late copy never appears[33m 315[2mms[22m[39m
+     [33m[2m✓[22m[39m it landed, he was paused, and his phone asks again: posted, the same one[33m 314[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-06-part2.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/recovered-batch-3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/unit/ai-request.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1554[2mms[22m[39m
+   [32m✓[39m the moderator assistant's real request [2m(3)[22m
+     [33m[2m✓[22m[39m throws, once and without a retry, when the answer is not usable or the service is down (provider.ts then fails open)[33m 1516[2mms[22m[39m
+ [32m✓[39m tests/tier1/security-console.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1140[2mms[22m[39m
+   [32m✓[39m security console on the real audit log (Tier 1) [2m(1)[22m
+     [33m[2m✓[22m[39m a bulk read by one STAFF account becomes a flag and a plain line, with no id, reason or meta; a member is never watched[33m 1138[2mms[22m[39m
+ [32m✓[39m tests/tier1/staff-authz.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1029[2mms[22m[39m
+   [32m✓[39m staff authorisation (M3.0) [2m(2)[22m
+     [33m[2m✓[22m[39m a freshly signed-up expert is pending: the session says so and every staff surface refuses[33m 340[2mms[22m[39m
+     [33m[2m✓[22m[39m once a person verifies the account, the same session is staff; a member never is[33m 617[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-04-part1.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-07-part2.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/theme-switch.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/tier1/audit-chain-concurrency.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 295[2mms[22m[39m
+ [32m✓[39m tests/unit/env-declared.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/unit/latency-record.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/audit-summary.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/client-notes.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/tier1/roster-inert.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 239[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-14-part1.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/checkin-today.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m tests/unit/screen-stubs.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/room-real-men.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/unit/tokens.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/server-answer.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/evidence-check.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/tier1/lexicon-v2.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 953[2mms[22m[39m
+   [32m✓[39m direct wording reaches a person (F164) [2m(2)[22m
+     [33m[2m✓[22m[39m each new term: the post is up, one item waits for a person, and no request with a tier is made[33m 551[2mms[22m[39m
+     [33m[2m✓[22m[39m without his crisis-features consent the post is up and nothing is queued, as before[33m 322[2mms[22m[39m
+ [32m✓[39m tests/unit/fetch-pinned.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 480[2mms[22m[39m
+ [32m✓[39m tests/unit/breathing.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-20-part1.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/tier1/mood-padding.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m tests/unit/progress-client.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/unit/recovered-batch-1.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/tier1/me-doors.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 854[2mms[22m[39m
+   [32m✓[39m /api/me doors [2m(2)[22m
+     [33m[2m✓[22m[39m a man with no mentorship has no "Your men"; once he mentors someone he has it; the man he mentors does not[33m 741[2mms[22m[39m
+ [32m✓[39m tests/unit/research-disclosure.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/no-builder-notes.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+[90mstdout[2m | tests/tier1/sweep-backlog.test.ts[2m > [22m[2mtimeout sweep under a backlog (Tier 1)[2m > [22m[2mone sweep flips every expired ticket and writes timeout then fallback for each, in order
+[22m[39m{"t":"2026-12-25T23:10:18.763Z","level":"info","msg":"tier1_broadcast","ticketId":"f93f8bea-d8f9-47c1-95c5-f8e87632470e"}
+
+[90mstderr[2m | tests/tier1/sweep-backlog.test.ts[2m > [22m[2mtimeout sweep under a backlog (Tier 1)[2m > [22m[2mone sweep flips every expired ticket and writes timeout then fallback for each, in order
+[22m[39m{"t":"2026-12-25T23:10:18.916Z","level":"warn","msg":"tier1_timeouts_swept","count":401}
+
+ [32m✓[39m tests/tier1/sweep-backlog.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 250[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-02-part3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-08-part3.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/block-filter.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/background-failures.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/ai-gate.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/queue-order.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/e2e-skips.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+[90mstdout[2m | tests/tier1/f009-late-ticket.test.ts[2m > [22m[2mF-009: a late help request (Tier 1)[2m > [22m[2ma late request is the same Tier as a live one, and the human sees how late it is
+[22m[39m{"t":"2026-12-25T23:10:20.027Z","level":"info","msg":"tier1_broadcast","ticketId":"e45290e1-db17-424b-8b72-11f6a00fac5a"}
+
+[90mstdout[2m | tests/tier1/f009-late-ticket.test.ts[2m > [22m[2mF-009: a late help request (Tier 1)[2m > [22m[2ma late request is the same Tier as a live one, and the human sees how late it is
+[22m[39m{"t":"2026-12-25T23:10:20.030Z","level":"info","msg":"tier1_broadcast","ticketId":"54a23093-87fb-4483-9e58-82ac2a920c9e"}
+
+[90mstdout[2m | tests/tier1/f009-late-ticket.test.ts[2m > [22m[2mF-009: a late help request (Tier 1)[2m > [22m[2mthe delay never reaches the audit log
+[22m[39m{"t":"2026-12-25T23:10:20.040Z","level":"info","msg":"tier1_broadcast","ticketId":"0fed3794-6372-4974-bcee-25d2c73fcd29"}
+
+ [32m✓[39m tests/tier1/f009-late-ticket.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/unit/heavy-lock.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m tests/unit/plan-reminder.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/dev-db-guard.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-12-part1.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/tier1/reports-edges.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 111[2mms[22m[39m
+ [32m✓[39m tests/unit/help-csp.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/unit/skill-copies.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-09-part1.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/unit/avatar-describe.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/unit/icons.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/unit/demo-preflight.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/load-shed-detectors.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-06-part1.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/no-accent-strips.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/unit/latest-try.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 118[2mms[22m[39m
+ [32m✓[39m tests/unit/distroless-image.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+11:10:22 PM [vite-plugin-svelte] src/lib/components/BrotherhoodMapPanel.svelte:44:14 `class:` directives are deprecated. Use a `class` attribute with an object or array instead
+https://svelte.dev/e/class_directive_deprecated
+ [32m✓[39m tests/unit/batch-00-panels.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/staff-summary-shell.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/crisis-card-pin.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/showcase.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/unit/not-our-address.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 288[2mms[22m[39m
+ [32m✓[39m tests/unit/batch-07-part1.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/room-about-denied.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/unit/sw-fallback.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/e2e-click-then-loadstate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/unit/crisis-merge.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/admin-home.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/book-unavailable.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/demo-no-promise.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/unit/page-descriptions.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/unit/passkeys-no-outbound.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/tier1/my-sessions.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 729[2mms[22m[39m
+   [32m✓[39m Where he is signed in (Tier 1) [2m(1)[22m
+     [33m[2m✓[22m[39m lists his own, without any key; signing out the others leaves this one and other men alone[33m 664[2mms[22m[39m
+ [32m✓[39m tests/unit/mfa-limit.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/unit/shares-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/unit/test-kit-dir.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/clinical-gate-env.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m tests/unit/no-db-notify.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m tests/unit/private-env-seam.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/unit/no-remote-functions.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/unit/triage-routing.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/wall-faces.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/seed-showcase-guard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/no-loading-fade.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/unit/image-exceptions.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/test-temp-dirs.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/consent-notice.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/tier1/demo-experts.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m tests/unit/about-access.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/late-styles.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/share-award.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/without-ids.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/presenter-docs.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/courses-store.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/gcm-tag-length.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/synthetic.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/queued-by.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/unit/icon-names.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/unit/no-frames.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/mutation-worker.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m tests/unit/e2e-no-js-state.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/client-ref-content.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/stickers-cats.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m273 passed[39m[22m[90m (273)[39m
+[2m      Tests [22m [1m[32m3245 passed[39m[22m[2m | [22m[33m2 skipped[39m[2m | [22m[90m1 todo[39m[90m (3248)[39m
+[2m   Start at [22m 23:01:10
+[2m   Duration [22m 558.24s[2m (tests 98%, import 1%, transform 1%)[22m
+
+[2m    Isolate [22m [33m273 workers spawned[39m[2m · ~72ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~19.49s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

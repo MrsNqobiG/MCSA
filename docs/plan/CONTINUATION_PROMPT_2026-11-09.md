@@ -40,7 +40,7 @@ SPEC; failing test first; smallest build; mutation check; per-change review; ful
 
 ## Rules that bite
 
-- **Commit as `MrsNqobiG <mmope.nsl15@gmail.com>` with no AI co-author lines** (the operator's standing rule, which overrides any default attribution). Never push to `main`. Nothing here has been pushed; push only at milestone ends with `[skip ci]` in the head commit until the operator confirms the GitHub spending stop, and not before the gate has passed. The repo must stay private. Never add `handoff/ACCOUNTS.md` to git.
+- **Commit as `MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>` with no AI co-author lines** (the operator's standing rule, which overrides any default attribution). Never push to `main`. Nothing here has been pushed; push only at milestone ends with `[skip ci]` in the head commit until the operator confirms the GitHub spending stop, and not before the gate has passed. The repo must stay private. Never add `handoff/ACCOUNTS.md` to git.
 - **§12 stops:** paid resources; any dependency not approved; marking a crisis number verified; weakening a LOCKED rule; grootman or mentor designs. Never type a helpline number: they come from `docs/extracted/crisis-lines.json`.
 - **The main folder serves the demo link.** Never run `npm run build`, `npm ci`, `npm uninstall` or `regress.sh` there, because they replace files the running server uses. Work in a worktree. Editing `tools/` there is safe: the running process has already loaded it.
 - **A tool safety check stops Claude opening public tunnels: the operator starts links.** Do not stop the operator's windows.

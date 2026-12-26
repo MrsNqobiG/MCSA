@@ -119,11 +119,12 @@ const DETECTORS = {
       [now, c.windowSeconds, c.events]);
     return rows.length ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
   },
-  async audit_chain_broken({ q }) {
+  async audit_chain_broken({ q, found }) {
     // L819: the walk grows with the log. At the usual 8 s it would end the whole tick, and every later alert with it.
     await q("SET LOCAL statement_timeout = '2min'");
     const { rows } = await q({ text: 'SELECT monitor.audit_chain_broken_at() AS broken', query_timeout: 125_000 });
     await q('RESET statement_timeout');
+    if (found) found.chainBrokenAt = rows[0].broken; // for the evidence pack, so the chain is walked once
     return rows[0].broken === null ? null : { chainIntact: false }; // the entry id is deliberately not emitted
   },
 
@@ -191,13 +192,13 @@ const DETECTORS = {
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
  * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean }} ctx
  */
-export async function runDetectors({ q, now, cfg, metrics, only, smsOff }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff, found }) {
   const alerts = [];
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
     const c = cfg.detectors[name];
     if (!c) continue;
-    const summary = await fn({ q, now, c, metrics, smsOff });
+    const summary = await fn({ q, now, c, metrics, smsOff, found });
     if (!summary) continue;
     await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
     alerts.push({ detector: name, class: c.class, severity: c.severity, summary });

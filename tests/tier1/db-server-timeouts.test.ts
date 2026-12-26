@@ -69,4 +69,41 @@ describe.skipIf(!HAVE_DB)('the database itself ends what runs too long (L819)', 
       expect((await limits(client))[0]).toBe('8s');
     } finally { await client.query('ROLLBACK').catch(() => {}); client.release(); }
   });
+
+  // review of L819: the evidence pack walked the chain a second time under the usual 8 s. With a long log that ended the
+  // whole round, the tamper alert with it: the one time it matters.
+  const slowWalk = (onWalk: () => void) => {
+    const real = pg.Client.prototype.query as (...a: unknown[]) => unknown;
+    return vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (this: pg.Client, ...a: unknown[]) {
+      const c = a[0] as string | { text?: string; query_timeout?: number };
+      const text = typeof c === 'string' ? c : c?.text ?? '';
+      if (!/SELECT monitor\.audit_chain_broken_at/.test(text)) return real.apply(this, a);
+      onWalk();
+      // a walk that takes a minute: it fails unless this one was given the time, and it finds entry 41 changed
+      return queryMs(c)! > 60_000 ? real.call(this, 'SELECT 41::bigint AS broken, 41::bigint AS id') : Promise.reject(new Error('canceling statement due to statement timeout'));
+    } as never);
+  };
+  const owner = async (sql: string) => { const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await c.connect(); try { return (await c.query(sql)).rows; } finally { await c.end(); } };
+  const clear = () => owner(`DELETE FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'; DELETE FROM monitor.incidents WHERE detector = 'audit_chain_broken'; DELETE FROM monitor.alerts WHERE detector = 'audit_chain_broken'`);
+
+  it('a changed log that takes a minute to walk: the alert AND the evidence pack are kept, from one walk', async () => {
+    const { monitorTick } = await import('../../src/lib/server/monitor');
+    await clear();
+    let walks = 0;
+    slowWalk(() => { walks++; });
+    try {
+      await monitorTick();
+      expect(await owner(`SELECT count(*)::int n FROM monitor.alerts WHERE detector = 'audit_chain_broken'`)).toEqual([{ n: 1 }]);
+      expect(await owner(`SELECT affected_record_ids AS ids FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'`)).toEqual([{ ids: [{ auditLogId: 41 }] }]);
+      expect(walks).toBe(1);
+    } finally { vi.restoreAllMocks(); await clear(); }
+  });
+
+  it('no other alert waits for the walk: they are saved, and the round\'s lock is free, before it starts', async () => {
+    const { monitorTick } = await import('../../src/lib/server/monitor');
+    let free: Promise<unknown> | null = null;
+    slowWalk(() => { free ??= owner(`SELECT pg_try_advisory_xact_lock(hashtext('mcsa.job.monitor-tick')) AS free`); });
+    try { await monitorTick(); expect(await free).toEqual([{ free: true }]); }
+    finally { vi.restoreAllMocks(); await clear(); }
+  });
 });

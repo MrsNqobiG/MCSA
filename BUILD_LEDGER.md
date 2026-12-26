@@ -8069,4 +8069,7 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 - **Now:** on every connection the app opens, the attempt counter's included, the database ends a statement at 8 seconds and an open transaction doing nothing at 15. Migrations and tools use their own connections and keep no limit.
 - **Room given:** a background job may hold its lock for 2 minutes while it works on another store or waits for the push service.
 - **DEFECT:** the admin's chain check was meant to have 2 minutes, but the app stopped waiting at 8 seconds. The monitor's own walk of the same chain also had 8 seconds; past that size the whole monitor round, and every alert after it, would have failed. Both now get the full 2 minutes.
+- **DEFECT (review of this entry):** when the chain really was broken, the monitor walked it a second time for the evidence pack, still under 8 seconds. With a long log that ended the round and took the tamper alert with it. The first walk's answer is now used, so there is one walk.
+- **The walk has its own round.** It runs after every other alert has been saved, under its own lock (`monitor-chain`). Before, all alerts were saved together at the end, so each one could wait 2 minutes for the walk, or be lost with it.
+- **Locks checked:** no other job waits for the monitor's lock or uses its connection, and the walk itself takes no lock. A walking connection is busy, not idle, so the 2-minute idle limit does not apply to it.
 - GUARD: `tests/tier1/db-server-timeouts.test.ts`

@@ -121,6 +121,12 @@
   --w-ember-text: #cf9c74;
   color-scheme: dark;
 }
+html:has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"])) {
+  background: #f7f0e6;
+}
+html[data-theme="dark"]:has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"])) {
+  background: #0c0806;
+}
 .phone:not([data-screen="crisis"]):not([data-screen="help"]) [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-synthesis: none;

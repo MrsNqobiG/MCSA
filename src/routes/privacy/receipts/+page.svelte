@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F35 (N34): every consent he gave or took back, with the date. Plain words: a proof screen. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
@@ -17,7 +18,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="receipts" data-screen-code="N34" data-state={data.signedIn ? 'ok' : 'signed_out'}>
+  <main class="receipts lk-open" data-screen-code="N34" data-state={data.signedIn ? 'ok' : 'signed_out'}>
     <h1>Your receipts</h1>
     <p class="lede">Each time you say yes or no to how we use your data, we keep a receipt.</p>
     {#if !data.signedIn}
@@ -25,7 +26,7 @@
     {:else if !data.list.length}<ConsentWaits /><EmptyState icon="book" text="No receipts yet." />
     {:else}
       <ConsentWaits />
-      <ul class="lk-card lk-rows" aria-label="Your receipts">
+      <ul class="lk-rows" aria-label="Your receipts">
         {#each data.list as r (r.n)}
           <li><a class="lk-row" href="/privacy/receipts/{r.n}"><span class="tx"><b>{r.listTitle}: {r.granted ? 'yes' : 'no'}</b><small><time datetime={r.at}>{r.when}</time></small></span></a></li>
         {/each}
@@ -41,7 +42,8 @@
 <style>
   .receipts { display: flex; flex-direction: column; gap: var(--rel-md); }
   p { margin: 0; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  .lk-row { min-height: 56px; }
+  ul { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--lk-hair); }
+  li + li { border-top: 1px solid var(--lk-hair); }
+  .lk-row { min-height: 56px; padding-inline: 0; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
 </style>

@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F38 (ST-27) Contact us. The design's words, except "We answer within two working days": nobody on staff owns that promise yet,
      so it is not made (for the operator). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
@@ -82,7 +83,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="contact" data-screen-code="ST-27" data-state={view}>
+  <main class="contact lk-open" data-screen-code="ST-27" data-state={view}>
     <h1>Say it to us.</h1>
     {#if view !== 'ok'}<PageState state={view} what="your messages to us" retry={() => { view = 'loading'; void load(); }} />
     {:else}
@@ -147,7 +148,7 @@
   .said:focus, h2:focus { outline: none; }
   .said.bad { font-weight: 700; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .answer { display: flex; flex-direction: column; gap: 6px; }
   .now a, .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; font-weight: 700; }
 </style>

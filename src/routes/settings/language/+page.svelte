@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-04 Language [D]. Reviewed 19 Dec 2026 from a Gemini draft (batch 11). Uses the app's own language choice: the
      same key the mock-up runtime keeps and reads at start ('mcsa.lang', wire.js L604: on this phone only, never sent,
      wiped at log-out). Gemini's claims that crisis lines "follow the same language" and that a switch "never clears what
@@ -38,7 +39,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="lang-page" data-screen-code="ST-04" data-lang={current}>
+  <main class="lang-page lk-open" data-screen-code="ST-04" data-lang={current}>
     <h1>Language</h1>
     <p class="lede">Kept on this phone only. Missing words show in English.</p>
 
@@ -59,10 +60,10 @@
 <style>
   .lang-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .lede, .said { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .langs { display: flex; flex-direction: column; gap: 10px; }
-  .lang-btn { min-height: 58px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
-  .lang-btn[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
-  .lname { font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .langs { display: flex; flex-direction: column; gap: 0; }
+  .lang-btn { min-height: 58px; padding: 14px 16px; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
+  .lang-btn[aria-checked='true'] { border-radius: var(--lk-radius-btn); box-shadow: inset 0 0 0 2px var(--w-ember); background: var(--t-wash); }
+  .lname { font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); }
   .lmeta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
 </style>

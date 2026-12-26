@@ -6,7 +6,15 @@
   let { data, form } = $props();
   const DONE: Record<string, string> = { professional: 'Recorded. A request is in the on-call queue. That does not mean anyone has taken it yet.', invite: 'Recorded. It waits with the on-call team, who can ask him first.',
     refer: 'Recorded with this post. Nothing was sent to him.', waiting: 'Recorded. It comes back here when it is time.', none: 'Recorded: no action needed.' };
+  const opened = $derived('why=' + encodeURIComponent(data.why)), stay = $derived(opened + (data.here && '&after=' + data.here)); // F288: a decision leaves him where he was
 </script>
+
+{#snippet rest(where: string)}
+  {#if data.before || data.next}<nav aria-label="More of this queue, {where}">
+    {#if data.next}<a href="?{opened}&after={data.next}">See the next {Math.min(50, data.total - data.before - data.items.length)}</a>{/if}
+    {#if data.before}<a href="?{opened}">Back to the longest waiting</a>{/if}
+  </nav>{/if}
+{/snippet}
 
 <svelte:head><title>Distress review queue</title></svelte:head>
 
@@ -26,7 +34,9 @@
     {#if form?.message}<p class="note" role="alert">{form.message}</p>{/if}
     {#if form?.done}<p class="note" role="status">{DONE[form.done]}</p>{/if}
     {#if data.later}<p class="cats">{data.later === 1 ? '1 more comes' : `${data.later} more come`} back later, at the time a reviewer chose.</p>{/if}
-    {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
+    {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>
+    {:else}<p data-waiting>{data.next || data.before ? `Showing ${data.before + 1} to ${data.before + data.items.length} of ${data.total} waiting` : `${data.total} waiting`}, longest waiting first.</p>{/if}
+    {@render rest('top')}
     {#each data.items as item (item.id)}
       {@const mine = form?.failed === item.id ? form : null}
       <article class="item" data-legal-open={item.legalOpen}>
@@ -41,8 +51,8 @@
         <p class="only">Nobody tells him that a word list matched. This queue cannot hide, remove or penalise a post.</p>
         {#if item.back}<p class="cats"><b>Back after waiting.</b></p>
           {#if form?.noteOf === item.id}<p class="cats">The reviewer wrote:</p><p class="body">{form.note}</p>
-          {:else if item.hasNote}<form method="POST" action="?/note&why={encodeURIComponent(data.why)}"><input type="hidden" name="id" value={item.id} /><button>Read what the reviewer wrote (logged)</button></form>{/if}{/if}
-        <form method="POST" action="?/decide&why={encodeURIComponent(data.why)}">
+          {:else if item.hasNote}<form method="POST" action="?/note&{stay}"><input type="hidden" name="id" value={item.id} /><button>Read what the reviewer wrote (logged)</button></form>{/if}{/if}
+        <form method="POST" action="?/decide&{stay}">
           <input type="hidden" name="id" value={item.id} />
           <fieldset>
             <legend>What happens now?</legend>
@@ -67,6 +77,7 @@
         </form>
       </article>
     {/each}
+    {@render rest('bottom')}
   {/if}
   <AppLink />
 </main>
@@ -80,6 +91,9 @@
   input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   .empty { color: var(--muted); }
+  nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  nav a { min-height: 48px; display: inline-flex; align-items: center; color: var(--ink); font-weight: 700; }
+  [data-waiting] { margin: 0; }
   .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   .legal { margin: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; font-weight: 700; font-size: 13.5px; background: var(--paper); }
   .item form { display: flex; flex-direction: column; gap: 8px; }

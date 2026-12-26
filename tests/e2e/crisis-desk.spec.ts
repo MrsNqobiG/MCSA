@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { pressInView, signInAsDemoModerator, signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
 import cfg from '../../config/crisis-desk.v0.json' with { type: 'json' };
@@ -102,4 +103,30 @@ test('the reviewer has five outcomes and none is chosen; a refusal keeps what wa
   await expect(item.getByLabel(/^Why\?/)).toHaveValue('synthetic reason to keep');
   await expect(page.locator('#why'), 'he is not asked again why he opened the queue').toHaveCount(0);
   await ctx.close();
+});
+
+test('F288: more than one page waits: he sees how many, reaches the last one, and a decision leaves him where he was', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await browser.newContext(), page = await ctx.newPage();
+  test.skip(!process.env.PG_URL_CLINICAL || !(await signInAsDemoModerator(page, { fresh: true })), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const db = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL }), who = randomUUID(); await db.connect();
+  try {
+    // newer than anything else that waits, so these are the last ones
+    const ids = (await db.query(`INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, lexicon_version, created_at) SELECT gen_random_uuid(), $1, 'distress', '{synthetic}', 'v0', now() + g * interval '1 second' FROM generate_series(1, 53) g RETURNING id`, [who])).rows.map((r) => r.id as string);
+    const item = (id: string) => page.locator('article.item', { has: page.locator(`input[name="id"][value="${id}"]`) });
+    await page.goto('/review?why=synthetic');
+    await expect(page.locator('[data-waiting]')).toHaveText(/^Showing 1 to 50 of \d+ waiting, longest waiting first\.$/);
+    await expect(item(ids[52])).toHaveCount(0); await expect(page.locator('main')).not.toContainText('Back to the longest waiting');
+    await fits(page, 'PR-10, first page');
+    for (let i = 0; i < 20 && !(await item(ids[52]).count()); i++) { const was = page.url(); await Promise.all([page.waitForURL((u) => u.href !== was), page.getByRole('link', { name: /^See the next \d+$/ }).first().click()]); }
+    await expect(item(ids[52])).toBeVisible(); await expect(page.getByRole('link', { name: /^See the next/ })).toHaveCount(0);
+    const here = /^Showing (?!1 to)\d+ to (\d+) of \1 waiting, longest waiting first\.$/; await expect(page.locator('[data-waiting]')).toHaveText(here);
+    await fits(page, 'PR-10, last page');
+    await item(ids[52]).getByRole('radio', { name: /^No action needed/ }).check(); await item(ids[52]).getByLabel(/^Why\?/).fill('synthetic reason');
+    await submitForm(page, item(ids[52]).getByRole('button', { name: 'Record' }));
+    await expect(page.getByRole('status')).toHaveText('Recorded: no action needed.'); await expect(item(ids[52])).toHaveCount(0);
+    await expect(page.locator('[data-waiting]')).toHaveText(here); // still the last page
+    await page.getByRole('link', { name: 'Back to the longest waiting' }).first().click();
+    await expect(page.locator('[data-waiting]')).toHaveText(/^Showing 1 to 50 of/);
+  } finally { await db.query('DELETE FROM clinical.review_items WHERE account_ref = $1', [who]).catch(() => db.query(`UPDATE clinical.review_items SET status = 'reviewed' WHERE account_ref = $1`, [who])); await db.end(); await ctx.close(); }
 });

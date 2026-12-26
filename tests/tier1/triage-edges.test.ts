@@ -137,4 +137,75 @@ describe.skipIf(!HAVE_DB)('triage, the edges (Tier 1)', () => {
       expect(await triage.handBackHeld(bad, expert), bad).toBe(false);
     }
   });
+
+  // L828: planted bugs in the database rules themselves (the tool only plants them in the code around those)
+  it('a closed request cannot be claimed: it stays closed and nothing is written', async () => {
+    const { ticketId } = await notSafe();
+    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticketId]);
+    const before = await events(ticketId);
+    expect(await triage.claimResult(ticketId, expert)).toBe('gone');
+    expect(await status(ticketId)).toBe('closed');
+    expect(await events(ticketId)).toEqual(before);
+  });
+
+  it('a claim below the top tier has no end time: he is told it is taken for as long as someone has it, and the sweep leaves it', async () => {
+    const man = randomUUID(), clientRef = randomUUID();
+    const low = await notSafe({ raisedBy: man, source: 'checkin', hint: 'heavy', clientRef });
+    expect(await triage.claimTicket(low.ticketId, expert)).toBe(true);
+    expect((await cl.query(`SELECT lease_until FROM clinical.crisis_tickets WHERE id = $1`, [low.ticketId])).rows[0].lease_until).toBeNull();
+    await cl.query(`UPDATE clinical.crisis_tickets SET claimed_at = now() - interval '3 days' WHERE id = $1`, [low.ticketId]);
+    await triage.sweepTimeouts();
+    expect(await status(low.ticketId)).toBe('claimed');
+    expect(await triage.requestState(clientRef, man)).toBe('taken');
+  });
+
+  it('"a professional was alerted" is about this round only: after the request came back, an old alert does not count', async () => {
+    const man = randomUUID(), clientRef = randomUUID(), was = process.env.ALERT_SENDER;
+    const { ticketId } = await notSafe({ raisedBy: man, clientRef });
+    process.env.ALERT_SENDER = 'push';
+    try {
+      await cl.query(`INSERT INTO clinical.alert_outbox (ticket_id, round, recipient, step, status, sent_at) VALUES ($1, 0, $2, 'push', 'sent', now())`, [ticketId, expert]);
+      expect(await triage.requestState(clientRef, man)).toBe('alerted');
+      await cl.query(`UPDATE clinical.crisis_tickets SET alert_round = 1 WHERE id = $1`, [ticketId]);
+      expect(await triage.requestState(clientRef, man)).toBe('waiting');
+    } finally { if (was === undefined) delete process.env.ALERT_SENDER; else process.env.ALERT_SENDER = was; }
+  });
+
+  it('a held expert gives the request back even if he had made contact on an earlier claim of it', async () => {
+    const id = await claimed();
+    expect(await triage.recordProgress(id, expert, 'contact')).toEqual({ ok: true });
+    await lapse(id); await triage.sweepTimeouts();
+    expect(await triage.claimTicket(id, expert)).toBe(true);
+    expect(await triage.handBackHeld(id, expert)).toBe(true);
+    expect(await status(id)).toBe('fallback');
+  });
+
+  it('"held out" is only for a request given back because he was held, never for a claim that simply ran out', async () => {
+    const id = await claimed();
+    await lapse(id); await triage.sweepTimeouts();
+    expect(await triage.heldOutOf(id, expert)).toBe(false);
+    expect(await triage.claimTicket(id, expert)).toBe(true);
+    expect(await triage.handBackHeld(id, expert)).toBe(true);
+    expect(await triage.heldOutOf(id, expert)).toBe(true);
+    expect(await triage.heldOutOf(id, other)).toBe(false);
+  });
+
+  it('what came back to the queue: his own, from the last day, newest first', async () => {
+    const he = randomUUID(), ids: string[] = [];
+    for (const [who, hours] of [[he, 23], [he, 1], [he, 25], [other, 2]] as const) {
+      const { ticketId } = await notSafe(); ids.push(ticketId);
+      await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta, at) VALUES ($1, 'lease_lapsed', jsonb_build_object('expertId', $2::text), now() - make_interval(hours => $3))`, [ticketId, who, hours]);
+    }
+    expect((await triage.returnedFor(he)).map((r) => r.ticketId)).toEqual([ids[1], ids[0]]);
+  });
+
+  it('the sweep takes only what is due; a claim from before claims had an end time runs out by when it was made; each return is a new round with its own clock', async () => {
+    await triage.sweepTimeouts();
+    const fresh = (await notSafe()).ticketId, held = await claimed(), old = await claimed();
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = NULL, claimed_at = now() - make_interval(secs => $2), round_started_at = now() - interval '2 days' WHERE id = $1`, [old, triage.claimLeaseSeconds() + 5]);
+    expect(await triage.sweepTimeouts()).toBe(1);
+    expect([await status(fresh), await status(held), await status(old)]).toEqual(['broadcast', 'claimed', 'fallback']);
+    const r = (await cl.query(`SELECT alert_round, round_started_at > now() - interval '1 minute' AS now FROM clinical.crisis_tickets WHERE id = $1`, [old])).rows[0];
+    expect(r).toEqual({ alert_round: 1, now: true });
+  });
 });

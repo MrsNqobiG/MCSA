@@ -8289,3 +8289,9 @@ GUARD: `tests/tier1/passkeys-ceremony.test.ts`
 - **What was untested:** 17 bugs planted by hand in `alert-outbox.ts`; `alert-outbox.test.ts` caught 1. Among the 16 it let through: one person's failing push stopping everyone's alerts, alerts never cancelled after a claim (the test with that name never had one waiting), an SMS that got through ticking off a push that did not, and a reminder hiding how long an alert has been stuck.
 - **New tests** (`tests/tier1/alert-outbox-edges.test.ts`, 10) catch all 17.
 GUARD: `tests/tier1/alert-outbox-edges.test.ts`
+
+## L828 — tests for the database rules behind a help request (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in it. The strength scores never saw this: the tool plants bugs in the code, not inside a database question, and most of triage's rules are there. Planted by hand, 30 of them; other modules' database questions have not been tried this way.
+- **What the older tests let through:** a closed request could be claimed again; a claim below the top tier could have run out; "a professional was alerted" could rest on an alert from an earlier round; a held expert could not give a request back if he had made contact on an earlier claim; "held out" could be said of a claim that simply ran out.
+- **New tests** (7 in the L799 file) catch those five, and the nine about the sweep and the returned list as well.
+GUARD: `tests/tier1/triage-edges.test.ts`

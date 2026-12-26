@@ -40,3 +40,9 @@ describe('distroless runtime image (G21)', () => {
     expect(docker).toMatch(/RUN mkdir -p \/data-empty/);
   });
 });
+
+/** F231 — what the app writes to disk must be on the mounted volume: anything inside the container is lost at the next release. */
+it('the log queue and the papers of professionals are kept on the volume, not in the container', () => {
+  const mount = /destination = "([^"]+)"/.exec(fs.readFileSync('fly.toml', 'utf8'))![1];
+  for (const name of ['AUDIT_QUEUE_PATH', 'CREDENTIAL_DIR']) expect(new RegExp(`^ENV ${name}=(\\S+)$`, 'm').exec(runtime)?.[1] ?? '', name).toMatch(new RegExp(`^${mount}/`));
+});

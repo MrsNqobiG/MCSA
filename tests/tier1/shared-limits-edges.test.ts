@@ -61,4 +61,31 @@ describe('the limiter, the edges (Tier 1)', () => {
       expect(await all).toEqual(Array(40).fill(1));
     } finally { stall.close(); }
   });
+
+  it('a save that fails while others wait: the attempts are added together, none is lost', async () => {
+    // a store answered by hand, so each answer comes at the exact moment
+    const asked: { n: number; answer: () => void; fail: () => void }[] = [];
+    vi.doMock('pg', () => ({ default: { Pool: class { waitingCount = 0; on() {}
+      query(_sql: string, v: unknown[]) { return new Promise((ok, no) => asked.push({ n: v[2] as number, answer: () => ok({ rows: [{ n: 1, reset_at: 'x' }] }), fail: () => no(new Error('away')) })); } } } }));
+    try {
+      await load(new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER' }));
+      const sent = (n: number) => vi.waitFor(() => expect(asked.map((q) => q.n)).toHaveLength(n));
+      const go = () => m.count('edge:together', 60_000);
+      const all = [go(), go(), go()]; // one is asked, two wait behind it
+      await sent(1);
+      asked[0].answer();
+      await sent(2);
+      expect(asked[1].n).toBe(2); // the two that waited, saved together
+      all.push(go(), go()); // meanwhile: one more is asked, one more waits
+      await sent(3);
+      asked[1].fail(); // the two could not be saved: they join the one that waits
+      await new Promise((r) => setTimeout(r, 5));
+      asked[2].answer();
+      await sent(4);
+      expect(asked[3].n).toBe(3);
+      asked[3].answer();
+      await Promise.all(all);
+      expect(m._pendingSize()).toBe(0);
+    } finally { vi.doUnmock('pg'); }
+  });
 });

@@ -624,7 +624,7 @@
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped() {
     if (!stopped() || leavingNow || onHelp()) return;
-    owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // ⟦COPY-UNREVIEWED⟧
+    owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
   async function logOut() {
     const before = asking();

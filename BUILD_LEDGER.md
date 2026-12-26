@@ -8364,3 +8364,10 @@ GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbe
 - DEFECT: the gate asked for at least 55 green steps and a full run has 56, so one step could go missing unseen; two steps removed on purpose would have failed with no name.
 - `scripts/audit/ci-outcomes.mjs` now asks for each step by name: a list kept in that file (14 in the main job, 5 in drills, 1 in scorecard, 3 in every browser part), and every other step in `ci.yml` whose failure is held back. Taking a step out of CI means taking it out of the list too. The old check for any "failure", "cancelled", "skipped" or "missing" line stays as well.
 GUARD: `tests/unit/ci-outcomes.test.ts`
+
+## L788 — a server stop now waits for message and challenge notices, and tests wait for the notice, not for 150 ms (25 Dec 2026)
+**Limits first:** the lost notice was found by reading the code and shown by a test, not seen in use. The message itself was never at risk, only the line that tells him of it. A server that is killed outright, with no signal, can still lose one.
+- **What was seen:** pull request 122, run 51860496397, `tests/tier1/crews.test.ts:82`: a man on the wait list had one notice, not two. The app answers first and sends the notice just after; the test looked after a fixed 150 ms.
+- **DEFECT (tests):** with every notice held back 400 ms, 9 tests in 4 files (`crews`, `notices`, `rally`, `room-prefs`) failed this way, and one more (leaving a crew is silent) once the first ones waited properly. They now wait until the work itself is done (`workDone` in `src/lib/server/shutdown.ts`), so a "he is told nothing" check is also certain. The same 400 ms fails none of them now.
+- **DEFECT (app), found here:** a clean stop waits for work already begun (F42), but not for the notice of a new message or of a challenge. A restart at that moment left him untold. Both are now waited for, like the other notices.
+GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`

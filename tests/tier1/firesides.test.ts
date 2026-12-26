@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import { withoutIds } from '../helpers/without-ids';
@@ -289,7 +290,7 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(reply.ok).toBe(true);
     expect(await posts.createPost({ accountId: a.accountId, roomId: 'fs-blind', body: 'nested', parentId: reply.postId })).toEqual({ ok: false, reason: 'bad_room' });
     expect((await op.query(`SELECT 1 FROM operational.posts WHERE body IN ('sneaky', 'sneaky inside', 'wrong room', 'nested')`)).rowCount).toBe(0);
-    await new Promise((res) => setTimeout(res, 500));
+    await workDone();
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND created_at > now() - interval '1 minute'`, [a.accountId]);
     expect(told.rowCount, "only b's real reply notified the author").toBe(1);
   });

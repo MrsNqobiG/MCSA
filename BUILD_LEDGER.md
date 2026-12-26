@@ -8101,7 +8101,7 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 
 ### G122 — "Pull up to the fire": Settings, Your data, Room settings, the expert pages, the first choice (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with the demo experts. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`). The other builders change one or two lines in four of these files, so whichever goes in second needs a small merge.
-- **WHAT:** seven screens in open rows with thin lines. The strong thing is the phone mode he picked, the expert's own face and name, the day he is choosing, and "Hola, mfethu". Words, order, switches and every rule are as they were.
-- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the two ways in on the first choice, and the feelings consent on Your data. Times and days he can pick keep a thin edge.
+- **WHAT:** five screens in open rows with thin lines. The strong thing is the phone mode he picked, each expert's name, and "Hola, mfethu". Words, order, switches and every rule are as they were.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the two ways in on the first choice, and the feelings consent on Your data. The operator then chose the card look for Expert profile and Book a session too, so both look as they did; only the large-text faults are fixed.
 - **DEFECT (already there):** at 200% text on a 320 px phone the five days on Book a session were 35 to 47 px wide and their words cut; they take a second line now. On the first choice the professional card's words were cut.
 GUARD: `tests/e2e/fire-main.spec.ts` (all five failed on the old screens)

@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled } from './targets';
 
-/** G122: Settings, Your data, Room settings, the expert pages and the first choice, without cards (docs/design/fire-2026-12-25). Only the look
-    changed; the consent box on Your data keeps its frame. */
+/** G122: Settings, Your data, Room settings, the expert list and the first choice, without cards (docs/design/fire-2026-12-25). Only the look
+    changed; the consent box on Your data keeps its frame, and the expert's page and Book a session keep their cards (operator, 26 Dec). */
 test.use({ serviceWorkers: 'block' });
 const SCREENS = [['settings', 'S1 Settings'], ['privacy', 'S2 Privacy centre'], ['roomSettings', 'A18 Room settings'], ['experts', 'A22 Find an expert'], ['expertProfile', 'A23 Expert profile'], ['book', 'A24 Book a session'], ['role', 'A1 Role fork']] as const;
 const open = async (page: Page, s: string, label: string) => { await page.goto('/?screen=' + s); const root = page.locator(`[data-screen-label="${label}"]`); await expect(root).toBeVisible(); await settled(page); return root; };
@@ -20,7 +20,8 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button') && e.scrollWidth > e.clientWidth + 1) out.push('words cut inside: ' + e.textContent?.trim());
           if (e.matches('button, a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('.lk-card:not(.feelings), .lk-rows, .mode, .sounds, .ex, .times .pick, .day, .facts, .how, .held, .big')) if (getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).some((x) => x !== 'none' && !x.includes('inset'))) out.push('a box: ' + e.className);
+        for (const e of el.querySelectorAll('.lk-card:not(.feelings), .lk-rows, .mode, .sounds, .ex, .held')) if (!el.matches('[data-screen-label^="A23"], [data-screen-label^="A24"]') && getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).some((x) => x !== 'none' && !x.includes('inset'))) out.push('a box: ' + e.className);
+        for (const e of el.querySelectorAll('.facts, .how, .row .pick, .times .pick')) if (!e.matches('.off, [aria-pressed="true"]') && getComputedStyle(e).boxShadow === 'none') out.push('lost its card: ' + e.className);
         const rows = [...el.querySelectorAll('.pick:not(.times *, .row *), .mode, .ex, .lk-row')].map((e) => e.getBoundingClientRect()); // no row lies over the next one
         if (rows.some((r, i) => i && r.top < rows[i - 1].bottom - 1 && r.bottom > rows[i - 1].top + 1)) out.push('one row lies over another');
         for (const e of el.querySelectorAll<HTMLElement>('.pick, .mode, .ex')) if (e.scrollHeight > e.clientHeight + 1) out.push('words fall out of: ' + e.textContent?.trim().slice(0, 30));
@@ -31,9 +32,9 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
     expect(found).toEqual([]);
   });
 
-test('each screen has its one strong thing: his mode, the man, the day, the first question', async ({ page }) => {
+test('each screen has its one strong thing: his mode, the switches, the first question', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
-  for (const [s, label, sel, least] of [['settings', 'S1 Settings', '.mode b', 26], ['roomSettings', 'A18 Room settings', '.mod b', 26], ['expertProfile', 'A23 Expert profile', '.lk-title', 38], ['book', 'A24 Book a session', '.d', 30], ['role', 'A1 Role fork', '.head .lk-title', 46]] as const) {
+  for (const [s, label, sel, least] of [['settings', 'S1 Settings', '.mode b', 26], ['roomSettings', 'A18 Room settings', '.mod b', 26], ['role', 'A1 Role fork', '.head .lk-title', 46]] as const) {
     const root = await open(page, s, label);
     expect(await root.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), s).toBeGreaterThanOrEqual(least);
   }

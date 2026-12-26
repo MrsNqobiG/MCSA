@@ -183,6 +183,7 @@ test('his log-out was stopped because he asked for a person, and he closed the a
   const next = await context.newPage(); await page.close(); await context.unroute('**/api/auth/signout');
   await open(next, 'settings'); await expect(next.locator('body')).toContainText('We stopped the log-out'); expect(await waiting(next)).toBe(1); expect(await signedIn(next)).toBe(true);
   await context.unroute(TICKETS);
+  await next.getByRole('button', { name: 'Sharp' }).click();
   await next.locator('[data-action="logOut"]').click(); await next.locator('[data-action="logOutNow"]').click();
   await expect(panel(next)).toContainText('Your request reached the on-call team', { timeout: 20_000 });
   expect(await tickets(handle)).toBe(1); expect(await waiting(next)).toBe(0);

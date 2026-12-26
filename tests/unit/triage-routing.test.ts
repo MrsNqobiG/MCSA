@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 /**
  * L756: which urgency level each way of asking for help is given. In the real config two of these levels are equal, so a
  * route sent to the wrong setting could pass unseen. Here every setting has its own made-up number: only the right one
- * matches. F274 (operator, 8 Dec): one that nobody assessed has a setting too; a mood tap and a yes to a check-in have none. The numbers mean nothing clinically; the real ones are the clinician's (config/triage.v0.json, unsigned).
+ * matches. F284 (operator, 8 Dec): one that nobody assessed has a setting too; a mood tap and a yes to a check-in have none. The numbers mean nothing clinically; the real ones are the clinician's (config/triage.v0.json, unsigned).
  */
 vi.mock('../../config/triage.v0.json', () => ({
   default: { sourceDefaults: { help_not_safe: 11, help_other_danger: 12, checkin_heavy: 13, composer_lexicon_match: 14, unassessed: 15 } }

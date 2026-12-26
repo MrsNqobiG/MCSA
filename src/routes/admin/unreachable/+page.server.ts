@@ -5,7 +5,7 @@ import { requireStaff } from '$lib/server/authz';
 import { closeUnreachable, unreachable } from '$lib/server/unreachable';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 
-/** F273: requests for help that nobody can reach. Admins only; dates and states, never a man's words. */
+/** F283: requests for help that nobody can reach. Admins only; dates and states, never a man's words. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });

@@ -28,10 +28,10 @@ export function defaultTier(source: TicketSource, hint?: string): number | null 
   if (source === 'checkin' && hint === 'heavy') return d.checkin_heavy;
   if (source === 'composer') return d.composer_lexicon_match;
   if (source === 'checkin' || hint === 'check_in_yes') return null; // a mood tap alone, and a yes to a check-in, are never urgent by default
-  return d.unassessed; // F274 (operator, 8 Dec): nobody has said how serious it is, so it is treated as urgent
+  return d.unassessed; // F284 (operator, 8 Dec): nobody has said how serious it is, so it is treated as urgent
 }
 
-/** its tier is only the default for "nobody has said": the list says so (F274) */
+/** its tier is only the default for "nobody has said": the list says so (F284) */
 const unassessed = (o: RaiseOpts) => o.tier === undefined && !(o.source === 'composer' || o.source === 'checkin' || o.hint === 'check_in_yes' || (o.source === 'help' && (o.hint === 'not_safe' || o.hint === 'other_danger')));
 
 export type RaiseOpts = {

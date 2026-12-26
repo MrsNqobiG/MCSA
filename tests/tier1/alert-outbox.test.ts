@@ -188,7 +188,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     expect(await rows(ticketId)).toEqual([]);
   });
 
-  it('a request that nobody assessed is alerted like Tier 1, and again once it is the backup’s turn (F274, operator, 8 Dec)', async () => {
+  it('a request that nobody assessed is alerted like Tier 1, and again once it is the backup’s turn (F284, operator, 8 Dec)', async () => {
     const { ticketId, broadcast } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
     expect(broadcast).toBe(true);
     await outbox.outboxTick(new Date());

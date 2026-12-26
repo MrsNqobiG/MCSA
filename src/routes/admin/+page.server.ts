@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const pendingExperts = Number(
     (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.accounts WHERE expert_status = 'pending'`)).rows[0]?.n ?? 0
   );
-  // F269: a count only. Nobody can reach these men; /admin/unreachable lists the requests (F273)
+  // F269: a count only. Nobody can reach these men; /admin/unreachable lists the requests (F283)
   const keptOpen = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE owner_gone_at IS NOT NULL AND status <> 'closed'`)).rows[0].n as number;
   const monitor = await decryptMonitor();
 

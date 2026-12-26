@@ -8070,7 +8070,7 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/follow-up.test.ts`, `tests/tier1/net.test.ts`, `tests/tier1/number-checks.test.ts`, `tests/unit/crisis-page-words.test.ts`.
 
 ### F269 — Deleting an account no longer waits for a help request, first part (26 Dec 2026)
-**Limits first:** the page words are COPY-UNREVIEWED, ⟦LAWYER-UNSIGNED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Not built yet: deletion waiting for a request that is still unsent. Stopping goal sharing is another builder's. A kept request cannot be ended while the admin's switch for it is off (F273). The words he wrote and the professionals' notes stay in it, and the audit log still holds his account id beside the request's id. A request that lands in the very last moment of a deletion, after his records were cleared the second time, would stay under an id that belongs to nobody.
+**Limits first:** the page words are COPY-UNREVIEWED, ⟦LAWYER-UNSIGNED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Not built yet: deletion waiting for a request that is still unsent. Stopping goal sharing is another builder's. A kept request cannot be ended while the admin's switch for it is off (F283). The words he wrote and the professionals' notes stay in it, and the audit log still holds his account id beside the request's id. A request that lands in the very last moment of a deletion, after his records were cleared the second time, would stay under an id that belongs to nobody.
 - **DEFECT:** the operator decided on 30 Nov that an account is erased on its day while his open help request stays without his name. It was built on a branch that was never merged. Here an open request held the whole deletion back, and nothing could close one, so his account was never deleted.
 - **Now:** the deletion runs on its day. His own help requests, and his yes to a check-in, stay in the queue where they were, without his name. His lines in them carry a blank mark instead of his id. Automatic items, closed requests and everything else of his go. The professional who holds such a request can read it, with a reason and logged as before. Nobody can write in it.
 - The decisions of 29 Nov to 8 Dec are copied word for word into the operator's answers, with the three of 26 Dec.
@@ -8084,13 +8084,13 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`
 GUARD: `tests/tier1/crisis-desk.test.ts`
 GUARD: `tests/unit/delete-words.test.ts`
 
-### F273 — An admin can close a request nobody can reach, switched off (26 Dec 2026)
+### F283 — An admin can close a request nobody can reach, switched off (26 Dec 2026)
 **Limits first:** the switch (`adminClose.on` in `config/crisis-desk.v0.json`) is off, so nothing can be closed yet. The outcome word and the wait of 24 hours are proposals of the build, ⟦CLINICIAN-UNSIGNED⟧; the page's words are ⟦COPY-UNREVIEWED⟧. With nobody on the backup roster an urgent request never gets its backup round, so it cannot be closed. No page shows the reason again yet. What a closed kept request still holds, his words included, stays: how long is for the lawyer and the operator.
 - **Decided by the operator** on 6 and 8 Dec. An admin closes it as `not_reachable`, with a typed reason. Only a request without a name, or of a man who deleted his account; never while a professional holds it or once one recorded contact; an urgent one only after its own alert round and the backup's have really gone out; any other only after a phone took its alert; and then a wait, counted from the last thing that happened to it.
 - `/admin/unreachable` lists them, oldest first, with what stands in the way. It shows no words of his and not how urgent it is. The reason is sealed; the audit log gets the ids only.
 GUARD: `tests/tier1/close-unreachable.test.ts`
 
-### F274 — A request that nobody assessed is alerted as urgent (26 Dec 2026)
+### F284 — A request that nobody assessed is alerted as urgent (26 Dec 2026)
 **Limits first:** no page of ours sends such a request today; this is for one that comes in without saying which it is. There is no "assess" step, so it stays urgent for its whole life. Requests stored before this change keep having no severity. The level is ⟦CLINICIAN-UNSIGNED⟧ (`unassessed` in `config/triage.v0.json`).
 - **DEFECT:** the operator decided on 8 Dec that a request with no severity is treated as urgent until a professional assesses it. Here it was stored without a level and waited at the bottom of the list, with no alert.
 - **Now:** it is alerted like Tier 1, and the list says that nobody has assessed it yet. His yes to a check-in stays out of the urgent alarm (operator, 26 Dec), and a mood tap alone is never urgent.

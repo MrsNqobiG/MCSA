@@ -16,7 +16,7 @@ const ROUTES = [
   { source: 'help', hint: 'other_danger', tier: d.help_other_danger },
   { source: 'checkin', hint: 'heavy', tier: d.checkin_heavy },
   { source: 'composer', hint: undefined, tier: d.composer_lexicon_match },
-  { source: 'help', hint: undefined, tier: d.unassessed } /* F274 (operator, 8 Dec): no severity = urgent */,
+  { source: 'help', hint: undefined, tier: d.unassessed } /* F284 (operator, 8 Dec): no severity = urgent */,
   { source: 'checkin', hint: 'okay', tier: null },
   { source: 'dm', hint: undefined, tier: d.unassessed },
   { source: 'manual', hint: undefined, tier: d.unassessed },

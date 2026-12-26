@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * L430 — Better Man → Journal (N119; Better Me Journal spec §4): private, encrypted on the phone, works offline, nothing
@@ -232,4 +232,49 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await expect(box(other)).toHaveValue('');
   await other.goto('/tools'); await other.goto('/journal'); await ready(other);
   await expect(box(other)).toHaveValue('');
+});
+
+/** G80: keeping his words takes a moment on a slow phone. `ms`: how much longer the encryption takes. */
+const slowKeep = (page: Page, ms: number) => page.addInitScript((wait) => {
+  const real = crypto.subtle.encrypt.bind(crypto.subtle);
+  crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, wait)); return real(...a); };
+}, ms);
+
+for (const [how, wait] of [['at once', 0], ['while the app is already keeping them', 450]] as const) test(`G80: on a slow phone, "Leave now" hides the page ${how} and still keeps his words`, async ({ page }) => {
+  await slowKeep(page, 900);
+  const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' });
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await box.fill('QUOLL on a slow phone');
+  await page.waitForTimeout(wait);
+  // read in the page itself, right after the press: nobody near him sees his words while the phone finishes
+  const seen = await page.evaluate(async () => {
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Leave now')!.click();
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    return { boxes: document.querySelectorAll('textarea').length, text: document.body.innerText, title: document.title, help: !!document.querySelector('a[href="/help"]') };
+  });
+  expect(seen.boxes).toBe(0);
+  expect(seen.text + seen.title).not.toMatch(/QUOLL|journal/i);
+  expect(seen.help).toBe(true);
+  await expect(page).not.toHaveURL(/journal/);
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await expect(box).toHaveValue('QUOLL on a slow phone');
+});
+
+test('G80: Save and then "Leave now" on a slow phone: the entry is there; a phone that never finishes holds him two seconds, no more', async ({ page }) => {
+  await slowKeep(page, 900);
+  const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' });
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await box.fill('kept as an entry');
+  await save.click();
+  await page.getByRole('button', { name: 'Leave now' }).click();
+  await expect(page).not.toHaveURL(/journal/);
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await expect(page.locator('li .text')).toHaveText(['kept as an entry']);
+  await slowKeep(page, 60_000);
+  await page.reload(); await expect(save).toBeEnabled();
+  await box.fill('the phone hangs');
+  const from = Date.now();
+  await page.getByRole('button', { name: 'Leave now' }).click();
+  await expect(page).not.toHaveURL(/journal/, { timeout: 4000 });
+  expect(Date.now() - from).toBeLessThan(4000);
 });

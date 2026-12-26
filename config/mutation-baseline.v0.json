@@ -18,16 +18,19 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "triage": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 81.9,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "checkin": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 86.4,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "crypto": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 90.6,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "authz": {
       "score": 83.9,
@@ -35,8 +38,9 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "auth": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 84.5,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "mfa": {
       "score": 61.5,
@@ -49,12 +53,44 @@
       "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
     },
     "identity": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 69.1,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
     },
     "moderation-assist": {
-      "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "score": 58.9,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "audit": {
+      "score": 61.1,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "chain-check": {
+      "score": 83.9,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "consent-wording": {
+      "score": 62.5,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "crisis-consent": {
+      "score": 75,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "care": {
+      "score": 82.1,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+    },
+    "reports": {
+      "score": 98.4,
+      "measured": "2026-12-25",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752), in four line ranges (L778)"
     }
   }
 }

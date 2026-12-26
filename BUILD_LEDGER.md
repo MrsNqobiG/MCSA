@@ -8046,6 +8046,14 @@ GUARD: `tests/tier1/signed-out-help.test.ts`
 GUARD: `tests/unit/help-request-answers.test.ts`
 GUARD: `tests/e2e/help-do-both.spec.ts`
 
+### F272 — A refused request for a person is never passed over in silence (26 Dec 2026)
+**Limits first:** both lines are ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧, and in English only. While he is logging out or his recovery codes are on the screen he is not moved; the log-out panel says it there.
+- **DEFECT:** when MCSA refused "I'm not safe", the line under the numbers went blank.
+- **Now** (operator, 1 Dec): "Your request did not reach the on-call team. Please call a number above now, or try again.", and the button is there. A request kept on the phone that is refused later takes him to the numbers (operator, 28 Nov: "Take him to help"); if his Crisis features is off, the line says so and he is asked, and Yes sends it. A kept request of another man is dropped without a word to the man who is here.
+- Changed test: the old one checked for the blank line.
+GUARD: `tests/e2e/help-refused.spec.ts`
+GUARD: `tests/unit/help-request-answers.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

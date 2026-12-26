@@ -189,8 +189,10 @@ export function makeRoom(everything = false) {
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
-/** This log-out's clearing has begun, here or in another tab: his name is off the list, and what must go is written down. A name that never got on it
- *  (the phone was full) is no proof, and nor is what an earlier man's clearing still has to delete. */
+/** This log-out's clearing has begun, here or in another tab: his name is off the list, and what must go is written down. What an earlier man's clearing
+ *  still has to delete is no proof: this man's name is then still on the list. That holds only if his name could be written down. On a phone too
+ *  full for it, an earlier delete that is still waiting looks like his own clearing (F275's limits). A name that never got on the list, with
+ *  nothing left to delete, is rightly no proof. */
 export const clearingBegun = () => { try { return !notCleared() && (!!localStorage.getItem(BEGUN) || leftNames().length > 0); } catch { return false; } };
 /**
  * The first step of a clearing, done once and in one go: localStorage is cleared, and what else must go is written down (above).

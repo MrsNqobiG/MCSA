@@ -155,7 +155,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
- *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
+ *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => Promise<{ ok?: boolean } | null>,
  *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
@@ -173,7 +173,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
  *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
  *           loadFeelingsConsent: () => void, askWithdrawFeelings: () => void, askGrantFeelings: () => void,
- *           loadRoomAbout: (roomId: string) => void }} [host]
+ *           loadRoomAbout: (roomId: string) => void, openRally: (postId: string) => void }} [host]
  */
 export function wire(logic, host) {
   { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }

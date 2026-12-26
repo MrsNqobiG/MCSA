@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G116: Inbox, a chat, another man's profile and Notifications in open rows (docs/design/fire-2026-12-25). Only the look changed. */

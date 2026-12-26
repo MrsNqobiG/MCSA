@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G87 "Pull up to the fire" (operator, 25 Dec 2026: docs/design/fire-2026-12-25): Home's ring and fire, and the room bands. */

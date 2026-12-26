@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G105: the Wins wall in open rows (docs/design/fire-2026-12-25): the newest win large, the rest in plain rows. Only the look changed. */

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G120: an open help request holds a deletion (config/retention.v0.json, openCrisisTicket), so every place that names the
     30 days says so. The same line for every man: it never tells whether he has a request open. */

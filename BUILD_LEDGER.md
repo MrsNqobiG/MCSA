@@ -8597,3 +8597,8 @@ GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spe
 - **DEFECT (near-miss):** `build/demo-controls` puts the real demo switch (AD-16) at `/admin/demo`, where this list of demo pages was. The files have different names, so git reports no clash, and the app builds without a word. The switch would have taken the address and "Pages to try" would have opened it.
 - **FIX:** the list and its pages are at `/admin/demos`. Older entries above still say `/admin/demo/…`.
 GUARD: `tests/unit/demo-pages.test.ts` (G104)
+
+### G126 — 26 Dec 2026 — found by joining the branches: the dark fill round the help link (PR 147) with the warm dark light (PR 91)
+- Joined, the light started just under "I need help now", so an edge showed there again. The light is now painted by the page behind the link (`tools/gen-tokens.mjs`, `look.css`); a browser without `:has` keeps it where it was.
+- Two tests only clash once joined: `dark-mode.spec.ts` expected Home behind the check-in (the fire check-in has its own night), and the newer specs take the axe check that waits for fades.
+- GUARD: `tests/e2e/help-strip.spec.ts` (no edge beside and just below the link), `tests/e2e/dark-mode.spec.ts`, `tests/unit/e2e-axe-waits.test.ts`

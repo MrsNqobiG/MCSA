@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G114: his own pages (goals, journal, awards, milestones, pros, editing and seeing his profile) without cards (docs/design/fire-2026-12-25). Only the look changed. */

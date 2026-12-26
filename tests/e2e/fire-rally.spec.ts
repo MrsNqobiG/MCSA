@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, signInAsDemoModerator } from './targets';
 
 /** G89: the rally's line of men (operator, 25 Dec 2026: docs/design/fire-2026-12-25, "Check-in and rally"). A man is drawn only if he really stood. */

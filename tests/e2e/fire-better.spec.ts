@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G112: Better Man (his Plans, tools, courses, solo challenges) without cards (docs/design/fire-2026-12-25). Only the look changed. */

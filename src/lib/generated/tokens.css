@@ -134,6 +134,9 @@ html:has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [
 html[data-theme="dark"]:has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"])) {
   background: #0c0806;
 }
+html[data-theme="dark"]:has(.phone.lk.lk-page) {
+  background: radial-gradient(130% 340px at 88% -40px, color-mix(in srgb, #cf9c74 38%, transparent), transparent 72%) no-repeat #0c0806;
+}
 .phone:is([data-screen="crisis"], [data-screen="help"]), .phone [data-plain] {
   --w-ember: #85573a;
   --w-ember-text: #85573a;

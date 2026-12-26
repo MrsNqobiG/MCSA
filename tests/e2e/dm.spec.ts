@@ -4,7 +4,7 @@ import { appSaved } from './offline';
 import AxeBuilder from './axe';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * M5.4, F17 (A19, A20, A21, MS-01..MS-04) through the real screens: a locked inbox for a new man; after two posts it opens;
@@ -440,26 +440,16 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  // Firefox in CI: the database was still listed 5 s after log-out, cause not known (no Firefox here). A failure now says what is in it:
-  // an empty one made again by the signed-out page is not the same fault as his messages left behind.
-  try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
-  catch (e) {
-    // F132: opening it to look would itself make an empty one, so "no stores" could not tell "gone by now" from "left empty".
-    // List once more first: if it is no longer listed, the delete was only slow, and the failure says so.
-    const inside = await page.evaluate(() => new Promise<string>(async (done) => {
-      if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) { done('no longer listed: the delete took more than 5 s'); return; }
-      const r = indexedDB.open('mcsa-messages');
-      r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
-      r.onsuccess = () => {
-        const db = r.result, names = [...db.objectStoreNames];
-        if (!names.length) { db.close(); done(`version ${db.version}, no stores`); return; }
-        const out: string[] = []; const tx = db.transaction(names);
-        for (const n of names) { const c = tx.objectStore(n).count(); c.onsuccess = () => out.push(`${n}: ${c.result} rows`); }
-        tx.oncomplete = () => { db.close(); done(`version ${db.version}; ${out.join(', ')}`); };
-      };
-    }));
-    throw new Error(`${(e as Error).message}\nIN THE DATABASE: ${inside}`);
-  }
+  // F206: his messages are gone. A browser lists a store until its delete has finished, and an open waits for that delete, then makes a
+  // new empty one: that was the "version 1, no stores" Firefox showed in CI (shown on purpose, in Firefox and Chromium). So the open itself
+  // is asked: it had to make the store (the old one is gone), or it found one (left behind: that fails, empty or not).
+  const found = await page.evaluate(() => new Promise<string>((done) => {
+    let made = false; const r = indexedDB.open('mcsa-messages');
+    r.onupgradeneeded = (e) => { made = e.oldVersion === 0; if (made) r.transaction!.abort(); };
+    r.onerror = () => done(made ? 'gone' : 'could not be opened');
+    r.onsuccess = () => { const names = [...r.result.objectStoreNames]; r.result.close(); done(`left behind: version ${r.result.version}, ${names.join() || 'no stores'}`); };
+  }));
+  expect(found).toBe('gone');
   await ctx.close();
 });
 

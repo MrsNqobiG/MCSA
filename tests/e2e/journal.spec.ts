@@ -3,7 +3,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * L430 — Better Man → Journal (N119; Better Me Journal spec §4): private, encrypted on the phone, works offline, nothing

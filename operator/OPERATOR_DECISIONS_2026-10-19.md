@@ -1083,3 +1083,14 @@ Asked by the MCSA supervisor on 25 Dec: "Should a grootman need one man vouching
 - **To apply:** three months as an active member, and one brother or staff member who vouches for him (24 Dec).
 - **Before he is matched with anyone:** two references, checked by the coordinator (23 Dec).
 - **Still open for the lawyer:** which background checks are allowed.
+
+## 25 Dec — A brighter, warmer dark mode (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **The operator:** "I want more contrast for the dark mode. Make it look prettier, the dark mode, please." Shown Home, Rooms and You before and after, and asked "Build this new dark mode into the app?": **"Yes, build it"**.
+- **Now:** the app has its own dark colours, brighter and warmer than the website's, a thin warm edge on each card and one warm light at the top of the screen. The values are in `docs/extracted/overrides/theme.website.json` (`darkDeparture`), next to the website's own dark column, which is kept.
+- **This replaces, for dark mode only,** the 10 Nov rule that every dark value is the website's own.
+- **Not changed:** light mode, type on photographs, and every plain help and crisis screen or card.
+
+## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
+- Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
+- This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.

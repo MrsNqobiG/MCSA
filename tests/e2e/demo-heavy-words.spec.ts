@@ -5,7 +5,7 @@ import AxeBuilder from './axe';
 
 /** G46: heavy words bring the way to help, and it stays after he presses Send. On this branch these pages really send, so each
  *  test also checks that his words went: the offer never stands in their way. */
-const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v2.json', 'utf8')).categories.distress.en[0]}`;
 const help = (page: Page) => page.getByRole('complementary', { name: 'Help is available' }).getByRole('link');
 test.use({ viewport: { width: 320, height: 640 } });
 async function man(browser: Browser, baseURL: string) {

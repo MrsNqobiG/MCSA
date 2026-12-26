@@ -43,30 +43,52 @@ export function orderForFlush(items) {
   return [...items].sort((a, b) => rank(a.path) - rank(b.path) || a.id - b.id);
 }
 
-/** @returns {Promise<IDBDatabase>} */
-function open() {
+const NONE = 'no queue on this phone';
+const MEND_MS = 1000;
+/** @param {IDBDatabase} db */
+const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames.contains(KEYS);
+
+/**
+ * F163: a queue with no tables (F133 found such stores) could keep nothing, his request for help included. The next version adds what
+ * is missing, in one step. Never by deleting, as F133 does: a delete could take what another tab has just kept in a mended queue.
+ * That is why nothing here names a version: a mended queue has a higher one.
+ * @param {number} [version] only to mend @returns {Promise<IDBDatabase>}
+ */
+function open(version) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = version ? indexedDB.open(DB, version) : indexedDB.open(DB);
+    // another tab is holding the store: his request must not wait for it (help-request.js sends only after this)
+    let late = false;
+    const timer = version ? setTimeout(() => { late = true; reject(new Error('could not mend the queue')); }, MEND_MS) : undefined;
     req.onupgradeneeded = () => {
-      req.result.createObjectStore(ITEMS, { keyPath: 'id', autoIncrement: true });
-      req.result.createObjectStore(KEYS);
+      const has = req.result.objectStoreNames;
+      if (!has.contains(ITEMS)) req.result.createObjectStore(ITEMS, { keyPath: 'id', autoIncrement: true });
+      if (!has.contains(KEYS)) req.result.createObjectStore(KEYS);
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      const db = req.result;
+      if (!late && whole(db)) { resolve(db); return; }
+      db.close();
+      if (!late && !version) resolve(open(db.version + 1));
+      else reject(new Error('could not mend the queue'));
+    };
+    req.onerror = () => { clearTimeout(timer); reject(req.error); };
   });
 }
 
 /** L309: open the queue only if it already exists — reading or forgetting the hint never creates it (after log-out it
  * must stay gone). A new database would need an upgrade, which is aborted, so the open fails and nothing is made.
+ * F163: one with no tables holds nothing, so it is the same as none; the next write mends it.
  * @returns {Promise<IDBDatabase>} */
 async function openExisting() {
   // where the browser can list its databases, never even touch one that is not there (test review, L309)
   const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
-  if (list && !list.some((d) => d.name === DB)) throw new Error('no queue on this phone');
+  if (list && !list.some((d) => d.name === DB)) throw new Error(NONE);
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB);
     req.onupgradeneeded = () => { req.transaction?.abort(); };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => { if (whole(req.result)) { resolve(req.result); return; } req.result.close(); reject(new Error(NONE)); };
     req.onerror = () => reject(req.error);
   });
 }
@@ -275,7 +297,8 @@ export async function keptByPath() {
   // stand on a queue that could not be read (the caller treats a throw as "try again")
   const list = indexedDB.databases ? await indexedDB.databases() : null;
   if (list && !list.some((d) => d.name === DB)) return out;
-  const db = await openExisting();
+  let db;
+  try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return out; throw e; }
   try {
     const k = await key(db);
     /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */

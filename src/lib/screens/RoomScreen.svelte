@@ -1,9 +1,14 @@
 <!-- R7: A10 Room (a Fireside) in the approved look. Today's tabs, members, resources, messages, Report on every message,
      the message box and every handler come from the same view model (v); only the look is new. -->
 <script>
+  import { onMount } from 'svelte';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
+  const early = typeof document === 'undefined' ? '' : (/** @type {HTMLInputElement | null} */ (document.querySelector('[data-screen-label="A10 Room"] .compose input'))?.value ?? '');
+  let ready = $state(false);
+  onMount(() => { if (early && early !== v.roomText) v.onRoomText({ target: { value: early } }); ready = true; });
 </script>
 
 <div class="lk" data-screen-label="A10 Room" data-motion>
@@ -65,7 +70,7 @@
   {/if}
   {#if !v.roomClosed}<div class="compose">
     <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" />
-    <button class="lk-ibtn fill send" data-action="sendRoomMsg" onclick={v.sendRoomMsg} aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill send" disabled={!ready} data-action="sendRoomMsg" onclick={v.sendRoomMsg} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>{/if}
 </div>
 

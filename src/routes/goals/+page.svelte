@@ -154,7 +154,7 @@
 
 </script>
 
-<svelte:head><title>My goals · Men's Conference SA</title></svelte:head>
+<svelte:head><title>My goals · Men's Conference SA</title><meta name="description" content="Set goals for yourself in private. They stay on your phone, stored encrypted, unless you choose to share one with a man you pick." /></svelte:head>
 
 <HelpLink />
 <LookPage>

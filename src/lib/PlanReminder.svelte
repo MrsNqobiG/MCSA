@@ -22,7 +22,7 @@
   const submit = (e: SubmitEvent) => { e.preventDefault(); void send({ days: $state.snapshot(days), at }); };
 </script>
 
-<section class="lk-card lk-pad" aria-labelledby="pr-h">
+<section class="open-row" aria-labelledby="pr-h">
   <h2 id="pr-h">Reminder</h2>
   <p>{remind ? words : 'None. You choose if you want one.'}</p>
   <p class="meta">It shows on Home when you open the app signed in. Your phone will not ring, and Home never names the Plan.</p>
@@ -47,10 +47,12 @@
 </section>
 
 <style>
+  .open-row { margin: 0 16px; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); } /* G112: open, without a card */
   h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   p { margin: 0; line-height: 1.5; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .err { font-weight: 700; }
+  p.err:empty { padding: 0; background: none; box-shadow: none; } /* nothing to say: no empty strip */
   form { display: flex; flex-direction: column; gap: 8px; }
   fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr)); }
   legend, .time { font-weight: 700; font-size: calc(15px * var(--lk-a)); }

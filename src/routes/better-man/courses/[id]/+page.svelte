@@ -1,7 +1,8 @@
 <!-- BM-02 · Course page (lessons list) [P] (Screens List §3). Reviewed and rebuilt from Gemini batch 12, 19 Dec 2026.
      Title, author → advice label → lessons in order (length, "applicable" mark, finished tick) → read-aloud. F14: what he
      finished is kept on this phone only (courses-store.js). Not built: a download for offline (BM-06) and the grootman's
-     weekly check-in (a §12.6 stop). -->
+     weekly check-in (a §12.6 stop).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -39,7 +40,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="course" data-screen-code="BM-02">
+<main class="course lk-open" data-screen-code="BM-02">
   <p class="lk-label demo-chip" role="note">Demo data</p>
   <h1>{course.title}</h1>
   <p class="meta">By {course.author}. {BETTER_MAN_CORE.demoNote}</p>
@@ -84,10 +85,10 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .badge { margin: 0; align-self: flex-start; padding: 6px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(13px * var(--lk-a)); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel a { align-self: flex-start; }
   .lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { margin: 0; font: 500 calc(27px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }

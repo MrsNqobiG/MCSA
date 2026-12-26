@@ -2,7 +2,8 @@
      Gemini batch 13, 19 Dec 2026. His task and its "done" tick → Confirm / Not yet. Confirming needs a server record of tasks
      set by a pro or grootman, which does not exist yet, so the buttons are shown disabled with the reason, never a fake
      "Confirmed!" (rule: no fake success). The task below is DEMO data. If nobody confirms, staff can confirm after a wait:
-     the wait is ⟦OPEN-OPERATOR⟧. -->
+     the wait is ⟦OPEN-OPERATOR⟧.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -12,7 +13,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="confirm" data-screen-code="BM-32">
+<main class="confirm lk-open" data-screen-code="BM-32">
   <p class="lk-label demo-chip" role="note">Demo data</p>
   <h1>Confirm a finished task</h1>
   <section class="panel">
@@ -33,8 +34,8 @@
   .confirm { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { margin: 0; }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .task { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .task { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row button:disabled { cursor: not-allowed; }
   .notice { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }

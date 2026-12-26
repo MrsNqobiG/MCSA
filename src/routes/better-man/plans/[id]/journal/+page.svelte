@@ -2,7 +2,8 @@
      Screens builder, 19 Dec 2026. Wish → Outcome → Obstacle → Plan ("If ___, then I ___") → What did you do? / What
      happened? / What did you learn? / Next step? → optional gratitude line → Save. Every prompt can be skipped. Saved
      encrypted on this phone beside the Plan (goals-store.js addPlanJournal); log-out wipes it with the Plans. Prompts are
-     ⟦PRO-UNREVIEWED⟧ copy (config/plans.v0.json). Save waits for the page's code (K5/K6). -->
+     ⟦PRO-UNREVIEWED⟧ copy (config/plans.v0.json). Save waits for the page's code (K5/K6).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -62,7 +63,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="gj" data-screen-code="BM-30">
+<main class="gj lk-open" data-screen-code="BM-30">
   <h1>Guided journal</h1>
   {#if view === 'loading'}
     <p role="status">Loading…</p>
@@ -110,7 +111,7 @@
       <h2 id="gj-past">Earlier entries</h2>
       <ul class="past">
         {#each entries as en (en.at)}
-          <li class="lk-card lk-pad">
+          <li class="open-row">
             <p class="meta">{dateOf(en.at)}</p>
             <!-- F119: every answer he gave, under the words he was asked with -->
             {#each J.woop as q (q.id)}
@@ -128,7 +129,7 @@
       </ul>
     </section>
   {/if}
-  {#if id !== null}<p><a href="/better-man/plans/{id}">Back to the Plan</a></p>{/if}
+  {#if id !== null}<p><a class="back" href="/better-man/plans/{id}">Back to the Plan</a></p>{/if}
 </main>
 </LookPage>
 
@@ -146,7 +147,8 @@
   .err { margin: 0; font-weight: 700; }
   .ok { margin: 0; font-weight: 700; }
   .past { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .past .lk-card { margin: 0; }
   .past p { margin: 4px 0; overflow-wrap: anywhere; }
   button:disabled { cursor: wait; }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

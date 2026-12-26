@@ -1,6 +1,7 @@
 <!-- N95 · Challenge in progress (solo) [D] (Screens List §3; Δ008, Δ093, Δ123, Δ131). F16: Start → Done once a day / Not today →
      Leave any time (silent) → when the weeks are up, "You did it." with a win to post or a Plan. Kept encrypted on this phone
-     (growth-store.js); log-out wipes it. No ranking, no winner, no Man Power, and a missed day is never counted or shown. -->
+     (growth-store.js); log-out wipes it. No ranking, no winner, no Man Power, and a missed day is never counted or shown.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
@@ -60,7 +61,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="solo-ch" data-screen-code="N95" data-state={view === 'ready' ? phase : view}>
+<main class="solo-ch lk-open" data-screen-code="N95" data-state={view === 'ready' ? phase : view}>
   <h1>{ch.title}</h1>
   <p class="meta">{ch.theme} · {soloLength(ch)}</p>
   <p class="lede">{ch.dailyAction}</p>
@@ -103,10 +104,10 @@
 <style>
   .solo-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
   .lede { margin: 0; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
-  h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .big { font-size: calc(36px * var(--lk-a)); font-weight: 700; }
+  h2 { margin: 0; font: 500 calc(40px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel .big { font: 500 calc(72px * var(--lk-a)) / 1 var(--lk-display); font-variant-numeric: lining-nums; color: var(--t-ink); }
   .status { min-height: 1.2em; font-weight: 600; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .links { margin: 0; }

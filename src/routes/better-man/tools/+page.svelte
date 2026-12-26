@@ -3,7 +3,8 @@
      with a pro" (BM-40) → "Is this normal?" cards (BM-39). Box breathing and cyclic sighing open the existing calm shell
      (/tools/box, /tools/sigh); the others open a step card. Tools earn no Man Power. Evidence levels are the spec's.
      F16: "My patterns" (BM-41) is back, on an encrypted log. Removed on review: a medical line about
-     stopping drinking (unsigned medical advice; help is the HelpLink and the help card). -->
+     stopping drinking (unsigned medical advice; help is the HelpLink and the help card).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -16,7 +17,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="bm-tools" data-screen-code="BM-35">
+<main class="bm-tools lk-open" data-screen-code="BM-35">
   <h1>Tools</h1>
   <p class="lede">Short skills to steady yourself, grouped by what you need. Each one shows how strong its evidence is. {BETTER_MAN_TOOLS.notHelpLine}</p>
   <p class="meta">No clinician has signed off the steps or the evidence yet.</p>
@@ -54,10 +55,10 @@
 <style>
   .bm-tools { display: flex; flex-direction: column; gap: var(--rel-md); }
   .lede { margin: 0; }
-  h2 { margin: 0 0 8px; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { margin: 0 0 12px; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .name { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  .name { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); font-variant-numeric: lining-nums; color: var(--t-ink); }
   .level { margin: 0; font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-accent); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }

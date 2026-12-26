@@ -1,6 +1,7 @@
 <!-- BM-39 · "Is this normal?" cards [D] (Screens List §3; Δ187). Reviewed from Gemini batch 13, 19 Dec 2026. Cards in plain
      words → each ends with "Talk it through with a pro" (BM-40) and "Talk to a brother". No scores. The card wording is
-     ⟦CLINICIAN-UNSIGNED⟧ and must be clinician-signed and native-reviewed before real use ; the page says so (F131: the line was dropped in F16 and is back). -->
+     ⟦CLINICIAN-UNSIGNED⟧ and must be clinician-signed and native-reviewed before real use ; the page says so (F131: the line was dropped in F16 and is back).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -16,7 +17,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="itn" data-screen-code="BM-39">
+<main class="itn lk-open" data-screen-code="BM-39">
   <h1>Is this normal?</h1>
   <p class="lede">Plain words on things many men carry quietly. No tests, no scores.</p>
   <p class="meta">No clinician has signed off these cards yet.</p>
@@ -40,9 +41,9 @@
 <style>
   .itn { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1, .lede { margin: 0; }
-  h2 { margin: 0; font: 500 calc(19px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { margin: 0; font: 500 calc(27px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; line-height: 1.5; }
   .panel > button { align-self: flex-start; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }

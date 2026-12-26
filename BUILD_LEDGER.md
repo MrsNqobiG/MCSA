@@ -8098,3 +8098,10 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G112 — "Pull up to the fire": Better Man (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with a made-up Plan. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. Courses are still demo data, and say so; no clinician has signed off the tools or the "Is this normal?" cards, and they still say so.
+- **WHAT:** 21 pages and the reminder part of a Plan have no cards: the home page, his Plans, tools, courses, solo challenges, downloads, tasks, terms and journal privacy. On his Plan the next tiny step is the strong thing; on a challenge, the days he did it. The five parts on the home page are open rows instead of small tiles. Words, order, buttons and what is kept on the phone are as they were.
+- **DEFECT (already there):** three "Back" links (a Plan, its journal, a task offer) were 20 px high, under the 48 px every control must have. They are 48 now.
+- **DEFECT (mine, found in the picture):** without its card, the reminder part showed its empty error line as a pale strip. An empty line now has no background, and the test looks for this on every page.
+GUARD: `tests/e2e/fire-better.spec.ts` (all five failed on the old pages), `tests/e2e/plan-reminder.spec.ts`, `tests/e2e/plans-batch-12-part2.spec.ts` and `tests/e2e/courses.spec.ts` (unchanged)

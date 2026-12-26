@@ -1,7 +1,8 @@
 <!-- BM-03 · Lesson complete [D] (Screens List §3). Reviewed and rebuilt from Gemini batch 12, 19 Dec 2026.
      "Done. Sharp." → "Did that help?" (C24; optional) → on applicable lessons "Put it to work this week?" → N115 → next lesson.
      F14: the lesson is ticked, and his answer and "see it again" are kept, on this phone only. Group totals of "Did that
-     help?" need the de-identified store and are not built. -->
+     help?" need the de-identified store and are not built.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
@@ -51,7 +52,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="lesson-done" data-screen-code="BM-03">
+<main class="lesson-done lk-open" data-screen-code="BM-03">
   <h1 id="done-h" tabindex="-1">{!lesson ? 'Lesson not found' : kept === 'loading' ? lesson.title : kept === 'not' ? 'Not finished yet' : 'Done. Sharp.'}</h1>
   {#if !course || !lesson}
     <p class="lede">That lesson isn't here. <a href="/better-man/courses">See all courses</a>.</p>
@@ -95,7 +96,7 @@
   .lesson-done { display: flex; flex-direction: column; gap: var(--rel-md); }
   h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .lede { margin: 0; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .lk-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }

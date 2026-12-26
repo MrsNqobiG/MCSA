@@ -1,7 +1,8 @@
 <!-- Batch 12 part 2 · BM-31 Task offer (accept or decline) [D]. Built by the Screens builder, 19 Dec 2026. Who set it →
      the task (a fixed type + a short line) → the Man Power line → Accept · Not for me (same weight). Accept makes it an
      active Plan on this phone (goals-store.js); "Not for me" costs nothing. No server sends offers yet: a real build
-     shows the empty state; only a demo build shows the synthetic offer, labelled. Never expires (Δ014). -->
+     shows the empty state; only a demo build shows the synthetic offer, labelled. Never expires (Δ014).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -32,7 +33,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="to" data-screen-code="BM-31">
+<main class="to lk-open" data-screen-code="BM-31">
   <h1>Tasks offered to you</h1>
   {#if !data.demo}
     <p>{T.emptyLine}</p>
@@ -42,7 +43,7 @@
     {#if answer === 'declined'}
       <p class="said" role="status">Declined. Nothing lost.</p>
     {:else}
-      <section class="lk-card lk-pad" aria-labelledby="to-task">
+      <section class="open-row" aria-labelledby="to-task">
         <p class="lk-label">From your {offer.from}, @{offer.fromHandle}</p>
         <h2 id="to-task">{offer.type}</h2>
         <p>{offer.line}</p>
@@ -56,18 +57,20 @@
       <p class="meta">If you accept, it becomes one of your Plans on this phone. You can drop it any time.</p>
     {/if}
   {/if}
-  <p><a href="/better-man/plans">Back to My plans</a></p>
+  <p><a class="back" href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
 
 <style>
   .to { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .to > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
+  .to > * { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 4px 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); margin: 4px 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .demo { margin: 0; padding: 10px 12px; border: 1.5px dashed var(--t-line); border-radius: var(--lk-radius-btn); font-weight: 700; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .said { margin: 0; font-weight: 700; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row > * { flex: 1 1 120px; }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

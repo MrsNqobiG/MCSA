@@ -1,7 +1,8 @@
 <!-- Batch 12 part 2 · BM-09 Plan detail and progress [D]. Built by the Screens builder, 19 Dec 2026. Goal, its step, Done /
      Not today / Change the step, days you showed up (no loss, no shaming), co-signer and what they see, guided journal
      (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
-     ticks are never undone. Buttons wait for the page's code (they are never a form that could reload). -->
+     ticks are never undone. Buttons wait for the page's code (they are never a form that could reload).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
@@ -102,7 +103,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="plan" data-screen-code="BM-09">
+<main class="plan lk-open" data-screen-code="BM-09">
   <p class="sr" role="status" aria-live="polite">{said}</p>
   {#if view === 'loading'}
     <h1>Plan</h1><p role="status">Loading…</p>
@@ -117,7 +118,7 @@
     {#if started}<p class="note">Your Plan has started.</p>{/if}
     {#if said}<p class="note" aria-hidden="true">{said}</p>{/if}
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-step">
+    <section class="open-row" aria-labelledby="bm09-step">
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
@@ -162,7 +163,7 @@
 
     {#if g.status === 'active'}<PlanReminder remind={g.remind} {busy} save={remind} />{/if}
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
+    <section class="open-row" aria-labelledby="bm09-cosign">
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
@@ -184,7 +185,7 @@
       <p class="meta">{PLANS_COPY.cosign.whatTheySee}</p>
     </section>
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-journal">
+    <section class="open-row" aria-labelledby="bm09-journal">
       <h2 id="bm09-journal">Guided journal</h2>
       <p class="meta">{journals === 0 ? 'No entries yet.' : `${journals} ${journals === 1 ? 'entry' : 'entries'}, private on this phone.`}</p>
       <a class="lk-btn ghost wide" href="/better-man/plans/{row.id}/journal">Open the guided journal</a>
@@ -207,16 +208,16 @@
       {/if}
     </section>
   {/if}
-  <p><a href="/better-man/plans">Back to My plans</a></p>
+  <p><a class="back" href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
 
 <style>
   .plan { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
+  .plan > * { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
   h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .step { margin: 0 0 16px; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .note { margin: 0; font-weight: 700; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -228,4 +229,6 @@
   .manage { display: flex; flex-direction: column; gap: 8px; }
   .err { margin: 0; font-weight: 700; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

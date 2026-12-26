@@ -2,7 +2,8 @@
      Five parts: My plans (N91) · Tools (BM-35) · Journal (N119) · Courses (L1) · Pros (BM-40) → "Your next tiny step" for each
      active Plan, with a Done tick → "Days you showed up" (no loss) → weekly look-back (N93) → "Stuck?".
      The Plans are his REAL goals, read and ticked on this phone through goals-store.js (encrypted; nothing is sent).
-     No Man Power balance here (it lives only in Profile). No streaks. -->
+     No Man Power balance here (it lives only in Profile). No streaks.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -52,7 +53,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="bm-home" data-screen-code="N114">
+<main class="bm-home lk-open" data-screen-code="N114">
   <div class="top-row">
     <h1>{BETTER_MAN_TITLE}</h1>
     <a class="inline-link" href="/better-man/welcome">What is Better Man?</a>
@@ -126,14 +127,14 @@
 <style>
   .bm-home { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-  .part { min-height: 88px; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 4px; }
-  .part strong { font-size: calc(16px * var(--lk-a)); }
+  .parts { display: flex; flex-direction: column; }
+  .part { min-height: 72px; padding: 16px 0; border-top: 1px solid var(--lk-hair); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 4px; }
+  .part strong { font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); }
   .part span { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .steps li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .steps li { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 12px; }
   .steps button { align-self: flex-start; }
   .plan-name { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); overflow-wrap: anywhere; }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }

@@ -1,7 +1,8 @@
 <!-- Batch 12 part 2 · N91 My plans [D] (Screens List v1 §Better Man). Built by the Screens builder, 19 Dec 2026 (Gemini's
      reply for this batch was never downloaded). A Plan is one of his goals (Δ032 rename), encrypted on this phone by
      goals-store.js; the co-sign badge comes from what he chose to share with his co-signer (the layout's server load).
-     Active Plans with their next tiny step, paused Plans (never "failed"), "days you showed up", New Plan. -->
+     Active Plans with their next tiny step, paused Plans (never "failed"), "days you showed up", New Plan.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -40,7 +41,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="plans" data-screen-code="N91">
+<main class="plans lk-open" data-screen-code="N91">
   <h1>My plans</h1>
   <p class="lede">Small Plans, one tiny step at a time. They stay on this phone, encrypted. No points to keep up, nothing to lose.</p>
 
@@ -60,7 +61,7 @@
       <h2>Active</h2>
       <ul class="list">
         {#each active as r (r.id)}
-          <li class="lk-card lk-pad">
+          <li class="open-row">
             <a class="plan" href="/better-man/plans/{r.id}">
               <span class="title">{r.goal.title}</span>
               <span class="step">Next tiny step: {ifThen(r.goal.step)}</span>
@@ -77,7 +78,7 @@
       <p class="meta">Paused Plans wait for you. Nothing breaks.</p>
       <ul class="list">
         {#each paused as r (r.id)}
-          <li class="lk-card lk-pad"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">Paused</span></a></li>
+          <li class="open-row"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">Paused</span></a></li>
         {/each}
       </ul>
     {/if}
@@ -99,10 +100,11 @@
   .lede, .empty { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .list .lk-card { margin: 0 16px; }
+  .list .open-row { margin: 0 16px; }
   .plan { display: flex; flex-direction: column; gap: 6px; min-height: 48px; color: var(--t-text); text-decoration: none; }
-  .title { font-weight: 700; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  .title { font: 500 calc(27px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .step { font-size: calc(14px * var(--lk-a)); line-height: 1.45; overflow-wrap: anywhere; }
   .badge { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
 </style>

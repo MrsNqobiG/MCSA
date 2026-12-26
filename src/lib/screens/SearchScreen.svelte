@@ -53,7 +53,7 @@
     </div>
     {#if v.searchCount}<div class="all"><p class="lk-note" role="status" data-host="search-count">Showing {v.searchCount.shown} of {v.searchCount.total}.</p>
       {#if v.searchMore}<button class="lk-btn ghost" data-action="searchMore" onclick={more}>Show more results</button>{/if}</div>{/if}
-    {#if v.expertsSay && v.searchQ && everything}<div class="all" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Still loading the experts…' : 'We could not load the experts, so none are in these results.'}</p>
+    {#if v.expertsSay && v.expertsSay !== 'none' && v.searchQ && everything}<div class="all" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Still loading the experts…' : 'We could not load the experts, so none are in these results.'}</p>
       {#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{/if}</div>{/if}
     {#if v.searchQ?.length > 1 && wanted}
       <section class="all" aria-label="All posts">

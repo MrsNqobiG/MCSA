@@ -13,7 +13,7 @@
   </div>
   {#if v.expertFilters.length > 1}<div class="lk-seg filters">{#each v.expertFilters as f}<button aria-pressed={f.bg === 'var(--t-text)'} data-action="f.pick" onclick={f.pick}>{f.label}</button>{/each}</div>{/if}
   <div class="lk-scroll" tabindex="0">
-    {#if v.expertsSay}<div class="say" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Loading the experts…' : 'We could not load the experts. Check your signal and try again.'}</p>{#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{/if}</div>{/if}
+    {#if v.expertsSay}<div class="say" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Loading the experts…' : v.expertsSay === 'none' ? 'No checked experts yet. The help numbers are open to you now.' : 'We could not load the experts. Check your signal and try again.'}</p>{#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{:else if v.expertsSay === 'none'}<a class="lk-btn ghost" href="/help" data-sveltekit-reload>See the help numbers</a>{/if}</div>{/if}
     {#each v.expertList as ex}
       <button class="lk-card ex" data-action="ex.open" onclick={ex.open}>
         <img class="lk-av big" src={ex.av} alt="" width="56" height="56" />

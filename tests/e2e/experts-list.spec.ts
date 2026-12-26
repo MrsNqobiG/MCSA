@@ -55,6 +55,21 @@ test('it can not load: it says so and shows nobody, not the sample people; "Try 
   await expect(cards(page)).toHaveCount(2); await expect(says).toHaveCount(0);
 });
 
+test('nobody is checked yet: it says so, shows no sample people, and the help numbers are one tap away', async ({ page }) => {
+  await answer(page, 0); await page.goto('/?screen=experts');
+  await expect(page.locator(EXPERTS + ' [data-host="experts-say"]')).toContainText('No checked experts yet.');
+  await expect(cards(page)).toHaveCount(0); await expect(page.locator(EXPERTS)).not.toContainText('Mokoena'); await expect(page.locator(EXPERTS + ' [data-action="f.pick"]')).toHaveCount(0);
+  await fits(page, EXPERTS);
+  await page.locator(EXPERTS + ' a[href="/help"]').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+});
+
+test('search, signed in, nobody is checked yet: no sample expert, and no word that something failed', async ({ page }) => {
+  await signedIn(page); await answer(page, 0); await page.goto('/?screen=search');
+  await page.locator(SEARCH + ' input').fill('psychologist');
+  await expect(rows(page).first()).toBeVisible(); await expect(page.locator(SEARCH + ' [data-host="experts-say"]')).toHaveCount(0);
+  await expect(rows(page).filter({ hasText: 'Expert' })).toHaveCount(0);
+});
+
 test('while it is loading it says so, and shows nobody', async ({ page }) => {
   let go!: () => void; const held = new Promise<void>((ok) => { go = ok; });
   await page.route(LIST, async (r) => { await held; await r.fulfill({ json: { ok: true, experts: made(1) } }); });

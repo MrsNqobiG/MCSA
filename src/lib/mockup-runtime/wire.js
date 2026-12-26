@@ -276,8 +276,9 @@ export function wire(logic, host) {
     // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
     // members may see: handle, profession, languages, the outlined badge — never a name or registration.
     // L829: the list is fetched when he opens this page or Search. Until it is here nobody is shown, the design's sample people least of all.
-    if (host && (s.screen === 'experts' || s.screen === 'search') && s.x_expertsAt !== 'ok') {
-      v.expertsSay = s.x_expertsAt === 'error' ? 'error' : 'loading';
+    // Nor when the list came and is empty: it says so ("none"), beside a way to the help numbers.
+    if (host && (s.screen === 'experts' || s.screen === 'search') && !(s.x_expertsAt === 'ok' && s.x_experts?.length)) {
+      v.expertsSay = s.x_expertsAt === 'ok' ? 'none' : s.x_expertsAt === 'error' ? 'error' : 'loading';
       v.expertsAgain = () => host.loadExperts();
       v.expertList = []; v.expertFilters = [];
     }

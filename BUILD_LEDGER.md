@@ -8075,7 +8075,7 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 GUARD: `tests/e2e/experts-list.spec.ts`
 - DEFECT: the buttons on "Find an expert" did nothing with real experts: pressing "isiZulu" still showed everybody. They now go by the languages in the profiles, and only a language somebody speaks has a button.
 GUARD: `tests/unit/expert-filters.test.ts`
-- DEFECT: when the list could not load, the page showed the design's sample people. It now shows nobody, says it could not load, and offers "Try again"; search says the experts are missing from its results.
+- DEFECT: when the list could not load, the page showed the design's sample people. It now shows nobody, says it could not load, and offers "Try again"; search says the experts are missing from its results. An empty list did the same; it now says "No checked experts yet." beside the help numbers.
 GUARD: `tests/e2e/experts-list.spec.ts`
 - **Data:** the list was fetched at every opening of the app, on every screen. Now only when he opens one of the two pages, once.
 - **Order:** capitals came before small letters ("Zed" before "adam"); now they sort together (`tests/tier1/experts.test.ts`).

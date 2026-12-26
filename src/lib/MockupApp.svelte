@@ -733,6 +733,7 @@
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
+    (window.requestIdleCallback ?? setTimeout)(() => { import('./screens/NotifsScreen.svelte').catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
     his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
     let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
     try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }

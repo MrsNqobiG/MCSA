@@ -2,7 +2,7 @@
      Best experience: each room is a photo card (the website's "A real conversation" card); the other modes: warm tiles. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import Brand from '$lib/look/Brand.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import { photos } from '$lib/look/mode.svelte.js';

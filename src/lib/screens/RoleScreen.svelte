@@ -3,7 +3,7 @@
 <script>
   import '$lib/look/look.css';
   import Brand from '$lib/look/Brand.svelte';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
 </script>
 

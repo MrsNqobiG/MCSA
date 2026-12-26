@@ -50,15 +50,16 @@ export function staffGate(event: RequestEvent): Response | null {
   if (who) record(event, area, who);
 
   const w = words.EN;
+  const waiting = area === 'expert' && isPendingExpert(who);
   const title = unchecked ? w.check_title : w[`title_${area}`];
-  const why = unchecked ? w.check_failed : !who ? w.why_signed_out : isPendingExpert(who) && area === 'expert' ? w.why_pending : w.why_signed_in;
+  const why = unchecked ? w.check_failed : !who ? w.why_signed_out : waiting ? w.why_pending : w.why_signed_in;
   const lines = reading ? [why] : [why, w.not_done];
   const status = unchecked ? 503 : 403;
   const headers: Record<string, string> = unchecked ? { 'retry-after': '5' } : {};
   const message = [title + '.', ...lines].join(' ');
   if (event.isDataRequest) return Response.json({ message }, { status, headers });
   if (event.request.headers.get('x-sveltekit-action') === 'true') return Response.json({ type: 'error', status, error: { message } }, { status, headers });
-  const next = unchecked ? { href: event.url.pathname, text: w.try_again } : who ? { href: '/', text: w.back } : { href: '/signin', text: w.sign_in };
+  const next = unchecked ? { href: event.url.pathname, text: w.try_again } : waiting ? { href: '/?screen=pro3', text: w.waiting } : who ? { href: '/', text: w.back } : { href: '/signin', text: w.sign_in };
   return new Response(page(title, lines, next), { status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_CSP } });
 }
 

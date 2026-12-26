@@ -49,10 +49,14 @@ describe('the gate in front of the staff areas', () => {
     }
   });
 
-  it('a pending expert still reaches his own waiting page from /expert, and nothing else', () => {
+  it('a pending expert still reaches his own waiting page from /expert, and nothing else', async () => {
     expect(ask('/expert', pending)).toBeNull(); // the page sends him to the wall
     expect(ask('/expert', pending, { method: 'POST' })?.status).toBe(403);
     expect(ask('/expert/care/[id]', pending)?.status).toBe(403);
+    const html = await ask('/expert/care/[id]', pending)!.text(); // refused, and the way on is his waiting page
+    expect(html).toContain('<a class="go" href="/?screen=pro3">See where your verification stands</a>');
+    expect(html).not.toContain('Back to the start');
+    expect(await ask('/review', pending)!.text()).toContain('Back to the start');
     expect(ask('/review', pending)?.status).toBe(403);
   });
 

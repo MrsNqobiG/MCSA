@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { enrolMfaIfAsked, signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
+const SHAPE = ['0' + '1'.repeat(2), '1'.repeat(3), '1'.repeat(4)].join(' '); // the shape of a phone number, never a real one
 
 /** F267 (N48) — two admins give the job, a professional flags the conversation he holds, the clinical lead opens it after writing why, and it closes when the flag goes. 320 px. Synthetic words only. */
 const clean = async (p: Page) => {
@@ -38,7 +39,7 @@ test('supervision: given by two admins, a flagged conversation opened with a rea
   await pro.goto('/expert/supervision/lead'); await expect(pro.locator('main')).toContainText('Only the person who supervises'); await expect(pro.locator('[data-flagged], [data-time], [data-support]')).toHaveCount(0); expect((await a.request.get('/expert/supervision/lead')).status()).toBe(403);
 
   // a time, and a talk for himself
-  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10); await lead.getByLabel('Day and time').fill(`${day}T10:00`); await lead.getByLabel('How you meet').fill('Call me on 000 000 0000'); await submitForm(lead, lead.getByRole('button', { name: 'Add this time' })); await expect(lead.getByRole('alert')).toContainText('Leave out phone numbers');
+  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10); await lead.getByLabel('Day and time').fill(`${day}T10:00`); await lead.getByLabel('How you meet').fill(`Call me on ${SHAPE}`); await submitForm(lead, lead.getByRole('button', { name: 'Add this time' })); await expect(lead.getByRole('alert')).toContainText('Leave out phone numbers');
   await lead.getByLabel('How you meet').fill('Video'); await submitForm(lead, lead.getByRole('button', { name: 'Add this time' })); await expect(told(lead)).toContainText('Professionals can book it');
   await pro.goto('/expert/supervision'); await submitForm(pro, pro.getByRole('button', { name: /^Book it/ }).first()); await expect(pro.locator('[data-time="mine"]')).toContainText('45 minutes. Video. Booked by you.'); await submitForm(pro, pro.getByRole('button', { name: 'Ask for a talk' })); await expect(pro.locator('main')).toContainText('You asked.'); await clean(pro);
   await lead.goto('/expert/supervision/lead'); await expect(lead.locator('main')).toContainText(`Booked by ${me}.`); await expect(lead.locator(`[data-support="${me}"]`)).toContainText('for himself'); await clean(lead);

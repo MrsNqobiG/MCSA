@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
+const SHAPE = ['0' + '1'.repeat(2), '1'.repeat(3), '1'.repeat(4)].join(' '); // the shape of a phone number, never a real one
 
 /**
  * F267 (N48; the operator, 26 Dec: "The clinical lead" supervises the professionals). Written first. Real databases.
@@ -95,7 +96,7 @@ describe.skipIf(!HAVE_DB)('supervision of the professionals', () => {
 
   it('time: he offers it, one professional takes it, either lets it go; the support offer is a press and a press back', async () => {
     const l = await lead(), [p, q] = [await one('expert'), await one('expert')], at = new Date(Date.now() + 3 * 86_400_000);
-    for (const x of [p, a]) expect(await sv.offerTime(x, at, 45, 'Video')).toBe('forbidden'); expect(await sv.offerTime(l, new Date(Date.now() - 1000), 45, 'Video')).toBe('past'); expect(await sv.offerTime(l, at, 45, 'Call me on 000 000 0000')).toBe('number'); expect(await sv.offerTime(l, at, 45, 'Video')).toBe('ok'); expect(await sv.offerTime(l, at, 45, 'Video')).toBe('twice');
+    for (const x of [p, a]) expect(await sv.offerTime(x, at, 45, 'Video')).toBe('forbidden'); expect(await sv.offerTime(l, new Date(Date.now() - 1000), 45, 'Video')).toBe('past'); expect(await sv.offerTime(l, at, 45, `Call me on ${SHAPE}`)).toBe('number'); expect(await sv.offerTime(l, at, 45, 'Video')).toBe('ok'); expect(await sv.offerTime(l, at, 45, 'Video')).toBe('twice');
     const free = (await sv.times(p)).find((x) => x.free)!; expect((await Promise.all([sv.book(p, free.id), sv.book(q, free.id)])).filter(Boolean)).toHaveLength(1); const [won, lost] = (await sv.times(p)).some((x) => x.mine) ? [p, q] : [q, p];
     expect(await sv.times(lost)).toEqual([]); expect((await sv.times(l))[0].by).toBe(won.handle); expect(await sv.letGo(lost, free.id)).toBe(false); expect(await sv.letGo(won, free.id)).toBe(true); expect((await sv.times(lost))[0].free).toBe(true);
     await sv.askSupport(p, true); expect(await sv.supportAsked(p.id)).toBe(true); expect((await sv.supportList(l)).map((x) => x.handle)).toContain(p.handle); await expect(sv.supportList(q)).rejects.toThrow('forbidden');

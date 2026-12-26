@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { signInAsSyntheticExpert } from './targets';
+const SHAPE = ['0' + '1'.repeat(2), '1'.repeat(3), '1'.repeat(4)].join(' '); // the shape of a phone number, never a real one
 
 /** F261 (PR-40): a professional finds a rally nobody qualified has written on, answers it where men read it, and pins a resource. Synthetic people. */
 const clean = async (page: Page) => {
@@ -27,7 +28,7 @@ test('he answers a waiting rally, a brother reads it at once, and it no longer w
     await page.goto('/expert/rallies'); await expect(row).toHaveCount(0);
 
     const name = `Synthetic guide ${tag}`; await page.getByLabel('Fireside').selectOption({ label: 'Fatherhood' });
-    await page.getByLabel('Its name').fill('Call 011 000 0000'); await page.getByRole('button', { name: 'Pin it' }).click(); await expect(page.getByRole('alert')).toContainText('looks like a phone number'); await expect(page.getByLabel('Its name')).toHaveValue('Call 011 000 0000');
+    await page.getByLabel('Its name').fill(`Call ${SHAPE}`); await page.getByRole('button', { name: 'Pin it' }).click(); await expect(page.getByRole('alert')).toContainText('looks like a phone number'); await expect(page.getByLabel('Its name')).toHaveValue(`Call ${SHAPE}`);
     await page.getByLabel('Its name').fill(name); await page.getByLabel('Link (you can leave this out)').fill('https://example.org/guide'); await page.getByRole('button', { name: 'Pin it' }).click(); await expect(page.getByRole('status').first()).toContainText('Pinned.');
     const pinned = async () => JSON.stringify(await (await c.request.get('/api/rooms/father/about')).json()).includes(name); expect(await pinned()).toBe(true);
     await clean(page); await page.locator(`[data-pin="${name}"]`).getByRole('button').click(); await expect(page.getByRole('status').first()).toContainText('Taken off.'); expect(await pinned()).toBe(false);

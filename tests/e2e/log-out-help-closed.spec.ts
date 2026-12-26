@@ -129,6 +129,14 @@ test('somebody else is next on this phone: the request is never sent by him or s
   expect(await owed(next)).not.toBe('s');
 });
 
+test('a full phone is cleared whole by another tab, which names nothing: he is told all the same', async ({ page, context }) => {
+  await join(page, name());
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  await context.route('**/api/crisis/tickets', (r) => r.abort()); await open(page, 'help'); await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
+  const other = await context.newPage(); await other.goto('/help'); await other.evaluate(() => localStorage.clear()); // private-wipe.js, clearRest(null)
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.');
+});
 for (const when of ['before', 'while']) test(`another tab logs him out ${when} his request is being kept: he is told it is not saved, the numbers stay, and nobody after him has it`, async ({ page, context }) => {
   const b = name(); await join(page, b); await context.clearCookies(); await join(page, name());
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);

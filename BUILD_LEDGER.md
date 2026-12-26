@@ -8014,7 +8014,7 @@ DEFECT (on main f873c290, and with the first L795 fix): he logged out, nothing a
 DEFECT: a notice over Home covered the way to help. The help button now shows on top of every such notice and closes it.
 GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **DEFECT (asked by the second reader):** another tab logs him out while his "I'm not safe" waits on this phone. The page went on saying "Saved on this phone" though the log-out had taken it, and, its own attempts spent, did not try again when signal came back. Now it says "Not sent: no connection, and this phone could not keep it", the numbers stay, and the open page tries again when signal is back.
-- **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him.
+- **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

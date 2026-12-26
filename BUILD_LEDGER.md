@@ -8105,3 +8105,8 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **DEFECT (already there):** "Back to Events", "Back to event detail" were 20 px high; "Delete", "Report" and "All" were under 48 px wide; Events and Crew link-ups were wider than a 320 px phone at 200% text. All fixed.
 - **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a shoutout he was given, and his place at an event. Firesides, lists and forms stay open.
 GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `tests/e2e/firesides.spec.ts` and `tests/e2e/walls.spec.ts` (unchanged)
+
+### G127 — A press on a button below the screen could be lost in Firefox, in the look tests (26 Dec 2026)
+- **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
+- **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
+GUARD: `tests/e2e/targets.ts` (`pressInView`)

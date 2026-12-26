@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { settled } from './targets';
+import { pressInView, settled } from './targets';
 
 /** G115: shoutouts, Firesides, events, new majita, his week of check-ins and posting a win, without cards (docs/design/fire-2026-12-25). Only the look changed. */
 test.use({ serviceWorkers: 'block' });
@@ -18,9 +18,9 @@ const API: Record<string, object> = {
 };
 const PAGES: [string, ((p: Page) => Promise<void>)?][] = [
   ['/shoutouts'], ['/shoutouts/new'], ['/majita/new-brothers'], ['/firesides/request'], ['/firesides/rules?room=fs-a'], ['/events'], ['/events/linkups'], ['/events/linkups/new'], ['/wins/new'],
-  ['/firesides/ritual?room=fs-a', async (p) => { await p.locator('[data-action="n11.join"]').click(); await expect(p.locator('[data-words]')).toBeVisible(); }],
-  ['/firesides', async (p) => { await p.getByRole('button', { name: 'Open the conversation' }).click(); await expect(p.locator('.posts li')).toHaveCount(1); }],
-  ['/majita/week/check-ins', async (p) => { await p.locator('[data-action="mj24.on"], [data-action="mj24.off"]').first().click(); await expect(p.locator('main[data-state="on"] ol li')).toHaveCount(7); expect(await p.locator('main ol').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('0px'); }],
+  ['/firesides/ritual?room=fs-a', async (p) => { await pressInView(p.locator('[data-action="n11.join"]')); await expect(p.locator('[data-words]')).toBeVisible(); }],
+  ['/firesides', async (p) => { await pressInView(p.getByRole('button', { name: 'Open the conversation' })); await expect(p.locator('.posts li')).toHaveCount(1); }],
+  ['/majita/week/check-ins', async (p) => { await pressInView(p.locator('[data-action="mj24.on"], [data-action="mj24.off"]').first()); await expect(p.locator('main[data-state="on"] ol li')).toHaveCount(7); expect(await p.locator('main ol').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('0px'); }],
 ];
 async function join(page: Page) {
   await page.goto('/help');
@@ -58,6 +58,6 @@ test('the shoutout he got is the strong thing, and the question before he joins 
   await page.goto('/shoutouts'); const size = (sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(await size('.got .body')).toBeGreaterThanOrEqual(26); expect(await size('[data-sent] .body')).toBeLessThan(20);
   expect(await page.locator('.got').first().evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // what he was given keeps its card (operator, 26 Dec)
-  await page.goto('/firesides'); await page.getByRole('button', { name: 'Join this Fireside' }).click();
+  await page.goto('/firesides'); await pressInView(page.getByRole('button', { name: 'Join this Fireside' }));
   expect(await page.getByRole('dialog').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('inset');
 });

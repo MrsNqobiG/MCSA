@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- HP-31 Two quick questions (F21, 22 Dec 2026): once, after his first confirmed booking, skippable. The answers are kept with no
      name, no booking and no time. Skip and Done both mean it is never asked again. -->
 <script lang="ts">
@@ -42,6 +43,6 @@
   form { display: flex; flex-direction: column; gap: 16px; }
   fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
   legend { padding: 0 0 8px; font-weight: 700; }
-  label { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  label { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: none; box-shadow: inset 0 0 0 1px var(--t-line); }
   input { width: 20px; height: 20px; min-height: 0; margin: 0; flex: none; accent-color: var(--t-accent); }
 </style>

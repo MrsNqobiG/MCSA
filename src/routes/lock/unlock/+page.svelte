@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N4 PIN unlock (Gemini batch 04 part 2, reviewed 19 Dec 2026). Checks the PIN against the PBKDF2 record on this phone
      (works offline). NOT SWITCHED ON: the app does not send him here when it opens yet, and the page says so. The help
      link sits above the keypad and needs no PIN. Gemini's "Quick exit" to a made-up weather screen was removed (quick
@@ -58,7 +59,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="unlock" data-screen-code="N4">
+  <main class="unlock lk-open" data-screen-code="N4">
     <a class="help-top" href="/help" data-sveltekit-reload>Open the help numbers (no PIN needed)</a>
 
     <h1>{copy.unlockTitle}</h1>
@@ -111,7 +112,7 @@
   .unlock { display: flex; flex-direction: column; gap: var(--rel-md); }
   :global(.lk-page) a.help-top { min-height: 52px; padding: 10px 16px; border-radius: var(--lk-radius-btn); background: var(--t-text); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
   .not-on { margin: 0; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-card); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .lab { font-weight: 700; font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
   input { min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font-size: calc(20px * var(--lk-a)); letter-spacing: 0.25em; text-align: center; }

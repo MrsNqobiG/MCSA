@@ -8372,6 +8372,14 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G119 — "Pull up to the fire": his first pages, the lock, bookings, Partners and his picture (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
+- **NOT TOUCHED:** the Help directory and "someone else needs help" (help pages stay plain), and Ask an expert (real pages are on their way in the Crisis builder's branches).
+- **DEFECT (already there):** four links 17 to 20 px high (Change portrait, Back to community partners, See your walk-out again, Back to start); the tour and the portraits page were wider than a 320 px phone at 200% text. Fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the welcome story and tour (each step is one slide), the welcome card, the walk-out, each booking, the picture he makes with its scenes, and the portraits he picks from. The lock, install, partners and forms stay open.
+GUARD: `tests/e2e/fire-doors.spec.ts` (all five failed on the old pages)
+
 ### G117 — "Pull up to the fire": Settings, his receipts, mute and block (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`).
 - **WHAT:** nineteen pages without cards. The language or phone mode he chose keeps its ring and the word "chosen", so it never depends on colour. A single receipt is not touched, because it shows the exact consent words. A help request in "Not sent yet" keeps its frame. Words, order and every switch are as they were.

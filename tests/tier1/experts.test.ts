@@ -71,6 +71,20 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(JSON.stringify(st)).not.toContain('9876543'); // even his own wall does not echo it back
   });
 
+  it('every verified expert is on the list the experts page and search start from, however many there are', async () => {
+    const run = 'zz_many_' + randomBytes(3).toString('hex') + '_';
+    try {
+      // 101 more, so the last by name is always past 100. Each has a made-up passphrase hash: nobody can sign in as them.
+      await owner.query(`WITH a AS (INSERT INTO operational.accounts (handle, pass_hash, role, expert_status) SELECT $1 || lpad(n::text, 3, '0'), 'synthetic', 'expert', 'verified' FROM generate_series(1, 101) n RETURNING id)
+        INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages) SELECT id, 'Counsellor', '3–5', '{English}' FROM a`, [run]);
+      const mine = (await ex.listVerifiedExperts()).filter((x) => x.handle.startsWith(run));
+      expect(mine.length).toBe(101);
+    } finally {
+      await owner.query(`DELETE FROM operational.expert_profiles WHERE account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE $1 || '%')`, [run]);
+      await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE $1 || '%'`, [run]);
+    }
+  });
+
   it('a credential is validated by its bytes, not its name; too large is refused; the file lands outside static/', async () => {
     const e = await newExpert();
     expect(await ex.addCredential(e.accountId, 'certificate', 'cert.png', PDF)).toEqual({ ok: false, reason: 'bad_type' }); // PDF bytes, .png name

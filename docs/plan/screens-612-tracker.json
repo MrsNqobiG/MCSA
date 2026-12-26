@@ -465,7 +465,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
-      "note": "no request can be posted; his own picture is real; five yes votes in 7 days, no vote on the server"
+      "note": "no request can be posted; his own picture is real; three yes votes in 7 days, no vote on the server"
     },
     {
       "code": "ON-22",

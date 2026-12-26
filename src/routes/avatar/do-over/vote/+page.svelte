@@ -27,7 +27,7 @@
       <p role="status">{yes ? 'Demo only: your yes was not counted or sent.' : ''}</p>
       <button type="button" class="lk-btn ghost wide" onclick={() => (open = true)}>Report</button>
     </article>
-    <p>He'd need five yes votes in 7 days. There is no "no" button: if you'd rather not, just move on. The plan is that he never sees who said yes, and voting earns you nothing.</p>
+    <p>He'd need three yes votes in 7 days. There is no "no" button: if you'd rather not, just move on. The plan is that he never sees who said yes, and voting earns you nothing.</p>
     <p><a class="back" href="/avatar/do-over">Back to do-overs</a></p>
   </main>
 </LookPage>

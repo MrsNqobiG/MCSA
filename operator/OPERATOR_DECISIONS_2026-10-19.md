@@ -1070,7 +1070,7 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 *Recorded here on 25 Dec at the supervisor's request, as written in ledger entry G60. Words on pages only: no limit, vote, code or application check exists on the server, and every page says so.*
 - **Calls and video:** keep both choices; the man and the professional agree how to talk. Compare providers; nothing is bought.
 - **Course awards:** only men who finished a course vote for it, once a year before the conference.
-- **Avatar do-over:** five yes votes within 7 days. **Open:** how often a man may ask.
+- **Avatar do-over:** ~~five~~ **three** yes votes within 7 days. Changed 25 Dec (operator: "3 in 7 days") and confirmed 26 Dec, in chat with the Screens builder ("three yes votes in 7 days"). **Open:** how often a man may ask.
 - **Free sessions:** three a year for each man, if sponsors fund them.
 - **Invites:** a link that fills in the code; he can also type it; each code works once.
 - **Grootman applicants:** three months as an active member, with one brother or staff member vouching. A person decides. **25 Dec:** the two references of 23 Dec hold as well (section below).

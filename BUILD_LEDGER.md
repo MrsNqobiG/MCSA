@@ -8119,3 +8119,10 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
+
+### F275 — Log-out follow-up: three gaps a second reader found (26 Dec 2026)
+**Limits first:** run in Chromium here; Firefox and Safari only as listed in the pull request comment. Not on a real phone. It builds on L795 at `a430b16e` and changes nothing he reads.
+- **A.** Another tab had cleared the phone, one delete was still waiting, and he then asked for a person on HELP: the log-out was marked "stopped", so his sign-in was no longer owed and the next open said nothing was deleted. It is only marked stopped while there is something left to stop.
+- **B.** A recovery code did not name the man on the phone, as signing in does. After a log-out that had been stopped, another man who came back with a code ended the first man's clearing: his things stayed. He is named now, by the same code as sign-in (`src/lib/server/named.ts`). If the first man comes back himself, his log-out stays stopped and his request goes once.
+- **C.** Deleting an account took away the note "a deletion was asked for" before "this phone still needs clearing" was written. An app killed between the two forgot both. The note stays until the other is there.
+GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/unit/deletion-remembered.test.ts`

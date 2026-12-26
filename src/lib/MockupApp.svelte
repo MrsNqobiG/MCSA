@@ -616,13 +616,14 @@
   /**
    * F261: he asked for a person on HELP during a log-out. While that waits, the log-out is off ('s', "stopped", where log-out-owed.js keeps
    * what is owed), from the press on: closing the app there must not let the next open delete it. Settled, or it could not be kept: owed again.
+   * Once another tab has cleared the phone there is nothing left to stop, only a late delete: it stays owed, his sign-in with it.
    * Only this log-out's own note is changed: another tab may have finished it, and somebody else be here (L795).
    * @type {'' | 'ow' | 'w'} what this page's log-out still has to do */
   let leavingNow = '';
   const stopped = () => owes('s');
   function holdLogOut() {
     if (!leavingNow) return;
-    if (asking()) { if (owes('w')) owe('s'); } else if (stopped()) owe(leavingNow);
+    if (asking()) { if (owes('w') && notCleared()) owe('s'); } else if (stopped()) owe(leavingNow);
   }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped() {

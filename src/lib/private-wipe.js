@@ -213,7 +213,7 @@ export function beginClearing(everything = false, ended = false) {
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
     if (!(w && Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now <= SLOTS)) w = null;
     if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); if (ended) localStorage.setItem(OUT, owed); return false; } // whose? finishClearing crosses it off
-    makeRoom();
+    if (!everything) makeRoom(); // a deletion's own note (leave-check.ts) stays until the clearing is written down
     let names = Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), back = null;
     const keep = [OUT, BEGUN];
     if (!everything && w && (w.out || w.men.some(Boolean))) {

@@ -8347,3 +8347,9 @@ GUARD: `tests/unit/write-limits.test.ts` — reads every `+server.ts` and every 
 **Limits first:** found by reading the code, not reported by anyone; tested on the server with synthetic requests. The list now has no limit, so it grows until requests can be closed: main has no way to close one yet (`gemini/crisis-review-fixes` adds it).
 - DEFECT: the desk listed the 20 requests he took first. Nothing closes a request, so after 20 the next one he took never showed, a Tier 1 included. He could not read the man's words or press "Still with him", so a Tier 1 went back to the queue after its waiting time.
 GUARD: `tests/tier1/taken-requests.test.ts` — with 25 others taken, the Tier 1 he takes now is on his desk, first, and none of the others is missing.
+
+## L813 — the three-taps test looked for the numbers before the page was drawn (26 Dec 2026)
+**Limits first:** the test only; the app is unchanged. It proves the number of taps, not the speed: each tap may take up to 5 seconds before it fails.
+- DEFECT: after each tap on the way to the numbers the test paused 120 ms and looked. On a very busy machine the help page had opened but was not drawn yet, and the test said there was no way to the numbers from Search, while its own saved copy of the page showed all of them. It failed once in a whole Chromium run.
+GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbers or for the app's next screen, and a tap that leads nowhere fails by name. Three taps is still the most allowed.
+- **Proof:** with a help page drawn half a second late, the old pause gave the same error from Search and the new wait passes. All 51 tests in the file pass in Chromium on a busy machine; Firefox and WebKit are not installed there and have not been run.

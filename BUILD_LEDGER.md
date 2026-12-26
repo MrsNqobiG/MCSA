@@ -8102,7 +8102,7 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/unit/private-store-place.test.ts
 
 GUARD: `tests/e2e/slow-log-out.spec.ts`
 
-## L822 — an early "I'm not safe" is remembered while an old log-out is still clearing (26 Dec 2026)
+## L826 — an early "I'm not safe" is remembered while an old log-out is still clearing (26 Dec 2026)
 **Limits first:** Chromium only here; Firefox and Safari have not run it. The Crisis builder has not reviewed it. If the note can't be kept within 0.3 seconds, or the browser blocks storage, he gets the numbers and is not asked later, as before (F63). If his sign-in was never named on this phone, nothing is kept. Opened with no signal, he is asked only once the server has said who he is. The wording he sees is F63's, unchanged. It builds on L795 and F261 and needs both.
 - **DEFECT:** F63 keeps a note when he presses "I'm not safe right now" before the app is running, and asks him when he comes back. While the last man's queue was still being deleted (L795), the note could not be kept: the numbers opened, but he was never asked, so nobody on call could hear of it. Found by reading L795, then confirmed in a browser.
 - **Now:** in that state `static/early-help.js` keeps the note beside the queue, in `mcsa-queue~1`: encrypted under a key that can't be taken out, with the time and the short hash of the man who signed in since. Only that man is asked, once, and only his Yes sends anything. Another man's sign-in, a log-out, a deletion or ten minutes remove it. The numbers never wait longer than before.
@@ -8110,3 +8110,10 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - After taking in L795's second version (`9b7e124a`; the full runs above are from before it): opens of the queue and of the note beside it are written down for Firefox too, also in `static/early-help.js`, which L795 listed as open. Checked in Chromium by naming itself Firefox, not in Firefox itself.
 - With the joined log-out fix (`88e6e8ff`), three meeting points were tried and had no test before: he answers Yes after another tab logged him out, the same with another man signed in by then (it goes once, under nobody's name, and he is told so), and an early press while his own log-out is still going (nobody after him is asked). No fault found; all three are tests now.
 - GUARD: `tests/e2e/early-press-stuck.spec.ts`
+
+## L825 — the two Chromium browser jobs run in two parts each (26 Dec 2026)
+**Limits first:** checked here with the real test lists and the real report step; no full CI run has used it yet. The parts are cut by number of tests, not by sign-ups or time, so they will not be even: on this code WebKit's second part already counted 405 of the 480 allowed, and these two should come out much the same. The split in the queue (L764) shares by measured time and replaces this one when it lands.
+- **DEFECT:** on the log-out pull request every mobile-chrome test passed and the job was still stopped: 580 sign-ups on one server, over the 480 where one slow answer can refuse one at random (L765). Chromium runs the same tests and more in one part; its own count had not been checked, because a failed test ended the job first. With the queued split its two parts add up to 536 to 559 on older code, so it was over as well.
+- **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
+- **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
+GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`

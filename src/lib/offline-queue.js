@@ -359,7 +359,7 @@ export async function takeEarlyTap(owner, hinted, minutes) {
 }
 
 /**
- * L822: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
+ * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
  * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
  * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
  */

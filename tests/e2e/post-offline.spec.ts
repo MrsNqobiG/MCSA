@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { keptOnPhone } from './kept-on-phone';
 
 /** F32 (A5): a post that got no answer waits on his phone and goes by itself, once; what he has not finished is never lost. Needs the database. */
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 760 } });
@@ -29,6 +30,8 @@ async function write(page: Page, words: string) {
   await composer(page).locator('[data-action="r.pick"]').first().click();
   await composer(page).locator('[data-action="v.pick"]', { hasText: 'Trusted' }).click();
 }
+/** L850: his unfinished post, with the last thing write() sets, is on the phone: only then may a test leave the page */
+const draftKept = (page: Page, words: string) => expect.poll(async () => (await keptOnPhone(page, 'mcsa-messages')).filter((v) => v.kind === 'draft').map((v) => [v.text, v.visibility]), { timeout: 15_000 }).toEqual([[words, 'Trusted']]);
 const share = async (page: Page) => {
   await composer(page).locator('[data-action="share"]').click();
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('Saved on this phone, not sent yet');
@@ -92,7 +95,7 @@ test('an unfinished post is in the box again after the app was closed, with its 
   await signup(page, me); await toHome(page);
   await write(page, words);
   const room = (await composer(page).locator('[data-action="r.pick"][aria-pressed="true"]').innerText()).trim();
-  await page.waitForTimeout(900);
+  await draftKept(page, words);
   expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
     const all: { ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); }); d.close(); return all.map((x) => new TextDecoder('latin1').decode(x.ct)).join(''); })).not.toContain('half a post');
   await toHome(page);
@@ -113,7 +116,7 @@ test('another man on this phone sees neither the waiting post nor the draft, and
   await signup(page, name('ps_')); await toHome(page);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
-  await write(page, half); await page.waitForTimeout(900);
+  await write(page, half); await draftKept(page, half);
   await page.unroute('**/api/**');
   await page.route('**/api/posts', async (r) => { expect(r.request().postDataJSON().as).toBeTruthy(); await r.continue(); });
   await signup(page, name('pt_'));
@@ -179,7 +182,7 @@ test('his session ended while there was no signal: his draft and his waiting pos
   await signup(page, name('pw_')); await toHome(page);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
-  await write(page, half); await page.waitForTimeout(900);
+  await write(page, half); await draftKept(page, half);
   await page.goto('/?screen=home');
   await expect(home(page)).toContainText(words);
   const cookies = await page.context().cookies(); await page.context().clearCookies();
@@ -202,7 +205,7 @@ test('on a slow line: his old draft is in the box before anything is sent, a new
   await signup(page, name('px_')); await toHome(page);
   await page.route('**/api/**', (r) => r.abort());
   await write(page, first); await share(page);
-  await write(page, second); await page.waitForTimeout(900);
+  await write(page, second); await draftKept(page, second);
   await page.unrouteAll();
   await page.route('**/api/posts', () => { /* hangs */ });
   await page.goto('/?screen=home');
@@ -221,15 +224,16 @@ test('refused while he writes the next one: both are kept, also after the app is
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'no to this ' + name(''), next = 'the next ' + name('');
   await signup(page, name('py_')); await toHome(page);
-  let answer = () => {};
-  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
+  let answer = () => {}, asked = false;
+  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; asked = true; }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
   await write(page, words);
   await composer(page).locator('[data-action="share"]').click();
   await write(page, next);
+  await expect.poll(() => asked, { timeout: 15_000 }).toBe(true); // L850: an answer given before he was asked is lost, and the post then hangs
   answer();
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('a moderator paused your posting');
   await page.locator('[data-host-screen="queued"]').getByRole('button', { name: 'Sharp', exact: true }).click();
-  await page.waitForTimeout(900);
+  await draftKept(page, next);
   await page.goto('/?screen=home');
   await expect(home(page).locator('.post', { hasText: words })).toContainText('Not posted. A moderator paused');
   await home(page).locator('[data-action="goComposer"]').click();

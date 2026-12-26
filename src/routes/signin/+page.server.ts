@@ -13,13 +13,13 @@ import { setSessionCookie } from '$lib/server/http';
 
 export const actions: Actions = {
   default: async ({ request, cookies }) => {
-    if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
+    if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.', handle: '' });
     const form = await request.formData();
     const handle = String(form.get('handle') ?? '').slice(0, 64);
     const passphrase = String(form.get('passphrase') ?? '');
     const step = await passphraseStep(handle, passphrase);
-    if (step.kind === 'limited') return fail(429, { message: 'Too many attempts. Wait a few minutes and try again.' });
-    if (step.kind === 'bad') return fail(400, { message: 'That handle and passphrase do not match.' });
+    if (step.kind === 'limited') return fail(429, { message: 'Too many attempts. Wait a few minutes and try again.', handle });
+    if (step.kind === 'bad') return fail(400, { message: 'That handle and passphrase do not match.', handle });
     const who = step.who;
     if (who.mfaEnrolled) {
       // M3.4: no session yet — an encrypted ten-minute token names the account; /mfa asks for the code

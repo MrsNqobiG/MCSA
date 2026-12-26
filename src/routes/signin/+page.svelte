@@ -12,9 +12,9 @@
 <main class="signin native">
   <h1>Sign in</h1>
   <p class="sub">Your handle is a pseudonym. No real name, no phone, no email required.</p>
-  {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   <form method="POST">
-    <label>Handle <input name="handle" autocomplete="username" required /></label>
+    <label>Handle <input name="handle" defaultValue={form?.handle ?? ''} autocomplete="username" required /></label>
     <label>Passphrase <input name="passphrase" type="password" autocomplete="current-password" required /></label>
     <button>Sign in</button>
   </form>

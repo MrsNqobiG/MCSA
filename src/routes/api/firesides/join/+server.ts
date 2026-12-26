@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
+import { limited } from '$lib/server/ratelimit';
 import { joinFireside, heldFiresides, discover, ACCESSIBILITY_READY } from '$lib/server/firesides';
 import { env } from '$lib/server/env';
 
@@ -15,6 +16,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   // only a Fireside he can see in discovery can be joined: held by a moderator, open to his age, past its access gate
   const open = discover({ adult, accessibilityReady: ACCESSIBILITY_READY, held: await heldFiresides() }).some((f) => f.id === parsed.data.roomId);
   if (!open) return json({ ok: false, reason: 'not_open' }, { status: 404 });
+  if (await limited(`room-join:${locals.session.accountId}`, 60, 10 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const r = await joinFireside(locals.session.accountId, parsed.data.roomId, { consented: true, adult });
   return json(r, { status: r.ok ? 200 : 403 });
 };

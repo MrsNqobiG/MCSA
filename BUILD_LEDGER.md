@@ -8321,3 +8321,9 @@ GUARD: `tests/tier1/booking-lists.test.ts` — with more than a full page of old
 - DEFECT: a man may have three open requests at a time, but the count and the save were two steps: six requests sent together were all accepted.
 GUARD: `tests/tier1/booking-lists.test.ts` — six at the same moment: three are kept, three are told why. Refused requests give their database connection back.
 - **REVIEW-FOUND, not changed:** a new request sends only a weekday and a time. A page left open past that time asks for the same weekday next week; moving a session already sends the exact moment and is refused.
+
+## L811 — in a busy rally, new comments did not show (26 Dec 2026)
+**Limits first:** tested on the server only. A rally still shows at most 200 comments and does not say when there are more; the older ones are in the post's own replies, which come page by page.
+- DEFECT: a rally listed its 200 oldest comments, so past 200 nobody saw a new one, not even the man who wrote it. The same fault was found in rooms before (F10).
+GUARD: `tests/tier1/rally.test.ts` — with 206 comments the newest 200 show, oldest of them first, his own new one last.
+- **Looked at with it:** every list in the server code that is cut at a length. The bookings lists (L809) and the lists of applicants and of posts to check (L794) had the same kind of fault and are fixed on their own branches.

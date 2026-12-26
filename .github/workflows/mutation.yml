@@ -1,5 +1,6 @@
 name: mutation
-# L82: StrykerJS mutation testing (tools/mutation-run.mjs), one job per module, each with its OWN database —
+# L82: StrykerJS mutation testing (tools/mutation-run.mjs), one job per module, each with its OWN database
+# (L789: made anew before every run of the tests) —
 # weekly and on demand, never on every push: a full pass is hours of Actions minutes. A module that scores
 # below its measured baseline (config/mutation-baseline.v0.json) fails its job.
 on:
@@ -16,19 +17,20 @@ concurrency:
 
 env:
   CI: 'true'
+  DB: mcsa_test # L789: every run of the tests gets a fresh copy of it; the tool refuses a name without "test"
   AGE_POLICY: 18_PLUS
   CLINICAL_RULES_MODE: demo
   AI_MODE: synthetic
   AI_PROVIDER: fake
   SESSION_SECRET: ci-session-secret-32-chars-minimum-x
   CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
-  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
-  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
-  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
-  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
-  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
-  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
-  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa_test
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa_test
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa_test
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa_test
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa_test
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa_test
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa_test
   SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
   SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
 
@@ -50,7 +52,7 @@ jobs:
         env:
           POSTGRES_USER: mcsa_owner
           POSTGRES_PASSWORD: ci-owner-pass
-          POSTGRES_DB: mcsa
+          POSTGRES_DB: mcsa_test
         ports: ['5432:5432']
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10

@@ -181,7 +181,7 @@ export async function decideVerification(staff: { accountId: string; role: strin
 }
 
 /** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration.
- *  All of them, by name (L820): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
+ *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
     `SELECT a.handle, p.profession, p.languages FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id

@@ -7,7 +7,7 @@ import fs from 'node:fs';
  */
 const NO_LIMIT: Record<string, string> = {
   'POST /api/crisis/tickets': 'the help path: a help request is never refused',
-    'POST /api/crisis/tickets/status': 'the help path: only says where his own request is, and saves nothing',
+  'POST /api/crisis/tickets/status': 'the help path: only says where his own request is, and saves nothing',
   'POST /api/checkin': 'a mood the config lists raises a help request, and one refused check-in would stop the queue on his phone with that one behind it',
   'POST /api/consent': 'his no is never refused; and a help request can wait on his phone behind a yes, so one refused yes, for anything, would hold it back',
   'POST /api/expert/oncall': 'the help path: going on call must always work. Verified professionals only, and every change is audited',

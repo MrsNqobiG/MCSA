@@ -18,7 +18,7 @@
     <p class="box" role="status">You asked another professional. There is no yes yet, so he is still yours. Keep renewing.</p>
     <form method="POST" action="?/takeBack"><button class="ghost">Take it back</button></form>
   {:else if !data.others.length}
-    <p class="box">Nobody else on call can take him now. Stay with him. If you can't, let the claim run out: he goes back to the queue and the team is alerted.</p>
+    <p class="box">Nobody else on call can take him now. Stay with him if you can. If you can't, give him back below.</p>
   {:else}
     <form method="POST" action="?/handOver" class="fields">
       <fieldset>
@@ -29,6 +29,10 @@
       <button>Ask them to take over</button>
     </form>
   {/if}
+
+  <h2>Give him back to the queue</h2>
+  <p>{data.others.length ? 'Only if you can\'t stay with him. He waits for the others again, and the on-call team is alerted.' : 'Only if you can\'t stay with him. Nobody else is on call to take him now, so he waits until someone is.'} He is not told.</p>
+  <form method="POST" action="?/giveBack"><button class="ghost">Give him back</button></form>
 
   <h2>Close the request</h2>
   {#if data.closeOn}

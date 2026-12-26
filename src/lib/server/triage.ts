@@ -245,8 +245,10 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
  * lapsed lease does (L108/ST5): claim cleared, a new alert round, Tier-1 to the backup roster at once, and his own
  * "returned" list shows it. Only his own claimed ticket, only while it is still his. Writes no words, reads none.
  */
-export async function handBackHeld(ticketId: string, expertId: string): Promise<boolean> {
-  if (!TICKET_ID.test(ticketId)) return false;
+export const handBackHeld = async (ticketId: string, expertId: string): Promise<boolean> => Boolean(await handBack(ticketId, expertId, 'held'));
+/** 'gave_back' (PR-18): he gives it back himself, also after contact. Null = not his now. */
+export async function handBack(ticketId: string, expertId: string, why: 'held' | 'gave_back'): Promise<{ tier: number | null } | null> {
+  if (!TICKET_ID.test(ticketId)) return null;
   const { rows } = await getPool('clinical').query(
     `WITH back AS (
        UPDATE clinical.crisis_tickets t
@@ -257,26 +259,26 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
         WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
           -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
           -- with the man: the refusal stops his next read, and the claim stays his
-          AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.at >= t.claimed_at
-                            AND (e.kind = 'progress' OR (e.kind = 'decrypted' AND e.meta->>'by' = $2::text)))
+          AND ($3 = 'gave_back' OR NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.at >= t.claimed_at
+                            AND (e.kind = 'progress' OR (e.kind = 'decrypted' AND e.meta->>'by' = $2::text))))
         RETURNING t.id, t.severity_tier
      ), ev AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
-       SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', $2::text, 'reason', 'held') ELSE '{}'::jsonb END
+       SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', $2::text, 'reason', $3::text) ELSE '{}'::jsonb END
          FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
         WHERE v.kind = 'lease_lapsed' OR b.severity_tier = 1
         ORDER BY b.id, v.o
        RETURNING 1
      )
      SELECT id, severity_tier FROM back`,
-    [ticketId, expertId]
+    [ticketId, expertId, why]
   );
-  if (!rows.length) return false;
+  if (!rows.length) return null;
   // the same entries as a lapsed lease (sweepOnce), with the reason
-  await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: 'held' });
-  await auditEvent('system', 'ticket.returned', { ticketId, reason: 'held' });
+  await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: why });
+  await auditEvent('system', 'ticket.returned', { ticketId, reason: why });
   if (rows[0].severity_tier === 1) log.warn('tier1_claims_returned', { count: 1 });
-  return true;
+  return { tier: rows[0].severity_tier };
 }
 
 /** L368 review: the tickets handed back from THIS expert because he was held (he must not claim them again while held). */
@@ -291,7 +293,7 @@ export async function heldOutOf(ticketId: string, expertId: string): Promise<boo
 export async function returnedFor(expertId: string): Promise<{ ticketId: string; at: string }[]> {
   const { rows } = await getPool('clinical').query(
     `SELECT ticket_id, at FROM clinical.ticket_events
-      WHERE kind = 'lease_lapsed' AND meta->>'expertId' = $1 AND at > now() - interval '24 hours'
+      WHERE kind = 'lease_lapsed' AND meta->>'expertId' = $1 AND meta->>'reason' IS DISTINCT FROM 'gave_back' AND at > now() - interval '24 hours'
       ORDER BY at DESC LIMIT 20`,
     [expertId]
   );

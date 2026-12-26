@@ -27,6 +27,7 @@
 
   {#if form?.declined}<p class="ok" role="status">You said no. He stays with the professional who has him.</p>{/if}
   {#if data.closed && !form}<p class="ok" role="status">The request is closed.</p>{/if}
+  {#if data.back && !form}<p class="ok" role="status">You gave the request back. It waits for the others again.</p>{/if}
 
   <!-- PR-18: another professional asks him to take over -->
   {#if data.handovers.offers.length}

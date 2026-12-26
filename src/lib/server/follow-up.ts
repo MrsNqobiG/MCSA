@@ -62,5 +62,5 @@ export async function sendGentle(ticketId: string, expertId: string): Promise<{ 
   if (!q) return { ok: false, reason: 'not_yours' };
   if (q.why) return { ok: false, reason: q.why };
   const sent = await postCareMessage({ ticketId, senderId: expertId, text: cfg.gentle, gentleAfter: q.hisId ?? ticketId });
-  return sent.ok ? { ok: true } : { ok: false, reason: sent.reason === 'closed' ? 'closed' : 'not_yours' };
+  return sent.ok ? { ok: true } : { ok: false, reason: sent.reason === 'closed' || sent.reason === 'he_waits' ? sent.reason : 'not_yours' };
 }

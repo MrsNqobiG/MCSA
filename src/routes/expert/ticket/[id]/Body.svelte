@@ -26,7 +26,7 @@
     {#if t.renewBy}
       <p><b>Renew by {time(t.renewBy)}.</b> <span data-renew-by={new Date(t.renewBy).toISOString()} data-now={data.now}></span></p>
       <p>If you don't, it returns to the queue so he isn't left waiting.</p>
-    {:else}<p>This one does not run out. It is yours until you hand it over.</p>{/if}
+    {:else}<p>This one does not run out. It is yours until you hand it over or give it back.</p>{/if}
     <form method="POST" action="?/progress" class="row">
       {#if t.contact}<button name="kind" value="still_with_him">Still with him</button>
       {:else}<button name="kind" value="contact">First contact made</button><button name="kind" value="still_with_him" class="ghost">Still with him</button>{/if}

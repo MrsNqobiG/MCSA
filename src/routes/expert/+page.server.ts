@@ -84,7 +84,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const handovers = await handoversFor(me.accountId); // PR-18
   const lastNight = await fromLastNight().then((l) => l.length).catch(() => null); // PR-17: never in the way of the queue
   return {
-    mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed',
+    mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed', back: url.searchParams.get('done') === 'back',
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4

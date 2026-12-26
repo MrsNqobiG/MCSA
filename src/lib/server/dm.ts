@@ -322,7 +322,11 @@ export async function setBlock(meId: string, otherHandle: string, on: boolean): 
           his AS (UPDATE operational.talk_requests SET status = 'not_now', ended_at = now() WHERE from_id = $2 AND to_id = $1 AND status = 'waiting' RETURNING id)
      DELETE FROM operational.notifications n WHERE n.why = 'talk_ask' AND n.ref IN (SELECT id::text FROM mine UNION ALL SELECT id::text FROM his)`, [meId, other.id]);
   else await op.query(`DELETE FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, other.id]);
-  if (on) await op.query(`DELETE FROM operational.net_members WHERE (owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1)`, [meId, other.id]); // his Net, both ways; an unblock brings nothing back
+  // his Net, both ways; an unblock brings nothing back. A no, or an ask not answered yet, is only hidden: deleted, he could be asked
+  // again without end, and the day's limit would forget it
+  if (on) await op.query(
+    `WITH yes AS (DELETE FROM operational.net_members WHERE status = 'yes' AND ((owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1)))
+     UPDATE operational.net_members SET hidden = true WHERE status <> 'yes' AND NOT hidden AND ((owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1))`, [meId, other.id]);
   await auditEvent(meId, on ? 'dm.blocked' : 'dm.unblocked', { accountId: other.id });
   // F19, MS-13: the crews they share, so he can stay, move or leave. A hidden row stays hidden; and a man who blocked HIM is
   // left out, because his crew page already leaves that man out: naming the crew here would tell him why

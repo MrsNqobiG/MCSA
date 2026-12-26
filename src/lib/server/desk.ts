@@ -20,9 +20,9 @@ import { auditEvent } from './audit';
 import { beforeDecrypt, isHeld } from './decrypt-guard';
 import { hasConsent } from './identity';
 import { roster, tellOnCall, tellStaff, tellThem, type Tell } from './on-call';
-import { CHECK_IN, auditRaised, checkInLeaseSeconds, claimLeaseSeconds, heldOutOf, insertTicket, type Raised } from './triage';
+import { CHECK_IN, auditRaised, checkInLeaseSeconds, claimLeaseSeconds, handBack, heldOutOf, insertTicket, type Raised } from './triage';
 import { THREAD_SQL } from './care';
-import { raiseWorry } from './worried';
+import { addWorry, worryStored, type StoredWorry } from './worried';
 
 const HANDOVER = 'ticket.handover.content', CLOSE = 'ticket.close.content', REVIEW = 'review.outcome.content';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -150,6 +150,15 @@ export async function readHandoverNote(input: { id: string; expertId: string; re
   return { ok: true, text: open(HANDOVER, t.handedNote.id, row.note_enc) };
 }
 
+/** He can't stay with the man, and nobody has taken over: the request waits for the others again, whatever its kind, and they are told. */
+export async function giveBack(id: string, expertId: string, tell: Tell = tellStaff): Promise<boolean> {
+  const back = await handBack(id, expertId, 'gave_back');
+  if (!back) return false;
+  await withdrawHandover(id, expertId);
+  if (back.tier !== 1) await tellOnCall(expertId, tell); // Tier 1: the alert ladder starts again by itself
+  return true;
+}
+
 export type CloseResult = { ok: true } | { ok: false; reason: NoteProblem | 'off' | 'not_yours' | 'no_outcome' | 'no_contact' | 'unanswered' };
 export async function closeTicket(input: { id: string; expertId: string; outcome: string; note: string }): Promise<CloseResult> {
   if (!cfg.closeOn) return { ok: false, reason: 'off' };
@@ -206,13 +215,14 @@ export async function decideReview(input: ReviewInput, tell: Tell = tellStaff): 
   // his name goes on a crisis request only with his consent (POPIA s26/s27), read now
   if (outcome === 'professional' && !(await hasConsent(him, 'crisis_features'))) return { ok: false, reason: 'no_consent' };
 
-  let raised: Raised | null = null;
+  let raised: Raised | null = null, worry: StoredWorry | null = null;
   const cl = await pool.connect();
   try {
     await cl.query('BEGIN');
     // the row's lock: two reviewers cannot both decide
     if (!(await cl.query(`SELECT 1 FROM clinical.review_items WHERE id = $1 AND status = 'open' FOR UPDATE`, [input.itemId])).rowCount) { await cl.query('ROLLBACK'); return { ok: false, reason: 'gone' }; }
     if (outcome === 'professional') raised = await insertTicket(cl, { raisedBy: him, source: 'composer', hint: 'review', tier: input.tier as 1 | 2 });
+    if (outcome === 'invite') worry = await addWorry(cl, { by: reviewer.accountId, about: him, note: words, from: 'staff', ref: null }); // with the decision, or neither
     const kept = service ? `${service.name}${words ? `: ${words}` : ''}` : words;
     await cl.query(
       `UPDATE clinical.review_items SET outcome = $2, outcome_note_enc = $3, follow_up_at = CASE WHEN $2 = 'waiting' THEN now() + make_interval(hours => $4) END, ticket_ref = $5,
@@ -225,10 +235,7 @@ export async function decideReview(input: ReviewInput, tell: Tell = tellStaff): 
     await auditRaised(null, raised); // his own log must not say that he raised it
     if (!raised.broadcast) await tellOnCall(him, tell);
   }
-  if (outcome === 'invite') {
-    const handle = (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [him])).rows[0]?.handle as string | undefined;
-    if (handle) await raiseWorry({ accountId: reviewer.accountId, aboutHandle: handle, note: words, from: 'staff' }, tell);
-  }
+  if (worry) await worryStored(reviewer.accountId, worry, tell);
   return { ok: true };
 }
 /** What a reviewer wrote about an item that came back after "Waiting": with a reason, logged first and counted, never opened by the list itself. */

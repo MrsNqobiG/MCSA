@@ -290,7 +290,7 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
       const { t, p } = await held(), P = { id: t };
       const [a, b, c, q] = await Promise.all([import('../../src/routes/expert/ticket/[id]/+page.server'), import('../../src/routes/expert/ticket/[id]/end/+page.server'), import('../../src/routes/expert/alert/+page.server'), import('../../src/routes/expert/+page.server')]);
       const all = [a.load, ...Object.values(a.actions), b.load, ...Object.values(b.actions), c.load, q.actions.handover];
-      expect(all).toHaveLength(9);
+      expect(all).toHaveLength(10);
       for (const fn of all) for (const role of ['member', 'moderator']) expect((await call(fn, p, { role, params: P })).status, `${role}`).toBe(403);
       expect((await call((await import('../../src/routes/review/+page.server')).actions.decide, p, { role: 'member' })).status).toBe(403);
     });

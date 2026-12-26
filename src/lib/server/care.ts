@@ -165,11 +165,25 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const id = randomUUID();
   const body = seal(PURPOSE, id, text);
   // PR-17: the first message of a professional to a man who asked before this morning
-  const ins = await cl.query(
+  const add = (db: Pick<typeof cl, 'query'>) => db.query(
     `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref, kind)
      VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN 'gentle' WHEN $3::text = 'expert' AND $8::timestamptz > (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)
        AND NOT EXISTS (SELECT 1 FROM clinical.care_messages WHERE ticket_id = $2 AND sender_role = 'expert') THEN 'morning' END) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id, kind`,
     [id, input.ticketId, role, input.senderId, body, ref, gentle, lastMorning()]);
+  let ins;
+  if (!gentle) ins = await add(cl);
+  else {
+    // a gentle message is for a silence. Under the request's lock (a message of his needs that row too): if he has written since, it never goes
+    const tx = await cl.connect();
+    try {
+      await tx.query('BEGIN');
+      await tx.query(`SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE`, [input.ticketId]);
+      const last = (await tx.query(`SELECT id FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at DESC, id DESC LIMIT 1`, [input.ticketId])).rows[0]?.id ?? input.ticketId;
+      if (last !== input.gentleAfter) { await tx.query('ROLLBACK'); return { ok: false, reason: 'he_waits' }; }
+      ins = await add(tx);
+      await tx.query('COMMIT');
+    } catch (e) { await tx.query('ROLLBACK').catch(() => {}); throw e; } finally { tx.release(); }
+  }
   if (!ins.rows.length) {
     // a concurrent repeat with the same ref won the insert: its message is this request's message
     const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];

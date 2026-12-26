@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { canTake, closeTicket, deskTicket, offerHandover, withdrawHandover } from '$lib/server/desk';
+import { canTake, closeTicket, deskTicket, giveBack, offerHandover, withdrawHandover } from '$lib/server/desk';
 import cfg from '../../../../../../config/crisis-desk.v0.json';
 
 // plain forms: the app's own code is not loaded here
@@ -42,6 +42,11 @@ export const actions: Actions = {
     const me = expert(locals);
     await withdrawHandover(params.id, me.accountId);
     throw redirect(303, `/expert/ticket/${params.id}/end`); // if the other said yes first, that page says it is not his any more
+  },
+  giveBack: async ({ locals, params }) => {
+    const me = expert(locals);
+    if (!(await giveBack(params.id, me.accountId))) throw gone();
+    throw redirect(303, '/expert?done=back');
   },
   close: async ({ locals, params, request }) => {
     const me = expert(locals);

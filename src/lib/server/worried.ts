@@ -22,6 +22,7 @@
  * (the plan's guess, writing to him in the thread, would be contact without his yes: for the clinician); reminders; how urgent a worry is.
  */
 import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import cfg from '../../../config/worried.v0.json';
 import { getPool } from './db';
 import { seal, open } from './crypto';
@@ -61,9 +62,8 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
   const onCall = (await roster()).filter((r) => r.id !== about); // never the man himself, if he is a professional
   const onDuty = onCall.length > 0;
 
-  const id = randomUUID();
   const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, about, input.accountId, note) : null;
-  let stored: { worryId: string; holder: string | null };
+  let stored: StoredWorry;
   const cl = await getPool('clinical').connect();
   try {
     await cl.query('BEGIN');
@@ -76,26 +76,36 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
       await cl.query('ROLLBACK');
       return n.same ? { ok: true, onDuty } : { ok: false, reason: 'limit' };
     }
-    // the open case about him, or a new one. DO UPDATE takes the row's lock, so it can't be closed while this report is added
-    const c = (await cl.query(
-      `INSERT INTO clinical.worries AS w (id, about_ref) VALUES ($1, $2)
-       ON CONFLICT (about_ref) WHERE closed_at IS NULL DO UPDATE SET about_ref = w.about_ref
-       RETURNING id, CASE WHEN claimed_until > now() THEN claimed_by END AS holder`, [randomUUID(), about])).rows[0];
-    await cl.query(
-      `INSERT INTO clinical.worry_reports (id, worry_id, raised_by, sent_as, note_enc, client_ref) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, c.id, input.accountId, input.from, note ? seal(NOTE, id, note) : null, ref]);
+    stored = await addWorry(cl, { by: input.accountId, about, note, from: input.from, ref });
     await cl.query('COMMIT');
-    stored = { worryId: c.id, holder: c.holder };
   } catch (e) {
     await cl.query('ROLLBACK').catch(() => {});
     throw e;
   } finally { cl.release(); }
 
-  await auditEvent(input.accountId, 'worry.raised', { worryId: stored.worryId });
-  // one that is held: its holder. One that waits: everyone on call, unless they were told of it lately
-  if (stored.holder) await tellThem([stored.holder], tell);
-  else await alertWaiting(tell, { id: stored.worryId });
+  await worryStored(input.accountId, stored, tell);
   return { ok: true, onDuty };
+}
+
+export type StoredWorry = { worryId: string; holder: string | null };
+/** The report itself, inside the caller's transaction: with the open case about him, or a new one. */
+export async function addWorry(cl: PoolClient, r: { by: string; about: string; note: string; from: SentAs; ref: string | null }): Promise<StoredWorry> {
+  const id = randomUUID();
+  // DO UPDATE takes the row's lock, so the case can't be closed while this report is added
+  const c = (await cl.query(
+    `INSERT INTO clinical.worries AS w (id, about_ref) VALUES ($1, $2)
+     ON CONFLICT (about_ref) WHERE closed_at IS NULL DO UPDATE SET about_ref = w.about_ref
+     RETURNING id, CASE WHEN claimed_until > now() THEN claimed_by END AS holder`, [randomUUID(), r.about])).rows[0];
+  await cl.query(
+    `INSERT INTO clinical.worry_reports (id, worry_id, raised_by, sent_as, note_enc, client_ref) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [id, c.id, r.by, r.from, r.note ? seal(NOTE, id, r.note) : null, r.ref]);
+  return { worryId: c.id, holder: c.holder };
+}
+/** After that transaction. One that is held: its holder is told. One that waits: everyone on call, unless they were told of it lately. */
+export async function worryStored(by: string, w: StoredWorry, tell: Tell = tellStaff): Promise<void> {
+  await auditEvent(by, 'worry.raised', { worryId: w.worryId });
+  if (w.holder) await tellThem([w.holder], tell);
+  else await alertWaiting(tell, { id: w.worryId });
 }
 
 /**
@@ -117,12 +127,14 @@ export async function alertWaiting(tell: Tell = tellStaff, only: { id?: string; 
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }
 
-/** He has just gone on call: he is told if a worry waits, whoever was told before him. Never throws. */
+/** He has just gone on call: he is told if a worry or a request for help waits, whoever was told before him. Never throws. */
 export async function tellNewOnCall(expertId: string, tell: Tell = tellStaff): Promise<void> {
   try {
     const cl = getPool('clinical');
     const ids = (await cl.query(`SELECT id FROM clinical.worries WHERE ${WAITING} AND about_ref <> $1`, [expertId])).rows.map((r) => r.id);
-    if (ids.length && (await tellThem([expertId], tell)).length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[]) AND told_at IS NULL`, [ids]);
+    // a request for help that waits, too: one given back while nobody else was on call has alerted nobody
+    const asks = (await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE status IN ('open', 'broadcast', 'fallback') AND raised_by IS DISTINCT FROM $1 LIMIT 1`, [expertId])).rowCount;
+    if ((ids.length || asks) && (await tellThem([expertId], tell)).length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[]) AND told_at IS NULL`, [ids]);
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }
 

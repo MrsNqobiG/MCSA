@@ -8413,6 +8413,7 @@ GUARD: `tests/e2e/fire-talk.spec.ts` (all five failed on the old screens), `test
 - **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a shoutout he was given, and his place at an event. Firesides, lists and forms stay open.
 GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `tests/e2e/firesides.spec.ts` and `tests/e2e/walls.spec.ts` (unchanged)
 
+
 ### G114 — "Pull up to the fire": his goals, journal, awards, milestones, pros and profile (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`). The room switches are shared, so Settings → Notifications shows open rows too, inside a page that still has its old look.
 - **WHAT:** eight pages without cards. The strong thing is his goal, his award, the milestone, his handle. His own scene keeps its edges, because it is a picture. The heavy-words help card in the journal is untouched: the phone's own font, a 2px frame. Words, order and what stays on the phone are as they were.
@@ -8423,6 +8424,11 @@ GUARD: `tests/e2e/fire-you.spec.ts` (all five failed on the old pages), `tests/e
 - **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
 - **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
 GUARD: `tests/e2e/targets.ts` (`pressInView`)
+### G128 — In Firefox, the message box pushed the Firesides page off a small phone at the largest text (26 Dec 2026)
+- **Limits first:** found by PR 155's Firefox run at 320 px and 200% text. Firefox runs only on GitHub, so its next run is the proof. Here the fault was copied in Chromium by giving the box the width Firefox counts.
+- **DEFECT:** at 200% text the box's own width is 403 px and its column is 276 px. The page's columns grew to fit it, so lines ran off the side. `main` has the same columns, so it probably has the fault too; no test there looked.
+- **FIX:** the columns on this page can no longer grow past the phone, the box takes the column's width, and a long word in a post breaks instead of pushing. My lock-screen page (`/lock/unlock`) was checked: its columns share the space equally.
+GUARD: `tests/e2e/fire-together.spec.ts` (the new test fails on the old page)
 
 ### G112 — "Pull up to the fire": Better Man (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with a made-up Plan. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. Courses are still demo data, and say so; no clinician has signed off the tools or the "Is this normal?" cards, and they still say so.

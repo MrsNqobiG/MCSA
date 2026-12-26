@@ -154,8 +154,8 @@
 
 <style>
   /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  ul > li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: grid; gap: 10px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  ul > li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   ul > li h2 { margin: 0; font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .rules { list-style: disc; padding-left: 20px; gap: 4px; }
   .rules li { padding: 0; border: 0; }
@@ -165,11 +165,12 @@
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .said { margin: 0; font-weight: 600; }
-  .thread { display: grid; gap: 10px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--lk-hair); }
+  .thread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--lk-hair); }
   h3 { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
-  .posts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .posts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .posts li { padding: 10px 0; border-top: 1px solid var(--lk-hair); }
   .who { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
-  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: break-word; }
-  form { display: grid; gap: 8px; }
+  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  textarea { width: 100%; min-width: 0; } /* G128: at the largest text its own width is 403px; Firefox let that widen the whole page */
 </style>

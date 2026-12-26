@@ -40,6 +40,8 @@ const LEFT = 'mcsa.left.', OUT = 'mcsa.out.v1';
 /** this clearing has begun: localStorage is done, and only the stores written down are left */
 const BEGUN = 'mcsa.begun.v1';
 export const QUEUE = 'mcsa-queue';
+/** L804: where static/early-help.js keeps its note while the last man's queue is still being deleted. The name says nothing about what it is for. */
+export const SPARE = 'mcsa-queue~1';
 const MESSAGES = 'mcsa-messages';
 /** one man's own stores @param {number} slot */
 export const placeOf = (slot) => PRIVATE_DBS.filter((n) => n !== MESSAGES).map((n) => slotName(n, slot));
@@ -133,7 +135,7 @@ export function beginClearing(everything = false) {
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten
-    mustGo([...names, MESSAGES, QUEUE]);
+    mustGo([...names, MESSAGES, QUEUE, SPARE]);
     if (everything) localStorage.setItem(OUT, 'w');
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
@@ -147,7 +149,7 @@ export async function clearRest(listed) {
   if (listed !== null) return finishClearing();
   // the list can't be kept (storage is blocked or full): the whole phone is cleared there and then, as before
   try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage is blocked */ }
-  return (await Promise.all([...Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), MESSAGES, QUEUE].map(wipeDb))).every(Boolean);
+  return (await Promise.all([...Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), MESSAGES, QUEUE, SPARE].map(wipeDb))).every(Boolean);
 }
 
 /** F131: more than one man has signed in on this phone and may keep things here (private-store.js keeps one set per man). An

@@ -21,7 +21,7 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-import { QUEUE as DB, settled } from './private-wipe.js';
+import { QUEUE as DB, SPARE, settled, tagOf as manTag, wipeDb } from './private-wipe.js';
 
 const ITEMS = 'items';
 const KEYS = 'keys';
@@ -350,6 +350,46 @@ export async function removeWhere(pred) {
  * @param {number} minutes @returns {Promise<boolean>}
  */
 export async function takeEarlyTap(owner, hinted, minutes) {
+  const his = await takeSpareTap(owner, minutes), kept = takeKeptTap(owner, hinted, minutes);
+  return his || kept; // he is asked at once: the queue can still be waiting for its old one to go
+}
+
+/**
+ * L804: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
+ * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
+ * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
+ */
+async function takeSpareTap(owner, minutes) {
+  try {
+    if (!(await settled(SPARE, MEND_MS))) return false;
+    const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
+    if (list && !list.some((d) => d.name === SPARE)) return false;
+    /** @type {IDBDatabase} */
+    const db = await new Promise((ok, no) => {
+      const req = indexedDB.open(SPARE);
+      req.onupgradeneeded = () => { req.transaction?.abort(); }; // none here, and none is made
+      req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error);
+    });
+    let mine = false;
+    try {
+      const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* none, or unreadable: it goes, below */ }
+      const age = Date.now() - Number(msg?.at), fresh = age >= 0 && age <= minutes * 60_000;
+      if (fresh && !ownerOf(owner)) return false;
+      const tag = ownerOf(owner) ? await manTag(ownerOf(owner)) : '';
+      const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
+      const still = await done(box.get(EARLY)); // two open pages: only one of them asks
+      await done(box.delete(EARLY));
+      mine = Boolean(still) && fresh && msg.who === tag;
+    } finally { db.close(); }
+    void wipeDb(SPARE);
+    return mine;
+  } catch { return false; }
+}
+
+/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @returns {Promise<boolean>} */
+async function takeKeptTap(owner, hinted, minutes) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
   try {

@@ -5,7 +5,27 @@
 (function () {
   var used = false;
   var done = function (r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); };
+  /* L804: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key
+     of its own that can't be taken out, and the short hash of the man who has signed in since. Nobody has: nothing is made. */
+  function beside() {
+    var w = JSON.parse(localStorage.getItem('mcsa.whose.v1') || 'null'), c = /(?:^|; )mcsa_named=([0-9a-f]{16})(?:;|$)/.exec(document.cookie);
+    var who = c ? c[1] : w && w.men && w.men[w.now];
+    if (!who || localStorage.getItem('mcsa.left.mcsa-queue~1')) return Promise.resolve();
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify({ at: Date.now(), who: who }))).then(function (ct) {
+        var open = indexedDB.open('mcsa-queue~1');
+        open.onupgradeneeded = function () { open.result.createObjectStore('keys'); };
+        return done(open).then(function (db) {
+          var box = db.transaction('keys', 'readwrite').objectStore('keys');
+          box.put(k, 'k');
+          return done(box.put({ iv: iv, ct: new Uint8Array(ct) }, 'n')).finally(function () { db.close(); });
+        });
+      });
+    });
+  }
   function keep() {
+    if (localStorage.getItem('mcsa.left.mcsa-queue')) return beside();
     var list = indexedDB.databases ? indexedDB.databases() : Promise.resolve([{ name: 'mcsa-queue' }]);
     return list.then(function (dbs) {
       if (!dbs.some(function (d) { return d.name === 'mcsa-queue'; })) return; // nobody signed in here: nothing is made

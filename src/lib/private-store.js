@@ -26,6 +26,8 @@ const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => re
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
+/** the marker as it is now: none is made. null: none, or storage is blocked */
+const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
 /** this phone's marker (localStorage); null when storage is blocked */
 function phoneMark() {
   try {
@@ -200,15 +202,20 @@ export function privateStore(name) {
 
   /** Open; first delete it if it was left from before a log-out (its marker changed). @param {boolean} make @returns {Promise<IDBDatabase | null>} */
   async function open(make) {
+    const life = markNow();
     if (name !== 'mcsa-messages') { await named(); bound ??= whose().now; }
     if (man === null) man = cookieMan() ?? whose().men[whose().now] ?? '';
     else if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
     if (!(await settled(here(name)))) throw new Error('could not clear an old store'); // L795: what a log-out left goes before anything is read or kept
     let db = await rawOpen(make);
     if (!db) return null; // nothing here, and a visit leaves nothing on the phone, the marker included
+    // F279: he logged out in another tab while this store was slow to open. The marker goes before any store does, so it is asked again
+    // AFTER the store's own mark is read: still the same, then that mark is from before any clearing, and `unchanged` stops a later write.
+    /** @param {IDBDatabase} d */
+    const opened = async (d) => { marks.set(d, await openedAt(d)); if (life && markNow() !== life) throw new Error('logged out meanwhile'); };
+    try { await opened(db); } catch (e) { db.close(); throw e; }
     const mark = phoneMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
     try {
-      marks.set(db, await openedAt(db));
       const stored = await done(db.transaction(KEYS).objectStore(KEYS).get('mark'));
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.
       // (L430 review: two tabs opening at once share one marker, so the second never wipes the first's records.)
@@ -220,7 +227,7 @@ export function privateStore(name) {
         if (!(await wipeDb(db.name))) throw new Error('could not clear an old store');
         db = await rawOpen(make);
         if (!db) return null;
-        marks.set(db, await openedAt(db));
+        await opened(db);
       }
       if (mark) {
         try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }

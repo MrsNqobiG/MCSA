@@ -321,6 +321,41 @@ test('his journal, goals, messages and home are open in other tabs when the only
   await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.getByLabel('Write what you want')).toHaveValue(''); await page.goto('/goals'); await expect(main(page)).not.toContainText(goal);
 });
 
+/** from now on, every time this page opens a store to WRITE in it, his draft too (it does not first ask the browser for its list), the phone is slow to answer: `at` says it is
+ *  waiting, `go()` lets the answer through. Gives back what was really
+ *  kept in the store after that; told through the console, for the page may leave. */
+type Slow = { at?: boolean; go?: () => void };
+const slowToOpen = async (p: Page, store: string) => { const wrote: string[] = []; p.on('console', (m) => { if (m.text().startsWith('F279 ')) wrote.push(m.text()); }); await p.evaluate((store) => {
+  const g = globalThis as unknown as Slow, wait = new Promise<void>((ok) => { g.go = ok; }); let looked = false;
+  const list = indexedDB.databases.bind(indexedDB), real = indexedDB.open.bind(indexedDB), set = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess')!.set!;
+  IDBFactory.prototype.databases = () => { looked = true; return list(); };
+  const later = setTimeout; globalThis.setTimeout = ((f: () => void, ms?: number, ...x: unknown[]) => later(f, ms === 2500 ? 60_000 : ms, ...x)) as typeof setTimeout; // the app asks again after 2.5 s (OPEN_MS): here the log-out always comes first
+  IDBFactory.prototype.open = (n: string, v?: number) => {
+    const r = real(n, v), toWrite = n === store && !looked; looked = false;
+    if (toWrite) Object.defineProperty(r, 'onsuccess', { set(f: (e: Event) => void) { set.call(r, (e: Event) => { g.at = true; void wait.then(() => f.call(r, e)); }); } });
+    return r;
+  };
+  const add = IDBObjectStore.prototype.add;
+  IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...x: Parameters<typeof add>) { if (g.at && this.transaction.db.name === store && this.name === 'entries') this.transaction.addEventListener('complete', () => { console.log('F279 kept in ' + store); }); return add.apply(this, x); };
+}, store); return wrote; };
+/** the page may leave for the first page as it hears the answer: that is right */
+const answer = (p: Page) => p.evaluate(() => { (globalThis as unknown as Slow).go!(); }).catch((e: Error) => { if (!/context was destroyed/i.test(e.message)) throw e; });
+test('F279: he saves in one tab and the phone is slow to open his journal; he logs out in another meanwhile: nothing is kept', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage(); await deaf(other);
+  await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); const wrote = await slowToOpen(other, 'mcsa-journal');
+  await other.getByLabel('Write what you want').fill('Late words of the first man'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForFunction(() => (globalThis as unknown as Slow).at);
+  await leftOpen(page, 'mcsa-journal'); await slowOut(page); await answer(other); await over(page);
+  await other.waitForTimeout(1000); expect(wrote, 'nothing is written after the log-out').toEqual([]); expect(await leftOf(page)).toEqual([]);
+  await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet');
+});
+test('F279: his inbox is being kept on the phone, which is slow to open the store; he logs out in another tab meanwhile: nothing is kept', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); const other = await context.newPage(); await deaf(other);
+  await other.goto('/messages'); await expect.poll(() => stores(other)).toContain('mcsa-messages'); await other.waitForTimeout(500); const wrote = await slowToOpen(other, 'mcsa-messages');
+  await other.evaluate(() => { dispatchEvent(new Event('online')); }); await other.waitForFunction(() => (globalThis as unknown as Slow).at); // it asks again, and keeps the answer
+  await leftOpen(page, 'mcsa-messages'); await slowOut(page); await answer(other); await over(page);
+  await other.waitForTimeout(1000); expect(wrote, 'nothing is written after the log-out, not even for a moment').toEqual([]); expect(await leftOf(page)).toEqual([]);
+});
+
 test('a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);

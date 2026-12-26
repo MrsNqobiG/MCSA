@@ -10,8 +10,8 @@
     "test-only": 9,
     "not-found": 161,
     "stub": 3,
-    "not-started": 8,
-    "blocked": 0,
+    "not-started": 7,
+    "blocked": 1,
     "roadmap": 4,
     "closed": 27
   },
@@ -5137,7 +5137,7 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-started",
+      "status": "blocked",
       "how": "set by hand",
       "evidence": "",
       "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"

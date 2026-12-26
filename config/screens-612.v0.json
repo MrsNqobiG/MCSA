@@ -1665,7 +1665,7 @@
       "note": "F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only)"
     },
     "MD-28": {
-      "status": "not-started",
+      "status": "blocked",
       "evidence": "",
       "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"
     }

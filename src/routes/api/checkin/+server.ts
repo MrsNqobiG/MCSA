@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { limited } from '$lib/server/ratelimit';
 import { storeCheckin } from '$lib/server/checkin';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 
@@ -15,8 +14,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (queuedByMismatch(parsed.data.queuedBy, locals.session.handle)) return json(NOT_YOURS, { status: 409 }); // L94
-  // L806: a check-in that waited on the phone stays there on this answer, and goes later
-  if (await limited(`checkin:${locals.session.accountId}`, 60, 10 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const res = await storeCheckin(locals.session.accountId, parsed.data.moodId, parsed.data.queuedSeconds, parsed.data.clientRef);
   return json(res, { status: res.ok ? 200 : res.reason === 'consent_required' ? 403 : 400 });
 };

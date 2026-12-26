@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { limited } from '$lib/server/ratelimit';
 import { recordConsent, currentConsents, feelingsConsent } from '$lib/server/identity';
 import { SWITCH_PURPOSES } from '$lib/server/consent-wording';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
@@ -25,8 +24,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (queuedByMismatch(parsed.data.queuedBy, locals.session.handle)) return json(NOT_YOURS, { status: 409 }); // L94
   const { purpose, granted, clientRef, queuedSeconds, wordingVersion } = parsed.data;
-  // L806: only a yes is counted. A no is never refused for being one too many
-  if (granted && await limited(`consent-yes:${locals.session.accountId}`, 60, 10 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   await recordConsent(locals.session.accountId, purpose, granted, { clientRef, queuedSeconds, wordingVersion });
   return json({ ok: true, consents: await currentConsents(locals.session.accountId) });
 };

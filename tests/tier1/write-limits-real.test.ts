@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import triage from '../../config/triage.v0.json';
 
-/** L806: past the limit a yes and a check-in wait, a no and leaving a room still work, and the phone keeps what was refused. */
+/** L806: with the real limits. Joining and the avatar wait; leaving, consent and a check-in never do. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
 if (!HAVE_DB) console.error('TIER-1 write-limits SKIPPED: database not configured. Not closable on a skip.');
 
-describe.skipIf(!HAVE_DB)('too many writes wait, but never his no (L806, Tier 1)', () => {
+describe.skipIf(!HAVE_DB)('too many writes wait, but nothing a help request can be behind (L806, Tier 1)', () => {
   let me: { accountId: string; handle: string }, owner: pg.Pool;
   const call = async (path: string, body: unknown) => {
     const mod = await import(/* @vite-ignore */ `../../src/routes/api/${path}/+server.ts`) as { POST: (e: unknown) => Promise<Response> };
@@ -25,24 +26,19 @@ describe.skipIf(!HAVE_DB)('too many writes wait, but never his no (L806, Tier 1)
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     return async () => { vi.doUnmock('$lib/server/private-env.js'); vi.resetModules(); await owner.end(); };
   });
-  const answers = async () => (await owner.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'special_info_feelings' ORDER BY id`, [me.accountId])).rows.map((r) => r.granted);
 
-  it('a yes past the limit is refused and not stored; a no is stored', async () => {
-    await call('consent', { purpose: 'special_info_feelings', granted: true });
-    await fill('consent-yes', 59);
-    const before = await answers();
-    expect(await call('consent', { purpose: 'special_info_feelings', granted: true })).toEqual({ status: 429, body: { ok: false, reason: 'rate_limited', helpUrl: '/help' } });
-    expect(await answers()).toEqual(before);
-    expect((await call('consent', { purpose: 'special_info_feelings', granted: false })).status).toBe(200);
-    expect(await answers()).toEqual([...before, false]);
-  });
-
-  it('a check-in past the limit is not stored, and the phone keeps it', async () => {
-    const { classifyAnswer } = await import('../../src/lib/server-answer.js');
-    await fill('checkin', 60);
-    const r = await call('checkin', { moodId: 'good' });
-    expect([r.status, classifyAnswer(r.status, r.body)]).toEqual([429, 'retry']);
-    expect((await owner.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [me.accountId])).rowCount).toBe(0);
+  it('consent and check-ins are never refused, however many: a help request can be waiting behind any of them', async () => {
+    const seen = new Set<number>();
+    for (let i = 0; i < 70; i++) {
+      seen.add((await call('consent', { purpose: i % 2 ? 'research' : 'app_experience', granted: i % 4 < 2 })).status);
+      seen.add((await call('checkin', { moodId: 'good' })).status);
+    }
+    seen.add((await call('consent', { purpose: 'crisis_features', granted: true })).status);
+    seen.add((await call('checkin', { moodId: triage.checkinEscalates[0], clientRef: randomUUID() })).status);
+    expect([...seen]).toEqual([200]);
+    expect((await owner.query(`SELECT source FROM clinical.crisis_tickets WHERE raised_by = $1`, [me.accountId])).rows, 'the mood that asks for help raised exactly one request').toEqual([{ source: 'checkin' }]);
+    expect((await owner.query(`SELECT count(*)::int n FROM clinical.checkins WHERE account_ref = $1`, [me.accountId])).rows[0].n).toBe(71);
+    await owner.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [me.accountId]);
   });
 
   it('joining waits, leaving never does', async () => {

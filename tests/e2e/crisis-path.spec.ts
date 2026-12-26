@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { BASE } from './base';
+import { workerReady } from './offline';
 import { TELS, TEXT_LINE, NUMBERS } from './lines';
 import { test as signalTest, openFresh } from './signal';
 
@@ -108,15 +109,7 @@ test.describe('the service worker itself', () => {
 signalTest.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
 signalTest('offline: card served from service-worker cache', async ({ page, signal }) => {
   await page.goto('/');
-  const swReady = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    try {
-      return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 20_000))]));
-    } catch {
-      return false;
-    }
-  });
-  test.skip(!swReady, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
+  await workerReady(page);
   await page.goto('/help');
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the worker controls the help page').toBe(true);
   // GC17: the connection itself is cut, so this is one proof in every engine (WebKit used to step down to reading the cache)

@@ -1,5 +1,6 @@
 import type { Page, BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
+import { workerReady } from './offline';
 import { test, expect, openFresh } from './signal';
 import { INDEX } from '../../src/lib/mockup/logic.js';
 
@@ -26,16 +27,7 @@ test.use({ serviceWorkers: 'allow' });
 async function installWorker(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto('/');
-  const ready = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    try {
-      await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]);
-      return true;
-    } catch {
-      return false;
-    }
-  });
-  expect(ready, 'the service worker starts within 8 seconds (needs npm run preview, not the dev server)').toBe(true); // F239: a skip here hid a phone with no offline help
+  await workerReady(page);
   // the first visit is not yet controlled; a second load is, exactly as on his phone
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

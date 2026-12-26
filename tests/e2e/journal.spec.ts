@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
+import { workerReady } from './offline';
 import fs from 'node:fs';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
@@ -148,31 +149,27 @@ test('after the phone\'s log-out wipe (localStorage cleared), the journal is gon
 
 test.describe('with no signal', () => {
   signalTest.use({ serviceWorkers: 'allow' });
-  async function installWorker(context: BrowserContext): Promise<Page | null> {
+  async function installWorker(context: BrowserContext): Promise<Page> {
     const page = await context.newPage();
     await page.goto('/');
-    const ready = await page.evaluate(async () => {
-      try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))]); return true; } catch { return false; }
-    });
-    if (!ready) return null;
+    await workerReady(page);
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     return page;
   }
   signalTest('the journal opens, saves and lists with no signal (kept at install)', async ({ context, signal }) => {
     const page = await installWorker(context);
-    test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
-    await expect.poll(() => page!.evaluate(async () => {
+    await expect.poll(() => page.evaluate(async () => {
       for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match('/journal'))) return true;
       return false;
     })).toBe(true);
-    await signal.cut(page!);
-    await openFresh(page!, '/journal');
-    await expect(page!.getByRole('heading', { name: 'Journal' })).toBeVisible();
-    await page!.getByLabel('Write what you want').fill('written with no signal');
-    await page!.getByRole('button', { name: 'Save to this phone' }).click();
-    await expect(page!.getByRole('status')).toHaveText('Saved on this phone.');
-    await expect(page!.locator('li .text')).toHaveText('written with no signal');
+    await signal.cut(page);
+    await openFresh(page, '/journal');
+    await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+    await page.getByLabel('Write what you want').fill('written with no signal');
+    await page.getByRole('button', { name: 'Save to this phone' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+    await expect(page.locator('li .text')).toHaveText('written with no signal');
   });
 });
 

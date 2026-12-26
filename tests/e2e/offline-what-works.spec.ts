@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect, openFresh } from './signal';
+import { workerReady } from './offline';
 import { BASE } from './base';
 
 /**
@@ -8,13 +9,10 @@ import { BASE } from './base';
  */
 test.use({ serviceWorkers: 'allow' });
 
-async function installWorker(context: BrowserContext): Promise<Page | null> {
+async function installWorker(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto('/');
-  const ready = await page.evaluate(async () => {
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))]); return true; } catch { return false; }
-  });
-  if (!ready) return null;
+  await workerReady(page);
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   return page;
@@ -22,14 +20,13 @@ async function installWorker(context: BrowserContext): Promise<Page | null> {
 
 test('it opens with no signal, help link first, and says what is not yet tested', async ({ context, signal }) => {
   const page = await installWorker(context);
-  test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
-  await signal.cut(page!);
-  await openFresh(page!, '/works-offline.html');
-  await expect(page!.getByRole('heading', { name: 'What works with no signal' })).toBeVisible();
-  await expect(page!.getByText(/None has been checked on an iPhone yet/)).toBeVisible();
-  await page!.keyboard.press('Tab');
-  expect(await page!.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('/help');
-  expect(await page!.evaluate(() => document.scripts.length)).toBe(0);
+  await signal.cut(page);
+  await openFresh(page, '/works-offline.html');
+  await expect(page.getByRole('heading', { name: 'What works with no signal' })).toBeVisible();
+  await expect(page.getByText(/None has been checked on an iPhone yet/)).toBeVisible();
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('/help');
+  expect(await page.evaluate(() => document.scripts.length)).toBe(0);
 });
 
 test('it reads the same with JavaScript off', async ({ browser }) => {

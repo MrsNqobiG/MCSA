@@ -23,3 +23,31 @@ export async function goTrulyOffline(context: BrowserContext, page: Page, browse
   });
   if (reached !== null) throw new Error(`not offline: an uncached request still reached the server (HTTP ${reached})`);
 }
+
+/**
+ * F239: wait until the worker has taken over and the whole app is on the phone, or fail and say what state it was in. The
+ * offline tests used to skip themselves after 8 seconds, so a phone left with no offline help looked like a pass.
+ * 30 seconds: on a first visit the worker takes at most ten after the card is in (src/service-worker.ts), and asks again for
+ * a missing file on the next page; the slowest start seen here under full load was over 8. Longer than that is a fault.
+ * Needs `npm run preview`: the dev server has no worker.
+ */
+export async function workerReady(page: Page, ms = 30_000): Promise<void> {
+  const state = await page.evaluate(async (limit) => {
+    if (!('serviceWorker' in navigator)) return 'this browser has no service worker here';
+    const until = Date.now() + limit;
+    let seen = 'never registered';
+    while (Date.now() < until) {
+      const r = await navigator.serviceWorker.getRegistration();
+      const w = r?.active;
+      if (r) seen = w ? `active (${w.state}), but not every file of the app is saved` : r.waiting ? 'waiting' : r.installing ? `still installing (${r.installing.state})` : 'registered, then thrown away: its install failed';
+      if (w) {
+        const whole = await new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); setTimeout(ok, 2000, false); w.postMessage('whole?', [c.port2]); });
+        if (whole === true) return null;
+      }
+      await new Promise((ok) => setTimeout(ok, 200));
+    }
+    const kept = await Promise.all((await caches.keys()).map(async (k) => `${k}: ${(await (await caches.open(k)).keys()).length}`));
+    return `${seen}; saved: ${kept.join(', ') || 'nothing'}`;
+  }, ms);
+  if (state) throw new Error(`the service worker was not ready after ${ms / 1000} s: ${state}`);
+}

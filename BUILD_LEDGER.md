@@ -8230,3 +8230,10 @@ GUARD: `tests/tier1/triage-edges.test.ts`
 - **Fix:** one new file, 5 tests, on the real database. The 34 bugs that got through were planted again one by one, against that file alone: 33 are caught. It and `talk-edges` are now on the tool's list for `dm`.
 - **Still not caught:** 1, harmless on reading: it matters only if an account's age equals the limit to the microsecond.
 GUARD: `tests/tier1/dm-edges.test.ts`
+
+## L802 — staff second step: a whole passkey sign-in tested on the server, and the edges of the code (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The old scores (`passkeys` **40.9%**, `mfa` **61.5%**, 2 Oct) are from before these tests and before clean databases (L789); the new ones are not measured yet. The passkey device here is software with real signatures, not a real phone or key: trying one stays a job for a person.
+- **DEFECT (tests):** every server test for passkeys stopped before the signature, with a made-up key; only one browser test went the whole way. So nothing on the server side checked that a passkey is refused without a fingerprint or screen lock, from another site, with a changed signature, or when its counter goes back. For the code, nothing checked how long the half-way token lasts, how old a code may be, a code typed with spaces, or that a code used twice is named so in the audit log.
+- **Fix:** two new files, 15 tests, on the real database, no new dependency. All passed the first time.
+- **OPEN:** measure both again on clean databases, then raise their baselines.
+GUARD: `tests/tier1/passkeys-ceremony.test.ts`, `tests/tier1/mfa-edges.test.ts`

@@ -38,8 +38,8 @@ export const MODULES = {
   crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm'), T('ask-expert'), T('care-conversation')] },
   authz: { file: 'src/lib/server/authz.ts', tests: [T('staff-authz'), T('mfa')] },
   auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed'), T('signin-step'), T('my-sessions'), T('expert-live'), T('session-life')] },
-  mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit')] },
-  passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys')] },
+  mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit'), T('mfa-edges')] },
+  passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys'), T('passkeys-ceremony')] },
   identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz'), T('consent-integrity'), T('consent-receipts'), T('crisis-ask-now'), T('session-life'), T('consent-trail'), T('recovery-trail')] },
   'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation'), T('ai-suggestion-record')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm'), T('mutes'), T('walls'), T('own-post'), T('firesides'), T('post-visibility'), T('talk-edges'), T('dm-edges')] }, // F17, F18; L789, L800: the others that use it

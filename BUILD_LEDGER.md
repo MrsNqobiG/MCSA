@@ -8402,3 +8402,10 @@ GUARD: `tests/tier1/audit-queue-edges.test.ts`
 - `scans.yml`: Semgrep with our own ten rules (help has no limiter, help is never behind consent, consent is read before health data is written, no raw HTML), and OSV-Scanner over every package. On each pull request, on main and every Wednesday. Every tool is pinned by hash.
 - `android-nightly.yml`: Chrome on an Android emulator opens /help with and without a network; every crisis line must be on the screen. `safari-manual.yml`: the crisis-path tests on macOS, started by hand.
 - **What Semgrep found on main:** five hits in three files, none a fault. The map's own mark on a check-in writes no feeling and has its own yes; the count of men who checked in today and the "Send a test" button are not on the way to help. The rules now say so by name, and a test proves that a feeling written next to the map's mark is still caught.
+
+## L818 — An overloaded server never turns away a post, a check-in or a sign-in (26 Dec 2026)
+**Limits first:** how many of these a strained server can really take is not measured; no load run was made. While the server is that busy, a moderator who signs in may still find `/moderate` turned away: the 21 Dec "Send to review queue" answer is not built here. Joining and recovery codes can still be turned away.
+- **Operator, 20 Dec, word for word as recorded on `kb/vault`:** "Never shed posts", "Exempt sign-in routes". The record says posts are treated "like check-ins"; on main check-ins were turned away too, so both are covered here.
+- **DEFECT:** above 1 second of delay, POST `/api/posts`, POST `/api/checkin`, `/signin`, `/mfa` and passkey sign-in got "busy". His words or his mood can be the first sign that he is in danger, and nobody can take a request who can't sign in. The word on check-ins never being shed stood only on a branch that never merged.
+- **Now:** never turned away, by exact path. Reading and reacting to posts, setting up a passkey and look-alike paths still are. Sign-in keeps its own limit on tries.
+- GUARD: `tests/unit/load-shed.test.ts`

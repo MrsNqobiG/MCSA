@@ -2,6 +2,17 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 00. Update, 26 Dec 2026, later the same day (wins over section 0 where they differ)
+**The pause is lifted for building only. No merges** until the log-out fault (L795) is fixed, reviewed and the operator has said yes to it.
+
+- **Operator, word for word:** "Resume only the log-out fix. Give it to the full build, and keep all merges on hold until it's fixed, reviewed and I've said yes." Then, about the other builders: "Let them keep going". Then: "Always continue with other things while waiting."
+- **The one log-out fix** is `build/own-logout-only` (reviewed at `a1290934`: right design, not finished). `claude/earlier-logout` is NOT to be merged. Still open: (1) `beginClearing()` removes the marker before the other man's `marks` are written, so an app killed half-way can cost him his journal; (2) deletes of stores that aren't there are slow in Firefox (`log-out.spec.ts:104`). Both with the full build.
+- **Its second part** is `gemini/log-out-help-kept` (F261, Crisis builder, on top of the first): "I'm not safe" kept during a log-out was deleted when the app was closed on HELP. Read by the supervisor at `41320263`, nothing blocking found; its full test runs are not finished.
+- PR 138 holds only the first version of the fix (`a1290934`). Not to be merged as it is.
+- PRs 102, 126, 130, 131 and 134 are red in Firefox because of this fault, not their own changes. PR 134 also hit the test server's sign-up limit in mobile Chrome.
+- PR 128 (`0a571573`) reviewed: nothing blocking. The full build says the operator approved it there; confirm the yes before merging.
+- Migration numbers 0160 to 0179 belong to the full build session.
+
 ## 0. PAUSED 26 Dec 2026 (00:07 UTC): read this first
 **Limits first:** main has a proven fault, written below. Nothing is deployed and no real man uses the app. Sections 1 to 6 below date from 8 to 17 Dec and are history where they differ from this one.
 

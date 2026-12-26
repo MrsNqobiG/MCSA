@@ -217,12 +217,23 @@ export async function recoverWithCode(input: { handle: string; code: string; new
     await auditEvent(accountId, 'auth.recovery_failed', {});
     return { ok: false };
   }
-  const burned = await op.query('UPDATE operational.recovery_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL', [matched]);
-  if (!burned.rowCount) return { ok: false }; // lost a race: the code was just used
-  await op.query('UPDATE operational.accounts SET pass_hash = $2 WHERE id = $1', [
-    accountId, await argon2.hash(input.newPassphrase, { type: argon2.argon2id })
-  ]);
-  await op.query('DELETE FROM operational.sessions WHERE account_id = $1', [accountId]); // revoke everything
+  // F297: the code, the passphrase and the old sign-ins together, or none of them. In steps, a fault after the first used up his code and left his
+  // passphrase as it was: with his last code he was locked out for good
+  const passHash = await argon2.hash(input.newPassphrase, { type: argon2.argon2id });
+  const client = await op.connect();
+  try {
+    await client.query('BEGIN');
+    const burned = await client.query('UPDATE operational.recovery_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL', [matched]);
+    if (!burned.rowCount) { await client.query('ROLLBACK'); return { ok: false }; } // lost a race: the code was just used
+    await client.query('UPDATE operational.accounts SET pass_hash = $2 WHERE id = $1', [accountId, passHash]);
+    await client.query('DELETE FROM operational.sessions WHERE account_id = $1', [accountId]); // revoke everything
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
   await auditEvent(accountId, 'auth.recovered', {});
   // he proved possession of a code: every old session is dead, this fresh one is his
   const sessionId = await createSession(accountId);

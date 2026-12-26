@@ -8358,3 +8358,9 @@ GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbe
 **Limits first:** a test and this entry only; the app is unchanged. It reads id columns, not free text: a handle inside another man's words is not found by it.
 - **New:** `tests/tier1/deletion-covers.test.ts` — every id column in the database must go with the account, be emptied, be removed by the deletion job, or be listed with the reason it may stay. Nothing is missing today. Two made-up tables, one with no link and one whose link would stop the deletion, both made it fail.
 - **OPEN, for the operator, a clinician and a lawyer (not changed):** an account with an open help request is held, never deleted, and that is on purpose (`config/retention.v0.json`). But nothing can close a request on main, and on `gemini/crisis-review-fixes` closing is switched off until a clinician signs it. So a man who once asked for help and later deletes his account is held for good. The goodbye page says "or later if a help request is still open"; the Delete button and its panel say only "Gone in 30 days".
+
+## L786 — CI's last gate names every step that must succeed, instead of counting to 55 (25 Dec 2026)
+**Limits first:** not yet run on GitHub. Tried here on main's own saved results (93bd23e7, a green run) and on made-up ones.
+- DEFECT: the gate asked for at least 55 green steps and a full run has 56, so one step could go missing unseen; two steps removed on purpose would have failed with no name.
+- `scripts/audit/ci-outcomes.mjs` now asks for each step by name: a list kept in that file (14 in the main job, 5 in drills, 1 in scorecard, 3 in every browser part), and every other step in `ci.yml` whose failure is held back. Taking a step out of CI means taking it out of the list too. The old check for any "failure", "cancelled", "skipped" or "missing" line stays as well.
+GUARD: `tests/unit/ci-outcomes.test.ts`

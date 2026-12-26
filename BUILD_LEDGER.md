@@ -8062,3 +8062,10 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### G101 — "What works with no signal" says what the app does now (25 Dec 2026)
+- **Limits first:** the new lines are unreviewed copy. The proof is browser tests on a computer; the page still says no iPhone and no real phone in airplane mode was tried.
+- **What was wrong:** the page said a post and a message need signal to be sent. Since F20, F44 and G81 a post, a private message, a block, a mute and a report wait on the phone and go by themselves, and the journal works with no signal; the page named none of them.
+- **Now:** they are under "Works with no signal". Fireside and crew chat words are still under "Needs signal": they do not wait, he is told and can try again.
+- **Left for the Crisis builder, not changed:** the page's last line on "I'm not safe right now" (opened with no signal, "nothing is kept to send later") looks older than F67, whose test keeps the request when he was signed in here.
+- GUARD: `tests/unit/offline-page-true.test.ts`

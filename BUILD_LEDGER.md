@@ -8239,7 +8239,7 @@ GUARD: `tests/tier1/dm-edges.test.ts`
 GUARD: `tests/tier1/passkeys-ceremony.test.ts`, `tests/tier1/mfa-edges.test.ts`
 
 ## L803 — every kind of account at every staff door (26 Dec 2026)
-**Limits first:** the app was right and is unchanged; only tests were missing. This checks the one function every staff page asks, not that each page asks it: `scripts/audit/staff-authz.mjs` does that. The old score (`authz` **83.9%**, 2 Oct) is not measured again yet.
+**Limits first:** the app was right and is unchanged; only tests were missing. This checks the one function every staff page asks, not that each page asks it: `scripts/audit/staff-authz.mjs` does that. `authz` now scores **100%** (56 of 56) against this file alone (2 Oct: 83.9%).
 - **DEFECT (tests):** no test named what a refused person is told (403), or tried an expert who was declined, a man who was an expert once, or a moderator or an admin at another role's door.
 - **Fix:** one table, written by hand: eight kinds of account, three doors, with and without a second step. 19 bugs planted by hand, all caught.
 GUARD: `tests/unit/staff-doors.test.ts`
@@ -8248,5 +8248,6 @@ GUARD: `tests/unit/staff-doors.test.ts`
 **Limits first:** the app was right and is unchanged; only tests were missing. Nothing here signs, judges or repeats a clinical word or a legal basis: every name, reference and word list in the tests is made up. The clinical rules and the AI file are still unsigned.
 - **DEFECT (tests):** bugs like these passed every test in the tool's list: a signature with a blank name or registration number (four parts, none tried on its own); a refusal that does not say why, or which legal reference is missing; a phone's curly apostrophe no longer matching the word list; the mark that a legal question is open never set, or always set.
 - **Fix:** two new files, 18 tests, no database needed. Of the 7 pre-sort bugs its own unit tests missed, 6 are caught; the other changes nothing (both sides turn to capitals together). Three unit files that test the pre-sort were not on the tool's list either; now they are.
-- **OPEN:** measure `lexicon`, `ai-governance` and `clinical-signature` with the tool itself, then raise their baselines (2 Oct: 84, 78, 75).
+- **Scores, planted against the unit tests alone:** `clinical-signature` **100%** (96 of 96; 72 before), `ai-governance` **100%** (46 of 46; 39 before), `lexicon` **96.6%** (28 of 29). They are the new baselines (2 Oct: 75, 78, 84): the tool runs the same tests and more, so it cannot score lower.
+- **OPEN:** `decrypt-guard`, the limit on opening clinical records, is now on the tool's list; it has no score yet.
 GUARD: `tests/unit/sign-off-edges.test.ts`, `tests/unit/presort-edges.test.ts`

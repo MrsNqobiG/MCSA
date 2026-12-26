@@ -3,19 +3,19 @@
   "status": "L85, 2 Oct 2026. Each score is a MEASURED StrykerJS mutation score (killed or timed-out mutants / all mutants) for the module, from tools/mutation-run.mjs. A later run may not fall below it (a ratchet); raise it when surviving mutants are killed by new tests. Never set by choice.",
   "modules": {
     "lexicon": {
-      "score": 84,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 96.6,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, StrykerJS against this module's unit tests only (no database needed); the tool runs these and more (L803, L804)"
     },
     "ai-governance": {
-      "score": 78,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 100,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, StrykerJS against this module's unit tests (no database needed) (L804)"
     },
     "clinical-signature": {
-      "score": 75,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 100,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, StrykerJS against this module's unit tests (no database needed) (L804)"
     },
     "triage": {
       "score": 81.9,
@@ -33,9 +33,9 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "authz": {
-      "score": 83.9,
-      "measured": "2026-10-02",
-      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+      "score": 100,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, StrykerJS against this module's unit tests only (no database needed); the tool runs these and more (L803, L804)"
     },
     "auth": {
       "score": 95.7,

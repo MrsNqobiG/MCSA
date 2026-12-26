@@ -8103,6 +8103,7 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **Limits first:** seen only in Chromium on a computer, with made-up crews. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
 - **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
 - **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a crew is one thing he picks or belongs to, so its card is back on My crew, Open crews and the charter. Reading, forms and the wait list stay open.
 GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
 
 ### G113 — "Pull up to the fire": inside a crew, and joining or starting one (26 Dec 2026)

@@ -14,11 +14,11 @@ import { CERT_DIR } from '../../tools/dev-cert.mjs';
  */
 const FILE = '/icons/icon-512.png'; // the worker keeps it; the page itself does not need it
 
-const test = base.extend<{ slow: { url: string; hold: Set<string>; fail: Set<string>; asked: Set<string>; signal: (on: boolean) => void; worker?: (code: string) => string } }>({
+const test = base.extend<{ slow: { url: string; hold: Set<string>; fail: Set<string>; asked: Set<string>; signal: (on: boolean) => void; worker?: (code: string) => string; html?: (page: string) => string } }>({
   slow: async ({}, use) => {
     const hold = new Set<string>(), fail = new Set<string>(), asked = new Set<string>();
     let up = true;
-    const state: { worker?: (code: string) => string } = {}; // what the worker's code is turned into on its way
+    const state: { worker?: (code: string) => string; html?: (page: string) => string } = {}; // what the worker's code is turned into on its way
     const pem = (f: string) => fs.readFileSync(path.join(CERT_DIR, f));
     const app = new URL(BASE);
     const relay = https.createServer({ key: pem('localhost.key'), cert: pem('localhost.crt') }, (req, res) => {
@@ -27,10 +27,11 @@ const test = base.extend<{ slow: { url: string; hold: Set<string>; fail: Set<str
       asked.add(p);
       if (hold.has(p)) return; // never answers
       if (fail.has(p)) { res.writeHead(502); res.end('bad gateway'); return; }
-      const on = https.request({ host: app.hostname, port: app.port, path: req.url, method: req.method, headers: { ...req.headers, host: app.host, ...(p === '/service-worker.js' ? { 'accept-encoding': 'identity' } : {}) }, rejectUnauthorized: false }, (r: http.IncomingMessage) => {
-        if (state.worker && p === '/service-worker.js') {
+      const on = https.request({ host: app.hostname, port: app.port, path: req.url, method: req.method, headers: { ...req.headers, host: app.host, ...(p === '/service-worker.js' || state.html ? { 'accept-encoding': 'identity' } : {}) }, rejectUnauthorized: false }, (r: http.IncomingMessage) => {
+        const change = p === '/service-worker.js' ? state.worker : String(r.headers['content-type']).includes('text/html') ? state.html : undefined;
+        if (change) {
           const h = { ...r.headers }; delete h['content-length'];
-          let body = ''; r.setEncoding('utf8').on('data', (d) => { body += d; }).on('end', () => { res.writeHead(200, h); res.end(state.worker!(body)); });
+          let body = ''; r.setEncoding('utf8').on('data', (d) => { body += d; }).on('end', () => { res.writeHead(200, h); res.end(change(body)); });
           return;
         }
         if (p === FILE) r.headers['cache-control'] = 'no-store'; // the browser's own copy must not stand in for it
@@ -192,4 +193,44 @@ test('the browser threw one of the app\'s files away: the card with no signal, "
   slow.fail.clear();
   await page.goto('/access');
   await expect.poll(() => whole(page), { timeout: 15_000 }).toBe(true);
+});
+
+for (const [how, breaks] of [['answers that it is there, and never finishes', 'new Promise(() => {})'], ['cannot look', 'Promise.reject(new Error("synthetic"))']] as const) {
+  test(`the worker ${how}: never "ready"`, async ({ page, slow }) => {
+    test.setTimeout(60_000);
+    // the phone's store stops answering the worker once everything is saved; the page itself can still look
+    slow.worker = (code) => `let stuck = false; self.addEventListener('message', (e) => { if (e.data === 'stick') stuck = true; }); { const real = Cache.prototype.keys; Cache.prototype.keys = function (...a) { return stuck ? ${breaks} : real.apply(this, a); }; }\n` + code;
+    await page.goto('/access'); await active(page);
+    await page.goto('/welcome/ready');
+    const main = page.locator('main'), again = () => page.getByRole('button', { name: 'Check again' }).click();
+    await expect(async () => { await again(); await expect(main).toHaveAttribute('data-state', 'ready', { timeout: 3000 }); }).toPass({ timeout: 30_000 });
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.active!.postMessage('stick'));
+    await again();
+    await expect(main).toHaveAttribute('data-state', 'partly', { timeout: 12_000 });
+  });
+}
+
+test('a new release goes out before the pages are saved: its pages are not kept beside the old files, by the worker or when he opens one', async ({ page, slow }) => {
+  test.setTimeout(90_000);
+  const kept = (f: string) => page.evaluate(async (x) => { for (const n of await caches.keys()) if (n.startsWith('mcsa-shell-') && await caches.match(x, { cacheName: n })) return true; return false; }, f);
+  slow.fail.add('/journal'); slow.fail.add('/goals');
+  await page.goto('/access'); await active(page);
+  await expect.poll(() => kept(FILE), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => kept('/tools'), { timeout: 20_000 }).toBe(true);
+  expect(await kept('/journal')).toBe(false);
+  // the next release: every page names a file this phone does not have
+  slow.html = (h) => h.replace('</head>', '<link rel="modulepreload" href="/_app/immutable/chunks/next-release.js"></head>');
+  slow.fail.clear();
+  await page.goto('/journal'); await expect(page.locator('main h1').first()).toBeVisible(); // he opens it, with signal
+  await page.waitForTimeout(1500);
+  expect(await kept('/journal'), 'opened by him').toBe(false);
+  // the worker starts again and asks for what is missing
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.active!.postMessage('keep'));
+  await page.waitForTimeout(2500);
+  expect([await kept('/journal'), await kept('/goals')], 'saved by the worker').toEqual([false, false]);
+  await page.goto('/welcome/ready');
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'partly', { timeout: 12_000 });
+  slow.signal(false);
+  await page.goto('/journal');
+  expect(await numbers(page).count(), 'the card, never a page that cannot run').toBeGreaterThan(0);
 });

@@ -8,11 +8,15 @@ const back = (page: Page) => page.locator('.phone [data-action="back"]').first()
 const help = (page: Page) => page.locator('[data-action="goHelp"]').first().click();
 const logOut = async (page: Page) => { await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); };
 
+async function joined(page: Page) {
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, 'wl_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+}
+
 /** signed in, his request sent and looked at once, and he is back in Settings. Every later look is counted. */
 async function sentAndWatched(page: Page) {
   await page.clock.install();
-  await page.goto('/help');
-  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, 'wl_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+  await joined(page);
   const looks: string[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets/status')) looks.push(r.url()); });
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await help(page); await page.getByRole('button', { name: /not safe/i }).first().click();
@@ -33,6 +37,18 @@ test('it is watched: without a log-out the page does look again', async ({ page 
   const looks = await sentAndWatched(page), had = looks.length;
   await page.clock.runFor(5000); await help(page);
   await expect.poll(() => looks.length).toBeGreaterThan(had);
+});
+
+/** he opened the app with no signal: MCSA has not said who he is, his phone has. Signal comes back without a reload */
+for (const answers of [true, false]) test(`known only from his phone, no reload: his request goes and he sees it was taken${answers ? '' : ', also while MCSA still does not say who he is'}`, async ({ page }) => {
+  await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500);
+  await page.route('**/api/me', (r) => r.abort()); await page.route('**/api/crisis/tickets', (r) => r.abort());
+  await page.route('**/api/crisis/tickets/status', (r) => r.fulfill({ json: { ok: true, state: 'taken' } }));
+  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await page.locator('[data-action="askNowYes"]').click();
+  await expect(status(page)).toContainText('not sent yet');
+  await page.unroute('**/api/crisis/tickets'); if (answers) await page.unroute('**/api/me');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(status(page)).toContainText('An on-call professional has taken your request', { timeout: 25_000 });
 });
 
 test('he logs out and MCSA does not answer: the page stays, and asks nothing more', async ({ page }) => {

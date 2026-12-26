@@ -8064,8 +8064,8 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
 
 ### G123 — The page's own colour goes all the way round "I need help now" (26 Dec 2026)
-- **Limits first:** checked in Chromium on a computer. If a phone lets him pull the page down past its top, the space he uncovers is still the light colour. Pages without the look's shell (the help pages and most staff pages) are as they were.
+- **Limits first:** checked in Chromium on a computer, not by pulling a page down on a real phone. A browser too old for `:has()` (Chrome before 105) keeps the light strip. The help and crisis screens, and staff pages without the look, are as they were.
 - **ASKED (operator, 26 Dec):** "for the dark screens, can you ensure that the dark fill goes all the way around the background of the I need help now for all the dark mode screens".
 - **DEFECT:** the help link stands outside the page's shell, so the strip behind it showed the plain light background: a light band on every dark page, and a slightly darker one on light pages.
-- **FIX:** the shell paints its colour behind the whole screen (one rule in `look.css`). The help link, its place, its words and its code are untouched.
+- **FIX:** the screen behind every page takes the page's own colour (two rules from `tools/gen-tokens.mjs`), so it also shows when he pulls the page down past its top, and on the main screens. The help link, its place, its words and its code are untouched.
 GUARD: `tests/e2e/help-strip.spec.ts` (reads the pixels beside, above and below the link; failed in light and dark before)

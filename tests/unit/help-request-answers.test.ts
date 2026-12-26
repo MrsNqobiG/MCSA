@@ -117,6 +117,16 @@ describe('another tab logs him out and what this phone kept is gone (F261)', () 
       fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); if (!up) throw new Error('no signal'); return json(200, { ok: true, line: 'sentNoReply' }); }) as unknown as typeof fetch });
     return { r, states, refs, signal: () => { up = true; for (const f of [...on]) f(); }, listeners: () => on.size, end: () => { r.cancel(); g.window = was; } };
   }
+  it('its next try is on its way when the kept copy goes: "sending", never "saved", and then what became of it', async () => {
+    vi.useFakeTimers(); let answer = (_: Response) => {}, n = 0; const states: string[] = [];
+    const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: (x: string) => { states.push(x); }, fetchImpl: (() => new Promise<Response>((ok) => { n++; answer = ok; })) as never } as never);
+    try {
+      void r.start(); await vi.advanceTimersByTimeAsync(10); answer(html(502)); await vi.advanceTimersByTimeAsync(7000);
+      expect([n, states.at(-1)]).toEqual([2, 'queued']);
+      r.keptIsGone(); expect(states.at(-1)).toBe('sending');
+      answer(html(502)); await vi.advanceTimersByTimeAsync(10); expect(states.at(-1)).toBe('notSaved');
+    } finally { r.cancel(); vi.useRealTimers(); }
+  });
   it('it was kept: he is told at once that it is not, it goes when signal is back, though every attempt was spent', async () => {
     vi.useFakeTimers(); const p = await page();
     try {

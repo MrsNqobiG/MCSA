@@ -9198,3 +9198,12 @@ GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
 **Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
 - DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
 GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
+### L841 — A professional can offer a man another time for a session (PR-22) (26 Dec 2026)
+Operator, 26 Dec 2026, "Yes, change those pages" (the /expert booking pages). The layout of PR-22 lists "Propose another time". ⟦COPY-UNREVIEWED⟧
+- **Limits first:** only for a request, not for a session already confirmed (he can still call that off). Only from the six set times a day over the next five days: a professional can't set his own hours yet. One offer at a time. There are no SMS reminders. The man gets the notice in the app only, so he may see it late.
+- **NOW:** "Offer another time" on a request. The man reads which time can't happen and which can, and says yes, picks another time, or cancels. The offered time is kept for him and the old one is free at once.
+- **Only the man's yes books it.** The professional can't confirm his own offer, on any page or through the API. An offer no longer waits at his desk or counts as a request he left unanswered.
+- **What he never learns:** if the man has a session with somebody else at that time, the professional is not told. The man is, when he says yes. Migration 0186 changes one index for this.
+GUARD: `tests/tier1/booking-expert.test.ts` (five tests, all failed before)
+GUARD: `tests/e2e/expert-bookings.spec.ts`

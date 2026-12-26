@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
+import pg from 'pg';
 import { submitForm } from './targets';
 
 /**
@@ -58,6 +59,8 @@ const lost = (context: BrowserContext) => context.route('**/api/auth/signout', a
 const none = (context: BrowserContext) => context.route('**/api/auth/signout', (r) => r.abort());
 const logOut = async (page: Page) => { await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); };
 const cleared = (page: Page) => expect(page.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible();
+/** how many requests MCSA holds under this reference */
+const tickets = async (ref: string) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE client_ref = $1', [ref])).rows[0].n; } finally { await db.end(); } };
 const goHome = (page: Page) => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
 const consent = async (page: Page) => expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
 
@@ -104,12 +107,14 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
 /** he confirmed the log-out, MCSA ended his sign-in but the reply was lost, he pressed "I'm not safe" on HELP, and he closed the app there */
 async function closedOnHelp(page: Page, context: BrowserContext, a: string) {
   await consent(page); await open(page, 'settings', a); await page.waitForLoadState('networkidle');
-  await context.route('**/api/crisis/tickets', (r) => r.abort()); await lost(context);
+  await context.route('**/api/crisis/tickets', (r) => r.abort());
+  let go = () => {}; const onHelp = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/auth/signout', async (r) => { await onHelp; await r.fetch().catch(() => {}); await r.abort().catch(() => {}); }); // the reply is lost, once he is on HELP
   const over = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/auth/signout')); await logOut(page); await page.locator('.help-badge').click();
-  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1); await over; await page.waitForTimeout(500);
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1); go(); await over; await page.waitForTimeout(500);
   expect(await owed(page)).toBe('s');
   const next = await context.newPage(); await page.close(); await context.unroute('**/api/auth/signout'); await context.unroute('**/api/crisis/tickets');
-  const sent: string[] = []; context.on('request', (r) => { if (r.url().includes('/api/crisis/tickets')) sent.push(r.postData() ?? ''); });
+  // one request may be sent again when a page goes away under it: it is the same one, by its reference, and MCSA keeps it once
+  const sent: string[] = []; context.on('request', (r) => { if (!r.url().endsWith('/api/crisis/tickets') || r.method() !== 'POST') return; const ref = String(r.postDataJSON()?.clientRef); if (!sent.includes(ref)) sent.push(ref); });
   return { next, sent };
 }
 for (const first of ['/', '/journal']) test(`the reply to his log-out was lost and he asked for a person before he closed the app; next it is opened at ${first}: his things are gone, the other man's stay, his request waits for him`, async ({ page, context }) => {
@@ -119,7 +124,7 @@ for (const first of ['/', '/journal']) test(`the reply to his log-out was lost a
   await expect(next.getByText("Something saved on this phone hasn't been sent. Sign in to send it.")).toBeVisible();
   await expect(next.locator('body')).not.toContainText(new RegExp(`${m.a}|${m.b}|request for a person|nothing was deleted`));
   expect(await waiting(next)).toBe(1); expect(sent).toEqual([]); expect(await stores(next)).toContain(m.bGoals);
-  await signIn(next, m.a); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); await next.waitForTimeout(1000); expect(sent).toHaveLength(1);
+  await signIn(next, m.a); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); await next.waitForTimeout(1000); expect(sent).toHaveLength(1); expect(await tickets(sent[0])).toBe(1);
   await next.goto('/journal'); await expect(next.getByLabel('Write what you want')).toBeEnabled(); await expect(main(next)).not.toContainText('Words of');
   await context.clearCookies(); await signIn(next, m.b); await next.goto('/journal'); await expect(main(next)).toContainText('Words of the other man');
 });
@@ -135,7 +140,7 @@ for (const opened of [true, false]) test(`the same, and the other man is next${o
 test('the same, and he signs in again himself without opening the app first: his request goes once', async ({ page, context }) => {
   const a = name(); await join(page, a); await write(page, 'Words of the man who leaves');
   const { next, sent } = await closedOnHelp(page, context, a);
-  await signIn(next, a); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); await next.waitForTimeout(1000); expect(sent).toHaveLength(1); expect(await owed(next)).toBeNull();
+  await signIn(next, a); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); await next.waitForTimeout(1000); expect(sent).toHaveLength(1); expect(await tickets(sent[0])).toBe(1); expect(await owed(next)).toBeNull();
 });
 
 for (const how of ['full before he asks', 'full only once he has asked']) test(`the phone's storage is ${how}, so little can be written down: his log-out still takes only his`, async ({ page, context }) => {

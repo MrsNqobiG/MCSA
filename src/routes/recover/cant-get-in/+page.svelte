@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-25 Can't get back in (Gemini batch 04 part 3, reviewed 19 Dec 2026). Words and links only: no field, no lookup by
      any detail, and it does not touch recovery itself (the real recovery is /recover, unchanged; this page only links to
      it). Never a dead end: start fresh (ON-27), the help numbers, or back to /recover with a spare key. -->
@@ -14,7 +15,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="cant-in" data-screen-code="ON-25">
+  <main class="cant-in lk-open" data-screen-code="ON-25">
     <h1>{copy.title}</h1>
 
     <section class="panel" role="note">
@@ -37,9 +38,9 @@
 
 <style>
   .cant-in { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .ico { color: var(--t-accent); }
-  .honest { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
+  .honest { margin: 0; font: 500 calc(32px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-text); }
   .detail { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .back-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }

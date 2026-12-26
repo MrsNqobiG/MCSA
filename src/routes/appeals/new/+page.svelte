@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MS-20 "Ask for a second look". F5 (22 Dec 2026): real, POST /api/notices/[id]/second-look. One tap is enough; the answers are
      optional. A heavy-words check is not a decision against him, so it has no notice and never comes here. -->
 <script lang="ts">
@@ -40,7 +41,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="appeal-new" data-screen-code="MS-20" data-state={got?.state ?? 'loading'}>
+  <main class="appeal-new lk-open" data-screen-code="MS-20" data-state={got?.state ?? 'loading'}>
     <h1>Ask for a second look</h1>
     {#if got?.state === 'ok'}
       {#if canAsk(got.notice)}
@@ -68,7 +69,7 @@
 
 <style>
   .appeal-new { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-direction: column; gap: 8px; }

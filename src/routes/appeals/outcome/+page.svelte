@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MS-21 Second look: the outcome. F5 (22 Dec 2026): real, GET /api/notices/[id]. The answer always comes with its reason. No
      time is promised while it waits (H17). -->
 <script lang="ts">
@@ -19,7 +20,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="appeal-out" data-screen-code="MS-21" data-state={got?.state ?? 'loading'} data-outcome={look?.state ?? 'none'}>
+  <main class="appeal-out lk-open" data-screen-code="MS-21" data-state={got?.state ?? 'loading'} data-outcome={look?.state ?? 'none'}>
     <h1>Your second look</h1>
     {#if got?.state === 'ok'}
       <section class="panel" aria-live="polite">
@@ -46,8 +47,8 @@
 
 <style>
   .appeal-out { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .headline { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  .headline { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
 </style>

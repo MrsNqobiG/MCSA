@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MJ-16 "Brothers want to back you". F6 (22 Dec 2026): real, POST /api/rally/[post]/answer. ?post=<id>, his own post only. Yes and
      Not now weigh the same; nobody is told what he answered. A moderator opens the words after his yes (rally.ts). -->
 <script lang="ts">
@@ -35,7 +36,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="rally-conf" data-screen-code="MJ-16" data-state={got?.state ?? 'loading'} data-answer={rally?.answer ?? 'none'}>
+  <main class="rally-conf lk-open" data-screen-code="MJ-16" data-state={got?.state ?? 'loading'} data-answer={rally?.answer ?? 'none'}>
     <h1>{copy.title}</h1>
     {#if post && rally}
       <p class="lede">{copy.lead}</p>
@@ -62,8 +63,8 @@
   .rally-conf > [aria-live]:empty { display: none; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-sm); }
   .pair [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--t-text); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .words { white-space: pre-wrap; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel .words { white-space: pre-wrap; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
 </style>

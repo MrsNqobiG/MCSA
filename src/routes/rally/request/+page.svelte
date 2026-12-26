@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MJ-15 Ask for a rally. F6 (22 Dec 2026): real, POST /api/rally/[post]. ?post=<id>. A moderator gets it at once; the man himself
      is asked first (MJ-16) and what he answers is never shown here. -->
 <script lang="ts">
@@ -30,7 +31,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="rally-req" data-screen-code="MJ-15" data-state={got?.state ?? 'loading'} data-rally-ask={post?.rallyAsk}>
+  <main class="rally-req lk-open" data-screen-code="MJ-15" data-state={got?.state ?? 'loading'} data-rally-ask={post?.rallyAsk}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if post}
@@ -57,8 +58,8 @@
 
 <style>
   .rally-req { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .words { white-space: pre-wrap; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel .words { white-space: pre-wrap; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
 </style>

@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N5 Free webinars, no account (first drafted by Gemini, batch 03; reviewed 19 Dec 2026). One-tap 18+ confirmation
      before content (AGE_POLICY 18_PLUS; help stays reachable before it). Demo talks only, labelled: no recordings exist
      yet, so there is no player and no "save for offline" (Gemini's button saved nothing). The transcript can be read
@@ -46,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="webinars" data-screen-code="N5" data-age-confirmed={confirmed18 ? 'true' : 'false'}>
+  <main class="webinars lk-open" data-screen-code="N5" data-age-confirmed={confirmed18 ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">Demo data · no recordings yet</p>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
@@ -166,12 +167,12 @@
   .webinars { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .w-card { width: 100%; min-height: 64px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
-  .w-card[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
-  .w-title { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+  .w-card { width: 100%; min-height: 64px; padding: 14px 16px; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
+  .w-card[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--w-ember); border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .w-title { font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); }
   .w-meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
@@ -184,4 +185,7 @@
   .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .tx-box { display: flex; flex-direction: column; gap: 8px; }
   .tx-box summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; font-size: calc(15px * var(--lk-a)); cursor: pointer; }
+  .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; text-decoration: underline; }
+  .demo-chip { max-width: 100%; }
+  .webinars :is(h1, h2, .chip, .lk-btn, .demo-chip) { overflow-wrap: anywhere; min-width: 0; }
 </style>

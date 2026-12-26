@@ -8098,3 +8098,10 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G121 — "Pull up to the fire": one challenge, rally questions, second looks, webinars, co-sign, Goodbye, signed out (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts and challenges. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eleven pages without cards. The strong thing is the days left, the words of the post, the talk's title, the Plan he is asked to back. The talk he picked keeps its ring. Words, order and every rule are as they were.
+- **NOT TOUCHED:** the help pages, Ask an expert, the grootman's own co-sign page and Report a post (others are rebuilding those), and the Tools page.
+- **DEFECT (already there):** "All challenges", "Switch it on" and "Back to start" were 18 to 20 px high, and "Switch it on" was told apart by colour alone; Webinars was wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-last.spec.ts` (all five failed on the old pages), `tests/e2e/cosign-brother.spec.ts` (unchanged)

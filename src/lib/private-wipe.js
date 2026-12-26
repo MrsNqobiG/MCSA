@@ -182,9 +182,10 @@ export async function leavingMan(handle) {
   } catch { return false; }
 }
 const MARK = 'mcsa.journal.mark.v1'; // private-store.js: which stores were made under this phone's present life
-/** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
-export function makeRoom() {
-  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
+/** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked.
+ *  @param {boolean} [everything] an account deletion: its own note (leave-check.ts) stays until the clearing is written down */
+export function makeRoom(everything = false) {
+  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
@@ -213,7 +214,7 @@ export function beginClearing(everything = false, ended = false) {
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
     if (!(w && Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now <= SLOTS)) w = null;
     if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); if (ended) localStorage.setItem(OUT, owed); return false; } // whose? finishClearing crosses it off
-    if (!everything) makeRoom(); // a deletion's own note (leave-check.ts) stays until the clearing is written down
+    makeRoom(everything);
     let names = Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), back = null;
     const keep = [OUT, BEGUN];
     if (!everything && w && (w.out || w.men.some(Boolean))) {

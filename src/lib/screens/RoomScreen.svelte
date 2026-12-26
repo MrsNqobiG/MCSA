@@ -1,18 +1,22 @@
 <!-- R7: A10 Room (a Fireside) in the approved look. Today's tabs, members, resources, messages, Report on every message,
-     the message box and every handler come from the same view model (v); only the look is new. -->
+     the message box and every handler come from the same view model (v); only the look is new. Since 25 Dec the head is the band he
+     tapped on Rooms (docs/design/fire-2026-12-25); the messages below it are the next step. -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import Photo from '$lib/look/Photo.svelte';
   let { v } = $props();
+  const SLOT = new Set(['father', 'mind', 'rel', 'growth', 'money', 'faith', 'bmj']);
 </script>
 
-<div class="lk" data-screen-label="A10 Room" data-motion>
+<div class="lk lk-open" data-screen-label="A10 Room" data-motion>
   <div role="heading" aria-level="1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">{v.room.name}</div>
   <header class="head">
-    <div class="top">
-      <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
-      <button class="title" data-action="goRoomSettings" onclick={v.goRoomSettings}><span class="nm">{v.room.name}</span><span class="lk-meta">{v.room.desc}</span></button>
-      <span class="lk-stack faces">{#each v.room.avs as a}<img src={a} alt="" width="28" height="28" />{/each}</span>
+    <div class="top lk-band lk-dark-zone">
+      {#if SLOT.has(v.room.id)}<Photo slot={`room-${v.room.id}`} w={v.room.id === 'bmj' ? 720 : 340} h={v.room.id === 'bmj' ? 360 : 420} />{/if}
+      <button class="lk-ibtn flat lk-on-photo" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
+      <button class="title lk-on-photo" data-action="goRoomSettings" onclick={v.goRoomSettings}><span class="nm">{v.room.name}</span><span class="lk-meta">{v.room.desc}</span></button>
+      <span class="lk-stack faces lk-on-photo">{#each v.room.avs as a}<img src={a} alt="" width="28" height="28" />{/each}</span>
     </div>
     <div class="tabs">
       {#each v.roomTabs as rt}
@@ -70,12 +74,14 @@
 </div>
 
 <style>
-  .head { padding: 52px 0 0; background: var(--t-surface); box-shadow: var(--lk-lift); position: relative; z-index: 1; }
-  .top { display: flex; align-items: center; gap: var(--rel-xs); padding: 0 16px 0 8px; }
-  .title { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; border: 0; background: transparent; padding: 0; text-align: left; color: var(--t-text); }
-  .nm { font: 500 calc(26px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
+  .head { background: var(--t-page); border-bottom: 1px solid var(--lk-hair); position: relative; z-index: 1; }
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; gap: 4px; min-height: 144px; padding: 48px var(--lk-m) 16px calc(var(--lk-m) - 12px); view-transition-name: lk-room; }
+  /* very large text: the faces go under the name before a word is broken */
+  .title { flex: 1 1 min-content; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; border: 0; background: transparent; padding: 0; text-align: left; color: var(--t-text); }
+  .nm { font: 500 calc(32px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: break-word; }
+  .faces { margin-left: auto; }
   .faces img { width: 28px; height: 28px; }
-  .tabs { display: flex; gap: var(--rel-2xs); padding: 6px 20px 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs { display: flex; gap: var(--rel-2xs); padding: 8px var(--lk-m); overflow-x: auto; scrollbar-width: none; }
   .tab { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(14px * var(--lk-a)); white-space: nowrap; }
   .tab.on { color: var(--t-text); background: var(--t-wash); }
   .body { padding-top: 14px; padding-bottom: calc(96px * var(--lk-a)); }

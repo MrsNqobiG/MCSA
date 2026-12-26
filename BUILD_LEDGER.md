@@ -8064,8 +8064,9 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
 
 ## L884 — a professional's paper over 1 MB was refused by the live server, while the app told him 5 MB is fine (26 Dec 2026)
-**Limits first:** tried on the built server with the image's own limit, on this machine, not in the container and not behind Fly's proxy. No real slow phone line: the time is worked out, not measured. On main the app still shows him nothing when a paper fails; that is fixed on another builder's branch (`sayPro`) and left to it.
+**Limits first:** tried on the built server with the image's own limit, on this machine, not in the container and not behind the host's proxy. No real slow phone line: the time is worked out, not measured. On main the app still shows him nothing when a paper fails; that is fixed on another builder's branch (`sayPro`) and left to it.
 - **DEFECT 1:** `BODY_SIZE_LIMIT` in the Dockerfile was 1 MB. A photo or scan between 1 and 5 MB got `400 bad_request`, however often he tried. The browser tests could not see it: their server has another limit. Listed in the ASVS map (5.1.1) and worklist #72.
 - **DEFECT 2:** the phone gave up after 30 seconds. 5 MB in 30 s needs about 1.4 Mbit/s up; on a slower line he could never finish. Now 4 minutes, enough at 200 kbit/s.
 - **FIX:** the image takes 6 MB; `src/lib/server/body-cap.ts` holds every other request at 1 MB, before anything reads it, and answers `413 too_big` with the way to help. A request that does not say its size is read up to 1 MB and goes on whole. The papers route is as strict as it was: signed in, an expert, 12 an hour, 5 MB, checked by its first bytes.
+- **To check at the first deployment:** a 5 MB paper on a slow line through Render.
 GUARD: `tests/tier1/upload-size-real.test.ts` (reads the limit from the Dockerfile; 4 of 5 failed before) and `tests/unit/paper-time.test.ts`

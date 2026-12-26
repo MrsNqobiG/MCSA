@@ -174,7 +174,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|
 | 5.1.1 | L2 | Document permitted file types, extensions, sizes per upload | **PARTIAL** | Only in code comments (`src/lib/server/experts.ts:13-19,25-26`; `src/routes/api/expert/credentials/+server.ts:7-11`): PDF/JPEG/PNG, 5 MB. The live server takes that size too (L884). |
-| 5.2.1 | L1 | Accept only files of a processable size | **MET** | Content-Length pre-check and 5 MB cap (`src/routes/api/expert/credentials/+server.ts:16-23`; `src/lib/server/experts.ts:58`); 1 MB request body limit in production (`Dockerfile:12`); `tests/tier1/experts.test.ts:69` ("too large is refused"). |
+| 5.2.1 | L1 | Accept only files of a processable size | **MET** | Content-Length pre-check and 5 MB cap (`src/routes/api/expert/credentials/+server.ts:16-23`; `src/lib/server/experts.ts:58`); the image takes no body over 6 MB (`BODY_SIZE_LIMIT`, `Dockerfile`), and every route but this one stops at 1 MB (`src/lib/server/body-cap.ts`); `tests/tier1/experts.test.ts:69` ("too large is refused"), `tests/tier1/upload-size-real.test.ts`. |
 | 5.2.2 | L1 | Extension matches expected; content matches type | **MET** | Extension allowlist must equal the magic-byte sniff (`src/lib/server/experts.ts:31-36,59-62`); `tests/tier1/experts.test.ts:69`. |
 | 5.2.3 | L2 | Check archives against uncompressed size and file count | **N/A** | No archive format is accepted (5.2.2). |
 | 5.3.1 | L1 | Uploaded files never executed as server code | **MET** | Stored under `CREDENTIAL_DIR`, outside `static/`, mode 0600 (`src/lib/server/experts.ts:28,66-70`); served only through an authorised route with a sandbox CSP. |

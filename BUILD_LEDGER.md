@@ -8294,3 +8294,9 @@ GUARD: `tests/tier1/experts.test.ts` (failed before), `tests/unit/distroless-ima
 - **Now:** "Next" carries the last ticket he saw (its tier then, when it came to the microsecond, and its id), looks nothing up, and goes on from there. The page number and "tickets 46 to 95" are worked out from what is really ahead. A link to a ticket that is gone, or nonsense, still gives a real page.
 - Tests: with 60 requests raised and those he had seen closed before each "Next", the old build missed 7 men who had waited the whole time; the new one misses none. The same with the last man he saw deleted (8 missed by the first version), and with all 60 in one millisecond.
 - GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/unit/queue-page.test.ts`
+
+## L823 — the experts page lists every verified expert, and each can be found by name (26 Dec 2026)
+**Limits first:** search still shows at most 30 results (`MAX` in `src/lib/mockup-runtime/search.js`) and does not say there are more: an expert's name finds him, but "counsellor" shows only the first 30. Not changed here. The list is not paged, and the app does not compress it: 105 KB for 1,000 made-up experts on the real server build (115 KB in the review, with other made-up names), about 21 KB for 200. It needs pages before about 200 experts. Only a check of the list itself is kept as a test.
+- **DEFECT:** the list stopped at the first 100 names in alphabetical order. The experts page and search have only that list, so a verified expert after the 100th was on no page and in no search, and nothing said so. Found when the onboarding test failed in a test database holding more than 100.
+- **FIX (`src/lib/server/experts.ts`):** no cut-off. Each expert is let in by a person's decision, so the list grows slowly.
+- GUARD: `tests/tier1/experts.test.ts` (101 more experts: 92 were listed before, 101 now)

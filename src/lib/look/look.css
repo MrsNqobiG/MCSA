@@ -216,3 +216,20 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 [data-backdrop='workshop'] { background: color-mix(in srgb, var(--t-line) 26%, var(--t-surface)); }
 [data-backdrop='stadium-lights'] { background: color-mix(in srgb, var(--t-text) 20%, var(--t-surface)); }
 [data-backdrop='plain-stone'] { background: var(--t-wash); }
+
+/* "Pull up to the fire" (operator, 25 Dec: docs/design/fire-2026-12-25). A screen rebuilt to it carries lk-open: open rows
+   and thin lines instead of cards, and one margin. A box stays only where it does a job. */
+.lk-open { --lk-m: 22px; }
+@media (max-width: 345px) { .lk-open { --lk-m: 16px; } }
+.lk-open .lk-card { margin-inline: var(--lk-m); }
+.lk-head { padding: 48px var(--lk-m) 18px; }
+.lk-head .lk-title { margin-top: 12px; }
+.lk-head .lk-title + p { margin-top: 6px; }
+.lk-act { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+.lk-act svg { flex: none; color: var(--w-ember-text); }
+.lk-act.quiet { color: var(--t-muted); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }
+.lk-act.quiet svg { color: inherit; }
+/* on: the drawing fills and leans, and the word is underlined, so it never rests on colour */
+.lk-act[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.lk-act[aria-pressed="true"] svg { fill: color-mix(in srgb, var(--w-ember) 45%, transparent); rotate: -8deg; }
+.lk-act .n { font-weight: 500; color: var(--t-muted); font-variant-numeric: tabular-nums; }

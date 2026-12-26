@@ -41,7 +41,7 @@ test('a check-in: one tap, one request', async ({ page }) => {
   await page.locator('[data-action="openCheckin"]').click();
   const w = writes(page);
   const answered = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/checkin');
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay", as privacy-checkin.spec.ts taps it
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // "Okay", as privacy-checkin.spec.ts taps it
   expect((await answered).status()).toBe(200);
   await page.waitForTimeout(2000);
   expect(w).toEqual(['POST /api/checkin']);

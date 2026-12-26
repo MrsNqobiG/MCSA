@@ -21,7 +21,7 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-import { QUEUE as DB, SPARE, opening, settled, tagOf as manTag, wipeDb } from './private-wipe.js';
+import { QUEUE as DB, SPARE, openedAt, opening, settled, tagOf as manTag, unchanged, wipeDb } from './private-wipe.js';
 
 const ITEMS = 'items';
 const KEYS = 'keys';
@@ -149,8 +149,9 @@ export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
   const db = await open();
   try {
-    const tag = await tagOf(db, handle); // first: a transaction opened before an await has closed by the time it is used
-    await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).put({ tag }, HINT));
+    const was = await openedAt(db), tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
+    await unchanged(tx, was);
+    await done(tx.objectStore(KEYS).put({ tag }, HINT));
   } finally { db.close(); }
 }
 
@@ -182,6 +183,7 @@ export async function enqueue(path, body, owner, opts = {}) {
   if (!ownerOf(owner) && !byHint) throw new Error('not queueable without an owner');
   const db = await open();
   try {
+    const was = await openedAt(db);
     /** @type {{ owner?: string, ownerTag?: string }} */
     let who = { owner: ownerOf(owner) };
     if (byHint) {
@@ -192,7 +194,9 @@ export async function enqueue(path, body, owner, opts = {}) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now() }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
-    await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).add({ iv, ct }));
+    const tx = db.transaction([ITEMS, KEYS], 'readwrite');
+    await unchanged(tx, was); // he logged out in another tab: this one's words are not kept after it
+    await done(tx.objectStore(ITEMS).add({ iv, ct }));
   } finally {
     db.close();
   }

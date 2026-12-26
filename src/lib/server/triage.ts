@@ -192,21 +192,18 @@ const PROGRESS_KINDS: readonly string[] = ['contact', 'still_with_him'];
 /** First-to-claim: atomic — exactly one expert wins the UPDATE. ST5: a Tier-1 claim is a LEASE (lease_until). */
 export async function claimTicket(ticketId: string, expertId: string): Promise<boolean> {
   const clinical = getPool('clinical');
+  // the claim and its line in the request's log are one statement: a claim nobody can trace is no claim (F292)
   const { rowCount } = await clinical.query(
-    `UPDATE clinical.crisis_tickets
-       SET status = 'claimed', claimed_by = $2, claimed_at = now(),
-           lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) WHEN derived_from = '${CHECK_IN}' THEN now() + make_interval(secs => $4) ELSE NULL END
-     WHERE id = $1 AND status IN ('open','broadcast','fallback')`,
+    `WITH won AS (
+       UPDATE clinical.crisis_tickets
+         SET status = 'claimed', claimed_by = $2, claimed_at = now(),
+             lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) WHEN derived_from = '${CHECK_IN}' THEN now() + make_interval(secs => $4) ELSE NULL END
+       WHERE id = $1 AND status IN ('open','broadcast','fallback') RETURNING id, claimed_by
+     ) INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'claimed', jsonb_build_object('expertId', claimed_by) FROM won`,
     [ticketId, expertId, claimLeaseSeconds(), checkInLeaseSeconds()]
   );
   const won = (rowCount ?? 0) > 0;
-  if (won) {
-    await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'claimed', $2)`, [
-      ticketId,
-      JSON.stringify({ expertId })
-    ]);
-    await auditEvent(expertId, 'ticket.claimed', { ticketId });
-  }
+  if (won) await auditEvent(expertId, 'ticket.claimed', { ticketId });
   return won;
 }
 

@@ -8111,6 +8111,13 @@ GUARD: `tests/unit/triage-routing.test.ts`
 **FIX (`care.ts`, `triage.ts`):** the message, the request and the conversation are saved together or not at all, under the lock on his request. A failure is an error and nothing is kept, so his second press does all of it. Two presses at once are still one message and one notice.
 GUARD: `tests/tier1/half-saved.test.ts`
 
+### F292 — A request could be claimed with no line in the log saying who took it (26 Dec 2026)
+**Limits first:** the audit log is another store, so it can't be part of the same step. If it can't be written, the entry is kept and tried again (AD1), as before; if the server stops in the moment between the two, that entry is missing. The request's own log then still says who took it.
+
+**DEFECT (found by the helper session, L847):** the claim was saved, then its line. If the second step failed, the professional held the request, their second press said "yours", and neither the request's log nor the audit log ever said so.
+**FIX (`claimTicket()`, `triage.ts`):** one statement does both. If the line can't be written the request is still free for anybody on call, and the second press claims it. First to claim still wins, by the same condition.
+GUARD: `tests/tier1/half-saved.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

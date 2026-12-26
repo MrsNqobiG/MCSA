@@ -10,7 +10,7 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLI
 if (!HAVE_DB) console.error('TIER-1 half-saved SKIPPED: databases not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('one tap, saved whole or not at all', () => {
-  let owner: pg.Client, care: typeof import('../../src/lib/server/care');
+  let owner: pg.Client, care: typeof import('../../src/lib/server/care'), triage: typeof import('../../src/lib/server/triage');
   const count = async (sql: string, v: unknown[]) => (await owner.query(sql, v)).rowCount;
   const kinds = async (t: string) => (await owner.query('SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 ORDER BY at, id', [t])).rows.map((r) => r.kind as string);
   /** while `run` runs, the database refuses this event on this request */
@@ -32,7 +32,7 @@ describe.skipIf(!HAVE_DB)('one tap, saved whole or not at all', () => {
   }
 
   beforeAll(async () => {
-    care = await import('../../src/lib/server/care');
+    [care, triage] = [await import('../../src/lib/server/care'), await import('../../src/lib/server/triage')];
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); };
   });
 
@@ -68,5 +68,20 @@ describe.skipIf(!HAVE_DB)('one tap, saved whole or not at all', () => {
     } finally { await hold.end(); }
     expect((await care.ownThreads(c.he))[0].closed).toBe(false);
     expect(await count(`SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = $1 AND m.created_at >= (SELECT max(at) FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'thread_closed')`, [c.t]), 'newer than the ending').toBe(1);
+  });
+
+  it('a claim whose line in the log can not be written is no claim: the request is still free, and the second press takes it', async () => {
+    const pro = randomUUID(), { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    expect(await refusing('claimed', ticketId, () => triage.claimResult(ticketId, pro))).toBe('error');
+    expect.soft((await owner.query('SELECT status, claimed_by FROM clinical.crisis_tickets WHERE id = $1', [ticketId])).rows[0]).toEqual({ status: 'broadcast', claimed_by: null });
+    expect(await triage.claimResult(ticketId, pro)).toBe('won'); expect(await triage.claimResult(ticketId, pro)).toBe('yours');
+    expect((await owner.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'claimed'`, [ticketId])).rows).toEqual([{ meta: { expertId: pro } }]);
+    expect(await count(`SELECT 1 FROM audit.log WHERE event_type = 'ticket.claimed' AND meta->>'ticketId' = $1`, [ticketId])).toBe(1);
+  });
+
+  it('the check: two professionals at once: one claim, one line in the log, naming the one who has it', async () => {
+    const [a, b] = [randomUUID(), randomUUID()], { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    const got = await Promise.all([triage.claimResult(ticketId, a), triage.claimResult(ticketId, b)]); expect([...got].sort()).toEqual(['taken', 'won']);
+    expect((await owner.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'claimed'`, [ticketId])).rows).toEqual([{ meta: { expertId: got[0] === 'won' ? a : b } }]);
   });
 });

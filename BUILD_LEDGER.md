@@ -8125,3 +8125,10 @@ GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/a
 - FINDING: on `a430b16e` two tests in `slow-log-out.spec.ts` found `mcsa-queue` on the phone after a log-out. A page left while that store was still opening makes the app empty it instead of deleting it (L795). The tests leave the home page that early. 4 of 24 runs here, and 3 of 24 on `14b7c091`, so it is not new. In all 7 the store held no item, only the "emptied" mark and sometimes a new unused key.
 - **FIX (test only):** four checks now let off a store only if it has that mark, nothing in any other table and no other key. A store with an item, a note, a hint, no mark, or nothing at all still fails (each tried).
 GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F277 — "gone after a log-out" is asked in one place, in every test that asks it (26 Dec 2026)
+**Limits first:** test only; nothing in the app changes. Eleven tests in `slow-log-out.spec.ts` need a delete that is held up; if Firefox had a store left open at that moment they would fail in their set-up. That has not been seen, and they are not changed.
+- FINDING: after L842, CI's Firefox failed on `dm.spec.ts` (F20) for the same reason: `mcsa-messages` was emptied, not deleted. Forced here 4 of 4: no message, no key, only the mark. Left to chance: 0 of 50.
+- To find the rest at once, the tests that log out or delete were run in Firefox on a throwaway build in which every store counts as left open. Ten files had the weakness, L842's four checks among them: the messages store can also hold this phone's random number, written by a later look.
+- **Now:** `tests/e2e/left.ts` holds L842's check, for all of them. In Firefox only, a store is let off if it has the mark, nothing in any other table, and no key but a new unused one and, in the private stores, that number. The same sweep then found none.
+GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/dm.spec.ts`

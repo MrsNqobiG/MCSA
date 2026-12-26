@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
+import { leftOf } from './left';
 
 /**
  * L795: a log-out whose delete takes over 3 s leaves "this phone still needs clearing" written down (F206), and every open of the app
@@ -14,20 +15,6 @@ test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — th
 const PASS = 'correct horse battery', name = () => 'sl_' + Math.random().toString(36).slice(2, 10);
 const owed = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
 const stores = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
-/** Stores a log-out has not dealt with. In Firefox a store still being opened when its page left is emptied, not deleted (private-wipe.js, L795), and
- *  these tests leave a page that early: 4 of 24 runs. So a store is let off only with the app's own "emptied" mark on it, nothing in any other
- *  table, and no key but the mark and a new unused one. Other browsers never write that mark: there it must really be gone. */
-const notGone = (page: Page) => page.evaluate(async () => {
-  const bad: string[] = [];
-  for (const { name } of await indexedDB.databases()) {
-    const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(name!); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const inside: string[] = [];
-    for (const t of [...db.objectStoreNames]) for (const k of await new Promise<IDBValidKey[]>((ok, no) => { const r = db.transaction(t).objectStore(t).getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })) inside.push(`${t}/${k}`);
-    db.close();
-    if (!inside.includes('keys/emptied') || inside.some((k) => k !== 'keys/emptied' && k !== 'keys/k')) bad.push(`${name}: ${inside.join(', ') || 'still there'}`);
-  }
-  return bad;
-});
 const tag = (handle: string) => createHash('sha256').update('mcsa-whose|' + handle.toLowerCase()).digest('hex').slice(0, 16);
 /** opens the app, and waits until it has asked who is here and written down whose records these are */
 async function open(page: Page, screen = 'home', handle = '') {
@@ -125,7 +112,7 @@ test('what the last man left is really gone once the delete can finish (this mus
   await expect(page.locator('main')).not.toContainText('Words of the first man');
   // no store left has his words' tables under a place that is not the next man's
   const his = await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!); return w.now ? 'mcsa-journal~' + w.now : 'mcsa-journal'; });
-  expect((await stores(page)).filter((n) => n?.startsWith('mcsa-journal') && n !== his)).toEqual([]);
+  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => n !== his)).toEqual([]);
 });
 
 test('nothing owed: "I\'m not safe" is kept, and still there at the next open (the check the two above rest on)', async ({ page }) => {
@@ -282,7 +269,7 @@ test('he logs out before the server has said who is here, and nothing on the pho
   let ask = () => {}; const asked = new Promise<void>((ok) => { ask = ok; }); await context.addInitScript((t) => { if (!sessionStorage.getItem('named')) { sessionStorage.setItem('named', '1'); document.cookie = `mcsa_named=${t}; path=/; secure; samesite=strict`; } }, tag(a));
   await page.route('**/api/me', () => { ask(); }); await page.goto('/?screen=settings'); await asked; expect(await page.evaluate(() => [localStorage.getItem('mcsa.whose.v1'), document.cookie.includes('mcsa_named=')])).toEqual([null, true]); // all three together
   const out = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); expect((await out).ok()).toBe(true);
-  await expect.poll(async () => { await page.waitForTimeout(300); return owed(page); }).toBeNull(); expect(await theme(page)).toBeNull(); expect(await notGone(page)).toEqual([]);
+  await expect.poll(async () => { await page.waitForTimeout(300); return owed(page); }).toBeNull(); expect(await theme(page)).toBeNull(); expect(await leftOf(page)).toEqual([]);
 });
 
 test('Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once', async ({ page, context, browserName }) => {
@@ -319,7 +306,7 @@ test('his journal, goals, messages and home are open in other tabs when the only
   await journal.goto('/journal'); await expect(main(journal)).toContainText('Words of the first man'); await messages.goto('/messages'); await expect(main(messages)).toBeVisible(); await messages.waitForLoadState('networkidle'); await home.goto('/?screen=home'); await home.waitForLoadState('networkidle');
   await journal.getByLabel('Write what you want').fill('Half a thought'); await slowOut(page); await over(page);
   for (const [t, what] of [[journal, 'journal'], [goals, 'goals'], [messages, 'messages']] as [Page, string][]) await t.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 10_000 }).catch(() => { throw new Error(`${what} stayed open`); });
-  await expect(home.locator('body')).not.toContainText(goal); for (const t of tabs) await expect(t.locator('body')).not.toContainText(/Words of the first man|Half a thought|Walk with my son/); expect(await notGone(page)).toEqual([]);
+  await expect(home.locator('body')).not.toContainText(goal); for (const t of tabs) await expect(t.locator('body')).not.toContainText(/Words of the first man|Half a thought|Walk with my son/); expect(await leftOf(page)).toEqual([]);
   await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.getByLabel('Write what you want')).toHaveValue(''); await page.goto('/goals'); await expect(main(page)).not.toContainText(goal);
 });
 
@@ -327,14 +314,14 @@ test('a journal page that heard nothing of the log-out keeps nothing, and leaves
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);
   await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page); await expect(main(other)).toContainText('Words of the first man');
-  await other.getByLabel('Write what you want').fill('Late words'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForURL((u) => u.pathname === '/'); expect(await notGone(page)).toEqual([]);
+  await other.getByLabel('Write what you want').fill('Late words'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForURL((u) => u.pathname === '/'); expect(await leftOf(page)).toEqual([]);
 });
 
 test('a journal page brought back by the Back button after a log-out leaves', async ({ page, context }) => {
   const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
   await deaf(other);
   await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page);
-  await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); expect(await notGone(page)).toEqual([]); // the browser's own event, sent by hand: Playwright turns the kept pages off
+  await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); expect(await leftOf(page)).toEqual([]); // the browser's own event, sent by hand: Playwright turns the kept pages off
 });
 
 const homeOf = (page: Page) => page.locator('.phone[data-screen="home"]'), outAt = async (p: Page) => { await p.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 }); await expect(p.locator('.phone[data-screen="landing"]')).toBeVisible(); };
@@ -382,6 +369,6 @@ test('the phone\'s storage is full, so nothing can be written down: his log-out 
   await page.evaluate(() => { for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(`fill.${n}.${i}`, 'x'.repeat(n)); } catch { break; } });
   expect(await page.evaluate(() => { try { localStorage.setItem('one.more.key', 'x'); return true; } catch { return false; } }), 'it is really full').toBe(false);
   await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect((await stores(page)).filter((n) => n?.startsWith('mcsa-journal'))).toEqual([]);
+  expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.') || k === 'mcsa.whose.v1'))).toEqual([]);
 });

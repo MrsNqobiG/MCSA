@@ -2,11 +2,20 @@
      never "confirmed" before the professional has. The calendar file is built on the phone, with no name and no health words. -->
 <script lang="ts">
   import OneBooking from '$lib/components/OneBooking.svelte';
-  import { BOOKINGS_FLOW, buildCalendarIcs, canCancel, canRate, isPast, type Booking } from '$lib/bookings-flow.js';
+  import { BOOKINGS_FLOW, buildCalendarIcs, canCancel, canRate, changeBooking, isPast, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
   const copy = BOOKINGS_FLOW.hp26;
   let one = $state<ReturnType<typeof OneBooking>>();
   let said = $state(''), now = $state(0);
+  let busy = $state(false);
+  /** L841: his yes to the time the professional put forward, for the time on his screen */
+  async function yes(b: Booking) {
+    if (busy || !b.startsAt) return;
+    busy = true;
+    const r = await changeBooking(fetch, { accept: b.id, at: b.startsAt });
+    await one?.load(); busy = false; one?.top();
+    await one?.say(r.ok ? copy.offerTaken : whyBooking(r.reason));
+  }
   function download(b: Booking) {
     const ics = buildCalendarIcs({ uid: b.id, start: b.startsAt });
     if (!ics) { void one?.say(copy.noTime); return; }
@@ -23,7 +32,10 @@
   {#snippet children(b)}
     {@const id = encodeURIComponent(b.id)}
     {#if b.askFirst}<a class="primary" href="/bookings/questions?id={id}">Two quick questions</a>{/if}
-    {#if canCancel(b) && !isPast(b, now)}
+    {#if b.offered && !isPast(b, now)}
+      <button type="button" class="primary" disabled={busy} onclick={() => yes(b)}>{busy ? 'Working…' : copy.yesToOffer}</button>
+      <a class="ghost" href="/bookings/change?id={id}">{copy.otherThanOffer}</a>
+    {:else if canCancel(b) && !isPast(b, now)}
       <a class="ghost" href="/bookings/reminders?id={id}">{b.remindDay || b.remindHour ? 'Change my reminders' : 'Add reminders'}</a>
       <button type="button" class="ghost" onclick={() => download(b)}>{copy.addCalendarLabel}</button>
       <p class="small">{copy.calendarPrivacyNote}</p>

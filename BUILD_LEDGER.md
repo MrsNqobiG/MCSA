@@ -9221,3 +9221,12 @@ Operator, 26 Dec 2026, "Fix the test". Test only: the app and its limit are not 
 - **DEFECT (in the test):** it adds a room straight into the database and posts there at once. The app looks for new rooms at most every 5 seconds, so right after `room-pins.spec.ts`, which causes such a look, the post was refused as `bad_room`. Run in that order, it failed both times (26 Dec).
 - **FIX:** only that answer to the first post is asked again, once a second, for up to 8 seconds. Any other refusal still fails at once.
 GUARD: `tests/e2e/spam-burst.spec.ts`
+
+### L841 — A professional can offer a man another time for a session (PR-22) (26 Dec 2026)
+Operator, 26 Dec 2026, "Yes, change those pages" (the /expert booking pages). The layout of PR-22 lists "Propose another time". ⟦COPY-UNREVIEWED⟧
+- **Limits first:** only for a request, not for a session already confirmed (he can still call that off). Only from the six set times a day over the next five days: a professional can't set his own hours yet. One offer at a time. There are no SMS reminders. The man gets the notice in the app only, so he may see it late.
+- **NOW:** "Offer another time" on a request. The man reads which time can't happen and which can, and says yes, picks another time, or cancels. The offered time is kept for him and the old one is free at once.
+- **Only the man's yes books it.** The professional can't confirm his own offer, on any page or through the API. An offer no longer waits at his desk or counts as a request he left unanswered.
+- **What he never learns:** if the man has a session with somebody else at that time, the professional is not told. The man is, when he says yes. Migration 0186 changes one index for this.
+GUARD: `tests/tier1/booking-expert.test.ts` (five tests, all failed before)
+GUARD: `tests/e2e/expert-bookings.spec.ts`

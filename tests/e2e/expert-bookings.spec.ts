@@ -39,6 +39,32 @@ test('a request is confirmed, saved to his calendar and called off, and the man 
   } finally { await ec.close(); await mc.close(); }
 });
 
+test('L841 (PR-22): he offers another time, and it is booked only when the man says yes', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const origin = baseURL!, VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL: origin };
+  const ec = await browser.newContext(VP), mc = await browser.newContext(VP);
+  try {
+    const e = await ec.newPage(), expert = await signInAsSyntheticExpert(e);
+    test.skip(!expert, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+    const man = 'eo_' + Math.random().toString(36).slice(2, 10);
+    expect((await mc.request.post('/api/auth/signup', { headers: { origin }, data: { handle: man, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy();
+    const soon = new Date(Date.now() + 3 * 86_400_000), day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][soon.getUTCDay()];
+    expect((await mc.request.post('/api/bookings', { headers: { origin }, data: { expertHandle: expert, mode: 'Text', day, time: '13:15' } })).ok()).toBeTruthy();
+
+    await e.goto('/expert/bookings'); const row = e.locator('li[data-booking]', { hasText: man });
+    await row.getByText('Offer another time').click(); await clean(e);
+    const pick = row.getByLabel('Your open times'), to = await pick.locator('option').nth(3).textContent(); await pick.selectOption({ label: to! });
+    await row.getByRole('button', { name: `Offer this time to ${man}` }).click(); await expect(e.getByRole('status')).toContainText('It is not booked until he says yes.');
+    await expect(row).toContainText('You offered him this time.'); await expect(row.getByRole('button', { name: /^Confirm/ })).toHaveCount(0); await clean(e);
+
+    const m = await mc.newPage(); await m.goto('/bookings'); await expect(m.locator('main')).toContainText("They can't make the time you asked for, but they can do this one."); await clean(m);
+    await m.getByRole('link', { name: new RegExp(`^Answer ?: ${expert}`) }).click(); await expect(m.getByRole('link', { name: 'Pick another time, or cancel' })).toBeVisible(); await clean(m);
+    await m.getByRole('button', { name: 'Yes, book this time' }).click(); await expect(m.locator('.said')).toHaveText('Booked. The professional is told.');
+    await expect(m.locator('main')).toHaveAttribute('data-booking-status', 'confirmed'); await expect(m.locator('main')).toContainText('Confirmed by the professional.'); await clean(m);
+    await e.goto('/expert/bookings'); await expect(row.getByRole('link', { name: `Add to my calendar: ${man}` })).toBeVisible();
+  } finally { await ec.close(); await mc.close(); }
+});
+
 test('F166: he pauses and men no longer find him; he comes back', async ({ browser, baseURL }) => {
   const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL };
   const ec = await browser.newContext(VP);

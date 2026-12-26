@@ -9203,3 +9203,9 @@ GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.
 - **DEFECT:** when a page's code does not load, the page says so after 12 seconds (F65). With the calm setting on it never did, on pages that also load `hero-boot.js`, such as sign-in. Since `7389ea02` the timer in `theme-boot.js` used a short name, `h`, that `hero-boot.js` sets to nothing on those pages, so the timer failed. Not on main (`f873c290`): 10 of 10 runs pass there, 10 of 10 failed on this build.
 - **FIX:** the timer asks for the page itself when it runs.
 GUARD: `tests/unit/access-boot.test.ts`, `tests/e2e/stalled-files.spec.ts`
+
+### L843 — The registration check's browser test knows the page's own words again (26 Dec 2026)
+Operator, 26 Dec 2026, "fix the old label in admin-access.spec.ts". Test only: the page is not changed.
+- **DEFECT (in the test):** `e7b2fd0c` changed the label on purpose to "Note (he can read this; never the number)", because the professional can read that note. The test still looked for "Note (never the number)", waited, and ran out of time.
+- **FIX:** the test looks for the page's own label.
+GUARD: `tests/e2e/admin-access.spec.ts`

@@ -21,7 +21,7 @@ test('a registration that is due is looked up again, and the list says so', asyn
   const due = page.locator(`[data-due="${expert}"]`); await expect(due).toBeVisible(); await expect(page.locator('main')).toContainText(admin as string); await clean(page);
   await due.getByLabel('Why you need his number').fill('synthetic six month check'); await due.getByRole('button', { name: 'Show the number' }).click();
   await expect(due.getByRole('status')).toContainText('Registration number:'); await clean(page);
-  await due.getByLabel('Still registered').check(); await due.getByLabel('Note (never the number)').fill('synthetic: found him'); await due.getByRole('button', { name: 'Save the check' }).click();
+  await due.getByLabel('Still registered').check(); await due.getByLabel('Note (he can read this; never the number)').fill('synthetic: found him'); await due.getByRole('button', { name: 'Save the check' }).click();
   await expect(page.getByRole('status')).toContainText('Saved. His next check is due in 6 months.'); await expect(due).toHaveCount(0);
   await expect(page.locator('li', { hasText: expert as string })).toContainText('still registered'); await clean(page);
 });

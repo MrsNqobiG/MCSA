@@ -10,7 +10,7 @@ export type Goes = { journal: number; goals: number; unsent: number; asked: bool
 const GOING = new Set(['send', 'delete', 'receipts', 'block', 'mute', 'report', 'note', 'post']);
 const soon = <T>(job: Promise<T>): Promise<T | null> => Promise.race([job.catch(() => null), new Promise<null>((ok) => setTimeout(ok, 3000, null))]);
 /**
- * F270 (operator, 29 Nov to 1 Dec: "Let it complete", "One more try first", "wait and date them"): a request for a person that has not gone
+ * F280 (operator, 29 Nov to 1 Dec: "Let it complete", "One more try first", "wait and date them"): a request for a person that has not gone
  * gets one more try before a log-out, and the try has an end. `live`: what the page itself says of it; `again`: send what waits now, the kept
  * one too; `no`: did MCSA refuse one. 'none': nothing was waiting. 'sent' only on MCSA's own yes ('alone': without his name, so nobody can
  * write back). 'ask': this phone cannot say what is kept on it, so he is asked (30 Nov, "Ask him").

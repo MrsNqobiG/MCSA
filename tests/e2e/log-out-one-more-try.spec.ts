@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 
 /**
- * F270: a request for a person that has not gone when he logs out. The operator: "Let it complete" (29 Nov), "One more try first" (30 Nov),
+ * F280: a request for a person that has not gone when he logs out. The operator: "Let it complete" (29 Nov), "One more try first" (30 Nov),
  * "wait and date them" (1 Dec). A log-out used to delete it. One try, with an end; then his own choice, told plainly; the numbers all the while.
  */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-/** F270: what the one more try may say (log-out.ts). It never says "sent" on anything but MCSA's yes, and it always ends. */
+/** F280: what the one more try may say (log-out.ts). It never says "sent" on anything but MCSA's yes, and it always ends. */
 let kept: () => Promise<Record<string, number>> = async () => ({});
 vi.mock('../../src/lib/offline-queue.js', () => ({ keptByPath: () => kept() }));
 vi.mock('../../src/lib/LogOutPanel.svelte', () => ({ default: {} }));

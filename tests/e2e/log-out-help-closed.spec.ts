@@ -151,7 +151,7 @@ for (const when of ['before', 'while']) test(`another tab logs him out ${when} h
   await page.getByRole('button', { name: /not safe/i }).first().click();
   if (when === 'while') await page.waitForFunction(() => (window as unknown as { waits?: boolean }).waits); else await expect.poll(() => waiting(page)).toBe(1);
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
-  if (when === 'before') await other.getByRole('button', { name: STILL }).click({ timeout: 25_000 }); // F270: one more try first, then he says it a second time
+  if (when === 'before') await other.getByRole('button', { name: STILL }).click({ timeout: 25_000 }); // F280: one more try first, then he says it a second time
   await other.waitForURL((u) => u.pathname === '/' && !u.search); // the phone is cleared, or he has waited long enough for it
   if (when === 'while') await page.evaluate(() => (window as unknown as { go: () => void }).go());
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
@@ -173,7 +173,7 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await expect(other.getByRole('button', { name: STILL })).toBeVisible({ timeout: 25_000 });
   if (onItsWay) await expect.poll(() => tries, { timeout: 40_000, message: 'its next try is on its way' }).toBe(2);
-  await other.getByRole('button', { name: STILL }).click(); // F270: one more try first, then he says it a second time
+  await other.getByRole('button', { name: STILL }).click(); // F280: one more try first, then he says it a second time
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });

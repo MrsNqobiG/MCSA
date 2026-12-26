@@ -136,7 +136,7 @@ async function hold(context: BrowserContext, names: string[]) {
     for (const n of all) g.held.push(await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(n); r.onupgradeneeded = () => { r.result.createObjectStore(n === 'mcsa-queue' ? 'items' : 'entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }, names);
   return () => tab.close();
 }
-/** `asked`: his request for a person waits on this phone, so he is asked a second time after one more try (F270) */
+/** `asked`: his request for a person waits on this phone, so he is asked a second time after one more try (F280) */
 const slowOut = async (page: Page, asked = false, when = async () => {}) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); if (asked) { const b = page.getByRole('button', { name: 'Log out: my request will not be sent' }); await expect(b).toBeVisible({ timeout: 25_000 }); await when(); await b.click(); } await page.waitForURL((u) => u.pathname === '/' && !u.search); };
 const over = (page: Page) => expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
 const theme = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.theme.v1'));

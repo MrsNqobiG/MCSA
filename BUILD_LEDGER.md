@@ -9168,3 +9168,23 @@ GUARD: `tests/tier1/supervision.test.ts`, `tests/e2e/supervision.spec.ts`
 - **Found by the browser test:** a partner signing his own lesson was shown the words an admin signs.
 - Also: "Traditional healers" is a kind of partner now, as the screens list decided.
 GUARD: `tests/tier1/partners.test.ts`, `tests/e2e/partners.spec.ts`
+
+### F270 — studies: a register with an ethics gate, and a man's own yes, no and leaving (RS-02, ST-10, ST-11, ST-12, ST-13) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ ⟦NEEDS-SOURCE: an ethics committee's own consent wording⟧
+**Limits first.** Nothing is collected for any study: there is no survey, no recording and no file for a researcher, and every page says so. No lawyer and no ethics committee has read the page where a man joins a study, and nobody is named to hold the link between him and his research number. The approval letter is not uploaded: an admin types the committee and the reference and writes how he checked it. There is no researcher sign-in. How long a closed study may keep the link is open. Joining needs signal and says so; leaving does too, and is not kept to be sent later.
+- **BUILT:** one admin writes a study down; a different one opens it, after saying how he checked the ethics approval (`/admin/studies`). Its words can't change after that. A man finds open studies himself under "Research: your say" in his privacy centre; nobody picks or invites him, so his rooms and his use of the app are never used to find him. Yes and no have the same weight. For an interview he says yes to one session at a time.
+- **Leaving destroys the link.** His yes makes a random research number. No page, file or log gives it out, not even his own download. When he leaves it is gone, and he is not asked again. That also works for a closed study, and while he is banned.
+- **Staff see totals only:** rounded to 5, none under 10, never who. The log says that he joined a study, never which.
+- F269 is the Crisis builder's code, so this one is F270.
+GUARD: `tests/tier1/studies.test.ts`, `tests/e2e/studies.spec.ts`
+
+### F271 — research requests: code in, only a checked table out (N76, with parts of RS-04 and N68) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** Made-up data only: no real man's data is behind it, and every page says so. The app never runs the code. A person runs it outside the app and types the counts, so a wrong count typed is a wrong count released, unless the second admin sees it. The table takes counts only, so there is no check for one man who makes up most of a sum. The overlap check looks for the same group name in the same study: a group with another name, or in another study, gets past it. A researcher has no account: whoever holds the link can read the answer. How long a link takes code (30 days) is a stand-in, and so is how long code is kept.
+- **BUILT:** an admin makes a link for one open study. The researcher opens it with no account, sends a question and his code once, and follows it: submitted, running, released. The link is kept only as a fingerprint.
+- **The check:** under 10 is hidden, a zero too; the rest is rounded to 5; if one group is hidden, the next smallest is hidden with it; totals are refused; a group that is already out in the same study with another number is refused. Only the checked table is stored.
+- **Two people:** the admin who did the check can't release it. The database refuses that too. Saying no needs a reason, and the researcher reads it.
+- No rows about men leave, and there is no file to download.
+- **Found and fixed on the way:** `static/plain-forms.js` read `form.method`. A field named "method" hides that, so the form skipped the check for signal and what was typed could be lost. It reads the attribute now. The test failed first.
+- **Open, not explained:** in Chromium the press on "Start the draft" hung twice in the first runs of this test (the page waited for an answer until the test ended). It did not come back in about 470 presses in the same order and 24 more runs of the two tests. The cause is not known.
+GUARD: `tests/tier1/research-requests.test.ts`, `tests/e2e/research-requests.spec.ts`

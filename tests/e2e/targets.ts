@@ -134,6 +134,7 @@ export const TARGETS: Target[] = [
   { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
   { name: '/profile/aims', url: '/profile/aims', group: 'native' }, // F172, N98
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
+  { name: '/privacy/research', url: '/privacy/research', group: 'native' }, // F270, ST-10
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
   { name: '/privacy/details', url: '/privacy/details', group: 'native' }, // F155, ST-18
   { name: '/bookings/details', url: '/bookings/details', group: 'native' }, // F155, N28 (no id)
@@ -220,6 +221,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/registration (signed in)', url: '/expert/registration', group: 'staff' }, // F253, PR-05
   { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38
   { name: '/admin/lessons/partner (signed in)', url: '/admin/lessons/partner', group: 'staff' }, // F251, CP-04
+  { name: '/admin/studies (signed in)', url: '/admin/studies', group: 'staff' }, // F270, RS-02
   { name: '/admin/partners (signed in)', url: '/admin/partners', group: 'staff' }, // F268, CP-01, CP-02
   { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10
   { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66
@@ -233,6 +235,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
+  { name: '/studies/request/[code]', url: '/studies/request/synthetic-link', group: 'native' }, // F271, N76: opened by a researcher, no account
   { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
   { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
   { name: '/expert/referrals (signed in)', url: '/expert/referrals', group: 'staff' }, // F222, PR-33, PR-34

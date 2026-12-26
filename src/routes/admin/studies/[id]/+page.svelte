@@ -1,0 +1,58 @@
+<script lang="ts">
+  import '$lib/plain-page.css';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
+  import { FMT_DATE_TIME } from '$lib/sa-time';
+  import { STATE } from '$lib/study-says';
+  import { stateOf } from '$lib/request-says';
+  import type { Words } from '$lib/server/studies';
+  let { data, form } = $props();
+  const s = $derived(data.s), k = $derived((form && 'kept' in form && form.kept ? form.kept : s) as Words | null), typed = $derived((form && 'typed' in form ? form.typed : undefined) as { at: string; format: string; recorded: string } | undefined), ready = $derived(!!(s?.about && s.collects && s.ethicsBy && s.ethicsRef));
+  const DID: Record<string, string> = { saved: 'Saved. Men do not see it.', open: 'It is open. Men can read it and join.', session: 'The session is added.', closed: 'It is closed. Nobody can join.' }, many = (n: number | null) => (n === null ? 'Fewer than 10 men joined.' : `About ${n} men joined.`);
+</script>
+
+<!-- RS-02 One study (F270). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
+<svelte:head><title>{s?.title ?? 'A study'}</title></svelte:head>
+<HelpLink />
+<PlainForms />
+<main class="plain-page" data-screen-code="RS-02">
+  <h1>{s?.title ?? 'A study'}</h1>
+  {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.did && DID[data.did]}<p class="box" role="status">{DID[data.did]}</p>{/if}
+  {#if !s || !k}<p class="box" role="alert">This study could not be loaded. Open it again in a moment.</p>
+  {:else}
+    <p data-state={s.status}>{STATE[s.status]}. {s.tier === 'B' ? 'Questions over some time' : 'Interviews or group talks'}.</p>
+    {#if s.status === 'draft'}
+      <form method="POST" action="?/save" class="fields"><input type="hidden" name="version" value={s.version} />
+        <label>Name men will see<input name="title" required maxlength={data.most.title} value={k.title} /></label>
+        <label>The study in plain words<textarea name="about" rows="6" maxlength={data.most.about}>{k.about}</textarea></label>
+        <label>What would be collected<textarea name="collects" rows="4" maxlength={data.most.collects}>{k.collects}</textarea></label>
+        <p>At most 3 questions a day, for 7 days in a row, and never in quiet hours.</p>
+        <label>The ethics committee that approved it<input name="ethicsBy" maxlength={data.most.by} value={k.ethicsBy} /></label>
+        <label>Its reference<input name="ethicsRef" maxlength={data.most.ref} value={k.ethicsRef} /></label>
+        <button class="ghost">Save the draft</button></form>
+      <h2>Open it to men</h2>
+      {#if s.mine}<p>You wrote or changed this last, so a different admin must open it.</p>
+      {:else if !ready}<p>Something is still missing. Fill it in first.</p>
+      {:else}<form method="POST" action="?/open" class="fields"><input type="hidden" name="version" value={s.version} /><label>How did you check the ethics approval?<textarea name="how" rows="3" required maxlength={data.most.how}>{form && 'how' in form ? form.how : ''}</textarea></label><p>The words can’t change after this.</p><button>Open it to men</button></form>{/if}
+      <form method="POST" action="?/drop" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, delete this draft.</label><button class="ghost">Delete the draft</button></form>
+    {:else}
+      <h2>What men read</h2><p class="msg">{s.about}</p><p class="msg"><b>What would be collected:</b> {s.collects}</p>
+      <h2>Ethics approval</h2><p>{s.ethicsBy}. Reference: {s.ethicsRef}. How it was checked: {s.checkedHow}</p>
+      {#if s.tier === 'B'}<h2>Who joined</h2><p>{many(s.joined)} You never see who.</p>
+      {:else}<h2>Sessions</h2>{#if s.sessions.length}<ul class="rows">{#each s.sessions as x (x.id)}<li><b>{FMT_DATE_TIME.format(new Date(x.at))}{x.past ? ', passed' : ''}</b><span>{x.format}. Recorded: {x.recorded}. {many(x.joined)}</span></li>{/each}</ul>{:else}<p>None yet.</p>{/if}
+        {#if s.status === 'open'}<form method="POST" action="?/session" class="fields"><label>Day and time (South African time)<input type="datetime-local" name="at" required value={typed?.at ?? ''} /></label><label>How it is held<input name="format" required maxlength={data.most.format} value={typed?.format ?? ''} /></label><label>What is recorded<input name="recorded" required maxlength={data.most.recorded} value={typed?.recorded ?? ''} /></label><button class="ghost">Add the session</button></form>{/if}{/if}
+      <h2>Research requests</h2><p>A researcher sends code and gets back only a checked table. Made-up data only.</p>
+      {#if form && 'link' in form && form.link}<div class="box" role="status"><p>Send this link to the researcher. It is shown once, and takes code for 30 days.</p><p class="msg" data-link>{form.link}</p></div>{/if}
+      {#if data.requests.length}<ul class="rows">{#each data.requests as r (r.id)}<li data-request={r.state}><a class="back" href="/admin/studies/request/{r.id}">{r.team}</a><span>{stateOf(r)}.</span></li>{/each}</ul>{:else}<p>None yet.</p>{/if}
+      {#if s.status === 'open'}<form method="POST" action="?/link" class="fields"><label>Which team is it for?<input name="team" required maxlength="80" value={form && 'team' in form ? form.team : ''} /></label><button class="ghost">Make a link</button></form>{/if}
+      {#if s.status === 'open'}<h2>Close it</h2><form method="POST" action="?/close" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, close it. It can’t be opened again.</label><button class="ghost">Close the study</button></form>{/if}
+    {/if}
+  {/if}
+  <a class="back" href="/admin/studies">Studies</a>
+</main>
+
+<style>
+  .plain-page .rows { gap: 0; } .plain-page .rows li { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; gap: 4px; }
+  input:not([type='checkbox'], [type='hidden']), textarea { width: 100%; box-sizing: border-box; } textarea { padding: 10px 12px; }
+  .plain-page .tick { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; } .plain-page .tick input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--ink); }
+</style>

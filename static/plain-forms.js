@@ -9,7 +9,7 @@
   document.addEventListener('submit', function (e) {
     var form = e.target, by = e.submitter, was = form.querySelector('[data-no-answer]');
     // only while a page that asked for this is open (PlainForms.svelte): a help form is never held up
-    if (alive || e.defaultPrevented || !document.querySelector('meta[name="plain-forms"]') || form.method !== 'post' || !form.requestSubmit || !window.AbortSignal || !AbortSignal.timeout) return;
+    if (alive || e.defaultPrevented || !document.querySelector('meta[name="plain-forms"]') || (form.getAttribute('method') || '').toLowerCase() !== 'post' || !form.requestSubmit || !window.AbortSignal || !AbortSignal.timeout) return;
     e.preventDefault();
     if (asking) return;
     asking = true;

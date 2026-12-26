@@ -12,12 +12,14 @@
       "note": "F55: same address as BM-27; under 5 voters no course is named; a vote with no signal is not queued, the page keeps his pick"
     },
     "ST-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "works",
+      "evidence": "/privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F270: plain words, what is collected, who sees it, how to leave, ethics reference, read aloud; yes with a receipt, no is never asked again. Wording waits for a lawyer and an ethics committee"
     },
     "ST-12": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "works",
+      "evidence": "/privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F270: a yes for one session at a time; a passed session is closed. Nothing is recorded by the app"
     },
     "N123": {
       "status": "partly",
@@ -35,8 +37,9 @@
       "note": "F268: his listing, his lessons, totals hidden under 10, \"I'm worried about him\". Bookings come later, as the entry says"
     },
     "N76": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+      "status": "partly",
+      "evidence": "/studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
+      "note": "F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter as a file is not built: its reference is on the study"
     },
     "X-11": {
       "status": "works",
@@ -1857,6 +1860,31 @@
       "status": "works",
       "evidence": "/admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
       "note": "F268: an admin types one in; the label can't be taken off; traditional healers are a kind"
+    },
+    "RS-02": {
+      "status": "partly",
+      "evidence": "/admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected"
+    },
+    "ST-10": {
+      "status": "partly",
+      "evidence": "/privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" (ST-14) is not built"
+    },
+    "ST-13": {
+      "status": "partly",
+      "evidence": "/privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
+      "note": "F270: leaving destroys the link at once. Not built: leaving with no signal, sent later"
+    },
+    "RS-04": {
+      "status": "partly",
+      "evidence": "/admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
+      "note": "F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console"
+    },
+    "N68": {
+      "status": "partly",
+      "evidence": "/admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
+      "note": "F271: two admins for research tables. Not built: one page with every kind of release"
     }
   }
 }

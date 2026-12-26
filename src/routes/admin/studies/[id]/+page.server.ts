@@ -1,0 +1,43 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
+import { requireStaff } from '$lib/server/authz';
+import { addSession, closeStudy, dropStudy, MOST, openStudy, register, saveStudy, type Study } from '$lib/server/studies';
+import { DOWN, NO } from '$lib/study-says';
+import { makeRequest, requestsOf, type Request } from '$lib/server/research-requests';
+import { NO as NO_REQUEST } from '$lib/request-says';
+
+// plain page: the app's own code is not loaded here
+export const csr = false;
+const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin role');
+/** RS-02 (F270): one study. Rounded totals, never who. */
+export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' }); const me = admin(locals), base = { most: MOST, did: url.searchParams.get('did') }; let s: Study | undefined, requests: Request[]; try { [[s], requests] = await Promise.all([register(me, params.id), requestsOf(me, params.id)]); } catch { return { ...base, s: null, requests: [] }; } if (!s) throw error(404, 'This study is not here any more.'); return { ...base, s, requests: requests.map((r) => ({ id: r.id, team: r.team, state: r.state, late: r.late })) };
+};
+const text = z.string().max(5000).catch(''), Save = z.object({ version: z.coerce.number().int(), title: text, about: text, collects: text, ethicsBy: text, ethicsRef: text }), Open = z.object({ version: z.coerce.number().int(), how: text });
+const Session = z.object({ at: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/), format: text, recorded: text }), Team = z.object({ team: text }), Sure = z.object({ sure: z.literal('yes') });
+const to = (id: string, did: string) => redirect(303, `/admin/studies/${id}?did=${did}`);
+export const actions: Actions = {
+  save: async ({ locals, params, request }) => {
+    const me = admin(locals), p = Save.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { version, ...kept } = p.data; let r; try { r = await saveStudy(me, params.id, version, kept); } catch { return fail(503, { message: DOWN, kept }); }
+    if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], kept }); throw to(params.id, 'saved');
+  },
+  open: async ({ locals, params, request }) => {
+    const me = admin(locals), p = Open.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { how } = p.data; let r; try { r = await openStudy(me, params.id, p.data.version, how); } catch { return fail(503, { message: DOWN, how }); }
+    if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], how }); throw to(params.id, 'open');
+  },
+  session: async ({ locals, params, request }) => {
+    const me = admin(locals), f = Object.fromEntries(await request.formData()), p = Session.safeParse(f); if (!p.success) return fail(400, { message: 'Choose a day and a time. Nothing was saved.' }); const typed = p.data; let r; try { r = await addSession(me, params.id, new Date(`${typed.at}:00+02:00`), typed.format, typed.recorded); } catch { return fail(503, { message: DOWN, typed }); }
+    if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], typed }); throw to(params.id, 'session');
+  },
+  link: async ({ locals, params, request, url }) => {
+    const me = admin(locals), { team } = Team.parse(Object.fromEntries(await request.formData())); let r; try { r = await makeRequest(me, params.id, team); } catch { return fail(503, { message: DOWN, team }); }
+    return r.ok ? { link: `${url.origin}/studies/request/${r.code}` } : fail(r.reason === 'moved' ? 409 : 400, { message: NO_REQUEST[r.reason], team });
+  },
+  close: async ({ locals, params, request }) => {
+    const me = admin(locals); if (!Sure.safeParse(Object.fromEntries(await request.formData())).success) return fail(400, { message: 'Tick the box first. Nothing changed.' }); let ok; try { ok = await closeStudy(me, params.id); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: NO.moved }); throw to(params.id, 'closed');
+  },
+  drop: async ({ locals, params, request }) => {
+    const me = admin(locals); if (!Sure.safeParse(Object.fromEntries(await request.formData())).success) return fail(400, { message: 'Tick the box first. Nothing changed.' }); let ok; try { ok = await dropStudy(me, params.id); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: NO.moved }); throw redirect(303, '/admin/studies?gone');
+  }
+};

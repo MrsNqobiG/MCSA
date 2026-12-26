@@ -358,7 +358,10 @@
     "staff/guide",
     "staff/practice",
     "staff/comfort",
-    "staff/status"
+    "staff/status",
+    "admin/studies",
+    "admin/studies/[id]",
+    "admin/studies/request/[id]"
   ],
   "ownAccount": [
     "expert/registration",

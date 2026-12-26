@@ -179,6 +179,14 @@
       "source": { "file": "BUILD_LEDGER.md", "quote": "each server has its own disk, so with two servers only the papers on the one that runs the clean-up go" }
     },
     {
+      "id": "research-sign-off",
+      "title": "Studies: a lawyer and an ethics committee approve what a man reads before he joins, and somebody is named to hold the link between a man and his research number",
+      "owner": "Operator + lawyer + ethics committee",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "No lawyer and no ethics committee has read the page where a man joins a study, and nobody is named to hold the link" }
+    },
+    {
       "id": "partner-sign-off",
       "title": "Community partners: a lawyer approves what they sign, a clinician approves what they read about a man who is not well, and the operator says who checks them",
       "owner": "Operator + lawyer + clinician",

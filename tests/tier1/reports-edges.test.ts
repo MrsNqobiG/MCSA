@@ -9,6 +9,7 @@ if (!HAVE_DB) console.error('TIER-1 reports-edges SKIPPED: database not configur
 
 describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
   let reports: typeof import('../../src/lib/server/reports'), op: pg.Pool, au: pg.Pool, owner: pg.Client, by: string, friend: string;
+  const shouts: string[] = [];
   const gone: string[] = []; // his posts, taken away at the end
   const mine: string[] = []; // taken away again: the moderators' list shows the 50 oldest, and other tests look for theirs in it
   beforeAll(async () => {
@@ -26,6 +27,7 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
     by = await join(); friend = await join();
     return async () => {
       await owner.query('DELETE FROM operational.posts WHERE id = ANY($1)', [gone]);
+      await owner.query('DELETE FROM operational.shoutouts WHERE id = ANY($1)', [shouts]);
       await owner.query('DELETE FROM operational.staff_notices WHERE account_id = $1', [friend]);
       await owner.query('DELETE FROM operational.reports WHERE target_ref = ANY($1)', [mine]);
       await Promise.all([op.end(), au.end(), owner.end()]);
@@ -186,5 +188,83 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
     expect(both.next).toBe(null);
     const first = await reports.decidedReports(mod, { before, limit: 1 });
     expect((await reports.decidedReports(mod, { before: first.next!, limit: 1 })).items).toEqual([both.items[1]]);
+  });
+
+  // L874: the rules in the database questions themselves, each shown by the row beside it that must be left alone
+  const MOD = () => ({ accountId: by, role: 'moderator' }), NOT_FOUND = { ok: false, reason: 'not_found' };
+  const shout = async (shown: 'private' | 'profile' | 'wall' = 'wall') => {
+    const ref = (await op.query(`INSERT INTO operational.shoutouts (from_id, to_id, line, shown_on) VALUES ($1, $2, 'a synthetic shoutout', $3) RETURNING id`, [friend, by, shown])).rows[0].id as string;
+    mine.push(ref); shouts.push(ref);
+    return ref;
+  };
+  const down = async (ref: string) => (await op.query('SELECT removed FROM operational.shoutouts WHERE id = $1', [ref])).rows[0].removed;
+  const rowOf = async (ref: string) => (await op.query('SELECT id FROM operational.reports WHERE target_ref = $1 ORDER BY created_at', [ref])).rows.map((r) => r.id as string);
+  const file = (who: string, kind: 'post' | 'shoutout' | 'member' | 'dm', ref: string, reason?: string) => reports.fileReport(who, { kind, ref, reason });
+
+  it('what is already gone cannot be reported: a deleted post, a deleted shoutout, one a moderator took down', async () => {
+    const gonePost = await post(friend), goneShout = await shout(), taken = await shout();
+    await op.query('UPDATE operational.posts SET deleted_at = now() WHERE id = $1', [gonePost]);
+    await op.query('UPDATE operational.shoutouts SET deleted_at = now() WHERE id = $1', [goneShout]);
+    await op.query('UPDATE operational.shoutouts SET removed = true WHERE id = $1', [taken]);
+    expect(await file(by, 'post', gonePost)).toEqual(NOT_FOUND);
+    for (const ref of [goneShout, taken]) expect(await file(by, 'shoutout', ref)).toEqual(NOT_FOUND);
+  });
+
+  it('a private shoutout: only the man who got it can report it, and nobody else learns it is there; one that is shown, anyone', async () => {
+    const quiet = await shout('private'), open = await shout('wall');
+    expect(await file(friend, 'shoutout', quiet)).toEqual(NOT_FOUND);
+    expect(await file(by, 'shoutout', quiet)).toEqual({ ok: true });
+    expect(await file(friend, 'shoutout', open)).toEqual({ ok: true });
+  });
+
+  it('a second report joins the first only when it is the same man, the same thing, and still open', async () => {
+    const ref = nobody();
+    expect(await file(by, 'member', ref)).toEqual({ ok: true });
+    expect(await file(friend, 'member', ref)).toEqual({ ok: true }); // another man
+    expect(await file(by, 'dm', ref)).toEqual({ ok: true }); // another kind of thing with the same name
+    expect(await file(by, 'member', ref.toUpperCase())).toEqual({ ok: true, already: true }); // however he wrote it
+    const other = nobody(); await reports.decideReport(MOD(), await reported('member', other), 'kept', 'a synthetic note');
+    expect(await file(by, 'member', other)).toEqual({ ok: true }); // the first is decided: this is news
+    expect(await rowOf(other)).toHaveLength(2);
+  });
+
+  it("the moderators' list: open ones only, the oldest first, what the post said before in the order he changed it, and no later man who took the name", async () => {
+    const ref = await post(friend), late = `Late_${id().slice(0, 8)}`; mine.push(late);
+    const [edited, named, decided] = [await reported('post', ref), await reported('member', late), await reported('member', nobody())];
+    await reports.decideReport(MOD(), decided, 'kept', 'a synthetic note');
+    for (const [body, at] of [['second', '2001-01-02'], ['first', '2001-01-01']]) await owner.query('INSERT INTO operational.post_edits (post_id, account_id, old_body, edited_at) VALUES ($1, $2, $3, $4)', [ref, friend, body, at]);
+    const { signUp } = await import('../../src/lib/server/identity');
+    expect(await signUp({ handle: late, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toMatchObject({ ok: true });
+    for (const [report, at] of [[decided, '1999-01-01'], [edited, '1999-01-02'], [named, '1999-01-03']]) await op.query('UPDATE operational.reports SET created_at = $2 WHERE id = $1', [report, at]);
+    const { items, subjects } = await reports.openReportsWithSubjects(2);
+    expect(items.map((r) => r.id)).toEqual([edited, named]);
+    expect(items[0].target?.before).toEqual(['first', 'second']);
+    expect(subjects).toEqual([friend]); // the post's author, and nobody for the name
+  });
+
+  it('a removal, and putting it back after a second look, touch that one post or shoutout and no other; a decision stands once', async () => {
+    const [p1, p2, s1, s2] = [await post(friend), await post(friend), await shout(), await shout()];
+    const rp = await reported('post', p1); await file(by, 'shoutout', s1); const [rs] = await rowOf(s1);
+    for (const report of [rp, rs]) expect(await reports.decideReport(MOD(), report, 'removed', 'a synthetic note', RULING)).toEqual({ ok: true });
+    expect([await hidden(p1), await hidden(p2), await down(s1), await down(s2)]).toEqual([true, false, true, false]);
+    expect(await reports.decideReport(MOD(), rp, 'kept', 'a second decision')).toEqual(NOT_FOUND);
+    await op.query('UPDATE operational.posts SET hidden = true WHERE id = $1', [p2]); await op.query('UPDATE operational.shoutouts SET removed = true WHERE id = $1', [s2]);
+    const db = await op.connect();
+    try { await reports.restoreAfterSecondLook(db, 'post', p1); await reports.restoreAfterSecondLook(db, 'shoutout', s1); } finally { db.release(); }
+    expect([await hidden(p1), await hidden(p2), await down(s1), await down(s2)]).toEqual([false, true, false, true]);
+  });
+
+  it('the decision log: no open report, no later man who took the name, and page after page each decision once, also when two fell in one moment', async () => {
+    const late = `Late_${id().slice(0, 8)}`; mine.push(late); const refs = [late, nobody(), nobody()];
+    for (const ref of refs) await reports.decideReport(MOD(), await reported('member', ref), 'kept', 'a synthetic note');
+    const open = nobody(); await reported('member', open);
+    const { signUp } = await import('../../src/lib/server/identity');
+    expect(await signUp({ handle: late, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toMatchObject({ ok: true });
+    await op.query(`UPDATE operational.reports SET decided_at = '1998-01-01T00:00:00Z' WHERE target_ref = ANY($1)`, [[...refs, open]]);
+    let before: string | undefined = `d${Date.parse('1998-01-01T00:00:01Z')}000.${id()}`; const seen: string[] = [], ids: string[] = [], who: string[] = [];
+    for (let i = 0; before && i < 5; i++) { const page = await reports.decidedReports(MOD(), { before, limit: 1 }); seen.push(...page.items.map((r) => r.ref)); ids.push(...page.items.map((r) => r.id)); who.push(...page.subjects); before = page.next ?? undefined; }
+    expect([...seen].sort()).toEqual([...refs].sort());
+    expect(ids).toEqual([...ids].sort().reverse());
+    expect(who).toEqual([]);
   });
 });

@@ -30,7 +30,7 @@
 import { getPool } from './db';
 import { seal, open } from './crypto';
 import { auditEvent } from './audit';
-import { CHECK_IN, recordProgress, reopenTicket } from './triage';
+import { CHECK_IN, recordProgress, openAgain, tellReopened } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
 import { lastMorning } from './morning';
@@ -96,7 +96,7 @@ export const CUT_SQL = `(t.owner_gone_at IS NOT NULL AND EXISTS (SELECT 1 FROM c
 
 type ThreadEvent = { kind: string } | undefined;
 const LAST = `SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind IN ('thread_closed', 'thread_reopened') ORDER BY at DESC, id DESC LIMIT 1`;
-const isClosed = async (ticketId: string) => ((await getPool('clinical').query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
+const isClosed = async (ticketId: string, db: Pick<ReturnType<typeof getPool>, 'query'> = getPool('clinical')) => ((await db.query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
 
 /** saidYes: it opened with his yes to a check-in, so no page may say he asked for help. */
 export type OwnThread = { id: string; at: Date; closed: boolean; saidYes: boolean; held: 'yes' | 'no' | 'closed' };
@@ -162,8 +162,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
     const prior = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     if (prior) return { ok: true, messageId: prior.id };
   }
-  const closed = await isClosed(input.ticketId);
-  if (closed && role === 'expert') return { ok: false, reason: 'closed' };
+  if (role === 'expert' && (await isClosed(input.ticketId))) return { ok: false, reason: 'closed' };
   // the expert's reply renews his claim (ST5 progress) — and only while the claim is still his; if it lapsed between the
   // read above and now, he is not a participant any more and nothing is written
   if (role === 'expert') {
@@ -174,21 +173,28 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const body = seal(PURPOSE, id, text);
   // PR-17: the first message of a professional to a man who asked before this morning
   const add = (db: Pick<typeof cl, 'query'>) => db.query(
-    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref, kind)
-     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN 'gentle' WHEN $3::text = 'expert' AND $8::timestamptz > (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)
+    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref, created_at, kind)
+     VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp(), CASE WHEN $7 THEN 'gentle' WHEN $3::text = 'expert' AND $8::timestamptz > (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)
        AND NOT EXISTS (SELECT 1 FROM clinical.care_messages WHERE ticket_id = $2 AND sender_role = 'expert') THEN 'morning' END) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id, kind`,
     [id, input.ticketId, role, input.senderId, body, ref, gentle, lastMorning()]);
-  let ins;
-  if (!gentle) ins = await add(cl);
+  let ins, back: Awaited<ReturnType<typeof openAgain>> = null;
+  if (!gentle && role === 'expert') ins = await add(cl);
   else {
-    // a gentle message is for a silence. Under the request's lock (a message of his needs that row too): if he has written since, it never goes
+    // under the request's lock, whole or not at all. His own message opens again what was closed, also while he was writing (PR-18): were that saved
+    // apart and lost, his second press would find the message there, say it went, and nobody would know. Timed when it is written, not when it
+    // began to wait, so it counts as newer than an ending it waited for.
+    // A gentle message is for a silence: if he has written since, it never goes
     const tx = await cl.connect();
     try {
       await tx.query('BEGIN');
       await tx.query(`SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE`, [input.ticketId]);
-      const last = (await tx.query(`SELECT id FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at DESC, id DESC LIMIT 1`, [input.ticketId])).rows[0]?.id ?? input.ticketId;
-      if (last !== input.gentleAfter) { await tx.query('ROLLBACK'); return { ok: false, reason: 'he_waits' }; }
+      const last = gentle && ((await tx.query(`SELECT id FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at DESC, id DESC LIMIT 1`, [input.ticketId])).rows[0]?.id ?? input.ticketId);
+      if (gentle && last !== input.gentleAfter) { await tx.query('ROLLBACK'); return { ok: false, reason: 'he_waits' }; }
       ins = await add(tx);
+      if (role === 'member' && ins.rows.length) {
+        back = await openAgain(input.ticketId, tx);
+        if (await isClosed(input.ticketId, tx)) await tx.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, at) VALUES ($1, 'thread_reopened', clock_timestamp())`, [input.ticketId]);
+      }
       await tx.query('COMMIT');
     } catch (e) { await tx.query('ROLLBACK').catch(() => {}); throw e; } finally { tx.release(); }
   }
@@ -197,9 +203,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
     const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     return { ok: true, messageId: won.id };
   }
-  // PR-18: his request was closed, also while he was writing: his message opens it again and the team is alerted
-  if (role === 'member') await reopenTicket(input.ticketId);
-  if (closed) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_reopened')`, [input.ticketId]);
+  if (back) await tellReopened(back); // the team is alerted
   await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId: id });
   if (ins.rows[0].kind && followCfg.tellHimOn && t.raised_by) await notify(t.raised_by, 'System', lines.care(), null, 'care'); // HP-10
   // the professional holding his request is told there is a message; with no live claim the alert ladder is already running

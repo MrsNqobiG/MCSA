@@ -8102,6 +8102,15 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`
 GUARD: `tests/tier1/alert-outbox.test.ts`
 GUARD: `tests/unit/triage-routing.test.ts`
 
+### F291 — His message could be kept while his closed request stayed closed, and nobody was told (26 Dec 2026)
+**Limits first:**
+- If the server stops in the moment between saving and telling, the professional who holds the request gets no notice on their phone. The message and the open conversation are there when they look, and a closed request still goes back to the team's alerts, because those are read from the store.
+- His message now waits its turn on his request, as a gentle message already did: moments, not measured under load.
+
+**DEFECT (found by the helper session, L847; the same on `main`):** a message in a conversation he had ended, or on a request the team had closed, was saved in one step and the reopening in the next. If the second step failed he saw an error; his second press found the message there and said it went. The conversation stayed closed and the professional was never told. **Where the team had closed the request, nobody on call was alerted at all.**
+**FIX (`care.ts`, `triage.ts`):** the message, the request and the conversation are saved together or not at all, under the lock on his request. A failure is an error and nothing is kept, so his second press does all of it. Two presses at once are still one message and one notice.
+GUARD: `tests/tier1/half-saved.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

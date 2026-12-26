@@ -92,6 +92,13 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
  * alerted as for a new one. Never by the system on its own. False when it was not closed.
  */
 export async function reopenTicket(ref: string, q: Q = getPool('clinical'), by: 'id' | 'client_ref' = 'id'): Promise<boolean> {
+  const back = await openAgain(ref, q, by);
+  if (back) await tellReopened(back);
+  return back !== null;
+}
+type Back = { id: string; severity_tier: number | null };
+/** The clinical half alone, for a caller whose own transaction it belongs to: `tellReopened` once that has committed. */
+export async function openAgain(ref: string, q: Q, by: 'id' | 'client_ref' = 'id'): Promise<Back | null> {
   const { rows } = await q.query(
     `WITH back AS (
        UPDATE clinical.crisis_tickets SET status = CASE WHEN severity_tier = 1 THEN 'broadcast' ELSE 'open' END,
@@ -101,10 +108,11 @@ export async function reopenTicket(ref: string, q: Q = getPool('clinical'), by: 
        INSERT INTO clinical.ticket_events (ticket_id, kind)
        SELECT b.id, v.kind FROM back b CROSS JOIN (VALUES (1, 'reopened'), (2, 'broadcast')) AS v(o, kind) WHERE v.kind = 'reopened' OR b.severity_tier = 1 ORDER BY v.o RETURNING 1
      ) SELECT id, severity_tier FROM back`, [ref, triageCfg.tier1TimeoutSeconds]);
-  if (!rows.length) return false;
-  await auditEvent('system', 'ticket.reopened', { ticketId: rows[0].id });
-  if (rows[0].severity_tier !== 1) await tellOfRequests([rows[0].id]);
-  return true;
+  return (rows[0] as Back) ?? null;
+}
+export async function tellReopened(back: Back): Promise<void> {
+  await auditEvent('system', 'ticket.reopened', { ticketId: back.id });
+  if (back.severity_tier !== 1) await tellOfRequests([back.id]);
 }
 
 /** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */

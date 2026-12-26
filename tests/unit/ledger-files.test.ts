@@ -35,6 +35,11 @@ describe('the ratchet reads both places', () => {
     const r = repo({ 'ledger/L2.md': text });
     expect(r.ok).toBe(false); expect(r.says).toContain(says);
   });
+  it('an F or G entry is its own file; one that hides a second entry inside it fails', () => {
+    expect(repo({ 'ledger/F9.md': '## F9 — new\nDEFECT: x\nGUARD: `there.test.ts`\n' }).says).toContain('2 ledger entries; 2 record');
+    expect(repo({ 'ledger/F9.md': '## F9 — new\n\n### G9 — another\n' })).toMatchObject({ ok: false, says: expect.stringContaining('ledger/F9.md') });
+    expect(repo({ 'ledger/F1.md': '## F1 — again\n' }, OLD + '\n### F1 — under L1\n')).toMatchObject({ ok: false, says: expect.stringContaining('F1 is already in BUILD_LEDGER.md') });
+  });
   it('a number the old log already holds, and a file with another name, fail', () => {
     expect(repo({ 'ledger/L1.md': '## L1 — again\n' })).toMatchObject({ ok: false, says: expect.stringContaining('L1 is already in BUILD_LEDGER.md') });
     expect(repo({ 'ledger/notes.md': '## L2 — new\n' })).toMatchObject({ ok: false, says: expect.stringContaining('ledger/notes.md') });

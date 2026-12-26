@@ -153,7 +153,7 @@ test('OFFLINE 4 + SECURITY 1: signed in, network cut after the app opened: a che
     expect((await (await page.request.get('/api/me')).json()).checkedInToday, 'not checked in yet today: run after the reset').toBe(false);
     await openKnown(page, '?screen=home&overlay=checkin');
     await cut(context);
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // an ordinary face ("okay"), not the heaviest
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // an ordinary face ("okay"), not the heaviest
     await expect(page.locator('body')).toContainText('Saved on this phone, not sent yet');
     await page.close();
     const sent = keptSends(context, '/api/checkin');

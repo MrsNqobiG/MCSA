@@ -38,7 +38,10 @@ export const SLOTS = {
   'room-bmj': ['open-hand.webp', 720, 360],
   'learn-head': ['mountain-dusk.webp', 720, 520],
   'profile-band': ['candle-table.webp', 720, 400],
-  'mode-best': ['flight-rooftop-sm.webp', 112, 112]
+  'mode-best': ['flight-rooftop-sm.webp', 112, 112],
+  // from this repository (a path, not a name): stand-ins until the operator's own rally photographs come (25 Dec)
+  'rally-hard': ['docs/design/fire-2026-12-25/img/rally-hard.webp', 720, 680],
+  'rally-together': ['docs/design/fire-2026-12-25/img/rally-together.webp', 720, 680]
 };
 
 fs.mkdirSync(OUT, { recursive: true });

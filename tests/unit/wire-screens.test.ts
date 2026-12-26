@@ -5,7 +5,7 @@ import askExpert from '../../config/ask-expert.v0.json';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
 
 type Call = [string, ...unknown[]];
-export function harness(o: { signedIn?: boolean; start?: string } = {}) {
+export function harness(o: { signedIn?: boolean; start?: string } = {}, over: Record<string, unknown> = {}) {
   const calls: Call[] = [];
   const rec = (name: string) => (...a: unknown[]) => { calls.push([name, ...a]); };
   const host: Record<string, unknown> = new Proxy({}, {
@@ -13,7 +13,7 @@ export function harness(o: { signedIn?: boolean; start?: string } = {}) {
       if (k === 'signedIn') return () => o.signedIn ?? true;
       if (k === 'whenSessionKnown') return (fn: () => void) => fn();
       if (k === 'hintedOffline') return () => false;
-      return rec(k);
+      return over[k] ?? rec(k);
     }
   });
   const logic = wire(new Component({ startScreen: o.start ?? 'home', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
@@ -119,6 +119,22 @@ describe('W4 A12 Rally: Solidarity on a real rally is saved', () => {
     calls.length = 0;
     rp.solidarity();
     expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
+  });
+});
+
+describe('G89: "Stand with him" is true only once the server has saved it', () => {
+  const at = (answer: unknown) => {
+    const h = harness({ start: 'rally' }, { react: async () => answer });
+    h.logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: { post: { id: 'p9', handle: 'Lindani_7', room: 'Fatherhood', roomId: 'father', body: 'x', createdAt: new Date().toISOString(), asked: 1, byAuthor: true, solidarityN: 1, solidarityBy: ['Bra', 'Me'], others: ['Bra'], stood: false, mine: false }, timing: {}, words: [] } });
+    return h;
+  };
+  it('no answer and a refusal change nothing', async () => {
+    for (const no of [undefined, { ok: false }]) { const { v } = at(no); expect(await v().rally.stand(true)).toBe(false); expect(v().rally).toMatchObject({ stood: false, others: ['Bra'] }); }
+  });
+  it('a saved one puts him there, and the feed knows it too', async () => {
+    const { logic, v } = at({ ok: true });
+    expect(await v().rally.stand(true)).toBe(true);
+    expect(v().rally.stood).toBe(true); expect(logic.state.reacted['r:p9'].sol).toBe(true);
   });
 });
 

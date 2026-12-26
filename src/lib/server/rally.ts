@@ -123,7 +123,8 @@ export async function rallyView(accountId: string, postId: string) {
             (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS asked,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = p.account_id) AS "byAuthor",
             CASE WHEN ${countsSeen('$2')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS "solidarityN",
-            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$2')} AND ${notBlocked('$2', 'x.account_id')} AND ${notMuted('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
+            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$2')} AND ${notBlocked('$2', 'x.account_id')} AND ${notMuted('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy",
+            EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $2 AND x.kind = 'solidarity') AS stood, (p.account_id = $2) AS mine, (SELECT handle FROM operational.accounts WHERE id = $2) AS viewer
        FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId, accountId])).rows[0];
   if (!post || !post.openedAt) return null;
   const t = timing();
@@ -137,7 +138,7 @@ export async function rallyView(accountId: string, postId: string) {
     const pending = t === 'live' ? false : t === 'pre' ? !c.reviewedAt : (!staff && !c.reviewedAt);
     return { id: c.id, handle: c.handle, body: c.body, createdAt: c.createdAt, badge, pending, mine: c.mine };
   });
-  return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy }, timing: t, words };
+  return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy, others: post.solidarityBy.filter((h: string) => h !== post.viewer), stood: post.stood, mine: post.mine }, timing: t, words };
 }
 
 /** For the moderator: peers' words on open rallies not yet seen. */

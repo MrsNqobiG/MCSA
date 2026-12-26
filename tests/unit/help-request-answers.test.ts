@@ -107,3 +107,41 @@ describe('F41: another man has signed in on this phone since the page was opened
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('another tab logs him out and what this phone kept is gone (F261)', () => {
+  type W = { addEventListener: (k: string, f: () => void) => void; removeEventListener: (k: string, f: () => void) => void };
+  async function page(enqueue: () => Promise<void> = async () => {}) {
+    const on = new Set<() => void>(), was = g.window, states: string[] = [], refs: string[] = []; let up = false;
+    g.window = { addEventListener: (_k, f) => { on.add(f); }, removeEventListener: (_k, f) => { on.delete(f); } } as W;
+    const r = createHelpRequester({ enqueue, removeQueued: async () => {}, setState: (x) => { states.push(x); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); if (!up) throw new Error('no signal'); return json(200, { ok: true, line: 'sentNoReply' }); }) as unknown as typeof fetch });
+    return { r, states, refs, signal: () => { up = true; for (const f of [...on]) f(); }, listeners: () => on.size, end: () => { r.cancel(); g.window = was; } };
+  }
+  it('it was kept: he is told at once that it is not, it goes when signal is back, though every attempt was spent', async () => {
+    vi.useFakeTimers(); const p = await page();
+    try {
+      await p.r.start(); expect(p.states.at(-1)).toBe('queued');
+      await vi.advanceTimersByTimeAsync(24 * 3600_000);
+      p.r.keptIsGone(); await vi.advanceTimersByTimeAsync(100);
+      expect(p.states.at(-1)).toBe('notSaved');
+      await vi.advanceTimersByTimeAsync(24 * 3600_000); expect(p.states.at(-1)).toBe('notSaved');
+      p.signal(); await vi.advanceTimersByTimeAsync(100);
+      expect(p.states.at(-1)).toBe('sentNoReply'); expect(new Set(p.refs).size, 'one request, however often it was tried').toBe(1); expect(p.listeners()).toBe(0);
+    } finally { p.end(); vi.useRealTimers(); }
+  });
+  it('it goes while it is being kept: never "saved"', async () => {
+    let done = () => {}; const p = await page(() => new Promise<void>((ok) => { done = ok; }));
+    try { const s = p.r.start(); p.r.keptIsGone(); done(); await s; expect(p.states).not.toContain('queued'); expect(p.states.at(-1)).toBe('notSaved'); } finally { p.end(); }
+  });
+  it('a second press after it was spent is a new try, and the old one is over', async () => {
+    vi.useFakeTimers(); const p = await page(async () => { throw new Error('emptied meanwhile'); });
+    try {
+      await p.r.start(); await vi.advanceTimersByTimeAsync(24 * 3600_000); const n = p.refs.length;
+      await p.r.start(); expect(p.refs.length).toBe(n + 1); expect(p.listeners()).toBe(1);
+      p.signal(); await vi.advanceTimersByTimeAsync(100); expect(p.refs.length).toBe(n + 2); expect(p.states.at(-1)).toBe('sentNoReply');
+    } finally { p.end(); vi.useRealTimers(); }
+  });
+  it('already sent, or nothing asked: nothing changes', async () => {
+    const p = await page(); try { p.r.keptIsGone(); expect(p.states).toEqual([]); p.signal(); await p.r.start(); p.r.keptIsGone(); expect(p.states.at(-1)).toBe('sentNoReply'); expect(p.refs).toHaveLength(1); } finally { p.end(); }
+  });
+});

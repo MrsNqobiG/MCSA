@@ -155,6 +155,13 @@ export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; 
   return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast };
 }
 
+/**
+ * A request comes back to the queue: a new alert round begins. F269: for a man who deleted his account that happens once, the first time it
+ * comes back after he went (whoever held it has let go, and the others may never have heard of it), and then never again.
+ */
+const FRESH = `(t.owner_gone_at IS NULL OR COALESCE(t.round_started_at, t.created_at) < t.owner_gone_at)`;
+const NEW_ROUND = `alert_round = t.alert_round + ${FRESH}::int, round_started_at = CASE WHEN ${FRESH} THEN now() ELSE t.round_started_at END,
+              phones_took_at = CASE WHEN ${FRESH} THEN NULL ELSE t.phones_took_at END`;
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */
 export const claimLeaseSeconds = (): number => (triageCfg as { claimLeaseSeconds?: number }).claimLeaseSeconds ?? 600;
 
@@ -255,7 +262,7 @@ export async function handBack(ticketId: string, expertId: string, why: 'held' |
           SET status = CASE WHEN t.severity_tier = 1 THEN 'fallback' ELSE 'open' END,
               claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
               timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
-              alert_round = t.alert_round + (t.owner_gone_at IS NULL)::int, round_started_at = CASE WHEN t.owner_gone_at IS NULL THEN now() ELSE t.round_started_at END
+              ${NEW_ROUND}
         WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
           -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
           -- with the man: the refusal stops his next read, and the claim stays his
@@ -360,7 +367,7 @@ async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string 
        UPDATE clinical.crisis_tickets t
           SET status = CASE WHEN t.severity_tier = 1 THEN 'fallback' ELSE 'open' END, claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
               timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
-              alert_round = t.alert_round + (t.owner_gone_at IS NULL)::int, round_started_at = CASE WHEN t.owner_gone_at IS NULL THEN now() ELSE t.round_started_at END -- L108: a new alert round begins; F269: not for a man who deleted his account
+              ${NEW_ROUND} -- L108: a new alert round begins
          FROM due WHERE t.id = due.id
        RETURNING t.id, t.severity_tier, due.claimed_by
      ), ev AS (

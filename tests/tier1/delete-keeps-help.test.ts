@@ -14,7 +14,7 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
   let id: typeof import('../../src/lib/server/identity'), triage: typeof import('../../src/lib/server/triage'), care: typeof import('../../src/lib/server/care');
   let rights: typeof import('../../src/lib/server/rights'), guard: typeof import('../../src/lib/server/decrypt-guard'), desk: typeof import('../../src/lib/server/desk');
   let page: any;
-  let op: pg.Pool, cl: pg.Pool, au: pg.Pool;
+  let op: pg.Pool, cl: pg.Pool, au: pg.Pool, own: pg.Pool;
   const him = async () => {
     const r = await id.signUp({ handle: 'K_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
     if (!r.ok) throw new Error('signup failed');
@@ -51,11 +51,11 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
   beforeAll(async () => {
     [id, triage, care, rights, guard, desk, page] = await Promise.all([import('../../src/lib/server/identity'), import('../../src/lib/server/triage'), import('../../src/lib/server/care'), import('../../src/lib/server/rights'),
       import('../../src/lib/server/decrypt-guard'), import('../../src/lib/server/desk'), import('../../src/routes/expert/care/[id]/+page.server')]);
-    [op, cl, au] = ['OPERATIONAL', 'CLINICAL', 'AUDIT'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
+    [op, cl, au, own] = ['OPERATIONAL', 'CLINICAL', 'AUDIT', 'OWNER'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
     guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
   });
   beforeEach(() => guard._resetForTests());
-  afterAll(async () => { guard?._setOverallCeilingForTests(null); await Promise.all([op, cl, au].map((p) => p?.end())); });
+  afterAll(async () => { guard?._setOverallCeilingForTests(null); await Promise.all([op, cl, au, own].map((p) => p?.end())); });
 
   it('his account goes on its day, and his open request stays where it was in the queue, without his name', async () => {
     const a = await him(), t = await notSafe(a), was = await row(t);
@@ -194,15 +194,74 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
       await off(p);
     });
 
-    it('a kept yes to a check-in stops repeating, and a claim on it that runs out tells nobody', async () => {
-      const p = await pro(), a = await him(), t = (await triage.raiseTicket({ raisedBy: a, source: 'manual', hint: 'check_in_yes' })).ticketId;
-      await cl.query(`UPDATE clinical.crisis_tickets SET derived_from = $2, phones_again_at = now() WHERE id = $1`, [t, triage.CHECK_IN]);
+    const yes = async (a: string) => {
+      const t = (await triage.raiseTicket({ raisedBy: a, source: 'manual', hint: 'check_in_yes' })).ticketId;
+      await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = NULL WHERE id <> $1`, [t]); // what other tests left
+      await cl.query(`UPDATE clinical.crisis_tickets SET derived_from = $2 WHERE id = $1`, [t, triage.CHECK_IN]);
+      return t;
+    };
+    const soon = (t: string) => cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = LEAST(phones_again_at, now()) WHERE id = $1`, [t]);
+    it('a kept yes to a check-in: told until a phone has really taken it, then never again', async () => {
+      const p = await pro(), a = await him(), t = await yes(a), tries: string[] = [];
+      let takes = false; const phone = async (who: string) => { tries.push(who); return takes; };
+      await onCall.tellOfRequests([t], phone); expect(tries).toContain(p);
       await purge(a);
+      for (const n of [1, 2]) { tries.length = 0; await soon(t); await onCall.retryPhones(phone); expect(tries, 'no phone took it yet: ' + n).toContain(p); }
+      takes = true; tries.length = 0; await soon(t); await onCall.retryPhones(phone); expect(tries).toContain(p);
       expect((await row(t)).phones_again_at).toBeNull();
-      const tries: string[] = [];
-      await onCall.tellOfRequests([t], async (who) => { tries.push(who); });
-      expect(tries).toEqual([]);
+      tries.length = 0; await onCall.tellOfRequests([t], phone); await onCall.retryPhones(phone); expect(tries).toEqual([]);
+      expect((await row(t)).status).toBe('open');
       await off(p);
+    });
+    it('a kept yes that a phone took before he went is not told again; one that waited while nobody was on call is told when somebody is', async () => {
+      const seeded = (await op.query(`UPDATE operational.on_call SET active = false WHERE active RETURNING account_id`)).rows.map((r) => r.account_id as string);
+      const a = await him(), t = await yes(a), tries: string[] = [], phone = async (who: string) => { tries.push(who); return true; };
+      await onCall.tellOfRequests([t], phone); expect(tries).toEqual([]);
+      await purge(a);
+      const p = await pro();
+      await soon(t); await onCall.retryPhones(phone); expect(tries).toEqual([p]);
+      const b = await him(), u = await yes(b);
+      await onCall.tellOfRequests([u], phone); await purge(b); tries.length = 0;
+      expect((await row(u)).phones_again_at).toBeNull();
+      await onCall.tellOfRequests([u], phone); expect(tries).toEqual([]);
+      await off(p); await op.query(`UPDATE operational.on_call SET active = true WHERE account_id = ANY($1::uuid[])`, [seeded]);
+    });
+    it('an urgent one: a send that fails, or nobody on call, does not count as its round', async () => {
+      const seeded = (await op.query(`UPDATE operational.on_call SET active = false WHERE active RETURNING account_id`)).rows.map((r) => r.account_id as string);
+      const a = await him(), t = await notSafe(a);
+      await purge(a); await outbox.outboxTick(); expect(told(t), 'nobody on call: only admins are left to tell, later').toBe(0);
+      const p = await pro();
+      process.env.ALERT_SENDER = 'none'; await outbox.outboxTick(); expect(await sent(t, p)).toEqual([]);
+      process.env.ALERT_SENDER = 'fake'; await outbox.outboxTick(); expect(await sent(t, p)).toEqual(['push']);
+      await outbox.outboxTick(later(130)); const n = told(t);
+      await outbox.outboxTick(later(5000)); expect(told(t)).toBe(n);
+      await off(p); await op.query(`UPDATE operational.on_call SET active = true WHERE account_id = ANY($1::uuid[])`, [seeded]);
+    });
+    it('somebody held it when the account went, and that claim runs out: one round, and only one', async () => {
+      const p = await pro(), { a, p: holder, t } = await talking();
+      const lapse = async () => { await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [t]); return triage.sweepTimeouts(); };
+      await outbox.outboxTick(); expect(await sent(t, p), 'claimed before anybody was told').toEqual([]);
+      await purge(a); const round = (await row(t)).alert_round;
+      await lapse(); await outbox.outboxTick();
+      expect((await row(t)).alert_round).toBe(round + 1); expect(await sent(t, p)).toEqual(['push']);
+      expect(await triage.claimTicket(t, holder)).toBe(true); await lapse(); await outbox.outboxTick(later(5)); await outbox.outboxTick(later(5000));
+      expect((await row(t)).alert_round).toBe(round + 1); expect((await sent(t, p)).filter((s) => s !== 'sms')).toEqual(['push']);
+      await off(p);
+    });
+    it('the same for a kept yes somebody held', async () => {
+      const p = await pro(), holder = await pro(), a = await him(), t = await yes(a), tries: string[] = [], phone = async (who: string) => { tries.push(who); return true; };
+      await onCall.tellOfRequests([t], phone);
+      const lapse = async () => {
+        await cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2, claimed_at = now(), lease_until = now() - interval '1 second' WHERE id = $1`, [t, holder]);
+        await triage.sweepTimeouts(); expect((await row(t)).status).toBe('open');
+        await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = NULL WHERE id = $1`, [t]);
+        tries.length = 0; await onCall.tellOfRequests([t], phone);
+      };
+      await cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2 WHERE id = $1`, [t, holder]);
+      await purge(a);
+      await lapse(); expect(tries).toContain(p);
+      await lapse(); expect(tries).toEqual([]);
+      await off(p, holder);
     });
 
     it('the list says he deleted his account, and the admin page counts it', async () => {
@@ -219,6 +278,52 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
         pages = d.queue.pages; found.push(...d.tickets);
       }
       expect(found.find((x) => x.id === t)).toMatchObject({ gone: true });
+    });
+  });
+
+  describe('once the deletion has begun (operator, 8 Dec: "Refuse sign-in")', () => {
+    const begun = (a: string) => op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '60 days', purge_started_at = now() WHERE id = $1`, [a]);
+    it('no sign-in, no recovery, no open session and no change of mind; the answers never say why', async () => {
+      const auth = await import('../../src/lib/server/auth'), pass = 'a long passphrase here', h = 'pg_' + randomUUID().slice(0, 8);
+      const r = await id.signUp({ handle: h, passphrase: pass, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) as { accountId: string; sessionId: string; recoveryCodes: string[] };
+      expect(await auth.getSession(r.sessionId), 'the check: before').not.toBeNull();
+      expect(await auth.authenticate(h, pass)).not.toBeNull();
+      await begun(r.accountId);
+      expect(await auth.getSession(r.sessionId)).toBeNull();
+      expect(await auth.authenticate(h, pass)).toBeNull();
+      expect(await id.recoverWithCode({ handle: h, code: r.recoveryCodes[0], newPassphrase: 'another long passphrase' })).toEqual({ ok: false });
+      expect(await rights.cancelDeletion(r.accountId)).toBe(false);
+      expect((await op.query(`SELECT deletion_requested_at FROM operational.accounts WHERE id = $1`, [r.accountId])).rows[0].deletion_requested_at).not.toBeNull();
+    });
+    it('what was still on its way when it began does not stay under his id', async () => {
+      const a = await him(), late: string[] = [];
+      const inTime = await notSafe(a);
+      const wait = await op.connect(); // his row is held just before the last step, so a request lands after his records were cleared
+      try {
+        await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '60 days' WHERE id = $1`, [a]);
+        await wait.query('BEGIN'); await wait.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) SELECT account_id, purpose, granted, wording_version FROM operational.consent_records WHERE account_id = $1 LIMIT 1`, [a]);
+        const run = rights.purgeDueDeletions();
+        await expect.poll(async () => (await row(inTime)).raised_by, { timeout: 10_000 }).toBeNull();
+        late.push(await notSafe(a));
+        await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) SELECT $1, mood_enc, source FROM clinical.checkins LIMIT 1`, [a]).catch(() => {});
+        await wait.query('COMMIT');
+        expect((await run).purged).toContain(a);
+      } finally { wait.release(); }
+      expect(await row(late[0])).toMatchObject({ raised_by: null, status: 'broadcast', owner_gone_at: expect.any(Date) });
+      expect((await cl.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [a])).rowCount).toBe(0);
+    });
+    it('one account that will not go does not hold back the others, and is tried again', async () => {
+      const bad = await him(), good = await him();
+      await own.query(`CREATE TABLE IF NOT EXISTS operational.zz_holds (account_id uuid REFERENCES operational.accounts(id))`);
+      await own.query(`INSERT INTO operational.zz_holds VALUES ($1)`, [bad]);
+      try {
+        await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - (CASE WHEN id = $1 THEN 61 ELSE 60 END) * interval '1 day' WHERE id = ANY($2::uuid[])`, [bad, [bad, good]]);
+        const r = await rights.purgeDueDeletions();
+        expect(r.purged).toContain(good); expect(r.purged).not.toContain(bad); expect(r.failed).toBeGreaterThanOrEqual(1);
+        expect(await rights.cancelDeletion(bad), 'part of his records has gone: too late to keep it').toBe(false);
+        await own.query(`DELETE FROM operational.zz_holds`);
+        expect((await rights.purgeDueDeletions()).purged).toContain(bad);
+      } finally { await own.query(`DROP TABLE IF EXISTS operational.zz_holds`); }
     });
   });
 

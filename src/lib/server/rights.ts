@@ -17,6 +17,7 @@ import { decryptField, open as openField } from './crypto';
 import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { recordFailOpen } from './metrics';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
 import { checkInsOffered, worriesSentBy } from './worried';
@@ -217,9 +218,9 @@ export async function deletesOn(accountId: string): Promise<string | null> {
   return r?.at ?? null;
 }
 
-/** false: too late, the purge got there first (it holds the row's lock while it works, so this waits for it and then finds no row) */
+/** false: too late, the purge has begun or is done */
 export async function cancelDeletion(accountId: string): Promise<boolean> {
-  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1`, [accountId]);
+  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1 AND purge_started_at IS NULL`, [accountId]);
   if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
   return true;
@@ -233,34 +234,57 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
  * there is nothing to find there. The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[] }> {
-  // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
-  // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
-  const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
-  if (!run.ran) return { purged: [] };
-  const { purged } = run.result;
-  for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
+export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; failed: number }> {
+  // L96: one purge at a time across every process: the job's lock is held while each account goes on its own.
+  const run = await runOnce('operational', 'deletion-purge', () => purgeOnce(now));
+  if (!run.ran) return { purged: [], failed: 0 };
+  const { purged, failed } = run.result;
   if (purged.length) log.info('deletion_sweep', { count: purged.length });
-  return { purged };
+  if (failed) { log.error('deletion_sweep_failed', { count: failed }); recordFailOpen('deletion_sweep_failed'); } // tried again at the next run
+  return run.result;
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[] }> {
-  const cl = getPool('clinical');
-  const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
-  const due = (await op.query(
-    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
+/**
+ * Each account on its own, so one that will not go never holds back the others. First the door is closed (purge_started_at: no sign-in, no
+ * recovery, no keeping it), because from the next step on part of his records is gone. Then his clinical records, the account, and his
+ * clinical records once more: a request that was already on its way when the door closed may have landed in between. Limit: one that lands in
+ * the last moment, after that second look, would stay under an id that no longer belongs to anybody.
+ */
+async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number }> {
+  const pool = getPool('operational'), cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
+  const due = (await pool.query(`SELECT id FROM operational.accounts WHERE deletion_requested_at <= $1 ORDER BY deletion_requested_at, id`, [cutoff])).rows as { id: string }[];
   const purged: string[] = [];
+  let failed = 0;
   for (const { id } of due) {
-    await purgeClinical(id);
+    try {
+      // waits for a man who is keeping his account at this moment, and then leaves him alone
+      const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2`, [id, cutoff]);
+      if (!begun.rowCount) continue;
+      await purgeClinical(id);
+      await purgeAccount(id);
+      purged.push(id);
+      await auditEvent('system', 'subject.deleted', { accountRef: id });
+    } catch { failed++; }
+  }
+  return { purged, failed };
+}
+
+async function purgeAccount(id: string): Promise<void> {
+  const op = await getPool('operational').connect();
+  try {
+    await op.query('BEGIN');
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
     await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
     await keepYesesOf(op, id); // F15
     await forgetBookingNotices(op, id); // F21
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-    purged.push(id);
-  }
-  return { purged };
+    await purgeClinical(id); // once more, before this is final: if it fails, the account is still here and is tried again
+    await op.query('COMMIT');
+  } catch (e) {
+    await op.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { op.release(); }
 }
 
 /** Stands where a deleted man's account id was on his lines in a kept request (operator, 8 Dec: "Keep, id removed"). No account can have it. */
@@ -281,7 +305,8 @@ async function purgeClinical(id: string): Promise<void> {
     await c.query('BEGIN');
     const his = (await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY id FOR UPDATE`, [id])).rows.map((r) => r.id as string);
     await c.query(`UPDATE clinical.care_messages SET sender_ref = $2 WHERE sender_ref = $1 AND sender_role = 'member'`, [id, NIL_REF]);
-    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL, owner_gone_at = now(), phones_again_at = NULL WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
+    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL, owner_gone_at = now(),
+      phones_again_at = CASE WHEN status = 'open' AND phones_took_at IS NULL THEN COALESCE(phones_again_at, now()) END WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
     await c.query(`DELETE FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND raised_by IS NOT NULL`, [his]); // their events, messages and notes cascade
     await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);

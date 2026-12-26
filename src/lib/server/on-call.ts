@@ -33,18 +33,20 @@ export function whoHears(on: { id: string; backup: boolean }[], except: (string 
 /**
  * Requests for help below Tier 1 that wait: everyone on call is told, never the man whose request it is, nor `not` (who has just given it
  * back). When no phone took it, the phones are tried again after alertRetryMinutes (hooks.server.ts).
- * His yes to a check-in is told again every yesAgainMinutes until somebody claims it (operator, 26 Dec). A man who deleted his account: nobody is told. Never throws: the crisis sweep
+ * His yes to a check-in is told again every yesAgainMinutes until somebody claims it (operator, 26 Dec). When he deleted his
+ * account it stops once a phone has taken it (supervisor, 26 Dec). Never throws: the crisis sweep
  * calls it, and a failed look-up must not take the queue page down. Call it after the commit.
  */
 export async function tellOfRequests(ids: string[], tell: Tell = tellStaff, opts: { not?: string; again?: boolean } = {}): Promise<void> {
   try {
     if (!ids.length) return;
     const cl = getPool('clinical'), on = await roster();
-    const asks = (await cl.query(`SELECT id, raised_by AS him FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND status = 'open' AND owner_gone_at IS NULL`, [ids])).rows.map((r) => ({ id: r.id as string, who: whoHears(on, [r.him, opts.not ?? null]) }));
+    const asks = (await cl.query(`SELECT id, raised_by AS him FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND status = 'open' AND (owner_gone_at IS NULL OR phones_took_at IS NULL)`, [ids])).rows.map((r) => ({ id: r.id as string, who: whoHears(on, [r.him, opts.not ?? null]) }));
     if (!asks.length) return;
     const { phones } = await tellThem([...new Set(asks.flatMap((a) => a.who))], tell, opts.again);
     const heard = asks.filter((a) => a.who.some((x) => phones.includes(x))).map((a) => a.id);
-    await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = CASE WHEN id <> ALL($2::uuid[]) THEN now() + make_interval(mins => $3) WHEN derived_from = $4 THEN now() + make_interval(mins => $5) END WHERE id = ANY($1::uuid[])`, [asks.map((a) => a.id), heard, cfg.alertRetryMinutes, CHECK_IN, cfg.yesAgainMinutes]);
+    await cl.query(`UPDATE clinical.crisis_tickets SET phones_took_at = CASE WHEN id = ANY($2::uuid[]) THEN now() ELSE phones_took_at END,
+      phones_again_at = CASE WHEN id <> ALL($2::uuid[]) THEN now() + make_interval(mins => $3) WHEN derived_from = $4 AND owner_gone_at IS NULL THEN now() + make_interval(mins => $5) END WHERE id = ANY($1::uuid[])`, [asks.map((a) => a.id), heard, cfg.alertRetryMinutes, CHECK_IN, cfg.yesAgainMinutes]);
     if (heard.length < asks.length) log.warn('request_alert_no_phone', { count: asks.length - heard.length });
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }

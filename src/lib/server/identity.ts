@@ -203,7 +203,7 @@ export async function hasConsent(accountId: string, purpose: Purpose): Promise<b
 export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number; accountId: string; sessionId: string } | { ok: false }> {
   if (input.newPassphrase.length < 8) return { ok: false };
   const op = getPool('operational');
-  const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [input.handle]);
+  const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND purge_started_at IS NULL', [input.handle]);
   if (!acc.rows.length) {
     await argon2.hash(input.code); // constant-ish time
     return { ok: false };

@@ -2,6 +2,15 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 0000000. Update, 26 Dec 2026, 22:36 UTC (wins over the sections below where they differ)
+**Still no merges.** "Read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
+- **PR 138 is still `0149a8b6` and must not be merged as it stands:** a slow page can save the last man's words after his log-out, and the next man can read them.
+- **Its replacement is `build/own-logout-final` `1a39e175`** (F277 to F280, on 0149a8b6). Read by the supervisor. The parent session ran its store cases on it in Firefox and Chromium (the store files alone, not the whole app): nothing blocking, two rare leaks listed as limits. Its app code is closed, except for one Crisis commit: `rememberSignedIn()` in offline-queue.js, so that another person's "I'm not safe" is never kept or sent as the last man's. Not on GitHub yet.
+- **Then:** the full build joins it and runs the full tests once in three browsers; the parent reads that part; helper 1 reruns. Then ask the operator to put that exact commit on PR 138, naming the limits; CI; and a separate merge question.
+- **Operator:** "Yes, until batch 2" to the rare handle trace after a log-out (status/operator-answers.md). Helper 1 also passed on "Allow both leftovers" (an emptied Firefox store may keep an unused key and the phone's random number); have the operator confirm that directly with the PR 138 question.
+- **Batch 2 also gets:** the sign-in gap first (session set before the name is), F281 for both named() and belongsTo(), the random number written in the same step as the "emptied" check, Home hearing the log-out too early, and the Crisis builder's enqueue() work.
+- **After the Crisis commit:** /review shows only the 50 oldest distress posts and does not say when more wait (src/routes/review/+page.server.ts:27, on main too). Found by reading; the Crisis builder confirms it with a test. Do not change the order without the operator.
+
 ## 000000. Update, 26 Dec 2026, 13:41 UTC (wins over the sections below where they differ)
 **Still no merges.** "Read" means the supervisor read the code; results are the builders' own unless GitHub CI is named.
 - **Log-out fix:** `build/own-logout-only` `a430b16e` (PR 138) is the commit under test. Read by the supervisor and the parent session: nothing blocking. CI was still queued; helper 1 runs it too. Known narrow gap: a second tab clears the phone, one delete is slow, and he presses "I'm not safe" then; if the app closes he can still be signed in and is wrongly told nothing was deleted. The full build fixes that and two smaller points on `build/own-logout-followup`, for batch 2.

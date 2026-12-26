@@ -83,9 +83,9 @@
       "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, a clean database for every run (L789)"
     },
     "care": {
-      "score": 82.1,
-      "measured": "2026-12-25",
-      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3 (each worker with its own generated folder, L752)"
+      "score": 97.3,
+      "measured": "2026-12-26",
+      "where": "cloud Linux container, PostgreSQL 16, tools/mutation-run.mjs --workers 3, in three line ranges added up (249 of 256), a clean database for every run (L789)"
     },
     "reports": {
       "score": 84.0,

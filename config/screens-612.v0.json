@@ -1556,9 +1556,9 @@
       "note": "F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built"
     },
     "N69": {
-      "status": "partly",
+      "status": "works",
       "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
-      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are pressed in a real browser by two admins."
+      "note": "F230, F262: build, check, send; a different admin agrees and it is public (N78). An agreed report can't be taken back in the app"
     },
     "PR-01": {
       "status": "works",
@@ -1706,9 +1706,9 @@
       "note": "No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished"
     },
     "N78": {
-      "status": "blocked",
-      "evidence": "",
-      "note": "The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question"
+      "status": "works",
+      "evidence": "/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
+      "note": "F262: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report is the only thing MCSA releases today; a data release to researchers (N68) is not built and would need its own line here"
     },
     "PR-19": {
       "status": "partly",
@@ -1811,9 +1811,9 @@
       "note": "F259: read against its description; the rate is a stand-in until an auditor sets it"
     },
     "N81": {
-      "status": "partly",
-      "evidence": "the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts",
-      "note": "F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no \"Try again\" button, only the words"
+      "status": "works",
+      "evidence": "the busy page (src/lib/server/busy-page.ts) — tests/e2e/busy-page.spec.ts, tests/unit/busy-page.test.ts, tests/unit/load-shed.test.ts",
+      "note": "F261: help first, Try again. The order in which requests are put aside is tested, not measured under real load"
     },
     "X-20": {
       "status": "partly",
@@ -1834,6 +1834,11 @@
       "status": "partly",
       "evidence": "/expert/bookings/[id] — see N28",
       "note": "F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built)"
+    },
+    "PR-40": {
+      "status": "works",
+      "evidence": "/expert/rallies, /?screen=rally — tests/e2e/expert-rallies.spec.ts, tests/tier1/rally.test.ts",
+      "note": "F261: open rallies no professional has written on, his word with his badge at once, and a pin in an open Fireside that he can take off himself. With no signal his word goes back in the box; the pin page is a staff page and needs signal"
     }
   }
 }

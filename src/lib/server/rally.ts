@@ -140,6 +140,18 @@ export async function rallyView(accountId: string, postId: string) {
   return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy }, timing: t, words };
 }
 
+/** F261 (PR-40) — for a verified professional: open rallies he may see that no professional has written on yet, longest open first. No words and no
+ *  name: he opens the rally like every man does. His word there shows at once, with his badge. */
+export async function ralliesWaiting(expertId: string): Promise<{ id: string; room: string; openedAt: Date; words: number }[]> {
+  return (await getPool('operational').query(
+    `SELECT p.id, r.name AS room, p.rally_opened_at AS "openedAt", (SELECT count(*)::int FROM operational.posts c WHERE c.parent_id = p.id AND NOT c.hidden AND c.deleted_at IS NULL) AS words
+       FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
+      WHERE p.rally_opened_at IS NOT NULL AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.replies_closed AND NOT p.is_demo AND a.deletion_requested_at IS NULL AND p.account_id <> $1
+        AND NOT r.wall AND r.tier <> 'crew' AND (NOT r.sensitive OR m.account_id IS NOT NULL) AND ${trustedSees('$1')} AND ${notBlocked('$1', 'p.account_id')} AND ${notMuted('$1', 'p.account_id')}
+        AND NOT EXISTS (SELECT 1 FROM operational.posts c JOIN operational.accounts e ON e.id = c.account_id WHERE c.parent_id = p.id AND NOT c.hidden AND c.deleted_at IS NULL AND e.role = 'expert' AND e.expert_status = 'verified')
+      ORDER BY p.rally_opened_at LIMIT 50`, [expertId])).rows;
+}
+
 /** For the moderator: peers' words on open rallies not yet seen. */
 export async function wordsInReview() {
   const { rows } = await getPool('operational').query(

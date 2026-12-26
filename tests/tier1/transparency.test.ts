@@ -30,7 +30,7 @@ describe.skipIf(!HAVE_DB)('the report (Tier 1)', () => {
     await expect(t.draft(mod, Q)).rejects.toThrow('forbidden'); await expect(t.send(mod, Q)).rejects.toThrow('forbidden');
 
     const other = await account('admin'); expect((await Promise.all([t.send(admin, Q), t.send(other, Q)])).sort()).toEqual(['already', 'ok']); expect(await t.send(admin, '2031-Q1')).toBe('not_yet');
-    const r = (await t.reports(admin))[0], [sender, second] = r.mine ? [admin, other] : [other, admin]; expect(r).toMatchObject({ quarter: Q, state: 'waiting' }); expect(r.figures.warned).toBe(10);
+    const r = (await t.reports(admin))[0], [sender, second] = r.mine ? [admin, other] : [other, admin]; expect(r).toMatchObject({ quarter: Q, state: 'waiting' }); expect(await t.published()).toEqual([]); expect(r.figures.warned).toBe(10);
     await warn(`${first} 09:00`, 5); expect((await t.reports(admin))[0].figures.warned).toBe(10); // what was sent is what is agreed to
     expect(await t.decide(sender, r.id, 'agreed')).toBe('own'); expect(await t.decide(second, r.id, 'withdrawn')).toBe('gone'); expect(await t.decide(second, r.id, 'refused', ' ')).toBe('bad_request');
     await expect(owner.query(`UPDATE operational.transparency_reports SET outcome = 'agreed', decided_at = now(), decided_by = sent_by WHERE id = $1`, [r.id])).rejects.toThrow(/check constraint/);
@@ -38,6 +38,7 @@ describe.skipIf(!HAVE_DB)('the report (Tier 1)', () => {
     expect(await t.send(sender, Q)).toBe('ok'); const again = (await t.reports(sender))[0]; expect(await t.reportsWaiting()).toBe(1); expect(await t.decide(sender, again.id, 'withdrawn')).toBe('ok'); expect(await t.send(sender, Q)).toBe('ok');
     const last = (await t.reports(sender))[0]; await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [sender.accountId]); expect(await t.decide(second, last.id, 'agreed')).toBe('gone'); // it takes two people who are admins now
     await owner.query(`UPDATE operational.accounts SET role = 'admin' WHERE id = $1`, [sender.accountId]); expect(await t.decide(second, last.id, 'agreed')).toBe('ok'); expect(await t.decide(second, last.id, 'refused', 'late')).toBe('gone'); expect(await t.send(sender, Q)).toBe('already');
+    const seen = await t.published(); expect(seen).toHaveLength(1); expect(Object.keys(seen[0]).sort()).toEqual(['at', 'figures', 'quarter']); expect(seen[0]).toMatchObject({ quarter: Q, figures: { banned: null } }); // F262 (N78): of all those sent, only the agreed one, and nobody's name
     await owner.query('DELETE FROM operational.staff_notices WHERE id = ANY($1)', [ids]); await owner.query('DELETE FROM operational.transparency_reports');
   });
 });

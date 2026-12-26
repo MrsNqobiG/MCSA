@@ -57,6 +57,11 @@
       <span class="rtx"><b>Questions for you</b><small>Men who picked you to answer one question in writing.</small></span>
       <Icon name="chevron" size={18} />
     </a>
+    <!-- PR-40 (F261) -->
+    <a class="lk-card lk-pad row" href="/expert/rallies" data-sveltekit-reload>
+      <span class="rtx"><b>Rallies and pins</b><small>Open rallies no professional has written on, and a resource for a Fireside.</small></span>
+      <Icon name="chevron" size={18} />
+    </a>
     <p class="lk-meta foot">Order and size on the real view reflect how long a man has waited and how the post was flagged. No triage colours. Targets are set against this roster, not hospital bands.</p>
   </div>
 </div>

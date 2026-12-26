@@ -89,6 +89,6 @@
   .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
   h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
   .panel p { margin: 0; }
-  blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--t-accent); white-space: pre-wrap; overflow-wrap: anywhere; }
+  blockquote { margin: 0; padding: 12px; background: var(--t-wash); white-space: pre-wrap; overflow-wrap: anywhere; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
 </style>

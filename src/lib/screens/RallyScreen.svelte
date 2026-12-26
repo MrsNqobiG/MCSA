@@ -13,6 +13,7 @@
     <div class="titles"><div class="lk-title" role="heading" aria-level="1">Majita rally</div><p class="lk-meta">{v.rallyTimingLabel}</p><p class="lk-meta">{v.rallyOrigin}</p></div>
   </header>
   <div class="lk-scroll body" tabindex="0">
+    {#if v.rallyPost}
     <div class="who">
       <span class="ring" style:--ring={v.rallyPost.mood}><img src={v.rallyPost.av} alt="" width="44" height="44" /></span>
       <div><div class="nm">{v.rallyPost.name}</div><div class="lk-meta">{v.rallyPost.room} · {v.rallyPost.time}</div></div>
@@ -24,6 +25,9 @@
         <button class="lk-btn sm" class:ghost={v.rallyPost.solBorder !== 'var(--t-text)'} data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity}>Solidarity</button></div>
     </div>
     <div class="lk-sec"><h2>Words</h2></div>
+    {/if}
+    <!-- F261: a real rally that is not here yet, or can't be shown -->
+    {#if v.rallyWaits}<p class="lk-meta" role="status">{v.rallyWaits}</p>{#if v.rallyAgain}<button class="lk-btn ghost wide" data-action="rallyAgain" onclick={v.rallyAgain}>Try again</button>{/if}{/if}
     <div class="words">
       {#each v.rallyComments as c}
         <div class="cmt">
@@ -38,10 +42,10 @@
       {/each}
     </div>
   </div>
-  <div class="compose">
+  {#if !v.rallyWaits}<div class="compose">
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" />
     <button class="lk-ibtn fill" data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
-  </div>
+  </div>{/if}
 </div>
 
 <style>

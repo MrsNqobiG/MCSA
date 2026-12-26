@@ -34,7 +34,7 @@
   <section data-count="report">
     <h3>The report on how we step in</h3>
     <p>Reports, warnings, bans, second looks, and how often men asked for or deleted their data, for three months at a time. Nobody is asked for a yes here, because it holds only totals. A number shows from {data.report}.</p>
-    <p>No report is published yet.</p>
+    <p class="links"><a href="/transparency">What we made public</a></p>
   </section>
 
   <h2>What a number can't tell you</h2>

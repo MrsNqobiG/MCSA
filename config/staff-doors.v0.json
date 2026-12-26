@@ -106,6 +106,17 @@
       ]
     },
     {
+      "name": "Open rallies no professional has written on yet",
+      "men": "Every man who may see the post.",
+      "expert": "yes",
+      "moderator": "no",
+      "admin": "no",
+      "note": "The page shows the room and how long, not his name or his words. He opens the rally like every man does.",
+      "doors": [
+        "expert/rallies"
+      ]
+    },
+    {
       "name": "Posts another moderator decided about, read again to learn",
       "men": "Him. He sees in his own log that it was read, not why.",
       "expert": "no",

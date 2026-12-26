@@ -1133,3 +1133,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Asked:** "Does a professional's verified mark stay up while a report about them is open?" **Answer: "Keep the mark up".**
 - **What it means:** an open report changes nothing by itself. If there is danger, an admin can take the role away at once and the mark goes with it. It also comes off if the outcome says so, again by an admin's own decision.
 - **As before:** the professional can ask for a second look, and is told the reason.
+
+## 26 Dec — Everybody may read the transparency report (operator, in chat with the full-build session)
+- **Asked:** "Who may read the transparency report once two admins agree: everybody, or funders only?" **Answer: "everybody".**
+- **What it means:** once one admin sends a report and a different admin agrees, anybody can read it, signed in or not.
+- **As before:** totals only; a number under 10, or mostly from one person, is not shown.
+- **Added in the build, not the operator's words:** the public page never says which admins sent or agreed it.

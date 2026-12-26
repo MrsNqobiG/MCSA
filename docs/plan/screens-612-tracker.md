@@ -8,17 +8,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 212 |
-| partly works | 176 |
+| works (checked) | 216 |
+| partly works | 174 |
 | demo only | 5 |
-| built per the list on 1 Nov (unchecked since) | 6 |
+| built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
 | not found in code | 147 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 6 |
-| blocked on a decision | 4 |
+| blocked on a decision | 3 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -34,10 +34,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 13 | 28 | 0 | 2 | 0 | 2 | 0 | 27 | 0 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 14 | 28 | 0 | 1 | 0 | 2 | 0 | 27 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 7 | 22 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
+| §10 Admin, partners, sponsors and research | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 1 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 21 | 16 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -512,7 +512,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-37 | Second-expert review | [P] keep | works (checked) | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read |
 | PR-38 | Course outline drafting help | [P] changed | partly works | set by hand | /expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts — F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator) |
 | PR-39 | Host a live talk (Indaba) | [P] keep | works (checked) | set by hand | /expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts — F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app |
-| PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| PR-40 | Rally moments and pinned resources | [B] keep | works (checked) | set by hand | /expert/rallies, /?screen=rally — tests/e2e/expert-rallies.spec.ts, tests/tier1/rally.test.ts — F261: open rallies no professional has written on, his word with his badge at once, and a pin in an open Fireside that he can take off himself. With no signal his word goes back in the box; the pin page is a staff page and needs signal |
 | N48 | Supervision | [P] keep | not found in code | text search |  |
 | PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
@@ -591,7 +591,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N63 | Incident doc | [D] keep | works (checked) | set by hand | /admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts — F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240) |
 | N64 | Breach flow | [D] keep | partly works | set by hand | /admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts — F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here |
 | N65 | Rights requests | [D] changed | partly works | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts — F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199) |
-| N69 | Transparency report builder | [D] changed | partly works | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are pressed in a real browser by two admins. |
+| N69 | Transparency report builder | [D] changed | works (checked) | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230, F262: build, check, send; a different admin agrees and it is public (N78). An agreed report can't be taken back in the app |
 | AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
 | AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |
@@ -626,7 +626,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | not found in code | text search |  |
 | N68 | Data releases | [D] changed | not found in code | text search |  |
-| N78 | Public release register and transparency report | [D] changed | blocked on a decision | set by hand | The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question |
+| N78 | Public release register and transparency report | [D] changed | works (checked) | set by hand | /transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F262: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report is the only thing MCSA releases today; a data release to researchers (N68) is not built and would need its own line here |
 | N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
 | N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
 | RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
@@ -650,7 +650,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |
 | X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | partly works | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts — F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only) |
 | X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | partly works | set by hand | /settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts — F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. An admin types the cuts in: no schedule source is chosen. Not on Home yet, and nothing is saved ahead (operator, 23 Dec: Forecast only) |
-| N81 | Busy page (server under strain) | [B] changed | partly works | set by hand | the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts — F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no "Try again" button, only the words |
+| N81 | Busy page (server under strain) | [B] changed | works (checked) | set by hand | the busy page (src/lib/server/busy-page.ts) — tests/e2e/busy-page.spec.ts, tests/unit/busy-page.test.ts, tests/unit/load-shed.test.ts — F261: help first, Try again. The order in which requests are put aside is tested, not measured under real load |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
 | X-11 | Edited on two phones | [R] keep | works (checked) | set by hand | /posts/[id]/edit, /posts/held, /messages/[id], /profile/edit — tests/e2e/two-phones.spec.ts, tests/tier1/two-phones.test.ts — F260: his post, his private message, his province and languages: what does not clash is kept from both phones, what does is his choice. His journal, goals and plans stay on one phone by decision, so there is nothing to merge there. No new library (the list says CRDTs) |

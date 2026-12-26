@@ -27,6 +27,7 @@ import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
+import { BUSY_HTML } from './lib/server/busy-page';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -34,8 +35,6 @@ import shedCfgRaw from '../config/load-shed.v0.json';
 // path refuses to load); the trigger is the MEASURED event-loop delay; the order is fixed.
 const SHED = loadShedConfig(shedCfgRaw);
 let lag: { current: () => number; maxSeen: () => number } | null = null;
-// Plain copy, no script, and the help route on it: the one page a shed request sees.
-const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="/help">Need help now? The help numbers are here.</a></p></main></body></html>';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).

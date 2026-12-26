@@ -31,6 +31,7 @@ export const TARGETS: Target[] = [
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },
   { name: '/numbers', url: '/numbers', group: 'native' }, // F242: N77
+  { name: '/transparency', url: '/transparency', group: 'native' }, // F262: N78
   { name: '/access', url: '/access', group: 'native' }, // L403: the accessibility settings (N31)
   { name: '/tools', url: '/tools', group: 'native' }, // L406: Better Man tools
   { name: '/tools/box', url: '/tools/box', group: 'native' },
@@ -208,6 +209,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/clinical (signed in)', url: '/admin/clinical', group: 'staff' }, // F229, N71
   { name: '/admin/power-cuts (signed in)', url: '/admin/power-cuts', group: 'staff' }, // F243, AD-15
   { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // F244, AD-16
+  { name: '/expert/rallies (signed in)', url: '/expert/rallies', group: 'staff' }, // F261, PR-40
   { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
   { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44

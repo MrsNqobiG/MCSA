@@ -151,7 +151,7 @@
           <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>
           <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={() => toggleSaved()}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
           {#if post.rallyOpen}
-            <a class="chip" href="/?screen=home"><Icon name="megaphone" size={16}/> A rally is open. See it on the feed</a>
+            <a class="chip" href="/?screen=rally&post={post.id}" data-action="n8.openRally"><Icon name="megaphone" size={16}/> A rally is open. Read it, or write a word</a>
           {:else if post.rallyAsk !== 'closed'}
             <a class="chip" href="/rally/request?post={post.id}" data-action="n8.rally"><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Rally asked' : copy.rallyLabel}</a>
           {/if}

@@ -5,7 +5,7 @@ import { lines, notify } from './notifications';
 
 /**
  * N69 (F230) — the transparency report: how often staff stepped in, and what men asked for their own data, in one finished quarter. Totals only.
- * Every number passes the check below before anybody sees it, admins too. One admin sends it, another agrees; nothing is published (N78 waits for a decision).
+ * Every number passes the check below before anybody sees it, admins too. One admin sends it, another agrees; once agreed, anybody can read it on /transparency (N78; operator, 26 Dec).
  */
 export const LEAST = 10, NOTE = 300; // Δ142: under ten is not shown
 type Me = { accountId: string; role: string };
@@ -55,6 +55,11 @@ export async function reports(me: Me): Promise<Report[]> {
   admin(me);
   return (await getPool('operational').query(`SELECT t.*, a.handle AS by, d.handle AS decider FROM operational.transparency_reports t LEFT JOIN operational.accounts a ON a.id = t.sent_by LEFT JOIN operational.accounts d ON d.id = t.decided_by ORDER BY t.sent_at DESC LIMIT 20`)).rows
     .map((r) => ({ id: r.id, quarter: r.quarter, figures: r.figures, by: r.by, at: r.sent_at.toISOString(), mine: r.sent_by === me.accountId, state: r.outcome ?? 'waiting', decidedBy: r.decider, decidedAt: r.decided_at?.toISOString() ?? null, note: r.note }));
+}
+/** N78 (F262): what anybody may read. Agreed ones only, and nothing about who sent or agreed them. */
+export async function published(): Promise<{ quarter: string; figures: Figures; at: string }[]> {
+  return (await getPool('operational').query(`SELECT quarter, figures, decided_at FROM operational.transparency_reports WHERE outcome = 'agreed' ORDER BY quarter DESC`)).rows
+    .map((r) => ({ quarter: r.quarter, figures: Object.fromEntries(KEYS.map((k) => [k, r.figures[k] ?? null])), at: r.decided_at.toISOString() }));
 }
 export async function reportsWaiting(): Promise<number> { return (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.transparency_reports WHERE outcome IS NULL')).rows[0].n; }
 export async function send(me: Me, quarter: string): Promise<'ok' | 'already' | 'not_yet'> {

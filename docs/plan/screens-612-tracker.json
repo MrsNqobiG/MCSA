@@ -1,17 +1,17 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 212,
-    "partly": 176,
+    "works": 216,
+    "partly": 174,
     "demo": 5,
-    "listed-built": 6,
+    "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
     "not-found": 147,
     "stub": 3,
     "not-started": 6,
-    "blocked": 4,
+    "blocked": 3,
     "roadmap": 4,
     "closed": 27
   },
@@ -4785,10 +4785,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/rallies, /?screen=rally — tests/e2e/expert-rallies.spec.ts, tests/tier1/rally.test.ts",
+      "note": "F261: open rallies no professional has written on, his word with his badge at once, and a pin in an open Fireside that he can take off himself. With no signal his word goes back in the box; the pin page is a staff page and needs signal"
     },
     {
       "code": "N48",
@@ -5544,10 +5544,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
       "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
-      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are pressed in a real browser by two admins."
+      "note": "F230, F262: build, check, send; a different admin agrees and it is public (N78). An agreed report can't be taken back in the app"
     },
     {
       "code": "AD-08",
@@ -5929,10 +5929,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "blocked",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "",
-      "note": "The report is built up to ready (N69). Whether everybody or only funders may read it is an open operator question"
+      "evidence": "/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
+      "note": "F262: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report is the only thing MCSA releases today; a data release to researchers (N68) is not built and would need its own line here"
     },
     {
       "code": "N74",
@@ -6138,10 +6138,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts",
-      "note": "F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no \"Try again\" button, only the words"
+      "evidence": "the busy page (src/lib/server/busy-page.ts) — tests/e2e/busy-page.spec.ts, tests/unit/busy-page.test.ts, tests/unit/load-shed.test.ts",
+      "note": "F261: help first, Try again. The order in which requests are put aside is tested, not measured under real load"
     },
     {
       "code": "N82",

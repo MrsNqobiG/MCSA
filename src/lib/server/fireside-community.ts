@@ -188,11 +188,19 @@ export async function pin(staff: Staff, roomId: string, p: { postId?: string; ti
 export async function unpin(staff: Staff, pinId: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' }> {
   if (!UUID.test(pinId)) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
-  const r = (await op.query(`SELECT room_id FROM operational.room_pins WHERE id = $1`, [pinId])).rows[0];
+  const r = (await op.query(`SELECT room_id, pinned_by FROM operational.room_pins WHERE id = $1`, [pinId])).rows[0];
   if (!r) return { ok: false, reason: 'not_found' };
-  if (!(await canEditRoom(staff, r.room_id))) return { ok: false, reason: 'forbidden' };
+  if (!(r.pinned_by === staff.accountId && (await canPin(staff, r.room_id))) && !(await canEditRoom(staff, r.room_id))) return { ok: false, reason: 'forbidden' }; // F261: a professional can take off his own
   if ((await op.query(`DELETE FROM operational.room_pins WHERE id = $1`, [pinId])).rowCount) await auditEvent(staff.accountId, 'room.unpinned', {});
   return { ok: true };
+}
+
+/** F261 (PR-40): the open Firesides a verified professional may pin in, and what he pinned there himself. */
+export async function pinsOf(expertId: string): Promise<{ rooms: { id: string; name: string }[]; mine: { id: string; title: string; url: string | null; room: string }[] }> {
+  const op = getPool('operational'), [rooms, mine] = await Promise.all([
+    op.query(`SELECT id, name FROM operational.rooms WHERE tier = 'open' AND NOT sensitive AND NOT wall AND id NOT LIKE 'k-%' ORDER BY name`),
+    op.query(`SELECT p.id, p.title, p.url, r.name AS room FROM operational.room_pins p JOIN operational.rooms r ON r.id = p.room_id WHERE p.pinned_by = $1 AND p.title IS NOT NULL AND r.tier = 'open' AND NOT r.sensitive ORDER BY r.name, p.created_at`, [expertId])]);
+  return { rooms: rooms.rows, mine: mine.rows };
 }
 
 /** F255 (MD-04): one place up. `created_at` is only the place in the list, so the two swap it; `captured_at` still says when each was pinned. Skips a pin men can't see (its post is gone), or his press would change nothing. */

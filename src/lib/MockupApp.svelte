@@ -90,7 +90,9 @@
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
-  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (logic.state.x_rallyFor !== postId) return; if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); else noRally(r?.reason ?? 'error'); }).catch(() => { if (logic.state.x_rallyFor === postId) noRally('offline'); }); };
+  /** F261: a rally that did not load says so; one already on the screen stays @param {string} why */
+  const noRally = (why) => { if (!logic.state.x_rally?.post) logic.setState({ x_rally: { why } }); };
   /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
   async function sendPost(post) {
     const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
@@ -461,6 +463,7 @@
         const { [postId]: mine = '', ...boxes } = { ...st.x_rallyText, ...(st.x_rallyFor ? { [st.x_rallyFor]: st.comment } : {}) };
         return { x_rallyFor: postId, x_rally: null, x_rallyText: boxes, comment: st.x_rallyFor ? mine : mine || st.comment };
       }); // L603: a re-read of the same rally keeps the card
+      if (logic.state.x_rally?.why) logic.setState({ x_rally: null }); // F261: "Try again" says it is loading
       readRally(postId);
     },
     // F5: a word that was not saved goes back in its box and he is told why, the same as a post
@@ -915,6 +918,8 @@
     const man = /[?&]man=(\w{3,24})(&|$)/.exec(location.search)?.[1]; // F23: and to a man's profile; anything but a handle is ignored
     if (man && wanted === 'member') logic.setState({ memberId: 'u:' + man });
     if (linked && wanted === 'room') logic.setState({ roomId: linked });
+    const rally = /[?&]post=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(&|$)/i.exec(location.search)?.[1]; // F261: and a post to its open rally
+    if (rally && wanted === 'rally') logic.setState({ rallyId: 'r:' + rally });
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is

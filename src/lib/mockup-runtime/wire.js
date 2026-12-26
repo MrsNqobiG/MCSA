@@ -313,10 +313,17 @@ export function wire(logic, host) {
     }
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
     if (host && typeof s.rallyId === 'string' && s.rallyId.startsWith('r:')) {
-      const postId = s.rallyId.slice(2);
-      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
-      const x = s.x_rally;
+      const postId = s.rallyId.slice(2), open = () => host.openRally(postId);
+      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(open); } // once per rally; the host writes x_rally + x_rallyFor
+      const x = s.x_rally?.post ? s.x_rally : null;
       if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: null }; // F4: no number until the server says he may see it
+      if (!x || s.x_rallyFor !== postId) { // F261: until the real rally is here, none of the design's sample words, names or post stand in for it
+        const why = s.x_rallyFor === postId ? s.x_rally?.why : undefined;
+        v.rallyWaits = !why ? 'Loading…' : why === 'signed_out' ? 'Sign in to read this rally.' : why === 'not_found' ? 'This rally is not open, or its post is gone.' : "The rally didn't load. Check your signal and try again.";
+        v.rallyAgain = why && why !== 'signed_out' && why !== 'not_found' ? open : null;
+        v.rallyOrigin = ''; v.rallyComments = []; v.rallyCluster = [];
+        if (v.rallyPost?.id !== s.rallyId) v.rallyPost = null;
+      }
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
         v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);

@@ -40,6 +40,7 @@
         <a class="inline-link" href="/?screen=privacy">Privacy centre</a>
         <a class="inline-link" href="/privacy/access">Who has seen your record</a>
         <a class="inline-link" href="/numbers">How our numbers are made</a>
+        <a class="inline-link" href="/transparency">What we made public</a>
       </div>
     </section>
 

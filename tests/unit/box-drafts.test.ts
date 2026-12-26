@@ -22,7 +22,7 @@ describe('box-drafts', () => {
   });
   it('F128: profile picks that got no answer are kept in the same wiped store, and only then', () => {
     const src = fs.readFileSync('src/lib/components/ProfileDetails.svelte', 'utf8');
-    expect(src).toMatch(/r\.reason === 'offline' && \(await keep\(sent\)\) === 'kept'/); // never on a refusal from the server
+    expect(src).toMatch(/r\.reason === 'offline' && \(await keep\(JSON\.stringify\(\[\.\.\.JSON\.parse\(asked\), from\]\)\)\) === 'kept'/); // never on a refusal from the server
     expect(src).toMatch(/if \(r\.ok\) \{[^}]*keep\(null\)/); // saved: forgotten
   });
   it('each page tells it when the server has his words, so they are not offered again', () => {

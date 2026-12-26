@@ -9097,3 +9097,21 @@ GUARD: `tests/e2e/front-door.spec.ts`, `tests/e2e/verify-reveal.spec.ts`
 - **BUILT:** the page sends what it showed him before he changed it. If something else stands there by then, nothing is written: `/posts/[id]/edit`, `/posts/held` and the thread show those words and keep his in the box, and Save again sends his. His picks are merged (`src/lib/picks-merge.ts`): what each phone added stays, what either took off stays off, and only two different provinces are his to choose. Picks kept on the phone with no signal remember what they started from. No migration and no new library.
 - **BUILT:** "See the map" under "More" after a check-in.
 GUARD: `tests/tier1/two-phones.test.ts`, `tests/unit/picks-merge.test.ts`, `tests/e2e/two-phones.spec.ts`, `tests/e2e/after-checkin.spec.ts`
+
+### F261 — Professionals answer rallies and pin a resource (PR-40), a rally opens from its notice, and the busy page (N81) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. No professional is told when a rally opens: he finds it on his page. A pinned link is not checked by anybody; the page refuses what looks like a phone number, and the Fireside's moderator can take a pin off. With no signal a rally word goes back in its box. The order of the busy page is tested, not measured under load.
+- **DEFECT (dead end):** a man told "your rally is open" landed on his post, which showed no words and no way to write, and said only "See it on the feed". If the post was not on his feed he could not reach his rally. The link opens the rally now: `/?screen=rally&post=…`.
+- **DEFECT:** until a real rally had loaded, and for good when it did not, its screen showed the design's sample post, names and words. Now it says it is loading, not open, or did not load, with Try again.
+- **BUILT:** `/expert/rallies`: open rallies he may see that no professional has written on, longest open first, with no name and no words; what he answers shows at once with his badge. Pin a name and a link in an open Fireside, and take off his own (before, only a moderator could).
+- **BUILT:** the busy page puts help first, says nothing was saved, and has Try again. It is still one page with no script or style.
+- **Two misses from F260, found by its full run:** the box with his other phone's words had a bar down one side, which the design rules refuse; and a test still described the old way his unsaved picks are kept. Both put right.
+- One Chromium run of the pin test, on a busy machine, did not see "Pinned." in 5 s; 14 runs after it did. Cause not found.
+GUARD: `tests/e2e/expert-rallies.spec.ts`, `tests/tier1/rally.test.ts`, `tests/e2e/busy-page.spec.ts`, `tests/unit/busy-page.test.ts`
+
+### F262 — Anybody can read the transparency report (N78, N69) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. An agreed report can't be taken back or corrected in the app. It is the only release MCSA makes, so the list holds nothing else; a release to researchers (N68) must add its own line here when it is built. A lawyer and a clinician still have to check the counting rules.
+- **DECIDED (operator, 26 Dec):** everybody may read it, not only funders. Recorded in the decisions file.
+- **BUILT:** `/transparency`: each agreed report with its date, why it was made public, and its numbers after the disclosure check. Works signed out and with no scripts. It never says which admins sent or agreed it. If it can't load it says that is not the same as empty.
+- The admin page says plainly that agreeing makes it public. "How our numbers are made" and "About MCSA" lead to it.
+- A report agreed before today becomes readable too. Only test databases have any.
+GUARD: `tests/tier1/transparency.test.ts`, `tests/e2e/transparency.spec.ts`

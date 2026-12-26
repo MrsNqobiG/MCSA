@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
   const held = await careHeldBy(params.id, me.accountId);
   if (!held) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
-  return { id: params.id, suggest: await morningLine(params.id, me.accountId), quiet: await quiet(params.id, me.accountId), gentle: follow.gentle, ref: randomUUID() as string, saidYes: held.saidYes };
+  return { id: params.id, suggest: await morningLine(params.id, me.accountId), quiet: await quiet(params.id, me.accountId), gentle: follow.gentle, ref: randomUUID() as string, saidYes: held.saidYes, deleted: held.him === null };
 };
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
@@ -47,10 +47,11 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   const r = await readCareThread({ ticketId, readerId: me.accountId, reason: why });
   // PR-13: his handle, only with a read that was given a reason and logged
-  const handle = (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [held.him])).rows[0]?.handle as string | undefined;
+  const handle = held.him === null ? undefined : (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [held.him])).rows[0]?.handle as string | undefined;
   return r.ok ? { mine: true, handle, messages: r.messages } : { mine: false, message: GONE };
 }
 
+const DELETED = 'Not sent. He deleted his account, so no message can reach him here.';
 const NOT_SENT = {
   off: 'Not sent. This is switched off until the clinical lead sets the time.', closed: 'Not sent. He closed this conversation.', he_waits: 'Not sent. He is waiting for your answer.',
   already_sent: 'Not sent again. One gentle message is enough: the conversation stays open.', too_soon: 'Not sent. It is too soon.', not_yours: GONE
@@ -60,6 +61,7 @@ export const actions: Actions = {
   // PR-16
   gentle: async ({ locals, params }) => {
     const me = expert(locals);
+    if ((await careHeldBy(params.id, me.accountId))?.him === null) return fail(409, { mine: true, message: DELETED });
     const r = await sendGentle(params.id, me.accountId);
     return r.ok ? { mine: true, done: 'Sent. The conversation stays open.' } : fail(409, { mine: r.reason !== 'not_yours', message: NOT_SENT[r.reason] });
   },
@@ -72,6 +74,7 @@ export const actions: Actions = {
   reply: async ({ locals, params, request }) => {
     const me = expert(locals);
     const { why, text, ref } = await fields(request);
+    if ((await careHeldBy(params.id, me.accountId))?.him === null) return fail(409, { mine: true, message: DELETED });
     const sent = await postCareMessage({ ticketId: params.id, senderId: me.accountId, text, clientRef: ref });
     const r = await read(me, params.id, why);
     if (sent.ok) return { why, ...r, done: 'Sent.' };

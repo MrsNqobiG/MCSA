@@ -8069,6 +8069,16 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 - **Checked:** each new test failed on the old code first. Unit tests 2,300 passed, 27 of 27 audits. Full Tier 1 and the browsers: see the commit after this one.
 GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/follow-up.test.ts`, `tests/tier1/net.test.ts`, `tests/tier1/number-checks.test.ts`, `tests/unit/crisis-page-words.test.ts`.
 
+### F269 — Deleting an account no longer waits for a help request, first part (26 Dec 2026)
+**Limits first:** the page words are COPY-UNREVIEWED, ⟦LAWYER-UNSIGNED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Not built yet: a final pass over his clinical records, refusing sign-in once the deletion has begun, an admin's way to close a kept request, the alert that repeats for a yes to a check-in, stopping goal sharing. Until an admin can close one, a kept request cannot be ended. The words he wrote and the professionals' notes stay in it, and the audit log still holds his account id beside the request's id. The browser tests of the delete panel were not run on this commit.
+- **DEFECT:** the operator decided on 30 Nov that an account is erased on its day while his open help request stays without his name. It was built on a branch that was never merged. Here an open request held the whole deletion back, and nothing could close one, so his account was never deleted.
+- **Now:** the deletion runs on its day. His own help requests, and his yes to a check-in, stay in the queue where they were, without his name. His lines in them carry a blank mark instead of his id. Automatic items, closed requests and everything else of his go. The professional who holds such a request can read it, with a reason and logged as before. Nobody can write in it.
+- The decisions of 29 Nov to 8 Dec are copied word for word into the operator's answers, with the three of 26 Dec.
+- Changed test: the old one checked that an open request holds a deletion back. It now checks that it does not.
+- Checks: the new tests fail on the old code. 228 tests in 18 files pass on a fresh database; 27 of 27 audits pass.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+GUARD: `tests/unit/delete-words.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

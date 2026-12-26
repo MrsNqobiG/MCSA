@@ -154,20 +154,15 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(await auth.signIn(me.handle, 'correct horse battery')).toBeNull(); // the identity link is genuinely gone
   });
 
-  it('s24 eligibility check: an open crisis ticket HOLDS the deletion (logged), and it proceeds once the ticket is closed', async () => {
+  // operator, 30 Nov ("Erase on schedule"): this replaces the old test that an open ticket held the deletion back. More in delete-keeps-help.test.ts
+  it('s24: an open help request does not hold the deletion back, and no hold is logged', async () => {
     const me = await join();
     const t = await triage.raiseTicket({ raisedBy: me.accountId, source: 'manual' });
     await rights.requestDeletion(me.accountId);
-    const later = new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
-
-    const held = await rights.purgeDueDeletions(later);
-    expect(held.held).toContain(me.accountId);
-    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(1);
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBeGreaterThanOrEqual(1);
-
-    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [t.ticketId]);
-    const done = await rights.purgeDueDeletions(later);
+    const done = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
     expect(done.purged).toContain(me.accountId);
+    expect((await cl.query(`SELECT raised_by, status FROM clinical.crisis_tickets WHERE id = $1`, [t.ticketId])).rows[0]).toEqual({ raised_by: null, status: 'open' });
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 
   it('a deletion request can be cancelled inside the grace period', async () => {

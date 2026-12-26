@@ -36,7 +36,7 @@ test('delete: a wrong passphrase gives the real reason, he stays signed in, and 
   let locked = false;
   await page.route('**/api/me/delete', (r) => { if (r.request().method() !== 'POST') return r.continue(); const no = refusal(r.request().postDataJSON().passphrase, locked); return no ? refuse(r, no) : r.continue(); });
   const open = async () => { await page.locator('[data-action="deleteData"]').click(); };
-  const panel = page.locator('[data-host-screen="delete-confirm"]'), field = panel.getByLabel(/Your passphrase/), go = panel.getByRole('button', { name: 'Delete everything' });
+  const panel = page.locator('[data-host-screen="delete-confirm"]'), field = panel.getByLabel(/Your passphrase/), go = panel.getByRole('button', { name: 'Delete my account' });
   await open();
   await expect(panel.getByRole('alert')).toHaveCount(0); // asking is not a fault of his
   await clean(page);

@@ -30,7 +30,7 @@ export async function followUp(ticketId: string, expertId: string): Promise<'you
 }
 /** The suggested first line, while no professional has written to him and his request is from before this morning. */
 export async function morningLine(ticketId: string, expertId: string): Promise<string | null> {
-  if (!(await careHeldBy(ticketId, expertId))) return null;
+  if (!(await careHeldBy(ticketId, expertId))?.him) return null; // not his, or the man deleted his account
   const r = await getPool('clinical').query(
     `SELECT 1 FROM clinical.crisis_tickets t WHERE t.id = $1 AND t.created_at < $2 AND NOT EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id AND m.sender_role = 'expert')`, [ticketId, lastMorning()]);
   return r.rowCount ? cfg.morning : null;
@@ -44,7 +44,7 @@ export type Quiet = {
 };
 /** PR-16: how long it has been quiet, for the one who holds it. Times only: nothing is decrypted. */
 export async function quiet(ticketId: string, expertId: string): Promise<Quiet | null> {
-  if (!UUID.test(ticketId) || !(await careHeldBy(ticketId, expertId))) return null;
+  if (!UUID.test(ticketId) || !(await careHeldBy(ticketId, expertId))?.him) return null;
   const hours = cfg.gentleAfterHours as number | null;
   const r = (await getPool('clinical').query(
     `WITH m AS (SELECT * FROM clinical.care_messages WHERE ticket_id = $1), his AS (SELECT id, created_at FROM m WHERE sender_role = 'member' ORDER BY created_at DESC, id DESC LIMIT 1),

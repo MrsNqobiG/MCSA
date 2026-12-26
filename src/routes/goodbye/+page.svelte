@@ -8,6 +8,7 @@
 
   // ⟦COPY-UNREVIEWED⟧
   const GAVE = [['day you showed up', 'days you showed up'], ['post you shared', 'posts you shared'], ['answer you gave a brother', 'answers you gave a brother'], ['Respect you gave', 'Respects you gave'], ['shoutout you gave', 'shoutouts you gave']];
+  const OPEN_HELP = 'A help request of yours that is still open then stays with the on-call team, with what you wrote in it but without your name. Nobody can answer you here after that.'; // ⟦LAWYER-UNSIGNED⟧ ⟦CLINICIAN-UNSIGNED⟧
   let { data } = $props();
   const ticket = $derived(data.ticket), gave = $derived(data.gave.flatMap((n, i) => (n ? [`${n} ${GAVE[i][n === 1 ? 0 : 1]}`] : [])));
   let shown = $state(false);
@@ -58,9 +59,9 @@
     <section class="panel" aria-labelledby="bye-data">
       <h2 id="bye-data">Your data</h2>
       {#if ticket}
-        <p>What MCSA kept for you on this phone is gone. Your account is deleted {data.days} days after you asked, or later if a help request is still open.</p>
+        <p>What MCSA kept for you on this phone is gone. Your account is deleted {data.days} days after you asked. {OPEN_HELP}</p>
         <p>Changed your mind before then? Sign in with your handle and passphrase, and choose to keep it.</p>
-      {:else}<p>If you asked us to delete your account, it goes {data.days} days after you asked, or later if a help request is still open. Before then you can sign in and keep it.</p>{/if}
+      {:else}<p>If you asked us to delete your account, it goes {data.days} days after you asked. Before then you can sign in and keep it. {OPEN_HELP}</p>{/if}
       <p>The help page opens in any browser, with no account.</p>
     </section>
 

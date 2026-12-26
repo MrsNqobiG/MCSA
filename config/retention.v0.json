@@ -3,9 +3,9 @@
   "status": "LEGAL-UNSIGNED — retention and deletion rules are OPEN (clinician + lawyer), CLAUDE.md §5. Nothing here is a legal position.",
   "deletionGraceDays": 30,
   "deletionGraceDaysSource": "the mock-up's privacy centre (S2): \"Delete your data — Gone in 30 days.\" It is the operator's design copy, implemented as written, NOT a duration chosen by the build.",
-  "holds": {
-    "openCrisisTicket": true,
-    "openCrisisTicketNote": "NODE C3 eligibility check '[legal-defined: retention duties, safeguarding holds]'. This single hold is a placeholder so the MECHANISM exists and is tested: a man with a live crisis ticket is not silently erased mid-care. Whether that is the right rule — and what else should hold — is for the lawyer and clinician."
+  "openHelp": {
+    "sourcesKept": ["help", "manual"],
+    "note": "Operator, 29 Nov to 8 Dec and 26 Dec: an open help request does not hold a deletion back. The help requests a man raised himself, and his yes to a check-in, stay with the on-call team without his name; every other request goes with his account. LEGAL-UNSIGNED: whether his words may be kept this way, for how long, and what else should hold a deletion back."
   },
   "perTypeRetention": {
     "note": "Durations for clinical / crisis / DM / recording data are deliberately absent. Do not invent them.",
@@ -15,7 +15,7 @@
     "aiSuggestions": null,
     "aiSuggestionsNote": "L75: operational.ai_suggestions (a model's short suggestion on a reported post; no post text, handle or reporter). Deleted with its report. Its own duration is a lawyer item; not invented.",
     "care": null,
-    "careNote": "#44 the care thread (clinical.care_messages). Deleted with its ticket (ON DELETE CASCADE / rights.ts cascade); its own duration is OPEN (clinician + lawyer), not invented.",
+    "careNote": "#44 the care thread (clinical.care_messages). Deleted with its ticket; in a help request kept after his account goes, his lines stay with a blank mark for his id; its own duration is OPEN (clinician + lawyer), not invented.",
     "expertQuestions": null,
     "expertQuestionsNote": "Ask an expert (clinical.expert_questions). A question he takes back loses its words at once; the rest goes with his account. Its own duration, and whether the professional must keep a record, are OPEN (clinician + lawyer), not invented.",
     "worries": null,

@@ -253,3 +253,6 @@ Limits first, then what you changed (with the path list for my yes), then your c
 The operator's words were **"Yes, both"**, to the supervisor's two recommendations:
 - **A. The yes is kept.** A man's yes to a check-in is kept when he deletes his account, without his name: the link to him is cut, like his own help requests. Other check-in items and automatic tickets still go with him.
 - **B. The yes does not set off the Tier 1 alerts**, because a professional had already looked at his situation. Its ordinary alert repeats until someone claims it, also after a phone has taken it. The wait sits in config, ⟦CLINICIAN-UNSIGNED⟧. Every other request with no severity is still treated as urgent, as decided on 8 Dec.
+
+## 26 Dec 2026: the order of the expert's urgent list (relayed by the supervisor session, word for word as relayed)
+- Asked: "In which order should professionals see urgent requests?" **"Longest waiting first"**. Tier 1 stays on top, then the man who has waited longest, as built. This replaces "newest first" in the 6 and 8 Dec answers above. The rest of those answers stands: never hidden, 50 a page, the total and a link to the other pages.

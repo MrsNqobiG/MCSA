@@ -4,7 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { myClaimedWorries, waitingWorries } from '$lib/server/worried';
-import { THREAD_SQL } from '$lib/server/care';
+import { CUT_SQL, THREAD_SQL } from '$lib/server/care';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -76,7 +76,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
   // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const mine = (await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, lease_until, ${THREAD_SQL} AS care FROM clinical.crisis_tickets t
+    `SELECT id, created_at, severity_tier, lease_until, (${THREAD_SQL} OR ${CUT_SQL}) AS care FROM clinical.crisis_tickets t
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   // PR-11: how many worries wait. Never in the way of the queue: null = not known

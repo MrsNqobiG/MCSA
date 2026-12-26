@@ -2,7 +2,7 @@ import { forgetMan } from './private-store.js';
 export { default as LeavePanel } from './LeavePanel.svelte';
 
 /**
- * F36 (ST-23): he pressed "Delete everything" and the reply never came. The phone made a one-time code first and sent it along; the
+ * F36 (ST-23): he pressed "Delete my account" and the reply never came. The phone made a one-time code first and sent it along; the
  * server keeps its hash only while a deletion made with it is planned, so asking about the code gives a sure answer without a session.
  * Being signed out proves nothing by itself (a session also ends after some hours), and this phone is never cleared on a guess.
  */

@@ -226,45 +226,32 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
 }
 
 /**
- * s24 step 2 — the purge, run by the server's housekeeping interval. Eligibility check
- * first (NODE C3), then a documented cascade: clinical rows by pseudonymous ref, then the
+ * s24 step 2 — the purge, run by the server's housekeeping interval, on its day whatever is open (operator, 30 Nov: "Erase on
+ * schedule"). A documented cascade: clinical rows by pseudonymous ref (purgeClinical says what stays, without his name), then the
  * account row, whose ON DELETE CASCADE removes sessions, recovery codes, consent records,
  * profile, room memberships and posts. Analytics hold no identifier by construction, so
  * there is nothing to find there. The audit log is append-only and keeps only events
- * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
+ * against a now-meaningless uuid. Deletion is irreversible.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
+export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[] }> {
   // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
   // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
   const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
-  if (!run.ran) return { purged: [], held: [] };
-  const { purged, held } = run.result;
-  for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
+  if (!run.ran) return { purged: [] };
+  const { purged } = run.result;
   for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
-  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
-  return { purged, held };
+  if (purged.length) log.info('deletion_sweep', { count: purged.length });
+  return { purged };
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[] }> {
+async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[] }> {
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
-  const purged: string[] = [], held: string[] = [];
+  const purged: string[] = [];
   for (const { id } of due) {
-    if (retention.holds.openCrisisTicket) {
-      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
-      if (live.rowCount) {
-        held.push(id);
-        continue;
-      }
-    }
-    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.worry_reports WHERE raised_by = $1`, [id]); // his words go; a worry he sent about another man stays open
-    await cl.query(`DELETE FROM clinical.worries WHERE about_ref = $1`, [id]); // its reports cascade
-    await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+    await purgeClinical(id);
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
     await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
@@ -273,5 +260,37 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);
   }
-  return { purged, held };
+  return { purged };
+}
+
+/** Stands where a deleted man's account id was on his lines in a kept request (operator, 8 Dec: "Keep, id removed"). No account can have it. */
+export const NIL_REF = '00000000-0000-0000-0000-000000000000';
+/** His own help requests (operator, 6 Dec) and his yes to a check-in, which is 'manual' (26 Dec). Everything else goes with him. */
+const KEPT: string[] = retention.openHelp.sourcesKept;
+if (!KEPT.length) throw new Error('REFUSING TO START: config/retention.v0.json openHelp.sourcesKept must list the help requests kept when an account is deleted');
+
+/**
+ * His clinical records, in one clinical transaction. His own open help requests stay with the team without his name; his lines in them
+ * stay with a blank mark for his id; every other row of his goes. His requests are locked first, so one that is closed or written in
+ * meanwhile is judged as it is then. Limits: the words he wrote stay in a kept request, and so do the professionals' notes on it
+ * ⟦LAWYER-UNSIGNED⟧; the append-only audit log still holds his account id beside the request's id.
+ */
+async function purgeClinical(id: string): Promise<void> {
+  const c = await getPool('clinical').connect();
+  try {
+    await c.query('BEGIN');
+    const his = (await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY id FOR UPDATE`, [id])).rows.map((r) => r.id as string);
+    await c.query(`UPDATE clinical.care_messages SET sender_ref = $2 WHERE sender_ref = $1 AND sender_role = 'member'`, [id, NIL_REF]);
+    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
+    await c.query(`DELETE FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND raised_by IS NOT NULL`, [his]); // their events, messages and notes cascade
+    await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+    await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await c.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
+    await c.query(`DELETE FROM clinical.worry_reports WHERE raised_by = $1`, [id]); // his words go; a worry he sent about another man stays open
+    await c.query(`DELETE FROM clinical.worries WHERE about_ref = $1`, [id]); // its reports cascade
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { c.release(); }
 }

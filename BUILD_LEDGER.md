@@ -9198,3 +9198,9 @@ GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
 **Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
 - DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
 GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
+### L842 — The "would you decide the same?" tests no longer depend on what ran before them (26 Dec 2026)
+Operator, 26 Dec 2026, "fix those three look-again tests". Tests only: the app is not changed.
+- **DEFECT (in the tests):** `notices.test.ts` deletes a moderator, and his decided report stays with no name on it, as it should (L369). The three tests in `look-again.test.ts` then tried to change that report's date, which the database rightly refuses, so all three failed whenever they ran after it.
+- **FIX:** their setup leaves such a report alone. The app never picks one for a second look, and a new first test holds that. It makes such a report itself, so the others always run with one there.
+GUARD: `tests/tier1/look-again.test.ts`

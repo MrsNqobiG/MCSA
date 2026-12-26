@@ -8372,6 +8372,21 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G112 — "Pull up to the fire": Better Man (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with a made-up Plan. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. Courses are still demo data, and say so; no clinician has signed off the tools or the "Is this normal?" cards, and they still say so.
+- **WHAT:** 21 pages and the reminder part of a Plan have no cards: the home page, his Plans, tools, courses, solo challenges, downloads, tasks, terms and journal privacy. On his Plan the next tiny step is the strong thing; on a challenge, the days he did it. The five parts on the home page are open rows instead of small tiles. Words, order, buttons and what is kept on the phone are as they were.
+- **DEFECT (already there):** three "Back" links (a Plan, its journal, a task offer) were 20 px high, under the 48 px every control must have. They are 48 now.
+- **DEFECT (mine, found in the picture):** without its card, the reminder part showed its empty error line as a pale strip. An empty line now has no background, and the test looks for this on every page.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** his next step, on Better Man and on his Plan, and each active Plan in the list. Tools, courses, lessons and reading stay open.
+GUARD: `tests/e2e/fire-better.spec.ts` (all five failed on the old pages), `tests/e2e/plan-reminder.spec.ts`, `tests/e2e/plans-batch-12-part2.spec.ts` and `tests/e2e/courses.spec.ts` (unchanged)
+
+### G125 — Open pages: one look for a link in words, buttons under each other in one width (26 Dec 2026)
+- **Limits first:** look only, Chromium on a computer. It holds pages that carry `lk-open`; staff pages, help pages and the pages left as they were are not touched.
+- **SEEN:** all 136 pages side by side, light and dark, with every waiting look branch joined. (1) Links in words had five looks, because each page set its own. (2) On Tools, "Is this normal?" and "Confirm a finished task" a short button stood above a full-width one. (3) On "Tasks offered to you" one line touched the edge of the phone.
+- **CAUSE:** (1) a page's own link rule beat the shared one; (2) `.lk-page .ghost` is full width and the button beside it is not; (3) the page set its side margins on each part, and one part's own `margin: 0` won.
+- **FIX:** one shared link rule for open pages in `look.css`; the three button rows and the one page's margins put right.
+GUARD: `tests/e2e/fire-lines.spec.ts` (all six failed before; a page joins it by carrying `lk-open`)
+
 ### G111 — "Pull up to the fire": edit, delete and held posts, Saved and Search (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up posts. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The held page is still a demo, and says so. The report page, a single post and the composer are not touched: other open branches change them.
 - **WHAT:** no cards. On the delete page his own words are the strong thing, larger, between two thin lines. Saved shows what was said, larger; Search shows the names large. The search field keeps its box, because he types in it. Words, order and rules are as they were.

@@ -41,7 +41,6 @@ function themeCss() {
   const page = theme.map.find((m) => m.name === 'page');
   const has = ':has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"]))';
   const root = `html${has} {\n  background: ${page.light};\n}\nhtml[data-theme="dark"]${has} {\n  background: ${page.dark};\n}\n`;
-  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
   const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${((n === 'paper' || n === 'ember-text') && theme.darkDeparture?.tokens?.[n]) || theme.website[n].dark};`).join('\n');
   // operator, 25 Dec: the brighter dark mode never reaches a help surface. The help and crisis screens keep the accents they
   // had, and a plain help card inside a dark screen (the heavy-day card) keeps the website's own dark values, all as before.

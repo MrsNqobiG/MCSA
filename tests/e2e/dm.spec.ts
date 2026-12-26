@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { settled } from './targets';
 import { openGate } from './gate';
-import { storeGone } from './store-gone';
+import { left } from './store-gone';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
@@ -444,7 +444,7 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   // F206: his messages are gone (the browser's list can still name them while the delete runs, so the open is asked)
-  expect(await storeGone(page, 'mcsa-messages')).toBe('gone');
+  expect(await left(page, 'mcsa-messages')).toEqual([]);
   await ctx.close();
 });
 

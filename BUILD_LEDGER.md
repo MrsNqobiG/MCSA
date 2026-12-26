@@ -8539,3 +8539,10 @@ GUARD: `tests/tier1/triage-edges.test.ts`
 - **`tools/start.mjs`:** the free plan has no step before a deploy and our image has no shell, so one script runs the migrations and store logins, then the server in the same process. The server is not given the owner's login, which can read every store.
 - **Changed from the earlier branch's file:** its start command needed a shell, which main's image no longer has. It also named an address header. Tried here with that header missing: joining answered an error (500), while the help page and "I'm not safe" still worked. Undoing a deletion and the phone's failure reports read the address the same way. So none is named until Render's own is known.
 - GUARD: `tests/tier1/data-mode.test.ts`, `tests/unit/render-blueprint.test.ts`
+
+## L792 — The log-out checks ask the stores themselves, and wait until log-out has ended (25 Dec 2026)
+**Limits first:** tests only, the app is unchanged. Run in Chromium here; Firefox and Safari have not run it. Why the delete was slow in Firefox in CI is not known. In that failure the page was still Settings, so the check looked before log-out had ended; that fits a slow delete, it does not prove it.
+- **DEFECT:** `tests/e2e/week-checkins.spec.ts` (run 51860494798, firefox 2/3) read the browser's list of stores while log-out was still running. A browser lists a store until its delete has finished (F206), so the failure could not tell "being deleted" from "left behind".
+- **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed. Joined with L793 (26 Dec): its own one-store helper gave way to this one, and the messages log-out check uses it too.
+- **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
+GUARD: `tests/e2e/store-gone.spec.ts` (a store left behind is found; a delete not yet finished is waited for), `tests/e2e/week-checkins.spec.ts`

@@ -27,6 +27,8 @@ export const AREAS = {
 type Area = keyof typeof AREAS;
 /** Pages inside /expert that someone still waiting to be verified may use as well. None yet. */
 export const APPLICANTS: string[] = [];
+/** Pages inside a staff area that are for other people too and check for themselves who may use them. None yet. */
+export const OWN_CHECK: string[] = [];
 /** Single pages open to more people than the rest of their area. */
 export const WIDER: Record<string, readonly StaffRole[]> = {
   '/expert/alerts': ['expert', 'admin'] // SG4: an admin's own phone alerts
@@ -43,7 +45,7 @@ export function areaOf(routeId: string | null, pathname: string): Area | null {
 /** null: go on to the page. Otherwise the answer to give instead. */
 export function staffGate(event: RequestEvent): Response | null {
   const area = areaOf(event.route.id, event.url.pathname);
-  if (!area) return null;
+  if (!area || OWN_CHECK.includes(event.route.id ?? '')) return null;
   const who = event.locals.session, method = event.request.method;
   if (isStaff(who, WIDER[event.route.id ?? ''] ?? AREAS[area])) return null;
   const reading = method === 'GET' || method === 'HEAD';

@@ -8,7 +8,7 @@ import path from 'node:path';
  * turned away. No database here: the gate must decide without one.
  */
 vi.mock('../../src/lib/server/db', () => ({ storeConfigured: () => true, getPool: () => { throw new Error('the gate must not need a database to decide'); } }));
-const { APPLICANTS, AREAS, WIDER, areaOf, staffGate, refusalRecorder } = await import('../../src/lib/server/staff-gate');
+const { APPLICANTS, AREAS, OWN_CHECK, WIDER, areaOf, staffGate, refusalRecorder } = await import('../../src/lib/server/staff-gate');
 
 type S = App.Locals['session'];
 const person = (role: string, extra: object = {}): S => ({ id: 's', accountId: 'a-' + role, handle: 'x', role, expertStatus: 'none', mfaEnrolled: true, ...extra }) as S;
@@ -71,6 +71,16 @@ describe('the gate in front of the staff areas', () => {
     } finally { APPLICANTS.pop(); }
   });
 
+  it('a page listed as checking for itself is left to do so, for anyone, to read and to send; the pages around it are not', () => {
+    OWN_CHECK.push('/admin/own');
+    try {
+      for (const method of ['GET', 'POST']) for (const s of [null, person('member'), pending]) expect(ask('/admin/own', s, { method })).toBeNull();
+      expect(ask('/admin/own', null, { unknown: true })).toBeNull();
+      expect(ask('/admin/own/more', person('member'))?.status).toBe(403);
+      expect(ask(null, person('member'), { path: '/admin/own' })?.status).toBe(403);
+    } finally { OWN_CHECK.pop(); }
+  });
+
   it('when the sign-in check itself failed it says so, offers the same page again, and says what he sent was not saved', async () => {
     const r = ask('/expert', null, { method: 'POST', path: '/expert?/claim', unknown: true })!;
     expect(r.status).toBe(503);
@@ -121,17 +131,20 @@ describe('the list of areas and the pages themselves', () => {
 
   it('every staff page sits in a gated area, and the gate turns away nobody its pages let in', () => {
     const wrong: string[] = [], seen: Record<string, Set<string>> = {}, wider = new Set<string>();
+    const read = (f: string) => fs.readFileSync(path.join(ROUTES, f), 'utf8'), topOf = (f: string) => f.split('/').filter((p) => !/^\(.*\)$/.test(p))[0];
+    // an area the gate does not know yet counts as one too, as soon as any page in it asks for a staff role
+    const staffTops = new Set([...Object.keys(AREAS), ...all.filter((f) => /requireStaff\(/.test(read(f))).map(topOf)]);
     for (const f of all) {
-      const src = fs.readFileSync(path.join(ROUTES, f), 'utf8');
-      const top = f.split('/').filter((p) => !/^\(.*\)$/.test(p))[0];
+      const src = read(f), top = topOf(f);
       const calls = [...src.matchAll(/(?:requireStaff|isStaff)\([\w.]+, (\[[^\]]*\]|\w+)/g)].map((m) => m[1]);
       if (NOT_AREAS.includes(top)) continue;
       const area = (AREAS as Record<string, readonly string[]>)[top], at = '/' + f.split('/').slice(0, -1).join('/');
+      if (OWN_CHECK.includes(at)) continue;
       if (/requireApplicant\(/.test(src)) {
-        if (area && !APPLICANTS.includes(at)) wrong.push(`src/routes/${f}: is for people still waiting to be verified, and the gate turns them away first. Add '${at}' to APPLICANTS in src/lib/server/staff-gate.ts.`);
+        if (staffTops.has(top) && !APPLICANTS.includes(at)) wrong.push(`src/routes/${f}: is for people still waiting to be verified, and the gate turns them away first. Add '${at}' to APPLICANTS in src/lib/server/staff-gate.ts.`);
         continue;
       }
-      if (area && !calls.length && !f.endsWith('+layout.server.ts')) wrong.push(`src/routes/${f}: this test cannot see who the page lets in. Use requireStaff, requireApplicant or isStaff in the page itself.`);
+      if (staffTops.has(top) && !calls.length && !f.endsWith('+layout.server.ts')) wrong.push(`src/routes/${f}: this test cannot see who the page lets in. If it is for staff, use requireStaff in the page itself. If it is meant for other people as well and checks for itself, add '${at}' to OWN_CHECK in src/lib/server/staff-gate.ts.`);
       for (const c of calls) {
         const roles = rolesIn(src, c);
         if (!roles) { wrong.push(`src/routes/${f}: this test cannot read the roles in "${c}". Write them as a list in the page, or add the name to NAMED in this test.`); continue; }
@@ -144,6 +157,7 @@ describe('the list of areas and the pages themselves', () => {
       }
     }
     for (const [a, roles] of Object.entries(AREAS)) for (const r of roles) if (!seen[a]?.has(r)) wrong.push(`AREAS in src/lib/server/staff-gate.ts lets '${r}' into /${a}, but no page there does. Take it out.`);
+    for (const p of [...APPLICANTS, ...OWN_CHECK]) if (!all.some((f) => '/' + f.split('/').slice(0, -1).join('/') === p)) wrong.push(`src/lib/server/staff-gate.ts lists ${p}, and there is no such page. Take it out.`);
     for (const p of Object.keys(WIDER)) if (!wider.has(p)) wrong.push(`WIDER in src/lib/server/staff-gate.ts names ${p}, and there is no such staff page. Take it out.`);
     expect([...new Set(wrong)], '\n' + [...new Set(wrong)].join('\n')).toEqual([]);
   });

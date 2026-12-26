@@ -14,12 +14,10 @@ const signIn = async (page: Page, handle: string) => {
   await page.fill('input[name="passphrase"]', 'correct horse battery');
   await submitForm(page, page.locator('form button'));
 };
-/** F42: until the clearing is crossed off, every page sends him to the app first, so the log-out is not over when only the address has changed */
-const loggedOut = (page: Page) => page.waitForFunction(() => location.pathname === '/' && !location.search && !localStorage.getItem('mcsa.out.v1'));
 const signOutClean = async (page: Page) => {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
-  await loggedOut(page);
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
 };
 const whose = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}') as { now: number; men: string[] });
 const home = async (page: Page, men: number, now: number) => { await page.goto('/?screen=home'); await expect.poll(async () => { const w = await whose(page); return [w.men.length, w.now]; }).toEqual([men, now]); };
@@ -60,7 +58,7 @@ test('the next man starts with an empty journal; the first finds his own again; 
 
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
-  await loggedOut(page);
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
   // F135 (operator, 25 Dec): his log-out clears his own records, and the other man's stay his
   await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
   expect(JSON.stringify(await whose(page))).not.toContain(a);

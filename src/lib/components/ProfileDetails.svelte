@@ -1,6 +1,7 @@
 <!-- N14 (F23, 22 Dec 2026): the province and languages other men see on his profile. Fixed lists, empty until he picks. Nothing is
      saved until he taps Save, and the page says so; if it can't be saved, his picks stay where they are. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { read, send, type Failed } from '$lib/recovered-client';
   import { whyNot } from '$lib/post-client';
@@ -70,7 +71,7 @@
   </form>
 {:else if got?.state === 'error'}
   <div class="panel"><p role="status">Your province and languages didn't load.</p><button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button></div>
-{:else if !got}<p class="panel" role="status">Loading…</p>{/if}
+{:else if !got}<p class="panel" role="status">Loading…<Slow /></p>{/if}
 
 <style>
   .panel { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }

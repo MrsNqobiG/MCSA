@@ -1,6 +1,7 @@
 <!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
      one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
@@ -53,7 +54,7 @@
 <OneBooking bind:this={one} code="HP-28" title={copy.title} lead={copy.lead} {said} bind:booking bind:now>
   {#snippet children(b)}
     {#if canCancel(b) && !isPast(b, now)}
-      {#if times === null}<button type="button" class="primary" disabled={busy || looking} onclick={look}>{looking ? 'Getting the open times…' : copy.changeTimeCta}</button>
+      {#if times === null}<button type="button" class="primary" disabled={busy || looking} onclick={look}>{looking ? 'Getting the open times…' : copy.changeTimeCta}</button>{#if looking}<p role="status"><Slow /></p>{/if}
       {:else}
         <h2 id="times-h" tabindex="-1">Pick a new time</h2>
         {#if times.state === 'ok' && times.days.length}

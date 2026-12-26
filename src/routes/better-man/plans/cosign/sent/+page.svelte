@@ -1,6 +1,7 @@
 <!-- BM-07 Co-sign request sent (his waiting view): waiting or seen → change co-signer, or cancel (the copy the other man has is
      deleted). Once answered, the page sends him on to BM-08. "Seen" is known only for a brother (F12), not for a grootman. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -38,7 +39,7 @@
   {#if !data.signedIn}
     <p>Sign in to see your co-sign requests. <a href="/signin">Sign in</a></p>
   {:else if data.waiting}
-    <p role="status">Checking the co-sign news…</p>
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
     <p role="alert">The co-sign news can't load right now, so the request can't show. Your Plan carries on.</p>
   {:else if view === 'loading'}

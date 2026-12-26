@@ -1,6 +1,7 @@
 <svelte:options css="injected" />
 <!-- PR-01 (F232): the server takes nothing of a professional until he has read this. Loaded only then. What he typed or picked stays with the app and is sent after he reads it. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { untrack, type ComponentProps } from 'svelte';
   import ProNoticeText from './ProNoticeText.svelte';
   type Got = { ok?: boolean; reason?: string; notice: ComponentProps<typeof ProNoticeText>['notice']; wording: string; changed: string[] };
@@ -28,7 +29,7 @@
 <div class="lk words">
   <a class="help" href="/help" data-sveltekit-reload tabindex="0">I need help now</a>
   <h1 tabindex="-1" bind:this={head}>Before you send your papers</h1>
-  {#if got}<ProNoticeText notice={got.notice} changed={got.changed} />{:else if busy}<p role="status">Loading…</p>{/if}
+  {#if got}<ProNoticeText notice={got.notice} changed={got.changed} />{:else if busy}<p role="status">Loading…<Slow /></p>{/if}
   <p role="alert">{wrong}</p>
   {#if got}<button class="lk-btn wide primary" aria-disabled={busy} onclick={done}>{busy ? 'One moment…' : 'I have read this'}</button>
   {:else if !busy}<button class="lk-btn wide primary" onclick={load}>Try again</button>{/if}

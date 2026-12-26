@@ -9078,3 +9078,8 @@ GUARD: `tests/tier1/grootman-task.test.ts`, `tests/unit/app-settings.test.ts`, `
 - **Limits first:** the distress queue does not have it: that page is the Crisis builder's. It is as fresh as the page: it does not change while a page stays open.
 - **BUILT:** the line that only the shift page had now comes right after the help link on every page under admin, expert, moderate, staff and verify. One layout asks for it and the help link shows it, so help stays first. A man who still asks to join, or has no second step, gets nothing. A slow part never holds a page longer than half a second: then it says it can't tell.
 GUARD: `tests/tier1/staff-line.test.ts`, `tests/e2e/staff-strip.spec.ts`
+
+### F258 — "Slow or stuck" on the pages with a waiting line of their own (X-05) (26 Dec 2026)
+- **Limits first:** tried with answers that never come, in three browsers on this machine, not on a real weak network. Five of the pages are pressed in a browser; the co-sign news, one conversation, a new booking time and the professional's notice use the same line without a browser test of the wait.
+- **BUILT:** the sentence that only the shared waiting state had is now one small part (`src/lib/look/Slow.svelte`), used by twelve waiting lines more. Every one of those pages already gave up by itself; none said anything while it waited. A wait for the phone's own storage does not say it: that has nothing to do with signal.
+GUARD: `tests/e2e/stuck-connection.spec.ts`

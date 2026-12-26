@@ -1,6 +1,7 @@
 <!-- G36: one switch for each of his rooms, shared by Notifications (N32, "Notify me") and Edit profile (N14, "Show this room
      on my profile"): the same server switches as Room settings. A switch moves only once the server has saved it. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { loadRoomSwitches, saveRoomSwitch, type RoomSwitch, type SwitchKey } from '$lib/recovered-client';
@@ -35,7 +36,7 @@
   }
 </script>
 
-{#if view === 'loading'}<p role="status">Getting your rooms…</p>
+{#if view === 'loading'}<p role="status">Getting your rooms…<Slow /></p>
 {:else if view === 'signed_out'}
   <p role="status">{signedOut} Help never needs an account.</p>
   <a class="lk-btn wide" href="/signin">Sign in</a>

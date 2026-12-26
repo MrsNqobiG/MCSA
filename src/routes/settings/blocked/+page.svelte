@@ -1,6 +1,7 @@
 <!-- N37 Blocked list (layout and wording first drafted by Gemini, batch 08; recovered 21 Dec 2026, G28). His real list from
      GET /api/dm/blocks. The page says only what a block does in the server today: posts and messages, both ways. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -25,7 +26,7 @@
 
     <div role="status" aria-live="polite">
       {#if result === null}
-        <p>Getting your list…</p>
+        <p>Getting your list…<Slow /></p>
       {:else if result.state === 'signed_out'}
         <p>Sign in to see your blocked list. Help never needs an account.</p>
       {:else if result.state === 'error'}

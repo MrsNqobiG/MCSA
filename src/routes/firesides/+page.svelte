@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { fileReport } from '$lib/report-client';
   import { send as ask } from '$lib/recovered-client';
   import { refForContent } from '$lib/client-ref.js';
@@ -88,7 +89,7 @@
   {#if said}<p class="said" aria-hidden="true">{said}</p>{/if}
 
   {#if phase === 'loading'}
-    <p role="status">Loading…</p>
+    <p role="status">Loading…<Slow /></p>
   {:else if phase === 'signed_out'}
     <p>Sign in to see the private Firesides. <a href="/signin">Sign in</a></p>
   {:else if phase === 'error'}
@@ -109,7 +110,7 @@
             {:else}
               <section class="thread" aria-labelledby="fs-thread-{f.id}">
                 <h3 id="fs-thread-{f.id}">The conversation</h3>
-                {#if threadPhase === 'loading'}<p role="status">Loading…</p>
+                {#if threadPhase === 'loading'}<p role="status">Loading…<Slow /></p>
                 {:else if threadPhase === 'error'}<p role="alert">No connection, so the conversation can't load. <button type="button" onclick={() => openThread(f)}>Try again</button></p>
                 {:else}
                   {#if posts.length === 0}<p class="empty">{f.welcome} Be the first to say howzit.</p>{/if}

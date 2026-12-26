@@ -3,6 +3,7 @@
      it exists: refer a brother, and free sessions left (F136: no booking records who paid). His sponsor and what it offers:
      GET /api/sponsor-code (ST-20, F65). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -62,7 +63,7 @@
     <p class="lede">Your sessions and the professionals you booked. Only you see this page.</p>
 
     <div role="status" aria-live="polite">
-      {#if result === null}<p>Getting your bookings…</p>
+      {#if result === null}<p>Getting your bookings…<Slow /></p>
       {:else if result.state === 'signed_out'}<p>Sign in to see your bookings. Help never needs an account.</p>
       {:else if result.state === 'error'}<p>Couldn't get your bookings just now. Check your signal and try again.</p>
       {:else if result.bookings.length === 0}<EmptyState icon="calendar" text="No sessions yet. Help and booking live in Help." />
@@ -101,7 +102,7 @@
       <section class="panel" aria-labelledby="pf07-free" data-cover={asking ? 'loading' : typeof cover === 'object' ? 'on' : cover}>
         <h2 id="pf07-free">Your sponsor</h2>
         <div role="status">
-          {#if asking}<p>Getting your sponsor…</p>
+          {#if asking}<p>Getting your sponsor…<Slow /></p>
           {:else if cover === 'error'}<p>Couldn't get your sponsor just now. Your bookings above are not affected.</p>
           {:else if cover === 'none'}<p>No sponsor code saved. If your employer or a sponsor gave you one, add it and what they offer shows here.</p>
           {:else if typeof cover === 'object'}<p>{offerLine(cover)}</p><p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>

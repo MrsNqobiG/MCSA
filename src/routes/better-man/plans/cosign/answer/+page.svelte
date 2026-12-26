@@ -1,6 +1,7 @@
 <!-- BM-08 Co-sign answer (his view): co-signed / a suggested line with Use it · Keep mine / he can't this time / no answer yet.
      The Plan carries on whatever the answer. "Use it" changes only his step's "I will" part, on this phone, when he taps it. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -53,7 +54,7 @@
   {#if !data.signedIn}
     <p>Sign in to see your co-sign answers. <a href="/signin">Sign in</a></p>
   {:else if data.waiting}
-    <p role="status">Checking the co-sign news…</p>
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
     <p role="alert">The co-sign news can't load right now, so the answer can't show. Your Plan carries on.</p>
   {:else if view === 'loading'}

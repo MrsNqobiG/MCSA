@@ -3,6 +3,7 @@
      (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
      ticks are never undone. Buttons wait for the page's code (they are never a form that could reload). -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
   import { goto, preloadCode } from '$app/navigation';
@@ -182,7 +183,7 @@
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
       {:else if data.waiting}
-        <p role="status">Checking the co-sign news…</p>
+        <p role="status">Checking the co-sign news…<Slow /></p>
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none'}

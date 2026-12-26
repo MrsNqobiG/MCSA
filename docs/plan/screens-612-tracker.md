@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 206 |
-| partly works | 166 |
+| works (checked) | 207 |
+| partly works | 165 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 8 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 12 | 25 | 0 | 2 | 0 | 4 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 17 | 16 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 18 | 15 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -644,7 +644,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
 | X-04 | Encrypted offline queue and sync | [D] changed | partly works | set by hand | tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts — Check-ins, consent and posts wait on the phone, encrypted, and go once; log-out wipes them. Private messages, reactions and reports are not kept to send later |
 | N80 | Needs signal | [D] keep | partly works | set by hand | every form but the Crisis builder's nine pages — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts — F215: he stays on the page, his words stay, and he is told. Left: sign-in, the second step, recovery, the distress queue and a professional's help desk |
-| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | partly works | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet |
+| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | works (checked) | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211, F258: said after five seconds on every page that waits for the network, one shared line; each page gives up by itself and one press tries again. What he sends is F215 and X-04 |
 | X-06 | Cold open with no signal [D fix] | [-] changed | partly works | set by hand | tests/e2e/offline-cold-open.spec.ts — Every member screen opens as the app with no signal, and the help card stays the fallback. His last-seen rooms and profile are not kept on the phone |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |

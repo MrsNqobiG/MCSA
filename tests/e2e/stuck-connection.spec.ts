@@ -17,3 +17,15 @@ test('a page whose answer never comes says so, then offers another try that work
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('main')).toContainText('Nothing of yours is waiting.');
 });
+
+/** F258 — the pages with a waiting line of their own say it too, and each one stops waiting by itself. */
+for (const [url, api, gives] of [
+  ['/settings/blocked', '**/api/dm/blocks', "Couldn't get your list just now."], ['/settings/blocked/unblock?handle=synthetic_one', '**/api/dm/blocks', "Couldn't get your list just now."],
+  ['/profile/pros', '**/api/bookings**', "Couldn't get your bookings just now."], ['/firesides', '**/api/firesides', 'Try again'], ['/profile/edit', '**/api/profile/details', "didn't load."]
+] as const) test(`${url} says the connection is stuck, and does not wait for ever`, async ({ page }) => {
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/help'); expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, `sl_${Math.random().toString(36).slice(2, 10)}`)).toBeLessThan(300);
+  await page.route(api, () => new Promise(() => {})); await page.goto(url); const slow = page.getByText('Your connection is slow or stuck.');
+  await page.waitForTimeout(1500); await expect(slow).toHaveCount(0); await expect(slow.first()).toBeVisible({ timeout: 8_000 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await expect(page.locator('main')).toContainText(gives, { timeout: 14_000 }); await expect(slow).toHaveCount(0);
+});

@@ -2,6 +2,7 @@
      what the co-signer sees → his yes → Send / Skip. The Plan has already started and never waits. The form appears only once his
      Plan has loaded from this phone, so it can't be sent empty. A pro is never a choice. Moderators and "myself" are not offered. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { enhance } from '$lib/enhance';
   import { page } from '$app/state';
@@ -54,7 +55,7 @@
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
   {:else if data.waiting}
-    <p role="status">Checking the co-sign news…</p>
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
     <p role="alert">The co-sign news can't load right now, so a co-signer can't be asked. Your Plan carries on.</p>
   {:else if view === 'loading'}

@@ -210,7 +210,7 @@ for (const [how, breaks] of [['answers that it is there, and never finishes', 'n
   });
 }
 
-test('a new release goes out before the pages are saved: its pages are not kept beside the old files, by the worker or when he opens one', async ({ page, slow }) => {
+test('a new release goes out before the pages are saved: one he opens is not kept beside the old files', async ({ page, slow }) => {
   test.setTimeout(90_000);
   const kept = (f: string) => page.evaluate(async (x) => { for (const n of await caches.keys()) if (n.startsWith('mcsa-shell-') && await caches.match(x, { cacheName: n })) return true; return false; }, f);
   slow.fail.add('/journal'); slow.fail.add('/goals');
@@ -224,13 +224,22 @@ test('a new release goes out before the pages are saved: its pages are not kept 
   await page.goto('/journal'); await expect(page.locator('main h1').first()).toBeVisible(); // he opens it, with signal
   await page.waitForTimeout(1500);
   expect(await kept('/journal'), 'opened by him').toBe(false);
-  // the worker starts again and asks for what is missing
-  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.active!.postMessage('keep'));
-  await page.waitForTimeout(2500);
-  expect([await kept('/journal'), await kept('/goals')], 'saved by the worker').toEqual([false, false]);
   await page.goto('/welcome/ready');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'partly', { timeout: 12_000 });
   slow.signal(false);
   await page.goto('/journal');
   expect(await numbers(page).count(), 'the card, never a page that cannot run').toBeGreaterThan(0);
+});
+
+test('the worker itself gets pages of a newer release than its files: it keeps none of them, and the card still opens', async ({ page, slow }) => {
+  test.setTimeout(60_000);
+  slow.html = (h) => h.replace('</head>', '<link rel="modulepreload" href="/_app/immutable/chunks/next-release.js"></head>');
+  await page.goto('/access'); await active(page);
+  await expect.poll(() => ['/journal', '/goals', '/tools'].every((p) => slow.asked.has(p)), { timeout: 20_000 }).toBe(true);
+  await page.waitForTimeout(2000);
+  const pages = await page.evaluate(async () => { const all: string[] = []; for (const n of await caches.keys()) if (n.startsWith('mcsa-shell-')) for (const r of await (await caches.open(n)).keys()) all.push(new URL(r.url).pathname); return all.filter((p) => !/\.\w+$/.test(p)); });
+  expect(pages).toEqual([]);
+  slow.signal(false);
+  await page.goto('/journal');
+  expect(await numbers(page).count()).toBeGreaterThan(0);
 });

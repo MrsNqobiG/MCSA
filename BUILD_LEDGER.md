@@ -9230,3 +9230,8 @@ Operator, 26 Dec 2026, "Yes, change those pages" (the /expert booking pages). Th
 - **What he never learns:** if the man has a session with somebody else at that time, the professional is not told. The man is, when he says yes. Migration 0186 changes one index for this.
 GUARD: `tests/tier1/booking-expert.test.ts` (five tests, all failed before)
 GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### L846 — A man whose account deletion is planned keeps his bookings (26 Dec 2026)
+Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
+- **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
+GUARD: `tests/tier1/booking-expert.test.ts`

@@ -108,6 +108,17 @@ describe.skipIf(!HAVE_DB)("the professional's sessions (Tier 1, F163)", () => {
       const o = await offered(); await at(o.b, '-1 minute'); expect(await bk.acceptOffer(o.m.id, o.b, (await row(o.b)).starts_at.toISOString())).toEqual({ ok: false, reason: 'offer_gone' });
     });
 
+    it('L846: with his account deletion planned he still asks, moves, cancels and says yes to an offer; a professional who is leaving cannot be booked', async () => {
+      const go = (a: { id: string }) => owner.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [a.id]);
+      const m = await account('member'), e = await account('expert'); await go(m);
+      const b = await ask(m, e, 48), next = await free(e.handle, 1); expect(await bk.moveBooking(m.id, b, next)).toEqual({ ok: true });
+      const t = await free(e.handle, 2); expect(await bk.offerTime(e.id, b, next.at, t.at)).toEqual({ ok: true }); expect(await bk.acceptOffer(m.id, b, t.at)).toEqual({ ok: true }); expect((await row(b)).status).toBe('confirmed');
+      expect(await bk.cancelBooking(m.id, b)).toEqual({ ok: true });
+      const o = await offered(), two = await account('member'), s = slot(96); await go(o.e);
+      expect(await bk.requestBooking(two.id, o.e.handle, { mode: 'Call', day: s.day, time: s.time })).toEqual({ ok: false, reason: 'no_such_expert' });
+      expect(await bk.acceptOffer(o.m.id, o.b, o.t.at)).toEqual({ ok: false, reason: 'offer_gone' }); expect((await row(o.b)).status).toBe('requested');
+    });
+
     it('a request waiting for the man is not counted as one the professional left unanswered', async () => {
       const fu = await import('../../src/lib/server/booking-followups'), before = await fu.sessionsWaiting(), { b } = await offered();
       await owner.query(`UPDATE operational.bookings SET created_at = now() - interval '9 days', moved_at = now() - interval '8 days' WHERE id = $1`, [b]); expect(await fu.sessionsWaiting()).toBe(before);

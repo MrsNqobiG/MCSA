@@ -45,8 +45,7 @@
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; line-height: 1.5; }
-  .panel > button { align-self: flex-start; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { display: flex; flex-direction: column; gap: 8px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .links { margin: 0; }

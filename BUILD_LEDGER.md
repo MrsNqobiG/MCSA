@@ -8106,3 +8106,10 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **DEFECT (mine, found in the picture):** without its card, the reminder part showed its empty error line as a pale strip. An empty line now has no background, and the test looks for this on every page.
 - **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** his next step, on Better Man and on his Plan, and each active Plan in the list. Tools, courses, lessons and reading stay open.
 GUARD: `tests/e2e/fire-better.spec.ts` (all five failed on the old pages), `tests/e2e/plan-reminder.spec.ts`, `tests/e2e/plans-batch-12-part2.spec.ts` and `tests/e2e/courses.spec.ts` (unchanged)
+
+### G125 — Open pages: one look for a link in words, buttons under each other in one width (26 Dec 2026)
+- **Limits first:** look only, Chromium on a computer. It holds pages that carry `lk-open`; staff pages, help pages and the pages left as they were are not touched.
+- **SEEN:** all 136 pages side by side, light and dark, with every waiting look branch joined. (1) Links in words had five looks, because each page set its own. (2) On Tools, "Is this normal?" and "Confirm a finished task" a short button stood above a full-width one. (3) On "Tasks offered to you" one line touched the edge of the phone.
+- **CAUSE:** (1) a page's own link rule beat the shared one; (2) `.lk-page .ghost` is full width and the button beside it is not; (3) the page set its side margins on each part, and one part's own `margin: 0` won.
+- **FIX:** one shared link rule for open pages in `look.css`; the three button rows and the one page's margins put right.
+GUARD: `tests/e2e/fire-lines.spec.ts` (all six failed before; a page joins it by carrying `lk-open`)

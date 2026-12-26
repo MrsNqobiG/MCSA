@@ -37,6 +37,7 @@
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .task { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row > * { flex: 1 1 120px; width: auto; }
   .row button:disabled { cursor: not-allowed; }
   .notice { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }

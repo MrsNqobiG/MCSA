@@ -61,7 +61,7 @@
   .name { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); font-variant-numeric: lining-nums; color: var(--t-ink); }
   .level { margin: 0; font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-accent); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { display: flex; flex-direction: column; gap: 8px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .links { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }

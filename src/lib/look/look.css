@@ -199,6 +199,8 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-page .codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lk-page .codes li { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); text-align: center; font: 500 calc(18px * var(--lk-a)) / 1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; user-select: all; }
 .lk-page a:not(:is(.primary, .ghost, .quiet, .lk-btn, .lk-row, .help-link)) { color: var(--w-ember-text); text-underline-offset: 3px; }
+/* G125: on an open page every link in words looks the same. lk-open twice: it must outrank each page's own link rule. */
+.lk-page .lk-open.lk-open :is(p > a, .links a, a.back, a.quiet):not(.lk-btn) { color: var(--w-ember-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   .lk-page :is(.primary, .ghost, form > button:not([class])) { transition: transform 0.15s var(--w-ease-house), filter 0.2s var(--w-ease-house); }
   .lk-page :is(.primary, .ghost, form > button:not([class])):active { transform: translateY(1px) scale(0.98); }

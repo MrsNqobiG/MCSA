@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 
 /**
- * F276 (operator, 1 Dec: "No, deletion waits"; "Ask him"; "Yes, deletion keeps it"). A request for a person that has not gone is never deleted
+ * F286 (operator, 1 Dec: "No, deletion waits"; "Ask him"; "Yes, deletion keeps it"). A request for a person that has not gone is never deleted
  * with his account: the deletion waits until it was sent or refused, with no "delete anyway". And the help card stays on the phone after it.
  */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000 });

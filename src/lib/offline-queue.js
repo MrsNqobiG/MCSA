@@ -316,7 +316,7 @@ export async function keptByPath() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
-        const kind = msg.body?.went ? 'went' : msg.path; // F271: the team has this one; only his name is still to come
+        const kind = msg.body?.went ? 'went' : msg.path; // F281: the team has this one; only his name is still to come
         out[kind] = (out[kind] ?? 0) + 1;
       } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
     }
@@ -347,7 +347,7 @@ export async function removeWhere(pred) {
   }
 }
 
-/** F271: this kept help request has reached the team without his name. It stays, to be sent once more as his. @param {string} ref */
+/** F281: this kept help request has reached the team without his name. It stays, to be sent once more as his. @param {string} ref */
 export async function markWent(ref) {
   const db = await openExisting();
   try {

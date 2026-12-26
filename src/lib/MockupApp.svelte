@@ -223,7 +223,7 @@
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
         else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
-        // F272 (operator, 28 Nov: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again
+        // F282 (operator, 28 Nov: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again
         if (outcome === 'refused' && res.status !== 409 && !body?.went) {
           const off = json?.reason === 'consent_required';
           if (!onHelp() && !del && !codes) v.goHelp();
@@ -588,7 +588,7 @@
   if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data). F276 (operator: "Yes, deletion keeps it"): so does a deletion. `everything`: other men's things here too.
+  // the crisis card + app shell (they hold no personal data). F286 (operator: "Yes, deletion keeps it"): so does a deletion. `everything`: other men's things here too.
   async function wipeDevice({ everything = false, listed: able = true } = {}) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
@@ -633,7 +633,7 @@
     if (!stopped() || leavingNow || onHelp()) return;
     owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
-  /** F270: one more try for a request that has not gone, before he is logged out (log-out.ts says how it went) */
+  /** F280: one more try for a request that has not gone, before he is logged out (log-out.ts says how it went) */
   let oneMore = async () => /** @type {any} */ ('none');
   const setOneMore = (/** @type {typeof import('./log-out')} */ m) => { oneMore = () => m.oneMoreTry(() => logic.state.x_ticket, helpAgain, () => refusedKinds.has('/api/crisis/tickets')); };
   const helpAgain = async () => { if (asking() || logic.state.x_ticket === 'notSaved') helpRequester.goNow(); await flushQueue(); };
@@ -736,7 +736,7 @@
   $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
   $effect(() => {
     const went = () => { void showWaiting(); void loadFeed(); };
-    // F270: one that waits between two tries counts too: he is told at the numbers that it has not gone, before this page leaves
+    // F280: one that waits between two tries counts too: he is told at the numbers that it has not gone, before this page leaves
     const gone = () => { if (!outElsewhere && (signedIn || hinted)) { askedThen = asking() || logic.state.x_ticket === 'notSaved'; outElsewhere = true; } };
     const heard = (/** @type {StorageEvent} */ e) => { if (e.key === 'mcsa.begun.v1' && e.newValue) gone(); }; // a log-out is clearing this phone; this page may never have opened a store
     addEventListener('mcsa:posted', went); addEventListener('mcsa:logged-out', gone); addEventListener('storage', heard);

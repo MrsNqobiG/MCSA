@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/** F276 (operator: "Yes, deletion keeps it"): after his account is deleted, the help page still opens on this phone with no signal. */
+/** F286 (operator: "Yes, deletion keeps it"): after his account is deleted, the help page still opens on this phone with no signal. */
 test('after a deletion the help card opens with no signal, and nothing of his is left beside it', async ({ page, context, browserName }) => {
   test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
   test.skip(browserName !== 'chromium', 'Playwright serves no offline page from a service worker in the other browsers here');

@@ -5,7 +5,7 @@
   import { crisisLines } from './generated/crisis-lines';
   let { who, half, out, stay, tryHelp }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; tryHelp: () => Promise<Tried> } = $props();
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
-  let help = $state<'' | 'trying' | Exclude<Tried, 'none'>>(''); // F270: his request for a person had not gone when he pressed Log out
+  let help = $state<'' | 'trying' | Exclude<Tried, 'none'>>(''); // F280: his request for a person had not gone when he pressed Log out
   let here = true; // "Stay" while the phone was still looking: then nothing may go on without him
   $effect(() => () => { here = false; });
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
@@ -38,7 +38,7 @@
     <button class="lk-btn wide" aria-disabled={busy} onclick={go}>{busy ? 'One moment…' : 'Try again'}</button>
     <a class="lk-btn wide ghost" href="/" data-sveltekit-reload>Close</a>
   {:else if help}
-    <!-- F270 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain on purpose: he asked for a person. It says only what MCSA has answered. -->
+    <!-- F280 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain on purpose: he asked for a person. It says only what MCSA has answered. -->
     <div>
       <h1 tabindex="-1" bind:this={head}>{help === 'sent' || help === 'alone' ? 'Your request reached the on-call team' : help === 'trying' ? 'Your request for a person has not gone yet' : help === 'no' ? 'Your request did not reach the on-call team' : help === 'ask' ? 'Did you ask for help in the last few minutes?' : 'Your request has not gone'}</h1>
       <div role="status">

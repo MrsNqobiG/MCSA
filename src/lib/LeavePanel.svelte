@@ -8,7 +8,7 @@
   const others = otherMenHere();
   let his = $state(''); // only ever here: it goes when it is sent, and with this panel when he closes it or opens Help
   let field = $state<HTMLInputElement>(), head = $state<HTMLElement>();
-  // F276 (operator, 1 Dec: "No, deletion waits"): a request for a person that has not gone holds the deletion until it was sent or refused
+  // F286 (operator, 1 Dec: "No, deletion waits"): a request for a person that has not gone holds the deletion until it was sent or refused
   let asked = $state<'' | 'trying' | Exclude<Tried, 'none'>>(''), looking = $state(false), here = true;
   $effect(() => () => { here = false; });
   $effect(() => { void now; void asked; head?.focus(); }); // the button he pressed is gone, and the words changed
@@ -26,7 +26,7 @@
 </script>
 
 {#if now === 'confirm' && asked}
-  <!-- F276 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain on purpose: he asked for a person. It says only what MCSA has answered. -->
+  <!-- F286 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain on purpose: he asked for a person. It says only what MCSA has answered. -->
   <div class="lk leave">
     <div>
       <h1 tabindex="-1" bind:this={head}>{asked === 'sent' || asked === 'alone' ? 'Your request reached the on-call team' : asked === 'trying' ? 'Your request for a person has not gone yet' : asked === 'no' ? 'Your request did not reach the on-call team' : asked === 'ask' ? 'Did you ask for help in the last few minutes?' : 'Your request has not gone'}</h1>

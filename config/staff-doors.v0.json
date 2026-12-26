@@ -314,6 +314,8 @@
     "admin/thanks",
     "admin/lessons",
     "admin/lessons/[id]",
+    "admin/lessons/partner",
+    "admin/lessons/partner/[id]",
     "admin/transparency",
     "staff/guide",
     "expert/practice",

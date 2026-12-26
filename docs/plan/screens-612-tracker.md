@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 204 |
-| partly works | 161 |
+| partly works | 163 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 151 |
+| not found in code | 149 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | blocked on a decision | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 12 | 24 | 0 | 2 | 0 | 5 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 6 | 19 | 0 | 0 | 1 | 1 | 0 | 21 | 0 | 4 | 2 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 16 | 17 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
@@ -596,8 +596,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
 | AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |
 | N71 | Clinical rules status [B banner; P screen] | [-] keep | works (checked) | set by hand | /admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts — F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built |
-| N70 | Content management | [P] changed | not found in code | text search |  |
-| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | partly works | set by hand | /admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: an admin publishes or sends back after the second look. Not built: partner lessons (CP-04), N70, and the review of award names |
+| N70 | Content management | [P] changed | partly works | set by hand | /admin/lessons, /admin/talks, /admin/events — tests/e2e/pro-lessons.spec.ts, tests/e2e/pro-talks.spec.ts — Lessons, live talks and events each have their own page. Not built: men's own stories (a consent record and a clinician's look are needed first), directory entries (a person must verify them), one page for all |
+| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | partly works | set by hand | /admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245, F251: an admin publishes or sends back after the second look, partners' lessons too. Not built: N70's other content, and the review of award names |
 | AD-11 | Man Power catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-12 | Man Power code issuance | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |
@@ -610,7 +610,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | CP-02 | Partner listing editor | [P] changed | not found in code | text search |  |
 | N123 | Partner onboarding and verification | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
 | CP-03 | Partner agreement | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-04 | Partner webinar submission | [D] keep | not found in code | text search |  |
+| CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F251: an admin types it in for the partner, a professional says yes, an admin publishes; men see "Not a health professional". Not built: the partner's own sign-in (CP-05), and a file or link to a recording |
 | CP-05 | Partner dashboard | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |

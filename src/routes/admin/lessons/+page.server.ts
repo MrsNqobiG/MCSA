@@ -7,5 +7,5 @@ export const csr = false;
 /** AD-10 (F245). Admins only. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' }); const me = requireStaff(locals, ['admin'], 'admin role'), did = url.searchParams.get('did');
-  try { return { did, down: false, ...(await forAdmin(me)) }; } catch { return { did, down: true, waiting: [], live: [] }; }
+  try { return { did, down: false, ...(await forAdmin(me)) }; } catch { return { did, down: true, waiting: [], live: [], partners: [] }; }
 };

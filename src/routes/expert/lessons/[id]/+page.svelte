@@ -2,6 +2,7 @@
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainForms from '$lib/PlainForms.svelte';
+  import LessonForm from '$lib/LessonForm.svelte';
   import LessonWords from '$lib/LessonWords.svelte';
   import { STATE } from '$lib/lesson-says';
   import type { Words } from '$lib/server/pro-lessons';
@@ -21,22 +22,7 @@
   {:else if writing}
     <p data-state={l.status}>{STATE[l.status]}.</p>
     <LessonWords {l} words={false} />
-    <form method="POST" action="?/save" class="fields">
-      <input type="hidden" name="version" value={l.version} />
-      <label>Name<input name="title" maxlength={data.most.title} required value={k.title} /></label>
-      <label>The lesson<textarea name="body" rows="12" maxlength={data.most.body}>{k.body}</textarea></label>
-      <p>Leave an empty line between parts. At most {data.most.body} letters. Never write about a man you have seen.</p>
-      <label>Sources<textarea name="sources" rows="4" maxlength={data.most.sources}>{k.sources}</textarea></label>
-      <p>One on each line. Men see them as you type them.</p>
-      <fieldset><legend>Goals he can start a Plan from</legend>
-        <p>Up to {data.most.goals}, if the lesson can be put to work. Say what, how much and by when. Leave them empty if not.</p>
-        {#each Array.from({ length: data.most.goals }, (_, i) => i) as i (i)}<label>Goal {i + 1}<input name="goal" maxlength={data.most.goal} value={k.goals[i] ?? ''} /></label>{/each}</fieldset>
-      <label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={k.sensitive} /> Sensitive: it is about anger, alcohol or debt. A clinician must look at it too.</label>
-      <button name="do" value="save" class="ghost">Save the draft</button>
-      <label class="tick"><input type="checkbox" name="signed" value="yes" /> I wrote this, I may use the sources, and I sign it with my name here.</label>
-      <button name="do" value="sign">Sign and send for a second look</button>
-    </form>
-    <form method="POST" action="?/drop" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, delete this lesson for good.</label><button class="ghost">Delete this lesson</button></form>
+    <LessonForm {l} {k} most={data.most} />
   {:else if l.mine}
     <p data-state={l.status}>{STATE[l.status]}.</p>
     {#if l.sensitive && l.status === 'approved'}<p class="box">It is marked sensitive, so it waits for a clinician. The app has no way to record that yet.</p>{/if}
@@ -44,23 +30,16 @@
     <p>After a change it needs a new second look.</p>
     <LessonWords {l} />
   {:else}
-    <p>Written by {l.author}. Read it as a man would, and check that the sources say what the lesson says.</p>
+    <p>{l.partner ? `From ${l.partner}, a community partner and not a health professional. The team typed it in.` : `Written by ${l.author}.`} Read it as a man would, and check that the sources say what the lesson says.</p>
     <LessonWords {l} />
     <form method="POST" action="?/look" class="fields">
       <input type="hidden" name="version" value={l.version} />
-      <label>Your note to {l.author}<textarea name="note" rows="4" maxlength={data.most.note}>{form && 'note' in form ? form.note : ''}</textarea></label>
-      <p>Needed if you send it back. He sees your name and your note. Men see only that a second professional checked it.</p>
+      <label>Your note to {l.partner ? 'the team' : l.author}<textarea name="note" rows="4" maxlength={data.most.note}>{form && 'note' in form ? form.note : ''}</textarea></label>
+      <p>Needed if you send it back. {l.partner ? 'The admins see' : 'He sees'} your name and your note. Men see only that a {l.partner ? '' : 'second '}professional checked it.</p>
       <button name="do" value="yes">Approve</button><button name="do" value="back" class="ghost">Send back with the note</button>
     </form>
   {/if}
   <a class="back" href="/expert/lessons">My lessons</a>
 </main>
 
-<style>
-  input:not([type='checkbox']), textarea { width: 100%; box-sizing: border-box; }
-  textarea { padding: 10px 12px; }
-  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-  legend { font-weight: 700; padding: 0; }
-  .plain-page .tick { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; }
-  .plain-page .tick input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--ink); }
-</style>
+<style>textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; }</style>

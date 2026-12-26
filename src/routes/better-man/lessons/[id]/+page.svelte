@@ -21,7 +21,7 @@
   {#if !l}<h1>A lesson</h1><p role="alert">This lesson could not be loaded. Check your signal and open it again.</p>
   {:else}
     <h1>{l.title}</h1>
-    <p class="meta">{l.minutes} min. Written by {l.by}, a professional a person checked. A second professional read it. Up since {FMT_DATE_TIME.format(new Date(l.at))}.</p>
+    <p class="meta">{l.minutes} min. {l.partner ? `From ${l.by}, a community partner. Not a health professional. A professional a person checked has read it.` : `Written by ${l.by}, a professional a person checked. A second professional read it.`} Up since {FMT_DATE_TIME.format(new Date(l.at))}.</p>
     <ReadAloud lines={[l.title, ...l.body]} label="Listen (uses your phone's voice, no data)" />
     <article>{#each l.body as p, i (i)}<p class="body">{p}</p>{/each}</article>
     {#if l.goals.length}

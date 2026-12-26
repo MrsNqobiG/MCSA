@@ -49,3 +49,30 @@ describe.skipIf(!HAVE_DB)('lessons by professionals (Tier 1)', () => {
   });
   it('each part only for its own role', async () => { const man = { ...a, role: 'member' }; for (const f of [L.lessonsFor(man), L.lessonsFor(boss), L.newLesson(man, 'x'), L.newLesson(boss, 'x'), L.look(man, a.accountId, 1, true, ''), L.forAdmin(a), L.lesson(man, a.accountId)]) await expect(f).rejects.toThrow('forbidden'); });
 });
+
+/** F251 (CP-04) — a community partner's lesson: typed in by an admin, never live without a professional's yes. */
+describe.skipIf(!HAVE_DB)("a partner's lesson (Tier 1)", () => {
+  let L: typeof import('../../src/lib/server/pro-lessons'), db: pg.Client; type Me = { accountId: string; role: string }; let pro: Me, one: Me, two: Me;
+  const make = async (role: string): Promise<Me> => ({ role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash, expert_status) VALUES ($1, $2, 'x', $3) RETURNING id`, [`pt_${randomBytes(4).toString('hex')}`, role, role === 'expert' ? 'verified' : 'none'])).rows[0].id });
+  const w = { title: 'Coach your son', body: 'Show up on Saturday.', sources: 'A made-up coach', goals: [], sensitive: false };
+  const start = async (x = {}) => { const n = await L.newLesson(one, w.title, undefined, 'Synthetic Gym'); if (!n.ok) throw new Error(n.reason); expect(await L.saveLesson(one, n.id, 1, { ...w, ...x }, true)).toEqual({ ok: true }); return n.id; };
+  beforeAll(async () => { L = await import('../../src/lib/server/pro-lessons'); db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); [pro, one, two] = [await make('expert'), await make('admin'), await make('admin')]; return () => db.end(); });
+
+  it('typed in, a professional says yes, an admin publishes; men see the partner and never the admin', async () => {
+    const id = await start(); expect((await L.forAdmin(two)).partners.map((l) => l.id)).toContain(id); expect(await L.look(one, id, 2, true, '')).toEqual({ ok: false, reason: 'moved' }); // no way round the professional
+    expect((await L.lessonsFor(pro)).toLook.find((l) => l.id === id)).toMatchObject({ author: 'Synthetic Gym', partner: 'Synthetic Gym', mine: false }); expect(await L.look(pro, id, 2, true, '')).toEqual({ ok: true }); expect(await L.liveLessons(id)).toEqual([]);
+    expect(await L.look(one, id, 2, true, '')).toEqual({ ok: true }); expect((await L.liveLessons(id))[0]).toMatchObject({ by: 'Synthetic Gym', partner: true });
+    await db.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [one.accountId]); expect(await L.liveLessons(id)).toHaveLength(1); await db.query(`UPDATE operational.accounts SET role = 'admin' WHERE id = $1`, [one.accountId]); // it doesn't hang on who typed it
+    expect(await L.takeBack(two, id)).toBe(true); expect(await L.liveLessons(id)).toEqual([]); expect(await L.saveLesson(two, id, 2, { ...w, body: 'New words.' }, true)).toEqual({ ok: true }); expect(await L.look(two, id, 3, true, '')).toEqual({ ok: false, reason: 'moved' }); // new words need a new yes
+  });
+  it('sent back: it counts as waiting for an admin, and nobody gets a message about a lesson he did not write', async () => {
+    const id = await start(), before = await L.lessonsWaiting(); expect(await L.look(pro, id, 2, false, 'Name the club.')).toEqual({ ok: true }); expect(await L.lessonsWaiting()).toBe(before + 1); expect((await L.lesson(two, id))!.looks[0].note).toBe('Name the club.');
+    const n = await import('../../src/lib/server/notifications'); expect((await n.listNotifications(one.accountId)).filter((x) => x.why === 'lesson')).toEqual([]);
+  });
+  it('a professional cannot write one or change one, an admin cannot change a professional\'s, and a sensitive one never goes live', async () => {
+    const id = await start({ sensitive: true }); await expect(L.newLesson(pro, 'x', undefined, 'Gym')).rejects.toThrow('forbidden'); for (const f of [L.takeBack(pro, id), L.dropLesson(pro, id)]) expect(await f).toBe(false);
+    await L.look(pro, id, 2, true, ''); expect(await L.look(one, id, 2, true, '')).toEqual({ ok: false, reason: 'sensitive' });
+    const own = await L.newLesson(pro, 'His own'); if (!own.ok) throw 0; expect(await L.saveLesson(one, own.id, 1, w)).toEqual({ ok: false, reason: 'moved' }); expect(await L.dropLesson(one, own.id)).toBe(false); expect(await L.lesson(one, own.id)).toBeNull();
+    for (const [p, reason] of [[' ', 'no_partner'], ['x'.repeat(81), 'too_long'], ['Find me on WhatsApp', 'leads_out']]) expect(await L.newLesson(one, 'x', undefined, p)).toEqual({ ok: false, reason });
+  });
+});

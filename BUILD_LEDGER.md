@@ -9038,3 +9038,9 @@ GUARD: `tests/unit/paper-outline.test.ts`, `tests/e2e/paper-outline.spec.ts`
 GUARD: `tests/unit/pro-practice.test.ts`, `tests/e2e/pro-practice.spec.ts`
 - **CAUGHT BY THE FULL RUN:** I had left the practice answers off the admin page that lists what a clinician must sign (N71). They are on it now; `tests/unit/clinical-status.test.ts` is the guard.
 - **RECORD:** X-35 works: the false "numbers were re-checked" line is taken out before a man sees it (`tests/e2e/honest-copy.spec.ts`).
+
+### F251 — A community partner's lesson (CP-04, partly; AD-10, N70) (26 Dec 2026)
+- **Limits first:** partners have no sign-in, so an admin types in what a partner gave us and ticks that the partner agreed; the app keeps no signed paper of that yes. No file and no link to a recording: men's lesson pages never link out. If the admin who typed a lesson deletes his own account, the lesson goes with it. Who vets a partner is still open. No real partner is named anywhere.
+- **BUILT:** `/admin/lessons/partner` and one page for each, on the lesson path of F245: a professional who is checked must say yes to those very words, then an admin publishes. Any admin can change it or take it off, and changed words need a new yes. Men see the partner's name and "Not a health professional" in the list and on the lesson. A lesson that came back counts as waiting on the admin's home page.
+- **CHANGED:** the men's list is now called "Lessons", because not all are by professionals. The writing form is one shared part (`LessonForm.svelte`). Migration 0158.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`

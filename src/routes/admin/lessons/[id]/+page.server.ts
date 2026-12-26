@@ -12,6 +12,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' }); const me = admin(locals); let l: Lesson | null;
   try { l = await lesson(me, params.id); } catch { return { most: MOST.note, l: null }; }
+  if (l?.partner && l.status !== 'approved' && l.status !== 'live') throw redirect(303, `/admin/lessons/partner/${l.id}`);
   if (!l) throw error(404, 'This lesson is not waiting for you. Its author may have taken it back.'); return { most: MOST.note, l };
 };
 const Form = z.object({ version: z.coerce.number().int(), note: z.string().max(5000).catch(''), do: z.enum(['yes', 'back']) });

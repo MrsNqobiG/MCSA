@@ -8,20 +8,23 @@ import { lines, notify } from './notifications';
  * F245 (PR-36, N120, PR-37, AD-10) — a professional writes a lesson, another one looks at it, an admin publishes it, and men can read it.
  * Each yes is for the version that was read: the words can't change under it. A sensitive one can't be published: a clinician must look first,
  * and there is no clinician sign-off in the app yet. No AI anywhere, and nothing about any man.
+ * F251 (CP-04): a community partner has no sign-in, so an admin types his lesson in, and any admin may change it. A professional still looks at it.
  */
 type Me = { accountId: string; role: string };
-export const MOST = { title: 80, body: 6000, sources: 1500, goal: 120, goals: 3, note: 1000, lessons: 50 };
+export const MOST = { title: 80, body: 6000, sources: 1500, goal: 120, goals: 3, partner: 80, note: 1000, lessons: 50 };
 export type Status = 'draft' | 'waiting' | 'returned' | 'approved' | 'live';
 export interface Words { title: string; body: string; sources: string; goals: string[]; sensitive: boolean }
-export interface Lesson extends Words { id: string; author: string; mine: boolean; status: Status; version: number; at: string; looks: { who: string | null; as: string; said: string; note: string; version: number; at: string }[] }
-export type No = 'gone' | 'moved' | 'no_title' | 'too_long' | 'leads_out' | 'too_many' | 'no_words' | 'no_sources' | 'yours' | 'no_note' | 'sensitive';
+export interface Lesson extends Words { id: string; author: string; partner: string | null; mine: boolean; status: Status; version: number; at: string; looks: { who: string | null; as: string; said: string; note: string; version: number; at: string }[] }
+export type No = 'gone' | 'moved' | 'no_title' | 'no_partner' | 'too_long' | 'leads_out' | 'too_many' | 'no_words' | 'no_sources' | 'yours' | 'no_note' | 'sensitive';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, op = () => getPool('operational');
 const must = (me: Me, ...roles: string[]) => { if (!roles.includes(me.role)) throw new Error('forbidden'); };
-/** an author who is checked and staying: only his lessons are read, looked at or published */
-const GOOD = `a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL`;
-const COLS = `l.id, l.title, l.body, l.sources, l.goals, l.sensitive, l.status, l.version, l.updated_at, l.author_id::text AS author_id, a.handle`;
-type Row = Words & { id: string; status: Status; version: number; updated_at: Date; author_id: string; handle: string };
-const shape = (r: Row, me: string, looks: Lesson['looks'] = []): Lesson => ({ id: r.id, title: r.title, body: r.body, sources: r.sources, goals: r.goals, sensitive: r.sensitive, author: r.handle, mine: r.author_id === me, status: r.status, version: r.version, at: r.updated_at.toISOString(), looks });
+/** an author who is checked and staying: only his lessons are read, looked at or published. A partner's lesson doesn't hang on the admin who typed it. */
+const GOOD = `(l.partner IS NOT NULL OR (a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL))`;
+/** who may write in it ($2 is the one asking): its author, or any admin for a partner's */
+const hold = (me: Me) => (me.role === 'admin' ? '(l.partner IS NOT NULL AND $2::uuid IS NOT NULL)' : '(l.author_id = $2 AND l.partner IS NULL)');
+const COLS = `l.id, l.title, l.body, l.sources, l.goals, l.sensitive, l.status, l.version, l.updated_at, l.author_id::text AS author_id, l.partner, a.handle`;
+type Row = Words & { id: string; status: Status; version: number; updated_at: Date; author_id: string; partner: string | null; handle: string };
+const shape = (r: Row, me: Me, looks: Lesson['looks'] = []): Lesson => ({ id: r.id, title: r.title, body: r.body, sources: r.sources, goals: r.goals, sensitive: r.sensitive, author: r.partner ?? r.handle, partner: r.partner, mine: r.partner ? me.role === 'admin' : r.author_id === me.accountId, status: r.status, version: r.version, at: r.updated_at.toISOString(), looks });
 
 export function check(w: Words): { ok: true; words: Words } | { ok: false; reason: No } {
   const words = { title: w.title.trim(), body: w.body.replace(/\r\n/g, '\n').trim(), sources: w.sources.replace(/\r\n/g, '\n').trim(), goals: w.goals.map((g) => g.trim()).filter(Boolean), sensitive: w.sensitive };
@@ -37,68 +40,69 @@ async function inOne<T>(job: (c: pg.PoolClient) => Promise<T>): Promise<T> {
 
 /** PR-36: his own, and the ones of others that wait for a second look (any checked professional but the author). */
 export async function lessonsFor(me: Me): Promise<{ mine: Lesson[]; toLook: Lesson[] }> {
-  must(me, 'expert'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.author_id = $1 OR (l.status = 'waiting' AND ${GOOD}) ORDER BY l.updated_at DESC LIMIT 200`, [me.accountId])).rows.map((r) => shape(r, me.accountId));
+  must(me, 'expert'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE (l.author_id = $1 AND l.partner IS NULL) OR (l.status = 'waiting' AND ${GOOD}) ORDER BY l.updated_at DESC LIMIT 200`, [me.accountId])).rows.map((r) => shape(r, me));
   return { mine: rows.filter((l) => l.mine), toLook: rows.filter((l) => !l.mine).reverse() };
 }
-/** His own at any time; another man's only while it waits for the second look. An admin: once it was approved. */
+/** His own at any time; another man's only while it waits for the second look. An admin: once it was approved, and a partner's at any time. */
 export async function lesson(me: Me, id: string): Promise<Lesson | null> {
   must(me, 'expert', 'admin'); if (!UUID.test(id)) return null;
-  const r = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.id = $1 AND (${me.role === 'admin' ? `l.status IN ('approved', 'live')` : `l.author_id = $2 OR (l.status = 'waiting' AND ${GOOD})`})`, me.role === 'admin' ? [id] : [id, me.accountId])).rows[0]; if (!r) return null;
+  const r = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.id = $1 AND (${me.role === 'admin' ? `l.status IN ('approved', 'live') OR l.partner IS NOT NULL` : `${hold(me)} OR (l.status = 'waiting' AND ${GOOD})`})`, me.role === 'admin' ? [id] : [id, me.accountId])).rows[0]; if (!r) return null;
   const looks = (await op().query(`SELECT k.said, k.note, k.as_role, k.version, k.captured_at, a.handle FROM operational.pro_lesson_looks k LEFT JOIN operational.accounts a ON a.id = k.looked_by WHERE k.lesson_id = $1 ORDER BY k.captured_at DESC LIMIT 50`, [id])).rows;
-  return shape(r, me.accountId, looks.map((k) => ({ who: k.handle, as: k.as_role, said: k.said, note: k.note, version: k.version, at: k.captured_at.toISOString() })));
+  return shape(r, me, looks.map((k) => ({ who: k.handle, as: k.as_role, said: k.said, note: k.note, version: k.version, at: k.captured_at.toISOString() })));
 }
-export async function newLesson(me: Me, title: string, more: Omit<Words, 'title'> = { body: '', sources: '', goals: [], sensitive: false }): Promise<{ ok: true; id: string } | { ok: false; reason: No }> {
-  must(me, 'expert'); const c = check({ ...more, title }); if (!c.ok) return c; const w = c.words;
-  const r = (await op().query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, goals, sensitive) SELECT $1, $2, $4, $5, $6, $7 WHERE (SELECT count(*) FROM operational.pro_lessons WHERE author_id = $1) < $3 RETURNING id`, [me.accountId, w.title, MOST.lessons, w.body, w.sources, w.goals, w.sensitive])).rows[0]; if (!r) return { ok: false, reason: 'too_many' };
+export async function newLesson(me: Me, title: string, more: Omit<Words, 'title'> = { body: '', sources: '', goals: [], sensitive: false }, partner?: string): Promise<{ ok: true; id: string } | { ok: false; reason: No }> {
+  must(me, partner === undefined ? 'expert' : 'admin'); const c = check({ ...more, title }); if (!c.ok) return c; const w = c.words, from = partner?.trim() ?? null;
+  if (from === '') return { ok: false, reason: 'no_partner' }; if (from && from.length > MOST.partner) return { ok: false, reason: 'too_long' }; if (from && leadsOut(from)) return { ok: false, reason: 'leads_out' };
+  const r = (await op().query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, goals, sensitive, partner) SELECT $1, $2, $4, $5, $6, $7, $8 WHERE (SELECT count(*) FROM operational.pro_lessons WHERE author_id = $1) < $3 RETURNING id`, [me.accountId, w.title, MOST.lessons, w.body, w.sources, w.goals, w.sensitive, from])).rows[0]; if (!r) return { ok: false, reason: 'too_many' };
   await auditEvent(me.accountId, 'lesson.started', { lesson: r.id }); return { ok: true, id: r.id };
 }
 /** N120: he writes. Only a draft or a returned one, and only over the version he had open: two tabs never eat each other's words. */
 export async function saveLesson(me: Me, id: string, version: number, w: Words, sign = false): Promise<{ ok: true } | { ok: false; reason: No }> {
-  must(me, 'expert'); const c = check(w); if (!c.ok) return c; if (sign && !c.words.body) return { ok: false, reason: 'no_words' }; if (sign && !c.words.sources) return { ok: false, reason: 'no_sources' };
+  must(me, 'expert', 'admin'); const c = check(w); if (!c.ok) return c; if (sign && !c.words.body) return { ok: false, reason: 'no_words' }; if (sign && !c.words.sources) return { ok: false, reason: 'no_sources' };
   if (!UUID.test(id)) return { ok: false, reason: 'gone' }; const x = c.words;
-  const r = await op().query(`UPDATE operational.pro_lessons SET title = $4, body = $5, sources = $6, goals = $7, sensitive = $8, version = version + 1, updated_at = now(), status = CASE WHEN $9 THEN 'waiting' ELSE status END, signed_at = CASE WHEN $9 THEN now() ELSE signed_at END WHERE id = $1 AND author_id = $2 AND version = $3 AND status IN ('draft', 'returned')`, [id, me.accountId, version, x.title, x.body, x.sources, x.goals, x.sensitive, sign]);
+  const r = await op().query(`UPDATE operational.pro_lessons l SET title = $4, body = $5, sources = $6, goals = $7, sensitive = $8, version = version + 1, updated_at = now(), status = CASE WHEN $9 THEN 'waiting' ELSE status END, signed_at = CASE WHEN $9 THEN now() ELSE signed_at END WHERE id = $1 AND ${hold(me)} AND version = $3 AND status IN ('draft', 'returned')`, [id, me.accountId, version, x.title, x.body, x.sources, x.goals, x.sensitive, sign]);
   if (!r.rowCount) return { ok: false, reason: 'moved' };
   if (sign) await auditEvent(me.accountId, 'lesson.signed', { lesson: id }); return { ok: true };
 }
 /** He takes it back to change it. A live one leaves the men's page at once; it needs a new second look to return. */
 export async function takeBack(me: Me, id: string): Promise<boolean> {
-  must(me, 'expert'); if (!UUID.test(id)) return false; const r = await op().query(`UPDATE operational.pro_lessons SET status = 'draft', live_at = NULL, updated_at = now() WHERE id = $1 AND author_id = $2 AND status IN ('waiting', 'approved', 'live')`, [id, me.accountId]);
+  must(me, 'expert', 'admin'); if (!UUID.test(id)) return false; const r = await op().query(`UPDATE operational.pro_lessons l SET status = 'draft', live_at = NULL, updated_at = now() WHERE id = $1 AND ${hold(me)} AND status IN ('waiting', 'approved', 'live')`, [id, me.accountId]);
   if (r.rowCount) await auditEvent(me.accountId, 'lesson.taken_back', { lesson: id }); return Boolean(r.rowCount);
 }
 export async function dropLesson(me: Me, id: string): Promise<boolean> {
-  must(me, 'expert'); if (!UUID.test(id)) return false; const r = await op().query(`DELETE FROM operational.pro_lessons WHERE id = $1 AND author_id = $2 AND status IN ('draft', 'returned')`, [id, me.accountId]);
+  must(me, 'expert', 'admin'); if (!UUID.test(id)) return false; const r = await op().query(`DELETE FROM operational.pro_lessons l WHERE id = $1 AND ${hold(me)} AND status IN ('draft', 'returned')`, [id, me.accountId]);
   if (r.rowCount) await auditEvent(me.accountId, 'lesson.deleted', { lesson: id }); return Boolean(r.rowCount);
 }
 /** PR-37 (a professional: approved or returned) and AD-10 (an admin: published or returned). The author is told. */
 export async function look(me: Me, id: string, version: number, yes: boolean, note: string): Promise<{ ok: true } | { ok: false; reason: No }> {
   must(me, 'expert', 'admin'); const admin = me.role === 'admin', n = note.trim(); if (n.length > MOST.note) return { ok: false, reason: 'too_long' }; if (!yes && !n) return { ok: false, reason: 'no_note' }; if (!UUID.test(id)) return { ok: false, reason: 'gone' };
-  const r = await inOne(async (c): Promise<{ no: No } | { author: string }> => {
-    const l = (await c.query(`SELECT l.author_id::text AS author, l.status, l.version, l.sensitive FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.id = $1 AND ${GOOD} FOR UPDATE OF l`, [id])).rows[0];
-    if (!l) return { no: 'gone' }; if (l.author === me.accountId) return { no: 'yours' }; if (l.version !== version || l.status !== (admin ? 'approved' : 'waiting')) return { no: 'moved' }; if (admin && yes && l.sensitive) return { no: 'sensitive' };
+  const r = await inOne(async (c): Promise<{ no: No } | { author: string | null }> => {
+    const l = (await c.query(`SELECT l.author_id::text AS author, l.status, l.version, l.sensitive, l.partner FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.id = $1 AND ${GOOD} FOR UPDATE OF l`, [id])).rows[0];
+    if (!l) return { no: 'gone' }; if (l.author === me.accountId && !l.partner) return { no: 'yours' }; if (l.version !== version || l.status !== (admin ? 'approved' : 'waiting')) return { no: 'moved' }; if (admin && yes && l.sensitive) return { no: 'sensitive' };
     const said = yes ? (admin ? 'published' : 'approved') : 'returned', status = yes ? (admin ? 'live' : 'approved') : 'returned';
     await c.query(`UPDATE operational.pro_lessons SET status = $2, live_at = CASE WHEN $2 = 'live' THEN now() END, updated_at = now() WHERE id = $1`, [id, status]);
-    await c.query('INSERT INTO operational.pro_lesson_looks (lesson_id, version, looked_by, as_role, said, note) VALUES ($1, $2, $3, $4, $5, $6)', [id, version, me.accountId, me.role, said, n]); return { author: l.author };
+    await c.query('INSERT INTO operational.pro_lesson_looks (lesson_id, version, looked_by, as_role, said, note) VALUES ($1, $2, $3, $4, $5, $6)', [id, version, me.accountId, me.role, said, n]); return { author: l.partner ? null : l.author }; // a partner has no sign-in; the admins see it on their page
   });
   if ('no' in r) return { ok: false, reason: r.no };
   await auditEvent(me.accountId, yes ? (admin ? 'lesson.published' : 'lesson.approved') : 'lesson.returned', { lesson: id });
-  void notify(r.author, 'System', yes ? (admin ? lines.lessonLive() : lines.lessonApproved()) : lines.lessonBack(), id, 'lesson').catch(() => {}); return { ok: true };
+  if (r.author) void notify(r.author, 'System', yes ? (admin ? lines.lessonLive() : lines.lessonApproved()) : lines.lessonBack(), id, 'lesson').catch(() => {}); return { ok: true };
 }
-/** AD-10: what an admin can publish, oldest first, and what is live. */
-export async function forAdmin(me: Me): Promise<{ waiting: Lesson[]; live: Lesson[] }> {
-  must(me, 'admin'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.status IN ('approved', 'live') AND ${GOOD} ORDER BY l.updated_at LIMIT 200`)).rows.map((r) => shape(r, me.accountId));
-  return { waiting: rows.filter((l) => l.status === 'approved'), live: rows.filter((l) => l.status === 'live') };
+/** AD-10: what an admin can publish, oldest first, what is live, and (CP-04) partners' lessons that are not at that point yet. */
+export async function forAdmin(me: Me): Promise<{ waiting: Lesson[]; live: Lesson[]; partners: Lesson[] }> {
+  must(me, 'admin'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE (l.status IN ('approved', 'live') OR l.partner IS NOT NULL) AND ${GOOD} ORDER BY l.updated_at LIMIT 200`)).rows.map((r) => shape(r, me));
+  return { waiting: rows.filter((l) => l.status === 'approved'), live: rows.filter((l) => l.status === 'live'), partners: rows.filter((l) => l.partner && l.status !== 'approved' && l.status !== 'live') };
 }
-export const lessonsWaiting = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'approved' AND NOT l.sensitive AND ${GOOD}`)).rows[0].n;
+export const lessonsWaiting = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE ((l.status = 'approved' AND NOT l.sensitive) OR (l.partner IS NOT NULL AND l.status = 'returned')) AND ${GOOD}`)).rows[0].n;
 
 /** What men read: live ones by a professional who is checked and staying. Never who looked at it, only that somebody did. */
-export interface Read { id: string; title: string; by: string; minutes: number; body: string[]; sources: string[]; goals: string[]; at: string }
+export interface Read { id: string; title: string; by: string; partner: boolean; minutes: number; body: string[]; sources: string[]; goals: string[]; at: string }
 export async function liveLessons(id?: string): Promise<Read[]> {
   if (id !== undefined && !UUID.test(id)) return [];
-  const { rows } = await op().query(`SELECT l.id, l.title, l.body, l.sources, l.goals, l.live_at, a.handle FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'live' AND NOT l.sensitive AND ${GOOD} AND ($1::uuid IS NULL OR l.id = $1) ORDER BY l.live_at DESC LIMIT 100`, [id ?? null]);
-  return rows.map((r) => ({ id: r.id, title: r.title, by: r.handle, minutes: Math.max(1, Math.round(r.body.split(/\s+/).length / 180)), body: r.body.split(/\n\s*\n/).filter((p: string) => p.trim()), sources: r.sources.split('\n').filter((s: string) => s.trim()), goals: r.goals, at: r.live_at.toISOString() }));
+  const { rows } = await op().query(`SELECT l.id, l.title, l.body, l.sources, l.goals, l.live_at, l.partner, a.handle FROM operational.pro_lessons l JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'live' AND NOT l.sensitive AND ${GOOD} AND ($1::uuid IS NULL OR l.id = $1) ORDER BY l.live_at DESC LIMIT 100`, [id ?? null]);
+  return rows.map((r) => ({ id: r.id, title: r.title, by: r.partner ?? r.handle, partner: !!r.partner, minutes: Math.max(1, Math.round(r.body.split(/\s+/).length / 180)), body: r.body.split(/\n\s*\n/).filter((p: string) => p.trim()), sources: r.sources.split('\n').filter((s: string) => s.trim()), goals: r.goals, at: r.live_at.toISOString() }));
 }
 /** s23: his own lessons and what he said about others' */
 export const lessonsExport = async (accountId: string) => ({
-  written: (await op().query(`SELECT title, body, sources, goals, sensitive, status, signed_at AS "signedAt", live_at AS "liveAt", captured_at AS at FROM operational.pro_lessons WHERE author_id = $1 ORDER BY captured_at`, [accountId])).rows,
+  written: (await op().query(`SELECT title, partner, body, sources, goals, sensitive, status, signed_at AS "signedAt", live_at AS "liveAt", captured_at AS at FROM operational.pro_lessons WHERE author_id = $1 ORDER BY captured_at`, [accountId])).rows,
   secondLooks: (await op().query(`SELECT said, note, captured_at AS at FROM operational.pro_lesson_looks WHERE looked_by = $1 ORDER BY captured_at`, [accountId])).rows
 });

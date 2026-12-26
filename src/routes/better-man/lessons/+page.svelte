@@ -5,16 +5,16 @@
   let { data } = $props();
 </script>
 
-<svelte:head><title>Lessons by professionals · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Lessons · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
 <main class="less" data-screen-code="L1">
-  <h1>Lessons by professionals</h1>
-  <p class="lede">Each one is written by a professional a person checked, and read by a second one before you see it. Free.</p>
+  <h1>Lessons</h1>
+  <p class="lede">Most are written by professionals a person checked. Some come from community partners, and say so. A professional who did not write it reads each one before you see it. Free.</p>
   {#if data.down}<p role="alert">The lessons could not be loaded. Check your signal and open this page again.</p>
-  {:else if data.list.length}<ul>{#each data.list as l (l.id)}<li><a href="/better-man/lessons/{l.id}"><b>{l.title}</b><span>{l.minutes} min · {l.by}</span></a></li>{/each}</ul>
-  {:else}<p>No lesson is up yet. They come here as professionals write them.</p>{/if}
+  {:else if data.list.length}<ul>{#each data.list as l (l.id)}<li><a href="/better-man/lessons/{l.id}"><b>{l.title}</b><span>{l.minutes} min · {l.by}{l.partner ? ', a community partner. Not a health professional' : ''}</span></a></li>{/each}</ul>
+  {:else}<p>No lesson is up yet. They come here once a professional has read them.</p>{/if}
   <p class="links"><a href="/better-man/courses">Courses</a><a href="/better-man">Better Man</a></p>
 </main>
 </LookPage>

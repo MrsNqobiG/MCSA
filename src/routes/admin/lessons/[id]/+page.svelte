@@ -16,16 +16,17 @@
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if !l}<p class="box" role="alert">This lesson could not be loaded. Open it again in a moment.</p>
   {:else}
-    <p>Written by {l.author}.</p>
+    <p>{l.partner ? `From ${l.partner}, a community partner and not a health professional.` : `Written by ${l.author}.`}</p>
     <LessonWords {l} />
     {#if l.status === 'approved'}
       <form method="POST" class="fields">
         <input type="hidden" name="version" value={l.version} />
-        <label>Your note to {l.author}<textarea name="note" rows="4" maxlength={data.most}>{form?.note ?? ''}</textarea></label>
+        <label>{l.partner ? 'Your note, for the other admins' : `Your note to ${l.author}`}<textarea name="note" rows="4" maxlength={data.most}>{form?.note ?? ''}</textarea></label>
         <p>Needed if you send it back.</p>
         {#if !l.sensitive}<button name="do" value="yes">Publish</button>{/if}<button name="do" value="back" class="ghost">Send back with the note</button>
       </form>
-    {:else}<p>It is live. Only its author can take it off.</p>{/if}
+    {:else if !l.partner}<p>It is live. Only its author can take it off.</p>{/if}
+    {#if l.partner}<a class="back" href="/admin/lessons/partner/{l.id}">Take it back, to change it</a>{/if}
   {/if}
   <a class="back" href="/admin/lessons">Lessons to publish</a>
 </main>

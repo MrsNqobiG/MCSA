@@ -1642,7 +1642,7 @@
     "AD-10": {
       "status": "partly",
       "evidence": "/admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F245: an admin publishes or sends back after the second look. Not built: partner lessons (CP-04), N70, and the review of award names"
+      "note": "F245, F251: an admin publishes or sends back after the second look, partners' lessons too. Not built: N70's other content, and the review of award names"
     },
     "PR-39": {
       "status": "works",
@@ -1718,6 +1718,16 @@
       "status": "works",
       "evidence": "the notifications list — tests/e2e/honest-copy.spec.ts",
       "note": "The false line is taken out in wire.js before a man can see it; the generated file still holds it, and nothing shows it"
+    },
+    "CP-04": {
+      "status": "partly",
+      "evidence": "/admin/lessons/partner — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F251: an admin types it in for the partner, a professional says yes, an admin publishes; men see \"Not a health professional\". Not built: the partner's own sign-in (CP-05), and a file or link to a recording"
+    },
+    "N70": {
+      "status": "partly",
+      "evidence": "/admin/lessons, /admin/talks, /admin/events — tests/e2e/pro-lessons.spec.ts, tests/e2e/pro-talks.spec.ts",
+      "note": "Lessons, live talks and events each have their own page. Not built: men's own stories (a consent record and a clinician's look are needed first), directory entries (a person must verify them), one page for all"
     }
   }
 }

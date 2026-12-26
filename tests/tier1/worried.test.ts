@@ -267,7 +267,7 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
 
   // Review, 26 Dec: a worry must never wait with nobody told
   const toldOf = async (c: string) => (await cl.query(`SELECT told_at FROM clinical.worries WHERE id = $1`, [c])).rows[0].told_at as Date | null;
-  const quiet = () => cl.query(`UPDATE clinical.worries SET told_at = now() WHERE closed_at IS NULL`); // the ones other tests left are not due
+  const quiet = () => cl.query(`UPDATE clinical.worries SET told_at = now(), tried_at = now(), told_to = '{}' WHERE closed_at IS NULL`); // the ones other tests left are not due
   const onNow = (p: Who) => op.query(`UPDATE operational.on_call SET active = true WHERE account_id = $1`, [p.id]);
   const who = () => told.map((t) => t.who).sort();
 
@@ -291,7 +291,11 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     expect(who()).toEqual([late.id]);
     await cl.query(`UPDATE clinical.worries SET claimed_by = $1, claimed_at = now(), claimed_until = now() + interval '1 hour' WHERE closed_at IS NULL AND about_ref <> $1`, [p.id]);
     const him = await pro('off'); told.length = 0; await send(await man(), him); told.length = 0;
+    // requests for help that other files left waiting are set aside: he is told of those too
+    const left = (await cl.query(`WITH w AS (SELECT id, status FROM clinical.crisis_tickets WHERE status IN ('open', 'broadcast', 'fallback') FOR UPDATE)
+      UPDATE clinical.crisis_tickets t SET status = 'closed' FROM w WHERE t.id = w.id RETURNING t.id, w.status AS was`)).rows;
     await setOnCall(him.id, true, tell);
+    for (const t of left) await cl.query(`UPDATE clinical.crisis_tickets SET status = $2 WHERE id = $1`, [t.id, t.was]);
     expect(told, 'the only one waiting is about him').toEqual([]);
     await cl.query(`UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL WHERE closed_at IS NULL AND claimed_by = $1`, [p.id]);
   });
@@ -328,6 +332,59 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     expect(await toldOf(one.c)).toBeNull();
     await w.alertWaiting(tell);
     expect(who()).toEqual([p.id]); expect(await toldOf(two.c)).not.toBeNull();
+  });
+
+  // the real alert, with a synthetic phone: ALERT_SENDER 'none' = no push service takes it, 'fake' = it does
+  const phone = async (p: Who) => {
+    const { createECDH } = await import('node:crypto'); const e = createECDH('prime256v1'); e.generateKeys();
+    const { addDevice } = await import('../../src/lib/server/staff-push');
+    expect(await addDevice(p.id, { subscription: { endpoint: `https://fcm.googleapis.com/send/${randomBytes(12).toString('hex')}`, keys: { p256dh: e.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }, userAgent: 'synthetic' })).toBe('added');
+  };
+  const inApp = async (p: Who) => (await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1`, [p.id])).rowCount;
+  const phoned = async (p: Who) => (await op.query(`SELECT accepted_at FROM operational.staff_alert_devices WHERE account_id = $1`, [p.id])).rows[0].accepted_at as Date | null;
+  const later = (c: string) => cl.query(`UPDATE clinical.worries SET tried_at = now() - make_interval(mins => $2) - interval '1 second' WHERE id = $1`, [c, cfg.alertRetryMinutes]);
+
+  it('no phone took the alert: it is tried again, with one line in the app and not one each time, and the admins see it (the real alert)', async () => {
+    const was = process.env.ALERT_SENDER;
+    try {
+      await quiet(); process.env.ALERT_SENDER = 'none';
+      const before = await w.worriesUnheard();
+      const p = await pro(); await phone(p);
+      const m = await man(), a = await man();
+      expect((await w.raiseWorry({ accountId: m.id, aboutHandle: a.handle, from: 'brother' })).ok).toBe(true);
+      const c = (await caseOf(a))[0].id as string;
+      expect([await inApp(p), await phoned(p)]).toEqual([1, null]);
+      expect((await w.worriesUnheard()).count).toBe(before.count + 1);
+      await w.alertWaiting(); await w.alertWaiting();
+      expect(await inApp(p)).toBe(1);
+      process.env.ALERT_SENDER = 'fake';
+      await w.alertWaiting();
+      expect(await phoned(p), 'not every 30 seconds').toBeNull();
+      await later(c); await w.alertWaiting();
+      expect(await phoned(p)).not.toBeNull();
+      expect(await inApp(p), 'a new try of the same alert adds no line').toBe(1);
+      expect((await w.worriesUnheard()).count).toBe(before.count);
+      const at = +(await phoned(p))!;
+      await later(c); await w.alertWaiting();
+      expect(+(await phoned(p))!, 'a phone took it: no more until alertAgainHours').toBe(at);
+    } finally { if (was === undefined) delete process.env.ALERT_SENDER; else process.env.ALERT_SENDER = was; }
+  });
+
+  it('everyone who was told goes off call: whoever is left is told at once, a backup too', async () => {
+    await quiet();
+    const { setOnCall } = await import('../../src/lib/server/bookings');
+    const p = await pro(), p2 = await pro(), b = await pro('backup'); await raised();
+    expect(who()).toEqual([p.id, p2.id].sort()); told.length = 0;
+    await setOnCall(p.id, false, tell);
+    expect(told, 'one who was told is still there').toEqual([]);
+    await setOnCall(p2.id, false, tell);
+    expect(who()).toEqual([b.id]);
+    await w.alertWaiting(tell); expect(told).toHaveLength(1);
+    // he came later and was told then; when he goes, too
+    const late = await pro('off'); await setOnCall(late.id, true, tell); told.length = 0;
+    await setOnCall(b.id, false, tell); expect(told).toEqual([]);
+    await op.query(`UPDATE operational.on_call SET active = true WHERE account_id = $1`, [p.id]);
+    await setOnCall(late.id, false, tell); expect(who()).toEqual([p.id]);
   });
 
   it('a professional the worry is about is never told, by any of these ways', async () => {

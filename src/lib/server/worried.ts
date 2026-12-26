@@ -109,22 +109,33 @@ export async function worryStored(by: string, w: StoredWorry, tell: Tell = tellS
 }
 
 /**
- * A waiting worry never sits with nobody told. Due: nobody was reached yet, its claim ran out since, or the last alert is alertAgainHours
- * old. One alert to each professional however many wait, never about himself. told_at is set only after somebody was reached, so a
- * failure is tried again by the check in hooks.server.ts: twice is better than never. Never throws.
+ * A waiting worry never sits with nobody told. A round (a line in the app, and their phones) is due when there was none yet, its claim ran
+ * out since, the last is alertAgainHours old, or everyone whose phone took it has gone off call. When no phone took it, only the phones are
+ * tried again, every alertRetryMinutes. One alert to each professional however many wait, never about himself. Never throws.
  */
 export async function alertWaiting(tell: Tell = tellStaff, only: { id?: string; not?: string } = {}): Promise<void> {
   try {
     const cl = getPool('clinical');
-    const due = (await cl.query(
-      `SELECT id, about_ref AS about FROM clinical.worries WHERE ${WAITING} AND ($2::uuid IS NULL OR id = $2)
-          AND (told_at IS NULL OR told_at < claimed_until OR told_at <= now() - make_interval(hours => $1))`, [cfg.alertAgainHours, only.id ?? null])).rows as { id: string; about: string }[];
-    if (!due.length) return;
-    const on = await roster(), hears = due.map((d) => ({ id: d.id, who: whoHears(on, [d.about, only.not ?? null]) }));
-    const reached = await tellThem([...new Set(hears.flatMap((h) => h.who))], tell);
-    const done = hears.filter((h) => h.who.some((x) => reached.includes(x))).map((h) => h.id);
-    if (done.length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[])`, [done]);
+    const rows = (await cl.query(
+      `SELECT id, about_ref AS about, told_to AS phones, (told_at IS NULL OR told_at < claimed_until OR told_at <= now() - make_interval(hours => $1)) AS round,
+              tried_at <= now() - make_interval(mins => $3) AS retry
+         FROM clinical.worries WHERE ${WAITING} AND ($2::uuid IS NULL OR id = $2)`, [cfg.alertAgainHours, only.id ?? null, cfg.alertRetryMinutes])).rows as { id: string; about: string; phones: string[]; round: boolean | null; retry: boolean | null }[];
+    if (!rows.length) return;
+    const on = await roster(), there = new Set(on.map((r) => r.id));
+    const hears = (d: (typeof rows)[number]) => ({ id: d.id, who: whoHears(on, [d.about, only.not ?? null]) });
+    const isRound = (d: (typeof rows)[number]) => d.round || (d.phones.length > 0 && !d.phones.some((x) => there.has(x)));
+    await tellAbout(rows.filter(isRound).map(hears), tell, false);
+    await tellAbout(rows.filter((d) => !isRound(d) && !d.phones.length && d.retry).map(hears), tell, true);
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
+}
+async function tellAbout(due: { id: string; who: string[] }[], tell: Tell, again: boolean): Promise<void> {
+  const all = [...new Set(due.flatMap((d) => d.who))];
+  if (!all.length) return;
+  const { told, phones } = await tellThem(all, tell, again);
+  // nobody was told at all: nothing is kept, so the next check tries the whole round again
+  for (const d of due) if (d.who.some((x) => told.includes(x))) await getPool('clinical').query(
+    `UPDATE clinical.worries SET told_at = CASE WHEN $3 THEN told_at ELSE now() END, tried_at = now(), told_to = $2::uuid[] WHERE id = $1`, [d.id, d.who.filter((x) => phones.includes(x)), again]);
+  if (!phones.length) log.warn('worry_alert_no_phone', { count: due.length });
 }
 
 /** He has just gone on call: he is told if a worry or a request for help waits, whoever was told before him. Never throws. */
@@ -134,8 +145,15 @@ export async function tellNewOnCall(expertId: string, tell: Tell = tellStaff): P
     const ids = (await cl.query(`SELECT id FROM clinical.worries WHERE ${WAITING} AND about_ref <> $1`, [expertId])).rows.map((r) => r.id);
     // a request for help that waits, too: one given back while nobody else was on call has alerted nobody
     const asks = (await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE status IN ('open', 'broadcast', 'fallback') AND raised_by IS DISTINCT FROM $1 LIMIT 1`, [expertId])).rowCount;
-    if ((ids.length || asks) && (await tellThem([expertId], tell)).length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[]) AND told_at IS NULL`, [ids]);
+    if (!ids.length && !asks) return;
+    const { told, phones } = await tellThem([expertId], tell);
+    if (told.length) await cl.query(`UPDATE clinical.worries SET told_at = COALESCE(told_at, now()), tried_at = now(), told_to = array_remove(told_to, $3::uuid) || $2::uuid[] WHERE id = ANY($1::uuid[])`, [ids, phones, expertId]);
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
+}
+
+/** For the admins: worries that wait while no phone of anyone on call has taken the alert. A number and a time, nothing about anyone. */
+export async function worriesUnheard(): Promise<{ count: number; since: Date | null }> {
+  return (await getPool('clinical').query(`SELECT count(*)::int AS count, min(opened_at) AS since FROM clinical.worries WHERE ${WAITING} AND told_to = '{}'`)).rows[0];
 }
 
 /** What waits, oldest first, for a professional on call. No name and no words before a claim, and never one about himself. */
@@ -165,7 +183,7 @@ export async function claimWorry(id: string, expertId: string): Promise<'won' | 
   const cl = getPool('clinical');
   const locked = await worriesLocked();
   const { rowCount } = locked ? { rowCount: 0 } : await cl.query(
-    `UPDATE clinical.worries SET claimed_by = $2, claimed_at = now(), claimed_until = now() + make_interval(hours => $3), read_at = NULL
+    `UPDATE clinical.worries SET claimed_by = $2, claimed_at = now(), claimed_until = now() + make_interval(hours => $3), read_at = NULL, told_to = '{}'
       WHERE id = $1 AND about_ref <> $2 AND ${WAITING}`, [id, expertId, cfg.claimHours]);
   if (rowCount) {
     await auditEvent(expertId, 'worry.claimed', { worryId: id });
@@ -229,7 +247,7 @@ export async function closeWorry(input: { id: string; expertId: string; reason: 
 export async function putBackWorry(id: string, expertId: string, tell: Tell = tellStaff): Promise<boolean> {
   if (!UUID.test(id)) return false;
   const { rowCount } = await getPool('clinical').query(
-    `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL, told_at = NULL WHERE id = $1 AND ${HIS}`, [id, expertId]);
+    `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL, told_at = NULL, told_to = '{}' WHERE id = $1 AND ${HIS}`, [id, expertId]);
   if (rowCount) {
     await auditEvent(expertId, 'worry.put_back', { worryId: id });
     await alertWaiting(tell, { id, not: expertId });

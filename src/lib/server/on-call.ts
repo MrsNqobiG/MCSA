@@ -10,14 +10,19 @@ export async function roster(): Promise<{ id: string; backup: boolean }[]> {
     `SELECT o.account_id AS id, o.is_backup AS backup FROM operational.on_call o JOIN operational.accounts a ON a.id = o.account_id
       WHERE o.active AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY o.is_backup`)).rows;
 }
-export type Tell = (who: string, line: string) => Promise<unknown>;
-export const tellStaff: Tell = async (who, line) => { await Promise.all([notify(who, 'System', lines.worryWaiting(), null), pushTo(who, line, 'worry')]); };
+/** false = no phone of his took it. `again`: a new try of an alert he already has in the app, so his phones only. */
+export type Tell = (who: string, line: string, again?: boolean) => Promise<unknown>;
+export const tellStaff: Tell = async (who, line, again = false) => {
+  const [took] = await Promise.all([pushTo(who, line, 'worry').catch(() => false), again ? null : notify(who, 'System', lines.worryWaiting(), null)]);
+  return took;
+};
 
-/** Tells these professionals, and says which of them it reached; a failed alert never fails what caused it. */
-export async function tellThem(who: string[], tell: Tell = tellStaff): Promise<string[]> {
-  const told = await Promise.allSettled(who.map((x) => tell(x, cfg.alertText)));
+/** Tells these professionals. told: the alert went through for him, at least in the app; phones: a phone of his took it. A failed alert never fails what caused it. */
+export async function tellThem(who: string[], tell: Tell = tellStaff, again = false): Promise<{ told: string[]; phones: string[] }> {
+  const told = await Promise.allSettled(who.map((x) => tell(x, cfg.alertText, again)));
   if (told.some((t) => t.status === 'rejected')) log.warn('worry_alert_failed', { count: told.length });
-  return who.filter((_, i) => told[i].status === 'fulfilled');
+  const ok = (i: number) => told[i].status === 'fulfilled';
+  return { told: who.filter((_, i) => ok(i)), phones: who.filter((_, i) => ok(i) && (told[i] as PromiseFulfilledResult<unknown>).value !== false) };
 }
 /** Who hears of it: everyone on call but these, the backups only when nobody else is. */
 export function whoHears(on: { id: string; backup: boolean }[], except: (string | null)[]): string[] {

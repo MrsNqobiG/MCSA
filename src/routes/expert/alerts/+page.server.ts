@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { worriesUnheard } from '$lib/server/worried';
 import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice, unreachable } from '$lib/server/staff-push';
 import { hasPhone, savePhone, smsOn } from '$lib/server/staff-sms';
 import { limited } from '$lib/server/ratelimit';
@@ -19,6 +20,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   return {
     key: pushPublicKey(), devices: await devicesOf(me.accountId), back: me.role === 'admin' ? '/admin' : '/expert',
     unreachable: me.role === 'admin' ? await unreachable() : null,
+    unheard: me.role === 'admin' ? await worriesUnheard() : null,
     sms: smsOn() ? { saved: await hasPhone(me.accountId) } : null
   };
 };

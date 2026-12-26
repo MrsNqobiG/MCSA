@@ -1,5 +1,5 @@
 import type { Tell } from './on-call';
-import { tellNewOnCall } from './worried';
+import { alertWaiting, tellNewOnCall } from './worried';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
@@ -165,6 +165,7 @@ export async function setOnCall(expertId: string, active: boolean, tell?: Tell):
      ON CONFLICT (account_id) DO UPDATE SET active = EXCLUDED.active RETURNING active, is_backup`, [expertId, active]);
   await auditEvent(expertId, active ? 'oncall.on' : 'oncall.off', {});
   if (active) await tellNewOnCall(expertId, tell);
+  else await alertWaiting(tell); // if everyone who was told is off call now, whoever is left hears of it
   return { ok: true, active: rows[0].active, isBackup: rows[0].is_backup };
 }
 

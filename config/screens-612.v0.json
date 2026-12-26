@@ -1495,9 +1495,9 @@
       "note": "F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open"
     },
     "X-24": {
-      "status": "partly",
-      "evidence": "src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts",
-      "note": "F220: on the shift page and the admin page; not on every staff page"
+      "status": "works",
+      "evidence": "every page under /admin, /expert, /moderate, /staff and /verify — tests/e2e/staff-strip.spec.ts, tests/tier1/staff-line.test.ts, tests/tier1/staff-status.test.ts",
+      "note": "F220, F257: right after the help link, one sentence that leads to PR-06. Not on the distress queue, which is the Crisis builder's page"
     },
     "PR-33": {
       "status": "partly",

@@ -9073,3 +9073,8 @@ GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/room-pins.spec.ts`
 - **THE RULE (operator, 25 Oct):** 10, once a day, only if the man's Man Power is on. Saying it is done earns nothing; his grootman confirming it does. His grootman gets the same answer whether it is on or off, so he never learns which.
 - **BUILT:** "Confirm a finished task" was a demo with two dead buttons that said it could not be done; it now lists what a grootman's men told him is done, and confirms it, with or without the page's script. A count on "Your men" leads there. Two config lines that said such actions earn nothing were no longer true and are changed.
 GUARD: `tests/tier1/grootman-task.test.ts`, `tests/unit/app-settings.test.ts`, `tests/e2e/task-confirm.spec.ts`
+
+### F257 — How MCSA is doing, on every staff page (X-24) (26 Dec 2026)
+- **Limits first:** the distress queue does not have it: that page is the Crisis builder's. It is as fresh as the page: it does not change while a page stays open.
+- **BUILT:** the line that only the shift page had now comes right after the help link on every page under admin, expert, moderate, staff and verify. One layout asks for it and the help link shows it, so help stays first. A man who still asks to join, or has no second step, gets nothing. A slow part never holds a page longer than half a second: then it says it can't tell.
+GUARD: `tests/tier1/staff-line.test.ts`, `tests/e2e/staff-strip.spec.ts`

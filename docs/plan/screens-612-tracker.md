@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 205 |
-| partly works | 167 |
+| works (checked) | 206 |
+| partly works | 166 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 8 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 12 | 25 | 0 | 2 | 0 | 4 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 16 | 17 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 17 | 16 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -685,7 +685,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
 | X-30 | Practice marker (staff) | [P] keep | works (checked) | set by hand | /staff/practice, /expert/practice — tests/e2e/pro-practice.spec.ts, tests/unit/moderator-guide.test.ts — F170, F250: both practice pages say PRACTICE, not a real person, on every step, as text a screen reader reads |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| X-24 | Staff status strip | [P] keep | partly works | set by hand | src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts — F220: on the shift page and the admin page; not on every staff page |
+| X-24 | Staff status strip | [P] keep | works (checked) | set by hand | every page under /admin, /expert, /moderate, /staff and /verify — tests/e2e/staff-strip.spec.ts, tests/tier1/staff-line.test.ts, tests/tier1/staff-status.test.ts — F220, F257: right after the help link, one sentence that leads to PR-06. Not on the distress queue, which is the Crisis builder's page |
 | X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |
 | X-34 | No-JavaScript route to help | [B] keep | works (checked) | set by hand | /help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026) — both JavaScript-off tests |
 | X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | works (checked) | set by hand | the notifications list — tests/e2e/honest-copy.spec.ts — The false line is taken out in wire.js before a man can see it; the generated file still holds it, and nothing shows it |

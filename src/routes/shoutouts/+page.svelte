@@ -1,4 +1,4 @@
-<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G115 (docs/design/fire-2026-12-25): open; a shoutout he was given keeps its card (operator, 26 Dec). -->
 <!-- N103 Shoutouts. F2 (22 Dec 2026): real, from GET /api/shoutouts. Private until HE shows one; no counts, no ranking. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -105,6 +105,7 @@
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
   .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
+  .got { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); border-top: 0; }
   .got .body { font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
   .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row { justify-content: space-between; }

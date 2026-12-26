@@ -29,7 +29,7 @@ async function join(page: Page) {
 }
 
 for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 320, 1, 'offline'], ['dark', 390, 1, 'best'], ['dark', 320, 2, 'saver']] as const)
-  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
+  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes but the few he holds, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
@@ -44,7 +44,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, h3, p, li, legend, textarea, input:not([type="checkbox"])')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button:not(.lk-switch, .lk-switch *), a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, form, li, ol, .panel')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('.thread')) out.push('a box');
+        for (const e of el.querySelectorAll('section, form, li, ol, .panel')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('.thread') && !e.matches('.got, .evt-rsvp .panel')) out.push('a box');
         for (const e of el.querySelectorAll<HTMLElement>('p:empty')) if (e.offsetHeight && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('an empty strip');
         if (/invalid date|undefined|\[object/i.test(el.textContent ?? '')) out.push('broken words');
         return out; })).map((x) => `${url}: ${x}`));
@@ -57,6 +57,7 @@ test('the shoutout he got is the strong thing, and the question before he joins 
   await join(page);
   await page.goto('/shoutouts'); const size = (sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(await size('.got .body')).toBeGreaterThanOrEqual(26); expect(await size('[data-sent] .body')).toBeLessThan(20);
+  expect(await page.locator('.got').first().evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // what he was given keeps its card (operator, 26 Dec)
   await page.goto('/firesides'); await page.getByRole('button', { name: 'Join this Fireside' }).click();
   expect(await page.getByRole('dialog').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('inset');
 });

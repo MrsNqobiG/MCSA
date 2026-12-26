@@ -25,6 +25,8 @@ export const AREAS = {
   review: ['moderator', 'expert', 'admin']
 } as const satisfies Record<string, readonly StaffRole[]>;
 type Area = keyof typeof AREAS;
+/** Pages inside /expert that someone still waiting to be verified may use as well. None yet. */
+export const APPLICANTS: string[] = [];
 /** Single pages open to more people than the rest of their area. */
 export const WIDER: Record<string, readonly StaffRole[]> = {
   '/expert/alerts': ['expert', 'admin'] // SG4: an admin's own phone alerts
@@ -45,7 +47,7 @@ export function staffGate(event: RequestEvent): Response | null {
   const who = event.locals.session, method = event.request.method;
   if (isStaff(who, WIDER[event.route.id ?? ''] ?? AREAS[area])) return null;
   const reading = method === 'GET' || method === 'HEAD';
-  if (event.route.id === '/expert' && reading && isPendingExpert(who)) return null; // the page sends him to his waiting page
+  if (isPendingExpert(who) && (APPLICANTS.includes(event.route.id ?? '') || (event.route.id === '/expert' && reading))) return null; // /expert sends him to his waiting page
   const unchecked = !who && event.locals.sessionUnknown === true;
   if (who) record(event, area, who);
 

@@ -8371,3 +8371,19 @@ GUARD: `tests/unit/ci-outcomes.test.ts`
 - **DEFECT (tests):** with every notice held back 400 ms, 9 tests in 4 files (`crews`, `notices`, `rally`, `room-prefs`) failed this way, and one more (leaving a crew is silent) once the first ones waited properly. They now wait until the work itself is done (`workDone` in `src/lib/server/shutdown.ts`), so a "he is told nothing" check is also certain. The same 400 ms fails none of them now.
 - **DEFECT (app), found here:** a clean stop waits for work already begun (F42), but not for the notice of a new message or of a challenge. A restart at that moment left him untold. Both are now waited for, like the other notices.
 GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`
+
+## L791 — a moderator is told when more reports are open than his page shows (25 Dec 2026)
+**Limits first:** found while checking a test tool, not seen in use. The page still shows 50 at a time, with no "next" button: he sees the rest by deciding the first ones. The other seven lists on that page say only that they are full, not how many wait. The list of crews a man can be moved to (100) and the rooms he holds (50) still stop without a word. The new lines are unreviewed copy.
+- **DEFECT:** `/moderate` shows the oldest 50 open reports and said nothing of any others. The staff summary's count stopped at 200, whatever the real number.
+- **The same fault** in seven more lists there (new crews, moves, crews nobody holds, Fireside requests, rally requests, rally words, second looks): each stopped at 50 or 100 in silence. A full one now says so.
+- **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
+- **DEFECT (test):** `tests/e2e/ai-assist.spec.ts` looked for its reported post by its first 40 letters, the same in every run, so a second run on one database found the first run's post and waited three minutes for a button that was used. It now looks for the whole text.
+GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts` (failed first), `tests/e2e/ai-assist.spec.ts` (run twice on one database)
+
+## L794 — a new expert can no longer be pushed off the list by old declines; the distress queue says when more are waiting (25 Dec 2026)
+**Limits first:** found by reading, not seen in use. Both pages still show 50 at a time, with no "next" button. An expert's own claimed tickets still stop at 20 without a word (`/expert`; the open queue there has pages and a true total). The new lines are unreviewed copy.
+- **DEFECT:** `/verify` lists the 50 oldest applications, and a declined man stays on that list. After 50 declines no new expert could ever appear on it.
+- **DEFECT:** the same page wrote "resubmitted after a decline" beside a man who had not applied again. One who does is simply waiting.
+- **DEFECT:** `/review`, the distress queue, showed the oldest 50 and said nothing of any others.
+- **Fix:** those still waiting come first on `/verify`, and a declined man is called "declined, has not applied again". Both pages say how many there are in all when they show fewer. Nothing about who may see or decide is changed.
+GUARD: `tests/tier1/experts.test.ts`, `tests/tier1/own-post.test.ts`, `tests/unit/staff-lists-say-more.test.ts` (all failed first)

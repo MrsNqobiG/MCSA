@@ -302,7 +302,7 @@
   li, .add, .lookback { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .row p { flex-basis: 100%; }
-  .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 0 12px; }
+  .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 10px 12px; }
   form { display: flex; flex-direction: column; gap: 8px; }
   form h2 { margin: 0; }
   fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }

@@ -35,7 +35,7 @@ async function installWorker(context: BrowserContext): Promise<Page> {
       return false;
     }
   });
-  test.skip(!ready, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
+  expect(ready, 'the service worker starts within 8 seconds (needs npm run preview, not the dev server)').toBe(true); // F239: a skip here hid a phone with no offline help
   // the first visit is not yet controlled; a second load is, exactly as on his phone
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

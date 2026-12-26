@@ -44,6 +44,7 @@ export const MODULES = {
   mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] }, // F19
   // L778
   audit: { file: 'src/lib/server/audit.ts', tests: [T('audit-failopen'), T('audit-queue'), T('identity-consent'), T('access-log'), T('audit-unwritten')] },
+  'audit-queue': { file: 'src/lib/server/audit-queue.ts', tests: [T('audit-queue'), T('audit-queue-edges')] }, // L787
   'chain-check': { file: 'src/lib/server/chain-check.ts', tests: [T('chain-check'), T('audit-unwritten')] },
   'consent-wording': { file: 'src/lib/server/consent-wording.ts', tests: [T('consent-integrity'), T('consent-receipts'), T('identity-consent'), T('crisis-ask-now'), T('receipts'), T('firesides'), U('consent-notice'), U('consent-said-exactly')] },
   'crisis-consent': { file: 'src/lib/server/crisis-consent.ts', tests: [T('crisis-ask-now'), U('consent-said-exactly')] },

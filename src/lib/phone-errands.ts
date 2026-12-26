@@ -5,7 +5,7 @@ export async function attachPaper(kind: string, file: File): Promise<string> {
   if (file.size > 5 * 1024 * 1024) return 'That file is over 5 MB. A smaller scan or photo works.';
   const fd = new FormData();
   fd.append('kind', kind); fd.append('file', file, file.name);
-  const res = await fetch('/api/expert/credentials', { method: 'POST', body: fd, signal: AbortSignal.timeout(30_000) });
+  const res = await fetch('/api/expert/credentials', { method: 'POST', body: fd, signal: AbortSignal.timeout(240_000) }); // 5 MB on a slow line (200 kbit/s up) takes 210 s; at 30 s it could never be done
   const r = (await res.json().catch(() => null)) as { ok?: boolean; reason?: string } | null;
   return r?.ok ? '' : r?.reason === 'bad_type' ? 'Use a PDF, JPG or PNG.' : r?.reason === 'bad_size' ? 'That file is over 5 MB.' : 'Could not attach that file. Try again.';
 }

@@ -67,7 +67,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 6. **One key does four jobs.** `CLINICAL_FIELD_KEY` also encrypts TOTP secrets, registration numbers and the sign-in half-state tokens. Those tokens carry no purpose binding (9.2.2, 11.1.1). `SESSION_SECRET` is required at start-up but used nowhere (13.3.1).
 7. **A TOTP code is accepted for up to about 90 s**, against the 30 s ASVS sets (6.5.5).
 8. **The SBOM leaves out code that ships.** It is generated with `--omit dev`, so SvelteKit, Svelte and devalue are missing although they run on the server (15.1.2).
-9. **Production uploads stop at 1 MB, not 5 MB.** The image's `BODY_SIZE_LIMIT` (1 MB) caps credential uploads below the 5 MB the code documents (5.1.1).
+9. **Fixed (L884).** The image let a credential upload be only 1 MB, not the 5 MB the code documents (5.1.1). It now takes 5 MB there and still 1 MB everywhere else (`src/lib/server/body-cap.ts`).
 10. **Staff justification text travels in URLs.** It is in the query string on `/review`, `/moderate` and `/verify`, and unbounded free text in the audit chain on `/expert` (14.2.1, 16.2.5).
 
 ## Per-chapter tables
@@ -173,7 +173,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|
-| 5.1.1 | L2 | Document permitted file types, extensions, sizes per upload | **PARTIAL** | Only in code comments (`src/lib/server/experts.ts:13-19,25-26`; `src/routes/api/expert/credentials/+server.ts:7-11`): PDF/JPEG/PNG, 5 MB. The image's `BODY_SIZE_LIMIT=1048576` (`Dockerfile:12`) silently caps uploads at 1 MB in production. |
+| 5.1.1 | L2 | Document permitted file types, extensions, sizes per upload | **PARTIAL** | Only in code comments (`src/lib/server/experts.ts:13-19,25-26`; `src/routes/api/expert/credentials/+server.ts:7-11`): PDF/JPEG/PNG, 5 MB. The live server takes that size too (L884). |
 | 5.2.1 | L1 | Accept only files of a processable size | **MET** | Content-Length pre-check and 5 MB cap (`src/routes/api/expert/credentials/+server.ts:16-23`; `src/lib/server/experts.ts:58`); 1 MB request body limit in production (`Dockerfile:12`); `tests/tier1/experts.test.ts:69` ("too large is refused"). |
 | 5.2.2 | L1 | Extension matches expected; content matches type | **MET** | Extension allowlist must equal the magic-byte sniff (`src/lib/server/experts.ts:31-36,59-62`); `tests/tier1/experts.test.ts:69`. |
 | 5.2.3 | L2 | Check archives against uncompressed size and file count | **N/A** | No archive format is accepted (5.2.2). |

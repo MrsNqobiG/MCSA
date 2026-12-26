@@ -190,7 +190,7 @@ test('section 2: joining through the screens over plain http; help mid-way keeps
 test('section 3: a check-in from the Home card; his real switches; the download arrives', async () => {
   await openOnScreen(j, '?screen=home');
   await j.locator('[data-action="openCheckin"]').click();
-  await j.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await j.locator('[data-action="m.pickAndClose"]').nth(2).click(); await j.locator('[data-action="checkIn"]').click();
   await expect(j.locator('[data-action="openCheckin"]')).toContainText('Checked in');
   await openOnScreen(j, '?screen=privacy');
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);

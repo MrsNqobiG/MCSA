@@ -46,7 +46,7 @@
 </script>
 
 {#if view !== 'signed_out'}
-<section class="lk-card today-card" aria-labelledby="today-h" data-today={view}>
+<section class="today-card" aria-labelledby="today-h" data-today={view}>
   <h2 id="today-h">Today</h2>
   {#if list.length}
     <ul id="today-list">{#each all ? list : list.slice(0, SHOWN) as i (i.kind + i.href)}<li><a href={i.href}><Icon name={ICON[i.kind] ?? 'bell'} size={18} /><span>{line(i)}</span></a></li>{/each}</ul>
@@ -58,11 +58,11 @@
 {/if}
 
 <style>
-  .today-card { display: flex; flex-direction: column; gap: 6px; width: calc(100% - 32px); min-height: 92px; padding: 14px 18px; }
-  h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); }
+  .today-card { display: flex; flex-direction: column; gap: 8px; min-height: 96px; padding: 18px var(--lk-m); border-top: 1px solid var(--lk-hair); }
+  h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); }
   ul { list-style: none; margin: 0; padding: 0; }
   li + li { border-top: 1px solid var(--lk-hair); }
-  a { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--t-text); font-weight: 600; font-size: calc(15px * var(--lk-a)); text-decoration: none; }
+  a { display: flex; align-items: center; gap: 16px; min-height: 52px; color: var(--t-text); font-weight: 600; font-size: calc(15px * var(--lk-a)); text-decoration: none; }
   a span { min-width: 0; overflow-wrap: anywhere; }
   p { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   p:empty { display: none; }

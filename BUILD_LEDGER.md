@@ -8098,3 +8098,8 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G107 — "Pull up to the fire": Your week, Days you showed up, a milestone (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up days. The brief does not name these screens; its rule "each screen has one strong thing" is used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone. His days are the large number on Your week, his total on Days you showed up, and the name of what he reached on a milestone. Each day he came is a round ember. Words, order, what is counted and who sees it are as they were; still nothing about the days he was not here.
+GUARD: `tests/e2e/fire-days.spec.ts` (the five look tests failed on the old pages; the sixth holds what must not change), `tests/e2e/progress.spec.ts` (unchanged)

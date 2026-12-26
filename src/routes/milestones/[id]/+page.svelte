@@ -1,5 +1,5 @@
 <!-- N101 Milestone card + share. F3 (22 Dec 2026): real; it opens only for a milestone he reached. The Wins wall and crew shares open
-     Post a win or his crew with the words filled in, so he sees them before anyone does. Outside MCSA: no handle, no link, no tracking (H13). -->
+     Post a win or his crew with the words filled in, so he sees them before anyone does. Outside MCSA: no handle, no link, no tracking (H13). G107 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -39,15 +39,15 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="N101" data-state={got?.state === 'ok' && !m ? 'not_found' : got?.state ?? 'loading'}>
+  <main class="lk-open" data-screen-code="N101" data-state={got?.state === 'ok' && !m ? 'not_found' : got?.state ?? 'loading'}>
     {#if m}
-      <section class="panel card">
+      <section class="card">
         <span class="badge" aria-hidden="true"><Icon name="star" size={28}/></span>
         <h1>{m.title}</h1>
         <p class="line">{m.line}</p>
         <p class="meta">{longDay(m.on)}</p>
       </section>
-      <section class="panel" aria-labelledby="n101-share">
+      <section class="share" aria-labelledby="n101-share">
         <h2 id="n101-share">{copy.shareHeading}</h2>
         <p class="meta">{copy.shareLead}</p>
         <button type="button" class="lk-btn wide" data-action="n101.wins" onclick={() => goto('/wins/new', { state: { winText: `${m.title}. ${m.line}` } })}>Share on the Wins wall</button>
@@ -66,11 +66,13 @@
 
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
-  .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
-  .card { margin-top: 20px; align-items: center; text-align: center; }
-  .badge { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--t-wash); color: var(--w-ember-text); }
-  .line { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; }
+  .quiet { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  section { display: flex; flex-direction: column; gap: 12px; }
+  .card { padding: 28px 0 12px; }
+  .card h1 { margin: 0; font-size: calc(50px * var(--lk-a)); line-height: 1; text-wrap: balance; }
+  .share { padding-top: 20px; border-top: 1px solid var(--lk-hair); }
+  .badge { color: var(--w-ember-text); }
+  .line { margin: 0; font-size: calc(18px * var(--lk-a)); line-height: 1.45; }
   h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
 </style>

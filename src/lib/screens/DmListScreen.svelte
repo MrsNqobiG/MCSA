@@ -1,6 +1,7 @@
 <svelte:options css="injected" />
 <!-- R7: A19 Inbox (and A21, its locked state) in the approved look. Today's words, filters, threads, the earned-unlock
-     wall and every handler come from the same view model (v); only the look is new. -->
+     wall and every handler come from the same view model (v); only the look is new. G116
+     (docs/design/fire-2026-12-25): open rows; only the look changed. -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
@@ -13,7 +14,7 @@
   const current = $derived(v.dmFilters?.find((/** @type {{bg:string}} */ f) => f.bg === 'var(--t-text)'));
 </script>
 
-<div class="lk" data-screen-label="A19 DM list" data-motion>
+<div class="lk lk-open" data-screen-label="A19 DM list" data-motion>
   <div class="brandbar"><Brand size={28} /></div>
   <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div><a class="lk-chip notices" href="/messages/notices">Staff notices</a></div>
   {#if v.dmOpen}
@@ -40,7 +41,7 @@
           <EmptyState icon="message" text={C.inboxEmpty.value} action="goRooms" cta={C.inboxEmptyCta.value} onclick={v.goRooms} />
         {/if}
       {:else}
-      <div class="lk-card lk-rows">
+      <div class="lk-rows list">
         {#each v.dmThreads as d}
           <button class="lk-row" data-action="d.open" onclick={d.open}>
             <span class="ring" style:--ring={d.mood}><img src={d.av} alt="" width="46" height="46" /></span>
@@ -56,9 +57,10 @@
 
 <style>
   .brandbar { padding: 48px 18px 0; }
-  .lk-bar.nobrand { padding-top: 10px; }
-  .tools { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 14px 16px 12px; }
-  .search { display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: var(--lk-lift); }
+  .lk-bar.nobrand { padding-top: 10px; flex-wrap: wrap; }
+  .nobrand .lk-titles { min-width: min-content; } /* at large text "Staff notices" moves under "Inbox", never beside its letters */
+  .tools { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 14px var(--lk-m) 12px; }
+  .search { display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: inset 0 0 0 1px var(--lk-hair); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: calc(15px * var(--lk-a)); color: var(--t-text); }
   .search input::placeholder { color: var(--t-line); }
   .search:focus-within { outline: 3px solid var(--w-glow); outline-offset: 2px; }
@@ -71,5 +73,7 @@
   .ring { width: 52px; height: 52px; flex: none; border-radius: 50%; padding: 2.5px; background: var(--ring); }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--rel-sm); }
-  .top b { font-size: calc(16px * var(--lk-a)); }
+  .list { border-block: 1px solid var(--lk-hair); }
+  .list .lk-row { padding: 16px var(--lk-m); }
+  .list .top b { min-width: 0; overflow-wrap: anywhere; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); }
 </style>

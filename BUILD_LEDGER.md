@@ -8098,3 +8098,9 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G116 — "Pull up to the fire": Inbox, a chat, another man's profile, Notifications (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with the demo's made-up men. The brief does not name these screens; You (G91) is the pattern. Goes in after G91 (`gemini/fire-rest`). PR 133 changes the same Notifications file, by other lines.
+- **WHAT:** open rows instead of cards. The man is the strong thing: his picture at 176 px and his name. Chat bubbles stay, because a bubble says who spoke. "If tonight is heavy" is crisis wording and is untouched, and so are Report and Block. Words, order and every button are as they were.
+- **DEFECT (already there, at 200% text on a 320 px phone):** "Inbox" stood one letter per line, "Notifications" ran off the edge, a notice was squeezed into a thin column, and "Message" was cut inside its own button. All fixed.
+GUARD: `tests/e2e/fire-talk.spec.ts` (all five failed on the old screens), `tests/e2e/dm.spec.ts` and `tests/e2e/member-profile.spec.ts` (unchanged)

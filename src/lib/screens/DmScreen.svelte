@@ -1,7 +1,8 @@
 <svelte:options css="injected" />
 <!-- R7: A20 DM conversation in the approved look. Today's header, Report and Block, messages, the message box and every
      handler come from the same view model (v). The "If tonight is heavy" card is crisis wording: its words are unchanged,
-     it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. -->
+     it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. G116
+     (docs/design/fire-2026-12-25): open rows; only the look changed. -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
@@ -11,7 +12,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A20 DM conversation" data-motion>
+<div class="lk lk-open" data-screen-label="A20 DM conversation" data-motion>
   <header class="head">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <span class="ring" style:--ring={v.dmPerson.mood}><img src={v.dmPerson.av} alt="" width="40" height="40" /></span>
@@ -41,11 +42,11 @@
 </div>
 
 <style>
-  .head { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; gap: var(--rel-xs); padding: 52px 12px 10px 8px; background: var(--t-surface); box-shadow: var(--lk-lift); position: relative; z-index: 1; }
+  .head { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; gap: var(--rel-xs); padding: 52px 12px 10px 8px; background: var(--t-page); border-bottom: 1px solid var(--lk-hair); position: relative; z-index: 1; }
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .who { flex: 1; min-width: 120px; }
-  .nm { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
+  .nm { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
   .acts { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-xs); padding: 4px 4px 0; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   .msgs { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 16px 16px calc(96px * var(--lk-a)); }

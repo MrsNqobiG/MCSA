@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { decryptField, encryptField } from './crypto';
+import { open, seal } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -46,13 +47,14 @@ export async function askFund(me: string, a: { what: FundFor; note: string; brot
   const note = a.note.trim();
   const id = await inTurn('fund-ask:' + me, async (c) => {
     if (nominee) {
-      const open = (await c.query('SELECT nominee_id FROM operational.fund_requests WHERE asker_id = $1 AND nominee_id IS NOT NULL AND outcome IS NULL', [me])).rows;
-      if (open.some((r) => r.nominee_id === nominee)) return null;
-      if (open.length >= rules.maxNamed) return 'too_many' as const;
+      const waiting = (await c.query('SELECT nominee_id FROM operational.fund_requests WHERE asker_id = $1 AND nominee_id IS NOT NULL AND outcome IS NULL', [me])).rows;
+      if (waiting.some((r) => r.nominee_id === nominee)) return null;
+      if (waiting.length >= rules.maxNamed) return 'too_many' as const;
     }
+    const newId = randomUUID(); // chosen here so his note is sealed to this row
     const { rows } = await c.query(
-      `INSERT INTO operational.fund_requests (asker_id, nominee_id, what, note_enc) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (asker_id, COALESCE(nominee_id, asker_id)) WHERE outcome IS NULL DO NOTHING RETURNING id`, [me, nominee, a.what, note ? encryptField(note) : null]);
+      `INSERT INTO operational.fund_requests (id, asker_id, nominee_id, what, note_enc) VALUES ($5, $1, $2, $3, $4)
+       ON CONFLICT (asker_id, COALESCE(nominee_id, asker_id)) WHERE outcome IS NULL DO NOTHING RETURNING id`, [me, nominee, a.what, note ? seal('fund.request.note', newId, note) : null, newId]);
     return (rows[0] ?? null) as { id: string } | null;
   });
   if (id === null) return { ok: false, reason: 'already_asked' };
@@ -67,7 +69,7 @@ export async function myFund(me: string) {
     `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.outcome, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
       WHERE r.asker_id = $1 OR (r.nominee_id = $1 AND r.outcome = 'funded') ORDER BY r.captured_at DESC LIMIT 50`, [me]);
   return {
-    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? decryptField(r.answer_enc) : null, open: r.mine && !r.outcome })),
+    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? open('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome })),
     named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome }))
   };
 }
@@ -91,7 +93,7 @@ export async function fundDesk(admin: { accountId: string; role: string }) {
        ${WAITING} ORDER BY r.captured_at LIMIT 100`);
   await recordStaffRead(admin, rows.map((r) => r.asker_id), 'fund_request');
   const entries = (await getPool('operational').query('SELECT rand, captured_at FROM operational.fund_money ORDER BY captured_at DESC LIMIT 10')).rows;
-  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? decryptField(r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
+  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? open('fund.request.note', r.id, r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
 }
 
 /** A sponsor's money in, or a correction out. `ref` is the page's own: the same entry sent twice counts once. */
@@ -119,7 +121,7 @@ export async function decideFund(admin: string, id: string, d: { outcome: 'funde
     if (heard && !d.answer.trim()) return 'needs_words' as const;
     const r = (await c.query(
       `UPDATE operational.fund_requests SET outcome = $2, answer_enc = $3, decided_by = $4, decided_at = now()
-        WHERE id = $1 AND outcome IS NULL RETURNING asker_id, nominee_id`, [id, d.outcome, heard ? encryptField(d.answer) : null, admin])).rows[0];
+        WHERE id = $1 AND outcome IS NULL RETURNING asker_id, nominee_id`, [id, d.outcome, heard ? seal('fund.request.answer', id.toLowerCase(), d.answer) : null, admin])).rows[0];
     if (!r) return 'not_found' as const;
     if (cost) await c.query('INSERT INTO operational.fund_money (rand, entered_by) VALUES ($1, $2)', [-cost, admin]);
     return r as { asker_id: string; nominee_id: string | null };
@@ -139,14 +141,14 @@ export const keepYesesOf = (c: { query(q: string, v: unknown[]): Promise<unknown
 /** s23. A man who was named sees a yes, never that a request about him is waiting, refused or whose it was (for the lawyer: LEDGER F15). */
 export async function fundExport(me: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT r.asker_id = $1 AS mine, n.handle AS named, r.what, r.note_enc, r.outcome, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
+    `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.note_enc, r.outcome, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
       WHERE r.asker_id = $1 OR (r.nominee_id = $1 AND r.outcome = 'funded') ORDER BY r.captured_at`, [me]);
   return rows.map((r) => {
     const own = r.mine && !r.named;
     return {
       for: own || !r.mine ? 'you' : (r.named as string), what: r.what as FundFor,
-      ...(r.mine ? { note: r.note_enc ? decryptField(r.note_enc) : null, askedAt: r.captured_at } : {}),
-      ...(own || !r.mine ? { outcome: r.outcome, answer: r.answer_enc ? decryptField(r.answer_enc) : null } : { staffHaveLooked: r.outcome !== null })
+      ...(r.mine ? { note: r.note_enc ? open('fund.request.note', r.id, r.note_enc) : null, askedAt: r.captured_at } : {}),
+      ...(own || !r.mine ? { outcome: r.outcome, answer: r.answer_enc ? open('fund.request.answer', r.id, r.answer_enc) : null } : { staffHaveLooked: r.outcome !== null })
     };
   });
 }

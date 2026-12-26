@@ -9,6 +9,8 @@ import { Component } from '../../src/lib/mockup/logic.js';
  * No database: the cipher is pure. The key is synthetic.
  */
 const KEY = 'ab'.repeat(32);
+/** key rotation part A: a mood is sealed to its check-in row; any synthetic id serves here */
+const ROW = '00000000-0000-4000-8000-00000000c0de';
 const MOODS: string[] = new Component({}).renderVals().moods.map((m: { id: string }) => m.id);
 
 async function load() {
@@ -34,27 +36,27 @@ describe('the stored mood gives nothing away by its size (Tier 1)', () => {
 
   it('every mood is stored at the same size', async () => {
     const { sealMood } = await load();
-    const sizes = new Set(MOODS.map((m) => sealMood(m).length));
+    const sizes = new Set(MOODS.map((m) => sealMood(ROW, m).length));
     expect([...sizes], 'one size for every mood').toHaveLength(1);
   });
 
   it('each mood reads back exactly as tapped', async () => {
     const { sealMood, openMood } = await load();
-    for (const m of MOODS) expect(openMood(sealMood(m))).toBe(m);
+    for (const m of MOODS) expect(openMood(ROW, sealMood(ROW, m))).toBe(m);
   });
 
   it('a row stored before this change still reads back unchanged', async () => {
     const { openMood } = await load();
-    for (const m of MOODS) expect(openMood(oldRow(m))).toBe(m);
+    for (const m of MOODS) expect(openMood(ROW, oldRow(m))).toBe(m);
   });
 
   it('two check-ins of the same mood are not the same bytes (a fresh iv each time)', async () => {
     const { sealMood } = await load();
-    expect(sealMood('okay').equals(sealMood('okay'))).toBe(false);
+    expect(sealMood(ROW, 'okay').equals(sealMood(ROW, 'okay'))).toBe(false);
   });
 
   it('a mood longer than the padded width is refused, never stored at a size that gives it away', async () => {
     const { sealMood } = await load();
-    expect(() => sealMood('x'.repeat(64))).toThrow();
+    expect(() => sealMood(ROW, 'x'.repeat(64))).toThrow();
   });
 });

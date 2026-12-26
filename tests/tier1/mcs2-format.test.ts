@@ -11,7 +11,7 @@ const KEY_B = 'cd'.repeat(32);
 const LEGACY = 'ef'.repeat(32);
 const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x' };
 const ROW = 'row-ref-for-the-format-test';
-const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
+const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'clinical.checkin.mood', 'expert.registration', 'grootman.goal.title', 'grootman.goal.step', 'grootman.goal.tweak', 'plan.backer.title', 'plan.backer.step', 'plan.backer.tweak', 'fund.request.note', 'fund.request.answer', 'contact.note.body', 'contact.note.answer', 'staff.alert.device', 'staff.alert.phone', 'auth.totp_secret', 'auth.mfa_pending'] as const;
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
@@ -161,11 +161,48 @@ describe('MCS2 format (Tier 1)', () => {
     }
   });
 
+  it('key rotation part A: a v1 value never opens as the MFA half-sign-in token (a cookie the holder controls), while legacy reading is on', async () => {
+    const m = await load({ CLINICAL_FIELD_KEY: LEGACY });
+    const v1 = v1Blob(JSON.stringify({ accountId: 'x', exp: Date.now() + 60_000 }));
+    expect(() => m.open('auth.mfa_pending', 'mfa-pending', v1)).toThrow('field could not be opened');
+    expect(m.open('contact.note.body', ROW, v1Blob('words written before this')), 'the other new purposes hold v1 rows until the re-seal').toBe('words written before this');
+  });
+
   it('legacy v1 values do not open once legacy reading is off; v2 values still do', async () => {
     const m = await load({ CLINICAL_FIELD_KEY: LEGACY, ALLOW_LEGACY_FIELD_FORMAT: 'false' });
     expect(() => m.open('auth.totp_secret', ROW, m.encryptField('old'))).toThrow('field could not be opened');
     expect(() => m.open('auth.totp_secret', ROW, v1Blob('old'))).toThrow('field could not be opened');
     expect(m.open('auth.totp_secret', ROW, m.seal('auth.totp_secret', ROW, 'new'))).toBe('new');
+  });
+
+  it('key rotation part B: with key 1 retired, values under key 2 open, new ones go under key 2, and a v1 value or a key-1 value is refused', async () => {
+    const old = await load({ CLINICAL_FIELD_KEY: LEGACY, FIELD_KEYS: `1:${LEGACY},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '1' });
+    const underOne = old.seal('crisis.ticket.content', ROW, 'synthetic under key 1');
+    const v1 = old.encryptField('synthetic v1');
+    const m = await load({ FIELD_KEYS: `2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'false' });
+    const fresh = m.seal('crisis.ticket.content', ROW, 'synthetic under key 2');
+    expect(fresh[4]).toBe(2);
+    expect(m.open('crisis.ticket.content', ROW, fresh)).toBe('synthetic under key 2');
+    expect(() => m.open('crisis.ticket.content', ROW, underOne)).toThrow('field could not be opened');
+    expect(() => m.open('crisis.ticket.content', ROW, v1)).toThrow('field could not be opened');
+  });
+
+  it('isCurrent (the re-seal tool\'s test): true only for MCS2 under the active key that opens for this purpose and row', async () => {
+    const m = await load(ring); // active 1
+    const one = m.seal('grootman.goal.title', ROW, 'synthetic');
+    expect(m.isCurrent('grootman.goal.title', ROW, one)).toBe(true);
+    expect(m.isCurrent('grootman.goal.title', 'another-row', one), 'another row').toBe(false);
+    expect(m.isCurrent('grootman.goal.step', ROW, one), 'another column').toBe(false);
+    expect(m.isCurrent('grootman.goal.title', ROW, m.encryptField('synthetic')), 'v1').toBe(false);
+    expect(m.isCurrent('grootman.goal.title', ROW, Buffer.from('MCS2')), 'a bare header').toBe(false);
+    expect(m.isCurrent('grootman.goal.title', ROW, 'MCS2\u0001' as unknown as Buffer), 'not a Buffer').toBe(false);
+    const forged = Buffer.from(one); forged[4] = 2; // claims the other key in the ring
+    expect(m.isCurrent('grootman.goal.title', ROW, forged)).toBe(false);
+    const next = await load({ ...ring, FIELD_ACTIVE_KEY_ID: '2' });
+    expect(next.isCurrent('grootman.goal.title', ROW, one), 'under a key that is no longer the active one').toBe(false);
+    expect(next.isCurrent('grootman.goal.title', ROW, next.seal('grootman.goal.title', ROW, 'synthetic'))).toBe(true);
+    expect(() => next.isCurrent('not.a.purpose' as never, ROW, one)).toThrow('unknown field purpose');
+    expect(() => next.isCurrent('grootman.goal.title', '', one)).toThrow('row reference required');
   });
 
   it('a v1 value whose random iv happens to start with MCS2 still opens', async () => {
@@ -193,7 +230,7 @@ describe('MCS2 format (Tier 1)', () => {
     expect(() => m.decryptField(m.seal('auth.totp_secret', ROW, 'x'))).toThrow();
   });
 
-  it('the purpose list is closed: exactly these eight (care.message.content added by #44, the two expert ones by F59), frozen, and anything else throws both ways', async () => {
+  it('the purpose list is closed: exactly these 20, frozen, and anything else throws both ways', async () => {
     const m = await load(ring);
     expect([...m.FIELD_PURPOSES]).toEqual([...ALL]);
     expect(Object.isFrozen(m.FIELD_PURPOSES)).toBe(true);
@@ -246,7 +283,9 @@ describe('field key settings make env() refuse when wrong (what a running server
     ['id 1 given a different key from CLINICAL_FIELD_KEY', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '1' }, 'FIELD_KEYS'],
     ['a ring that leaves out CLINICAL_FIELD_KEY as id 1', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2' }, 'FIELD_KEYS'],
     ['a ring with no CLINICAL_FIELD_KEY, while every writer still needs it', { FIELD_KEYS: `1:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '1' }, 'CLINICAL_FIELD_KEY'],
-    ['the same, with legacy reading off', { FIELD_KEYS: `1:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '1', ALLOW_LEGACY_FIELD_FORMAT: 'false' }, 'CLINICAL_FIELD_KEY'],
+    ['the same, with legacy reading said out loud to be on', { FIELD_KEYS: `2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'true' }, 'CLINICAL_FIELD_KEY'],
+    // Part B retires key 1 only by taking CLINICAL_FIELD_KEY away with it: a key still set is never silently unused.
+    ['legacy reading off, CLINICAL_FIELD_KEY still set, and left out of the ring', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'false' }, 'CLINICAL_FIELD_KEY'],
     ['the same key under two ids', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},2:${KEY_A.toUpperCase()}`, FIELD_ACTIVE_KEY_ID: '2' }, 'FIELD_KEYS'],
     ['CLINICAL_FIELD_KEY under an id other than 1', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `2:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '2' }, 'FIELD_KEYS']
   ];
@@ -266,5 +305,12 @@ describe('field key settings make env() refuse when wrong (what a running server
     for (const ok of [ring, rotating, { CLINICAL_FIELD_KEY: KEY_A }, { CLINICAL_FIELD_KEY: KEY_A, FIELD_ACTIVE_KEY_ID: '1' }, {}, { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},255:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '255' }]) {
       expect((await start(ok))().AGE_POLICY).toBe('18_PLUS');
     }
+  });
+
+  it('key rotation part B: once the re-seal has run and legacy reading is off, key 1 can be retired (CLINICAL_FIELD_KEY taken away with it)', async () => {
+    for (const ok of [
+      { FIELD_KEYS: `2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'false' },
+      { FIELD_KEYS: `2:${KEY_B},3:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '3', ALLOW_LEGACY_FIELD_FORMAT: 'false' }
+    ]) expect((await start(ok))().AGE_POLICY).toBe('18_PLUS');
   });
 });

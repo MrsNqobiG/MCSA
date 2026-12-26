@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { getPool } from './db';
 import { sealMood } from './mood-cipher';
 import { hasConsent } from './identity';
@@ -30,10 +31,11 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   let raised: Raised | null = null;
   try {
     await client.query('BEGIN');
+    const newId = randomUUID(); // chosen here so the mood is sealed to this row
     const ins = await client.query(
-      `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref, captured_at) VALUES ($1, $2, $3, $4, $5, now() - make_interval(secs => $6))
+      `INSERT INTO clinical.checkins (id, account_ref, mood_enc, source, derived_from, client_ref, captured_at) VALUES ($7, $1, $2, $3, $4, $5, now() - make_interval(secs => $6))
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0] // F62: captured_at is when he tapped
+      [accountId, sealMood(newId, moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0, newId] // F62: captured_at is when he tapped
     );
     checkinId = ins.rows[0]?.id ?? '';
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy

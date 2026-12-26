@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { decryptField, encryptField } from './crypto';
+import { open, seal } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import type { Topic } from '$lib/contact-topics';
@@ -19,7 +20,8 @@ export async function sendNote(me: string, n: { ref: string; topic: Topic; words
         await client.query('ROLLBACK');
         return { ok: false, reason: 'too_many' };
       }
-      id = (await client.query('INSERT INTO operational.contact_notes (account_id, client_ref, topic, body_enc) VALUES ($1, $2, $3, $4) RETURNING id', [me, n.ref, n.topic, encryptField(n.words)])).rows[0].id;
+      id = randomUUID(); // chosen here so his words are sealed to this row
+      await client.query('INSERT INTO operational.contact_notes (id, account_id, client_ref, topic, body_enc) VALUES ($5, $1, $2, $3, $4)', [me, n.ref, n.topic, seal('contact.note.body', id, n.words), id]);
     }
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
@@ -30,7 +32,7 @@ export async function sendNote(me: string, n: { ref: string; topic: Topic; words
 export interface Note { id: string; ref: string; topic: Topic; words: string; at: string; answer: string | null; answeredAt: string | null }
 export async function myNotes(me: string, most: number | null = 50): Promise<Note[]> {
   const { rows } = await getPool('operational').query('SELECT id, client_ref, topic, body_enc, answer_enc, captured_at, answered_at FROM operational.contact_notes WHERE account_id = $1 ORDER BY captured_at DESC LIMIT $2', [me, most]);
-  return rows.map((r) => ({ id: r.id, ref: r.client_ref, topic: r.topic, words: decryptField(r.body_enc), at: r.captured_at.toISOString(), answer: r.answer_enc ? decryptField(r.answer_enc) : null, answeredAt: r.answered_at?.toISOString() ?? null }));
+  return rows.map((r) => ({ id: r.id, ref: r.client_ref, topic: r.topic, words: open('contact.note.body', r.id, r.body_enc), at: r.captured_at.toISOString(), answer: r.answer_enc ? open('contact.note.answer', r.id, r.answer_enc) : null, answeredAt: r.answered_at?.toISOString() ?? null }));
 }
 /** his own, answered or not: gone for good. By its id, or by the phone's reference when no answer said it had arrived. */
 export async function deleteNote(me: string, by: { id?: string; ref?: string }): Promise<boolean> {
@@ -45,11 +47,11 @@ export const contactWaiting = async (): Promise<number> => (await getPool('opera
 export async function contactDesk(admin: { accountId: string; role: string }): Promise<{ id: string; from: string; topic: Topic; words: string; at: string }[]> {
   const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.captured_at LIMIT 50`);
   await recordStaffRead(admin, rows.map((r) => r.account_id), 'contact_note');
-  return rows.map((r) => ({ id: r.id, from: r.handle, topic: r.topic, words: decryptField(r.body_enc), at: r.captured_at.toISOString() }));
+  return rows.map((r) => ({ id: r.id, from: r.handle, topic: r.topic, words: open('contact.note.body', r.id, r.body_enc), at: r.captured_at.toISOString() }));
 }
 /** one answer, by a person; false: answered already, or he took it back */
 export async function answerNote(admin: string, id: string, words: string): Promise<boolean> {
-  const r = await getPool('operational').query('UPDATE operational.contact_notes SET answer_enc = $2, answered_by = $3, answered_at = now() WHERE id = $1 AND answered_at IS NULL RETURNING account_id', [id, encryptField(words), admin]);
+  const r = await getPool('operational').query('UPDATE operational.contact_notes SET answer_enc = $2, answered_by = $3, answered_at = now() WHERE id = $1 AND answered_at IS NULL RETURNING account_id', [id, seal('contact.note.answer', id.toLowerCase(), words), admin]);
   if (!r.rowCount) return false;
   await auditEvent(admin, 'contact.answered', { noteId: id });
   void notify(r.rows[0].account_id, 'System', lines.contact(), null, 'contact').catch(() => {});

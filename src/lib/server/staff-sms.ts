@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { encryptField, decryptField } from './crypto';
+import { open, seal } from './crypto';
 
 /**
  * SG4 — the SMS step's carrier (WinSMS), built and SWITCHED OFF (operator, 23 Dec 2026: nothing paid). It runs only with
@@ -19,7 +19,7 @@ export async function smsTo(accountId: string, text: string): Promise<boolean> {
   const res = await fetch(cfg.smsUrl, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(cfg.sendTimeoutMs),
     headers: { 'content-type': 'application/json', AUTHORIZATION: process.env.WINSMS_API_KEY! },
-    body: JSON.stringify({ message: text, recipients: [{ mobileNumber: decryptField(rows[0].phone_enc) }] })
+    body: JSON.stringify({ message: text, recipients: [{ mobileNumber: open('staff.alert.phone', accountId.toLowerCase(), rows[0].phone_enc) }] })
   });
   return res.ok && Reply.safeParse(await res.json().catch(() => null)).success;
 }
@@ -36,7 +36,7 @@ export async function savePhone(accountId: string, given: string): Promise<boole
   if (!given.trim()) { await op.query(`DELETE FROM operational.staff_alert_phones WHERE account_id = $1`, [accountId]); return true; }
   const n = mobile(given);
   if (!n || !smsOn()) return false;
-  await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET phone_enc = EXCLUDED.phone_enc, captured_at = now()`, [accountId, encryptField(n)]);
+  await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET phone_enc = EXCLUDED.phone_enc, captured_at = now()`, [accountId, seal('staff.alert.phone', accountId.toLowerCase(), n)]);
   return true;
 }
 export const hasPhone = async (accountId: string): Promise<boolean> =>

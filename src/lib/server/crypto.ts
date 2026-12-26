@@ -15,6 +15,10 @@ import { env, parseFieldKeys } from './env';
  *   clinical.checkin.mood  clinical check-ins, mood
  *   expert.registration    expert profiles, registration number (rowRef: the account id)
  *   auth.totp_secret       accounts, TOTP secret (rowRef: the account id)
+ *   grootman.goal.*, plan.backer.*, fund.request.*, contact.note.*   the encrypted words of those tables (rowRef: the row id)
+ *   staff.alert.device     a staff phone's push subscription (rowRef: its endpoint hash in hex: adding the same phone again
+ *                          keeps the row but replaces the value in one statement, so the row id isn't known when sealing)
+ *   staff.alert.phone      a staff mobile number (rowRef: the account id)
  *   auth.mfa_pending       the short-lived MFA tokens, not stored. rowRef and the two token kinds are settled in WP-4d (#84):
  *                          the account id sits inside the sealed token, so it cannot be the rowRef as the brief words it
  * A new purpose is a code change here and a new test, never a value from a caller. It must also be kept out of the
@@ -31,12 +35,28 @@ export const FIELD_PURPOSES = Object.freeze([
   'expert.answer.content', // ... and the answer
   'clinical.checkin.mood',
   'expert.registration',
+  'grootman.goal.title',
+  'grootman.goal.step',
+  'grootman.goal.tweak',
+  'plan.backer.title',
+  'plan.backer.step',
+  'plan.backer.tweak',
+  'fund.request.note',
+  'fund.request.answer',
+  'contact.note.body',
+  'contact.note.answer',
+  'staff.alert.device',
+  'staff.alert.phone',
   'auth.totp_secret',
   'auth.mfa_pending'
 ] as const);
 export type FieldPurpose = (typeof FIELD_PURPOSES)[number];
-/** Purposes born after v2: no legitimate v1 row exists, so open() never tries the unbound v1 reader for them (#44). */
-const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content', 'expert.question.content', 'expert.answer.content']);
+/**
+ * Purposes no legitimate v1 value can reach, so open() never tries the unbound v1 reader for them (#44): columns born after
+ * v2, and the MFA half-sign-in token (a cookie the holder controls, living ten minutes, so a v1 one is refused and no other
+ * column's v1 value can be offered in its place). The other columns are NOT here: v1 rows exist until the re-seal tool runs.
+ */
+const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content', 'expert.question.content', 'expert.answer.content', 'auth.mfa_pending']);
 
 const MAGIC = Buffer.from('MCS2', 'latin1');
 const IV_BYTES = 12;
@@ -81,6 +101,15 @@ function openV2(purpose: FieldPurpose, rowRef: string, blob: Buffer): string | n
   } catch {
     return null;
   }
+}
+
+/**
+ * The re-seal tool (field-reseal.ts): true only for a value that is MCS2 under the active key AND opens here, bound to this
+ * purpose and row. Anything else (v1, an older key, a value that does not open) is for the tool to look at.
+ */
+export function isCurrent(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
+  checkBinding(purpose, rowRef);
+  return Buffer.isBuffer(blob) && blob.length > MAGIC.length && blob[MAGIC.length] === keyRing().active && openV2(purpose, rowRef, blob) !== null;
 }
 
 /** Tries MCS2, then v1 (a v1 value can start with "MCS2" by chance; GCM makes a wrong parse fail safely). */

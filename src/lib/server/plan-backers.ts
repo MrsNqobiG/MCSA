@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/plans.v0.json';
 import { auditEvent } from './audit';
 import { getPool } from './db';
-import { decryptField, encryptField } from './crypto';
+import { open, seal } from './crypto';
 import { lines, notify } from './notifications';
 import { notBlocked } from './post-access';
 
@@ -50,9 +51,10 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
     if (same?.still && same.backer_id === to) { await client.query('ROLLBACK'); return { ok: false, reason: 'passed' }; }
     if (same) await client.query(`DELETE FROM operational.plan_backers WHERE id = $1`, [same.id]); // he passed, or can't answer any more: this one takes its place
     if (mine.filter((r) => r !== same && r.still && !r.answer).length >= c.maxOpen) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many' }; }
-    id = (await client.query(
-      `INSERT INTO operational.plan_backers (owner_id, backer_id, plan_ref, title_enc, step_enc, days_showed_up, wording_version) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [ownerId, to, p.ref, encryptField(title), encryptField(step), Math.max(0, Math.floor(p.days)), c.brother.version])).rows[0].id;
+    id = randomUUID(); // chosen here so the words are sealed to this row
+    await client.query(
+      `INSERT INTO operational.plan_backers (id, owner_id, backer_id, plan_ref, title_enc, step_enc, days_showed_up, wording_version) VALUES ($8, $1, $2, $3, $4, $5, $6, $7)`,
+      [ownerId, to, p.ref, seal('plan.backer.title', id, title), seal('plan.backer.step', id, step), Math.max(0, Math.floor(p.days)), c.brother.version, id]);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -78,8 +80,8 @@ export async function myBackers(ownerId: string): Promise<Backing[]> {
     `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
   return rows.map((r) => ({
-    shareId: r.id, ref: r.plan_ref, title: decryptField(r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
-    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null
+    shareId: r.id, ref: r.plan_ref, title: open('plan.backer.title', r.id, r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
+    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null
   }));
 }
 
@@ -92,7 +94,7 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
 }
 
 export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
-const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null });
+const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: open('plan.backer.title', r.id, r.title_enc), step: open('plan.backer.step', r.id, r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null });
 const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {
@@ -117,7 +119,7 @@ export async function answerAsk(backerId: string, id: string, a: Answer): Promis
   const r = await getPool('operational').query(
     `UPDATE operational.plan_backers p SET answer = $3, answered_at = now(), seen_at = coalesce(seen_at, now()), tweak_enc = coalesce($4, tweak_enc)
       WHERE p.id = $2 AND p.backer_id = $1 AND (p.answer IS NULL OR (p.answer = 'tweak' AND $3 <> 'tweak')) RETURNING owner_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`,
-    [backerId, id, a.as, line ? encryptField(line) : null]);
+    [backerId, id, a.as, line ? seal('plan.backer.tweak', id.toLowerCase(), line) : null]);
   if (!r.rowCount) return { ok: false, reason: 'answered' };
   await auditEvent(backerId, 'plan.backer_answered', {}); // that he answered, never what or whose
   const say = a.as === 'cosigned' ? lines.backed(r.rows[0].handle) : a.as === 'tweak' ? lines.backTweak(r.rows[0].handle) : lines.backPassed(r.rows[0].handle);
@@ -131,7 +133,7 @@ export async function backersExport(accountId: string) {
     `SELECT p.*, a.handle, (p.owner_id = $1) AS mine FROM operational.plan_backers p JOIN operational.accounts a ON a.id = CASE WHEN p.owner_id = $1 THEN p.backer_id ELSE p.owner_id END
       WHERE $1 IN (p.owner_id, p.backer_id) ORDER BY p.captured_at`, [accountId]);
   return rows.map((r) => ({
-    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null,
-    ...(r.mine ? { title: decryptField(r.title_enc), step: decryptField(r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
+    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null,
+    ...(r.mine ? { title: open('plan.backer.title', r.id, r.title_enc), step: open('plan.backer.step', r.id, r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
   }));
 }

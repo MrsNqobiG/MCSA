@@ -61,11 +61,16 @@ const EnvSchema = z.object({
   if (ids.some((id) => id > 255)) refuse('FIELD_KEYS', 'a key id must be 1 to 255');
   if (new Set(ids).size !== ids.length) refuse('FIELD_KEYS', 'a key id appears twice');
   if (!ids.includes(Number(e.FIELD_ACTIVE_KEY_ID))) refuse('FIELD_ACTIVE_KEY_ID', 'must name a key id in FIELD_KEYS');
-  // Values sealed with no ring are under id 1 = CLINICAL_FIELD_KEY, so id 1 must never mean two keys. And every live writer still
-  // uses encryptField until WP-4 moves the last one: a ring without this key would start, then lose every help request's words.
+  // Values sealed with no ring are under id 1 = CLINICAL_FIELD_KEY, so id 1 must never mean two keys. Every live writer
+  // seals per row under the active key (key rotation part A, 17 Dec); values written before stay v1 or under id 1 until the
+  // re-seal tool (part B, tools/rekey-fields.mjs) moves them. So CLINICAL_FIELD_KEY stays in the ring as id 1 while v1 can
+  // be read (a ring without it would start, then lose every older help request's words). Key 1 is retired only after the
+  // re-seal reports nothing left, by turning legacy reading off AND removing CLINICAL_FIELD_KEY (docs/runbooks/field-key-rotation.md):
+  // a key still set is never silently unused.
   const pairs = e.FIELD_KEYS.toLowerCase().split(',');
-  if (!e.CLINICAL_FIELD_KEY || !pairs.includes(`1:${e.CLINICAL_FIELD_KEY.toLowerCase()}`)) {
-    refuse('FIELD_KEYS', 'until WP-4 moves the last writer, CLINICAL_FIELD_KEY must be set and in the ring as key id 1');
+  const retired = !e.CLINICAL_FIELD_KEY && e.ALLOW_LEGACY_FIELD_FORMAT === 'false';
+  if (!retired && (!e.CLINICAL_FIELD_KEY || !pairs.includes(`1:${e.CLINICAL_FIELD_KEY.toLowerCase()}`))) {
+    refuse('FIELD_KEYS', 'while v1 values can be read, CLINICAL_FIELD_KEY must be set and in the ring as key id 1 (to retire it, see the key-rotation runbook)');
   }
   // The key id is not in the associated data: its only protection is that different ids mean different keys.
   const values = pairs.map((pair) => pair.split(':')[1]);

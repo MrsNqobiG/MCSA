@@ -1,6 +1,6 @@
 import { generateSecret, generateURI, verify } from 'otplib';
 import { getPool } from './db';
-import { encryptField, decryptField } from './crypto';
+import { open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { createSession } from './auth';
 
@@ -18,6 +18,8 @@ import { createSession } from './auth';
 const STEP_SECONDS = 30;
 const ISSUER = 'MCSA';
 const PENDING_TTL_MS = 10 * 60 * 1000;
+/** The token's row reference: the account id is inside the sealed token, so it cannot be the reference. */
+const PENDING_REF = 'mfa-pending';
 
 export const stepNow = (): number => Math.floor(Date.now() / 1000 / STEP_SECONDS);
 
@@ -28,12 +30,12 @@ export function mfaRequiredFor(session: NonNullable<App.Locals['session']>): boo
 
 /** A short-lived, encrypted, httpOnly token for the two half-states (passphrase accepted / enrolment started). */
 export function sealPending(payload: Record<string, unknown>): string {
-  return encryptField(JSON.stringify({ ...payload, exp: Date.now() + PENDING_TTL_MS })).toString('base64url');
+  return seal('auth.mfa_pending', PENDING_REF, JSON.stringify({ ...payload, exp: Date.now() + PENDING_TTL_MS })).toString('base64url');
 }
 export function openPending<T extends { exp?: number }>(token: string | undefined): T | null {
   if (!token) return null;
   try {
-    const obj = JSON.parse(decryptField(Buffer.from(token, 'base64url'))) as T;
+    const obj = JSON.parse(open('auth.mfa_pending', PENDING_REF, Buffer.from(token, 'base64url'))) as T;
     if (!obj.exp || obj.exp < Date.now()) return null;
     return obj;
   } catch { return null; }
@@ -63,7 +65,7 @@ export async function confirmEnrolment(accountId: string, secret: string, token:
   if (!r.valid) { await auditEvent(accountId, 'auth.mfa_failed', { phase: 'enrol' }); return { ok: false, reason: 'bad_code' }; }
   const step = stepNow() + (r.delta ?? 0);
   const op = getPool('operational');
-  await op.query(`UPDATE operational.accounts SET mfa_totp_enc = $2, mfa_enrolled_at = now(), mfa_last_step = $3 WHERE id = $1`, [accountId, encryptField(secret), step]);
+  await op.query(`UPDATE operational.accounts SET mfa_totp_enc = $2, mfa_enrolled_at = now(), mfa_last_step = $3 WHERE id = $1`, [accountId, seal('auth.totp_secret', accountId, secret), step]);
   await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // privilege change → rotate
   const sessionId = await createSession(accountId);
   await auditEvent(accountId, 'auth.mfa_enrolled', {});
@@ -73,9 +75,9 @@ export async function confirmEnrolment(accountId: string, secret: string, token:
 /** Second step of sign-in: the code for an enrolled account. Refuses a replayed step. Returns a fresh session id. */
 export async function completeSignIn(accountId: string, token: string): Promise<{ ok: true; sessionId: string } | { ok: false; reason: string }> {
   const op = getPool('operational');
-  const { rows } = await op.query(`SELECT mfa_totp_enc, mfa_last_step FROM operational.accounts WHERE id = $1`, [accountId]);
+  const { rows } = await op.query(`SELECT id, mfa_totp_enc, mfa_last_step FROM operational.accounts WHERE id = $1`, [accountId]);
   if (!rows.length || !rows[0].mfa_totp_enc) return { ok: false, reason: 'not_enrolled' };
-  const secret = decryptField(rows[0].mfa_totp_enc);
+  const secret = open('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc);
   const last = rows[0].mfa_last_step === null ? undefined : Number(rows[0].mfa_last_step);
   const r = await verify({ secret, token: token.replace(/\s+/g, ''), epochTolerance: STEP_SECONDS, afterTimeStep: last });
   if (!r.valid) { await auditEvent(accountId, 'auth.mfa_failed', { phase: 'signin' }); return { ok: false, reason: 'bad_code' }; }

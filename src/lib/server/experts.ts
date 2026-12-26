@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from './db';
-import { encryptField, decryptField } from './crypto';
+import { open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { beforeDecrypt } from './decrypt-guard';
@@ -47,7 +47,7 @@ export async function saveProfile(accountId: string, p: ProfileInput): Promise<{
      VALUES ($1, $2, $3, $4, $5, now())
      ON CONFLICT (account_id) DO UPDATE SET profession = EXCLUDED.profession, years_band = EXCLUDED.years_band, languages = EXCLUDED.languages,
        registration_number_enc = EXCLUDED.registration_number_enc, updated_at = now()`,
-    [accountId, p.profession, p.years, p.languages, p.registration ? encryptField(p.registration) : null]
+    [accountId, p.profession, p.years, p.languages, p.registration ? seal('expert.registration', accountId, p.registration) : null]
   );
   await auditEvent(accountId, 'expert.profile_saved', {}); // never the values
   return { ok: true };
@@ -137,12 +137,12 @@ export async function revealRegistration(staff: { accountId: string; role: strin
   if (!reason) return { ok: false, reason: 'reason_required' };
   if (!/^[0-9a-f-]{36}$/i.test(accountId)) return { ok: false, reason: 'not_found' };
   const row = (await getPool('operational').query(
-    `SELECT p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT p.account_id, p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
   const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
   if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
-  return { ok: true, registration: decryptField(row.registration_number_enc) };
+  return { ok: true, registration: open('expert.registration', row.account_id, row.registration_number_enc) };
 }
 
 export async function credentialFile(id: string): Promise<{ mime: string; bytes: Buffer } | null> {

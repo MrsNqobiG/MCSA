@@ -110,7 +110,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
     const { rows } = await clinical.query('SELECT content_enc FROM clinical.crisis_tickets WHERE id = $1', [ticketId]);
     const stored: Buffer = rows[0].content_enc;
     expect(stored.toString('utf8')).not.toContain('distress');
-    expect(crypto.decryptField(stored)).toBe(secret);
+    expect(crypto.open('crisis.ticket.content', ticketId, stored), 'sealed to this ticket (key rotation part A)').toBe(secret);
   });
 
   it('help/not_safe raises Tier 1, broadcasts, and sets a timeout', async () => {

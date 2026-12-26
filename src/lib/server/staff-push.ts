@@ -3,7 +3,7 @@ import { generateRequestDetails } from 'web-push';
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { encryptField, decryptField } from './crypto';
+import { open, seal } from './crypto';
 import { auditEvent } from './audit';
 
 /**
@@ -22,7 +22,7 @@ const Subscription = z.object({
   keys: z.object({ p256dh: z.string().regex(/^[\w-]{87}=?$/), auth: z.string().regex(/^[\w-]{22}={0,2}$/) })
 });
 type Sub = z.infer<typeof Subscription>;
-type Row = { id: string; sub_enc: Buffer };
+type Row = { id: string; endpoint_hash: Buffer; sub_enc: Buffer };
 
 export function pushHostAllowed(endpoint: string): boolean {
   let u: URL;
@@ -71,7 +71,7 @@ async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promis
   const token = randomUUID();
   // recorded first: the phone can answer "shown" before the push service answers us
   await op.query(`UPDATE operational.staff_alert_devices SET last_token = $2, sent_at = now() WHERE id = $1`, [d.id, token]);
-  const r = await post(JSON.parse(decryptField(d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
+  const r = await post(JSON.parse(open('staff.alert.device', d.endpoint_hash.toString('hex'), d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
   if (r === 'accepted') await op.query(`UPDATE operational.staff_alert_devices SET accepted_at = now() WHERE id = $1`, [d.id]);
   if (r === 'gone') await op.query(`UPDATE operational.staff_alert_devices SET gone_at = now() WHERE id = $1`, [d.id]);
   return r === 'accepted';
@@ -79,7 +79,7 @@ async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promis
 
 /** One line to every working phone of one person. True when at least one push service accepted it. */
 export async function pushTo(accountId: string, text: string, kind: AlertKind = 'alert'): Promise<boolean> {
-  const { rows } = await getPool('operational').query(`SELECT id, sub_enc FROM operational.staff_alert_devices WHERE account_id = $1 AND gone_at IS NULL`, [accountId]);
+  const { rows } = await getPool('operational').query(`SELECT id, endpoint_hash, sub_enc FROM operational.staff_alert_devices WHERE account_id = $1 AND gone_at IS NULL`, [accountId]);
   return (await Promise.all((rows as Row[]).map((d) => toDevice(d, text, kind).catch(() => false)))).includes(true); // one bad phone never stops the others
 }
 
@@ -98,7 +98,7 @@ export async function addDevice(accountId: string, input: { subscription: unknow
      SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM operational.staff_alert_devices WHERE account_id = $1 AND endpoint_hash <> $2) < $5
      ON CONFLICT (endpoint_hash) DO UPDATE SET account_id = EXCLUDED.account_id, sub_enc = EXCLUDED.sub_enc, label = EXCLUDED.label, created_at = now(),
        last_token = NULL, sent_at = NULL, accepted_at = NULL, shown_at = NULL, opened_at = NULL, gone_at = NULL`,
-    [accountId, hashOf(p.data.endpoint), encryptField(JSON.stringify(p.data)), labelOf(input.userAgent), cfg.maxDevices]);
+    [accountId, hashOf(p.data.endpoint), seal('staff.alert.device', hashOf(p.data.endpoint).toString('hex'), JSON.stringify(p.data)), labelOf(input.userAgent), cfg.maxDevices]);
   if (!r.rowCount) return 'too_many';
   await auditEvent(accountId, 'staff.alert_device_added', {});
   return 'added';
@@ -111,7 +111,7 @@ export async function removeDevice(accountId: string, id: string): Promise<boole
 }
 
 export async function testDevice(accountId: string, id: string): Promise<boolean> {
-  const { rows } = await getPool('operational').query(`SELECT id, sub_enc FROM operational.staff_alert_devices WHERE id = $1 AND account_id = $2 AND gone_at IS NULL`, [id, accountId]);
+  const { rows } = await getPool('operational').query(`SELECT id, endpoint_hash, sub_enc FROM operational.staff_alert_devices WHERE id = $1 AND account_id = $2 AND gone_at IS NULL`, [id, accountId]);
   return rows.length ? toDevice(rows[0] as Row, cfg.testText) : false;
 }
 

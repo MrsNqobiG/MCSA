@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import triageCfg from '../../../config/triage.v0.json';
 import { getPool } from './db';
-import { encryptField } from './crypto';
+import { seal } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
 import type pg from 'pg';
@@ -49,16 +50,17 @@ type Q = Pick<pg.PoolClient, 'query'>;
  */
 export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const tier = defaultTier(opts.source, opts.hint);
-  const contentEnc = opts.text ? encryptField(opts.text) : null;
+  const newId = randomUUID(); // chosen here so his words are sealed to this ticket (unused when the clientRef repeats)
+  const contentEnc = opts.text ? seal('crisis.ticket.content', newId, opts.text) : null;
   const isTier1 = tier === 1;
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
   const ref = opts.clientRef ?? null;
 
   const { rows } = await q.query(
-    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO clinical.crisis_tickets (id, raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
+     VALUES ($8, $1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref]
+    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref, newId]
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists

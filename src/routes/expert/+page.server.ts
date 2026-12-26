@@ -3,7 +3,7 @@ import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
-import { decryptField } from '$lib/server/crypto';
+import { open } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
@@ -138,7 +138,7 @@ export const actions: Actions = {
     if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
     if (!why) return fail(400, { message: 'A reason is required to view clinical content (justification checkpoint).' });
     const { rows } = await getPool('clinical').query(
-      `SELECT content_enc, claimed_by FROM clinical.crisis_tickets WHERE id = $1`,
+      `SELECT id, content_enc, claimed_by FROM clinical.crisis_tickets WHERE id = $1`,
       [ticketId]
     );
     if (!rows.length) return fail(404, { message: 'no such ticket' });
@@ -160,7 +160,7 @@ export const actions: Actions = {
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]
     );
-    const content = rows[0].content_enc ? decryptField(rows[0].content_enc) : '(no text content)';
+    const content = rows[0].content_enc ? open('crisis.ticket.content', rows[0].id, rows[0].content_enc) : '(no text content)';
     // L358: under a lockdown his claimed ticket is still readable, once, as a logged break-glass read ⟦COPY-UNREVIEWED⟧
     return { viewed: ticketId, content, ...(guard.ok && guard.breakGlass ? { message: 'Read during a security lockdown, once, for the ticket you claimed. Logged as break-glass.' } : {}) };
   }

@@ -218,7 +218,7 @@ export const actions = {
     const view = strip(fs.readFileSync('src/routes/expert/+page.server.ts', 'utf8'));
     const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) \{[\s\S]*?return fail\(403/); // L368: the held branch hands the ticket back first, then refuses
     expect(g).toBeGreaterThan(-1);
-    expect(g).toBeLessThan(view.indexOf('decryptField(rows[0].content_enc)'));
+    expect(g).toBeLessThan(view.indexOf("open('crisis.ticket.content', rows[0].id, rows[0].content_enc)"));
     expect(view).not.toMatch(/auditEvent\([^)]*'clinical\.decrypt'/); // logged once, by the guard, before the answer
     const importers: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name) && /decrypt-guard/.test(strip(fs.readFileSync(p, 'utf8')))) importers.push(p.replace(/\\/g, '/')); } };

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 /**
  * L433 — Grootman (mentorship) and goal co-signing. A grootman is authorised by a mentorship row (there is no
  * 'grootman' role). A goal is shared only with the man's explicit consent, which the database enforces (0045 trigger);
@@ -5,7 +6,7 @@
  * or anything else. He can co-sign or suggest one line; he can never edit or block a goal (spec §3.2).
  */
 import { getPool } from './db';
-import { encryptField, decryptField } from './crypto';
+import { open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
 
@@ -52,9 +53,9 @@ export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[
       WHERE m.grootman_id = $1 AND m.status = 'active'
       ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [grootmanId]);
   return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
+    shareId: x.id, memberHandle: x.handle, title: open('grootman.goal.title', x.id, x.title_enc), step: open('grootman.goal.step', x.id, x.step_enc),
     daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
+    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? open('grootman.goal.tweak', x.id, x.tweak_enc) : null
   }));
 }
 
@@ -71,9 +72,9 @@ export async function menteeShares(grootmanId: string, mentorshipId: string): Pr
   return {
     handle: m.handle,
     shares: r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-      shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
+      shareId: x.id, memberHandle: x.handle, title: open('grootman.goal.title', x.id, x.title_enc), step: open('grootman.goal.step', x.id, x.step_enc),
       daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-      cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
+      cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? open('grootman.goal.tweak', x.id, x.tweak_enc) : null
     }))
   };
 }
@@ -85,9 +86,9 @@ export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
        FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
       WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
   return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
+    shareId: x.id, memberHandle: x.handle, title: open('grootman.goal.title', x.id, x.title_enc), step: open('grootman.goal.step', x.id, x.step_enc),
     daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
+    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? open('grootman.goal.tweak', x.id, x.tweak_enc) : null
   }));
 }
 
@@ -125,14 +126,15 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
     const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
+    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => open('grootman.goal.title', x.id, x.title_enc) === title) as { id: string } | undefined;
     if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);
+    const newId = randomUUID(); // chosen here so the words are sealed to this row
     const s = await client.query(
-      `INSERT INTO operational.goal_shares (mentorship_id, member_id, consent_record_id, title_enc, step_enc, days_showed_up)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [men.rows[0].id, memberId, c.rows[0].id, encryptField(title), encryptField(step), Math.max(0, Math.floor(g.daysShowedUp))]);
+      `INSERT INTO operational.goal_shares (id, mentorship_id, member_id, consent_record_id, title_enc, step_enc, days_showed_up)
+       VALUES ($7, $1, $2, $3, $4, $5, $6) RETURNING id`,
+      [men.rows[0].id, memberId, c.rows[0].id, seal('grootman.goal.title', newId, title), seal('grootman.goal.step', newId, step), Math.max(0, Math.floor(g.daysShowedUp)), newId]);
     shareId = s.rows[0].id;
     await client.query('COMMIT');
   } catch (e) {
@@ -183,6 +185,6 @@ export async function suggestTweak(grootmanId: string, shareId: string, tweak: s
     `UPDATE operational.goal_shares s SET tweak_enc = $3
       FROM operational.mentorship m
      WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'`,
-    [shareId, grootmanId, encryptField(line.slice(0, 300))]);
+    [shareId, grootmanId, seal('grootman.goal.tweak', shareId.toLowerCase(), line.slice(0, 300))] /* the row's id is lower case */);
   return !!r.rowCount;
 }

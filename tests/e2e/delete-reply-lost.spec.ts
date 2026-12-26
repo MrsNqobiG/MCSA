@@ -48,6 +48,27 @@ test('it went through but the reply was lost, with no signal after: it says it i
   expect(await planned(h)).toBe(true);
 });
 
+// G100: the first look is still going when he closes the panel; it must not put "checking" back over what he does next.
+for (const then of ['types his passphrase again', 'goes on without it']) test(`he closes it while it is still looking and ${then}: the late "no clear answer" leaves his page alone`, async ({ page }) => {
+  await join(page);
+  await page.route('**/api/me/delete', async (r) => { await r.fetch(); await r.abort(); });
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; });
+  await page.route('**/api/me', async (r) => { await held; await r.abort(); });
+  await press(page);
+  await expect(panel(page, 'checking').getByRole('button', { name: 'One moment…' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  const box = panel(page, 'confirm').locator('input[name="passphrase"]'), again = then.startsWith('types');
+  if (again) { await page.locator('[data-action="deleteData"]').click(); await box.fill('correct horse'); }
+  const over = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/me'));
+  fail(); await over;
+  if (again) {
+    await expect(panel(page, 'confirm').getByRole('button', { name: 'Delete everything' })).toBeVisible(); // the look is over
+    await expect(box).toHaveValue('correct horse');
+  } else await page.waitForTimeout(500); // nothing is to come: give it time to come
+  await expect(panel(page, 'checking')).toHaveCount(0);
+  expect(await flag(page)).not.toBeNull(); // his first press still counts: the next opening finds out
+});
+
 test('the app was closed before he knew: the next time he opens it, it finds out and tells him', async ({ page }) => {
   await join(page);
   await page.route('**/api/me/delete', async (r) => { await r.fetch(); await r.abort(); });

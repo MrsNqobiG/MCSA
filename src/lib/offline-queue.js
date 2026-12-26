@@ -118,9 +118,17 @@ async function keyNamed(db, name, make) {
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
 const key = (db) => keyNamed(db, 'k', () => crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
 
-/** The key what is here was sealed with, or none: then nothing here can be opened. Whoever only reads makes no key, so an emptied queue stays empty.
- * @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
-const sealedWith = (db) => done(db.transaction(KEYS).objectStore(KEYS).get('k'));
+/**
+ * F276: what is waiting and the key it was sealed with, read in ONE step, so nothing is ever seen without its key and taken for unreadable
+ * (flush deletes that): he may press "I'm not safe" in another tab at this moment. No key: nothing is here. Whoever only reads makes no
+ * key, so an emptied queue stays empty.
+ * @param {IDBDatabase} db @returns {Promise<{ k: CryptoKey, items: { id: number, iv: Uint8Array, ct: Uint8Array }[] }>}
+ */
+async function sealed(db) {
+  const tx = db.transaction([ITEMS, KEYS]);
+  const [k, items] = await Promise.all([done(tx.objectStore(KEYS).get('k')), done(tx.objectStore(ITEMS).getAll())]);
+  return { k, items };
+}
 
 /** who an item belongs to: his handle, case-folded (handles are unique without regard to case) */
 const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
@@ -234,9 +242,7 @@ export async function flush(send, owner) {
   try { db = await open(); } catch { return { sent: 0, left: 0 }; }
   let sent = 0;
   try {
-    const k = await sealedWith(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
     let myTag = null;
     // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued
@@ -315,9 +321,7 @@ export async function keptByPath() {
   let db;
   try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return out; throw e; }
   try {
-    const k = await sealedWith(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     for (const it of items) {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
@@ -339,9 +343,7 @@ export async function removeWhere(pred) {
   let db;
   try { db = await open(); } catch { return; }
   try {
-    const k = await sealedWith(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
@@ -403,10 +405,10 @@ async function takeKeptTap(owner, hinted, minutes) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
   try {
-    const note = await done(db.transaction(KEYS).objectStore(KEYS).get(EARLY));
+    const keys = db.transaction(KEYS).objectStore(KEYS), [note, k] = await Promise.all([done(keys.get(EARLY)), done(keys.get('k'))]);
     if (!note) return false;
     let msg;
-    try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, await sealedWith(db), note.ct))); } catch { /* unreadable: deleted below */ }
+    try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
     const age = Date.now() - Number(msg?.at);
     const fresh = age >= 0 && age <= minutes * 60_000;
     if (fresh && !ownerOf(owner) && !hinted) return false;

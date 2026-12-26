@@ -9198,3 +9198,8 @@ GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
 **Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
 - DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
 GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
+### L845 — The calm screen says again when a page has stalled (26 Dec 2026)
+- **DEFECT:** when a page's code does not load, the page says so after 12 seconds (F65). With the calm setting on it never did, on pages that also load `hero-boot.js`, such as sign-in. Since `7389ea02` the timer in `theme-boot.js` used a short name, `h`, that `hero-boot.js` sets to nothing on those pages, so the timer failed. Not on main (`f873c290`): 10 of 10 runs pass there, 10 of 10 failed on this build.
+- **FIX:** the timer asks for the page itself when it runs.
+GUARD: `tests/unit/access-boot.test.ts`, `tests/e2e/stalled-files.spec.ts`

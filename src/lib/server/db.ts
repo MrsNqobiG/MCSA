@@ -9,6 +9,10 @@ import { recordFailOpen } from './metrics';
  * shared "app" superuser connection anywhere in the app.
  * The crisis card path never touches any of these.
  */
+/** The database's own limits on every connection the app opens (operator, 17 Dec: "you recommend one"). query_timeout only stops
+ *  THIS side waiting: without these the statement runs on, holds its locks, and may still commit after he was told it failed. */
+export const STATEMENT_TIMEOUT_MS = 8000;
+export const IDLE_IN_TRANSACTION_MS = 15000;
 type Store = 'operational' | 'clinical' | 'analytics' | 'audit' | 'channel' | 'monitor';
 
 function urlFor(store: Store): string | undefined {
@@ -33,7 +37,8 @@ export function getPool(store: Store): pg.Pool {
     throw new Error(`store '${store}' is not configured (set PG_URL_${store.toUpperCase()}); ` +
       `the crisis help path does not depend on this and keeps working`);
   }
-  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000 });
+  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000,
+    statement_timeout: STATEMENT_TIMEOUT_MS, idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_MS });
   // L62: PostgreSQL ending an IDLE connection (restart, failover, pg_terminate_backend) makes the
   // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
   // already discards that client and opens a new one on the next query — so: log the store and

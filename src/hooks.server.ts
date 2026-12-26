@@ -111,16 +111,20 @@ const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+/** The path as the router reads it: an escaped /%61pi/... reaches /api, so the rules below must see /api too. */
+const routed = (pathname: string) => { try { return pathname.split('%25').map(decodeURI).join('%25'); } catch { return pathname; } };
+
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
+  const path = routed(event.url.pathname);
 
   // AD2: under measured strain, shed in the fixed order — never the help card, the ticket API, the
   // service worker, health or the help-failure beacon (hard-coded in load-shed.js, not config).
-  const shedTier = lag ? decide(event.url.pathname, event.request.method, lag.current(), SHED) : null;
+  const shedTier = lag ? decide(path, event.request.method, lag.current(), SHED) : null;
   if (shedTier) {
     recordShed(shedTier);
     const retry = String(SHED.retryAfterSeconds);
-    if (event.url.pathname.startsWith('/api/')) {
+    if (path.startsWith('/api/')) {
       return secure(new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
     }
     return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
@@ -128,7 +132,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
   // the same rule here. A state-changing request must come from our own origin.
-  if (event.url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) {
+  if (path.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) {
     const origin = event.request.headers.get('origin');
     if (origin !== event.url.origin) {
       return secure(new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
@@ -148,7 +152,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
-  if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
-  if (NO_STORE.test(event.url.pathname)) response.headers.set('Cache-Control', 'private, no-store');
+  if (event.request.method === 'POST' && path === '/api/crisis/tickets') recordTicketEndpoint(response.status);
+  // An answer that says nothing about being kept is never kept: a browser may otherwise hold his name, messages or notices
+  // and show them after he has logged out. What is public says so itself (the help card, the directory, the expert list).
+  if (NO_STORE.test(path) || !response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'private, no-store');
   return secure(response);
 };

@@ -3,7 +3,11 @@ import type { RequestHandler } from './$types';
 import { signOut } from '$lib/server/auth';
 
 export const POST: RequestHandler = async ({ locals, cookies }) => {
-  if (locals.session) await signOut(locals.session.id);
+  const sid = locals.session?.id ?? (locals.sessionUnknown ? cookies.get('mcsa_session') : undefined);
+  // The lookup failed, so his session may well exist: it is ended by the cookie itself. If that fails too, say so and leave the
+  // cookie: his phone asks again (log-out-owed.js) and never says he is logged out while the server still holds the session.
+  try { if (sid) await signOut(sid); }
+  catch { return json({ ok: false, reason: 'unavailable' }, { status: 503 }); }
   cookies.delete('mcsa_session', { path: '/' });
   return json({ ok: true });
 };

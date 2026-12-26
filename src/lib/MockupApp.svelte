@@ -921,7 +921,13 @@
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
       try { if (localStorage.getItem('mcsa.leaving.v1')) void leaving(false, me); } catch { /* storage is blocked */ }
-      if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
+      if (typeof me?.signedIn !== 'boolean') { // an error body, not a real "signed out"
+        afterFailedCheck();
+        // our server answered but could not look him up; no 'online' event will come, so ask again three times, then stop
+        const wait = me?.reason === 'unavailable' && [10, 30, 90][failedChecks - 1];
+        if (wait) setTimeout(recheck, wait * 1000);
+        return;
+      }
       // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
       const wasHinted = hinted;
       hinted = false;

@@ -10,6 +10,8 @@ import { doorsFor } from '$lib/server/doors';
 import gbv from '../../../../config/gbv.v0.json';
 
 export const GET: RequestHandler = async ({ locals }) => {
+  // The lookup FAILED: that isn't "signed out". `signedIn: false` made his phone forget him, so a later "I'm not safe" with no signal was not kept.
+  if (!locals.session && locals.sessionUnknown) return json({ ok: false, reason: 'unavailable' }, { status: 503 });
   if (!locals.session) return json({ signedIn: false });
   const id = locals.session.accountId;
   const acc = (await getPool('operational').query(

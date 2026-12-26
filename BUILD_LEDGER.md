@@ -8062,3 +8062,7 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L941 — When the server cannot look his session up, it says so (26 Dec, security builder)
+**DEFECTS:** (1) `/api/me` said "signed out" on a failed lookup, so his phone forgot him and could not keep a later help request. (2) Log-out said "ok" while the session lived on. (3) 22 personal API answers could be kept by the browser after log-out. (4) A statement the app gave up on ran on in the database. (5) An escaped `/%61pi/` address skipped the other-site check.
+GUARD: `tests/unit/every-answer.test.ts`, `tests/tier1/db-server-timeouts.test.ts`, `tests/e2e/session-lookup.spec.ts`.

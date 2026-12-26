@@ -20,6 +20,7 @@ export const actions: Actions = {
     const r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
     if (r.ok) return { message: 'Shared with your grootman. He can co-sign it.' };
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman set up yet. Nothing was shared." });
+    if (r.reason === 'deleting') return fail(409, { message: 'You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy.' }); // L830
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },
   stopShare: async ({ locals, request }) => {

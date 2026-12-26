@@ -3,7 +3,7 @@
      active Plan, with a Done tick → "Days you showed up" (no loss) → weekly look-back (N93) → "Stuck?".
      The Plans are his REAL goals, read and ticked on this phone through goals-store.js (encrypted; nothing is sent).
      No Man Power balance here (it lives only in Profile). No streaks.
-     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G112 (docs/design/fire-2026-12-25): open; his next step alone keeps a card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -134,7 +134,7 @@
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel h2 { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .steps li { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 12px; }
+  .steps li { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   .steps button { align-self: flex-start; }
   .plan-name { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); overflow-wrap: anywhere; }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }

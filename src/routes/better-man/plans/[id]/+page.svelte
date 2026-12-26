@@ -2,7 +2,7 @@
      Not today / Change the step, days you showed up (no loss, no shaming), co-signer and what they see, guided journal
      (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
      ticks are never undone. Buttons wait for the page's code (they are never a form that could reload).
-     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G112 (docs/design/fire-2026-12-25): open; his next step alone keeps a card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
@@ -118,7 +118,7 @@
     {#if started}<p class="note">Your Plan has started.</p>{/if}
     {#if said}<p class="note" aria-hidden="true">{said}</p>{/if}
 
-    <section class="open-row" aria-labelledby="bm09-step">
+    <section class="now" aria-labelledby="bm09-step">
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
@@ -229,6 +229,7 @@
   .manage { display: flex; flex-direction: column; gap: 8px; }
   .err { margin: 0; font-weight: 700; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .now { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

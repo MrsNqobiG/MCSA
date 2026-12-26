@@ -21,7 +21,7 @@ async function startPlan(page: Page) {
 }
 
 for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 320, 1, 'offline'], ['dark', 390, 1, 'best'], ['dark', 320, 2, 'saver']] as const)
-  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
+  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes but the few he holds, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
@@ -33,7 +33,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, strong, span')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button, a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, article, li, .part, .first')) if (getComputedStyle(e).boxShadow !== 'none') out.push('a box');
+        for (const e of el.querySelectorAll('section, article, li, .part, .first')) if (getComputedStyle(e).boxShadow !== 'none' && !e.matches('.now, .steps li')) out.push('a box');
         for (const e of el.querySelectorAll<HTMLElement>('p:empty, [role="alert"]:empty')) if (e.offsetHeight && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('an empty strip');
         return out; })).map((x) => `${path}: ${x}`));
       found.push(...(await new AxeBuilder({ page }).include('main').analyze()).violations.map((v) => `${path}: ${v.id} ${v.nodes[0]?.target}`));
@@ -47,5 +47,6 @@ test('his next step is the largest thing on his Plan after its name, and Done is
   const size = await step.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(await page.locator('main').evaluate((m) => Math.max(...[...m.querySelectorAll('h2, p:not(.step), button')].map((e) => parseFloat(getComputedStyle(e).fontSize))))).toBeLessThan(size);
   await expect(page.locator('main button').first()).toHaveText('Done');
+  expect(await page.locator('.now').evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none'); // the one thing to do next keeps its card (operator, 26 Dec)
   expect(await page.locator('main section').evaluateAll((all) => new Set(all.map((e) => Math.round(e.getBoundingClientRect().left))).size)).toBe(1); // every part starts on one line, the reminder too
 });

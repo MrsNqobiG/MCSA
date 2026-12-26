@@ -2,7 +2,7 @@
      reply for this batch was never downloaded). A Plan is one of his goals (Δ032 rename), encrypted on this phone by
      goals-store.js; the co-sign badge comes from what he chose to share with his co-signer (the layout's server load).
      Active Plans with their next tiny step, paused Plans (never "failed"), "days you showed up", New Plan.
-     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G112 (docs/design/fire-2026-12-25): open; each active Plan keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -61,7 +61,7 @@
       <h2>Active</h2>
       <ul class="list">
         {#each active as r (r.id)}
-          <li class="open-row">
+          <li class="now">
             <a class="plan" href="/better-man/plans/{r.id}">
               <span class="title">{r.goal.title}</span>
               <span class="step">Next tiny step: {ifThen(r.goal.step)}</span>
@@ -100,11 +100,12 @@
   .lede, .empty { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .list .open-row { margin: 0 16px; }
+  .list :is(.open-row, .now) { margin: 0 16px; }
   .plan { display: flex; flex-direction: column; gap: 6px; min-height: 48px; color: var(--t-text); text-decoration: none; }
   .title { font: 500 calc(27px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .step { font-size: calc(14px * var(--lk-a)); line-height: 1.45; overflow-wrap: anywhere; }
   .badge { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .now { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
 </style>

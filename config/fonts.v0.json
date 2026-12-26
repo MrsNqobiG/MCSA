@@ -56,6 +56,22 @@
       "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.2.8/LICENSE",
       "copyright": "Copyright 2015 Google Inc. All Rights Reserved.",
       "reservedNames": []
+    },
+    {
+      "file": "cormorant-garamond-latin-500-italic-name.woff2",
+      "family": "MCSA Name",
+      "weight": "500",
+      "style": "italic",
+      "use": "the italic letters of \"Men's Conference South Africa\" on the first page, and nothing else (operator, 25 Dec 2026: the first page). Its own family name, so no other italic text can pick up a font with fifteen letters in it.",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@6.0.0/files/cormorant-garamond-latin-500-italic.woff2",
+      "sourceSha256": "efd94eb5c51ddfccfc1bf7b2536cb6f76b234a1cc64bf08149e96415bad160f7",
+      "sourceNote": "Made from the website's copy (docs/design/fire-2026-12-25/fonts on design/fire-brief), not from the Fontsource file at the source URL: same project and version of the licence, different bytes. The font's own copyright line, embedding flag (0, no limits) and Fontsource's LICENSE were read on 25 Dec 2026.",
+      "subset": "pyftsubset (fontTools) --text=\"en’s onference outh frica\" --flavor=woff2 --layout-features=kern. A Modified Version under OFL 1.1 §4 (allowed: no Reserved Font Name), shipped with the licence beside it.",
+      "sha256": "e5db62cd3e930d18f8e7324bca07570c28da507a1bee9dcb8c377919f64662a0",
+      "licence": "Cormorant-Garamond-LICENSE.txt",
+      "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@6.0.0/LICENSE",
+      "copyright": "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)",
+      "reservedNames": []
     }
   ],
   "bestBudgetBytes": 102400,

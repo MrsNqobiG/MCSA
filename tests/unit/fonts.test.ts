@@ -15,8 +15,8 @@ const rules = css.split('}').map((r) => r.trim()).filter(Boolean);
 const PLAIN = ['crisis', 'help'];
 
 describe('every font file is recorded, licensed and unchanged', () => {
-  it('the record lists the website families: three everywhere, Caveat Brush in Best experience only (operator, 11 Nov)', () => {
-    expect(new Set(record.files.map((f) => f.family))).toEqual(new Set(['DM Sans', 'Cormorant Garamond', 'Montserrat', 'Caveat Brush']));
+  it('the record lists the website families: three everywhere, Caveat Brush in Best experience only (operator, 11 Nov), and the letters of the name on the first page (25 Dec)', () => {
+    expect(new Set(record.files.map((f) => f.family))).toEqual(new Set(['DM Sans', 'Cormorant Garamond', 'Montserrat', 'Caveat Brush', 'MCSA Name']));
     const best = record.files.filter((f) => (f as { onlyInMode?: string }).onlyInMode === 'best').map((f) => f.family);
     expect(best).toEqual(['Caveat Brush']);
   });
@@ -34,6 +34,19 @@ describe('every font file is recorded, licensed and unchanged', () => {
       expect(f.source).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource(-variable)?\/[a-z-]+@\d+\.\d+\.\d+\//);
     });
   }
+  it('the name on the first page uses only the letters its small font holds, and only the first page uses that font', () => {
+    const page = fs.readFileSync('src/lib/look/NameReveal.svelte', 'utf8'), rec = record.files.find((f) => f.family === 'MCSA Name') as unknown as { subset: string };
+    const has = new Set(rec.subset.match(/--text="([^"]+)"/)![1]), rest = [...page.matchAll(/rest: '([^']+)'/g)].map((m) => m[1]);
+    expect(rest).toEqual(['en’s', 'onference', 'outh', 'frica']);
+    for (const c of rest.join('')) expect(has.has(c), c).toBe(true);
+    const users = fs.readdirSync('src/lib', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(svelte|css|ts|js)$/.test(f) && fs.readFileSync(`src/lib/${f}`, 'utf8').includes('MCSA Name'));
+    expect(users.map((f) => f.replaceAll('\\', '/')).sort()).toEqual(['generated/tokens.css', 'look/NameReveal.svelte']);
+  });
+  it('the light behind the name carries its MIT notice, and the app ships the licence', () => {
+    expect(fs.readFileSync('src/lib/look/rays.js', 'utf8')).toMatch(/MIT License, Copyright \(c\) 2026 Shader Effects Inc\./);
+    const text = fs.readFileSync('static/licences/shaders-LICENSE.txt', 'utf8');
+    expect(text).toMatch(/^MIT License/); expect(text).toContain('Copyright (c) 2026 Shader Effects Inc.'); expect(text).toContain('shall be included in all');
+  });
   it('no font file is in static/fonts without a record', () => {
     const shipped = fs.readdirSync(path.join('static', 'fonts')).filter((n) => n.endsWith('.woff2'));
     expect(shipped.sort()).toEqual(record.files.map((f) => f.file).sort());
@@ -68,6 +81,7 @@ describe('the generated CSS uses them, and never on help or crisis', () => {
       expect(face).toContain('font-display: swap');
       expect(face).not.toMatch(/https?:/); // no third-party font host at run time
       expect(face).toContain(`font-weight: ${f.weight};`);
+      expect(face).toContain(`font-style: ${(f as { style?: string }).style ?? 'normal'};`);
     }
     // nothing beyond the recorded files: no extra face, no external URL, no @import (review L182)
     expect(rules.filter((r) => r.startsWith('@font-face')).length).toBe(record.files.length);

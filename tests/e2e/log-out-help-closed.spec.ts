@@ -159,3 +159,35 @@ for (const when of ['before', 'while']) test(`another tab logs him out ${when} h
   await next.goto('/signin'); await next.fill('input[name="handle"]', b); await next.fill('input[name="passphrase"]', PASS); await submitForm(next, next.locator('form button')); await open(next, 'home', b); await next.waitForTimeout(1500);
   expect(await waiting(next)).toBe(0); expect(sent).toEqual([]);
 });
+
+/** F261 and L795 together: he asks on HELP with no signal, then he is logged out in another tab. The page's own clock is in the test's hands. */
+async function askedThenOut(page: Page, context: BrowserContext) {
+  await join(page, name());
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
+  await open(page, 'help'); await page.waitForLoadState('networkidle'); await page.clock.install();
+  await context.route('**/api/crisis/tickets', (r) => r.abort());
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
+}
+const pastTheLastTry = async (page: Page) => { for (let i = 0; i < 40; i++) await page.clock.runFor(15_000); };
+const onHelp = async (page: Page) => { expect(new URL(page.url()).search).toContain('screen=help'); await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); };
+test('logged out in another tab with his request waiting on HELP: "Not sent" and the numbers stay past the last try, it goes when signal is back, and he leaves only when he leaves HELP', async ({ page, context }) => {
+  await askedThenOut(page, context); await pastTheLastTry(page);
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection'); await expect(page.locator('.phone')).not.toContainText(/signed out/i); await onHelp(page);
+  await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets')), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true);
+  await expect(page.locator('.phone')).not.toContainText('Not sent'); await expect(page.locator('.phone')).toContainText(/sent/i); await page.clock.runFor(5000); await onHelp(page);
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});
+test('he asks again on HELP long after he was logged out in another tab: that request gets its own time, it is not called off at once', async ({ page, context }) => {
+  await askedThenOut(page, context); await pastTheLastTry(page);
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await page.clock.runFor(3000);
+  await expect(page.locator('.phone')).not.toContainText(/signed out/i); await onHelp(page);
+  await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets')), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true); await onHelp(page);
+});

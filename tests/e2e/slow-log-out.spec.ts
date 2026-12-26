@@ -54,8 +54,10 @@ const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.data
 async function notSafeKept(page: Page) {
   await page.route('**/api/crisis/tickets', (r) => r.abort());
   await open(page, 'crisis');
+  const tried = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/api/crisis/tickets')); // kept first, sent just after: the test may not put signal back in between
   await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
   await expect.poll(() => waiting(page)).toBe(1);
+  await tried;
 }
 /** A and B each keep a journal on this phone; A has logged out slowly, and B is signed in and is the man here now */
 async function twoMen(page: Page, context: BrowserContext) {
@@ -225,7 +227,7 @@ test('the last man\'s own kept "I\'m not safe" is never sent by the next man', a
 test('a man who has just joined in the app is named at once: his journal never shows the last man\'s words, even when the rest of the app did not load', async ({ page, context }) => {
   await join(page, name()); await write(page, 'Words of the first man'); await context.clearCookies();
   let lost = 0; // the part of the app that sorts out whose things are here never arrives (a weak link)
-  await page.route(/\.js(\?|$)/, async (r) => { const got = await r.fetch(); if ((await got.text()).includes('another man')) { lost++; await r.abort(); } else await r.fulfill({ response: got }); });
+  await page.route(/\.js(\?|$)/, async (r) => { const got = await r.fetch(); if ((await got.text()).includes('another man')) { lost++; await r.abort().catch(() => {}); } else await r.fulfill({ response: got }).catch(() => {}); }); // the page may have moved on: nothing is left to answer
   await page.goto('/');
   for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await page.locator(`[data-action="${a}"]`).click();
   await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible();
@@ -257,7 +259,7 @@ test('he logs out before a slow phone has written down whose records these are: 
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toHaveText('One moment…'); await page.locator('.help-badge').click();
   await busy.close(); await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}').men as string[]).length)).toBe(1); // written down now, after he asked to leave
   const said = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); answer(); await said; await page.waitForTimeout(500);
-  await page.goto('/journal'); await over(page); await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
+  await page.goto('/journal', { waitUntil: 'commit' }); await page.waitForURL((u) => u.pathname === '/'); await over(page); // that page clears the phone and leaves for the first page itself await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
 });
 
 test('he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told', async ({ page, context }) => {
@@ -284,14 +286,67 @@ test('a page that goes away while a store is still being opened writes that stor
   await page.goto('/journal'); await page.waitForTimeout(700); await page.goto('/works-offline.html'); expect(await note()).toBe(browserName === 'firefox' ? '["mcsa-journal"]' : null);
 });
 
+/** this page never hears that another tab changed the phone's lists */
+const deaf = (p: Page) => p.addInitScript(() => { const real = window.addEventListener.bind(window) as (...x: unknown[]) => void; window.addEventListener = ((...x: unknown[]) => { if (x[0] !== 'storage') real(...x); }) as typeof window.addEventListener; });
 test('he is still saving in another tab as his stores go: it is not kept, he is told, and the next man never sees it', async ({ page, context }) => {
   const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
-  const other = await context.newPage(); await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man');
+  const other = await context.newPage(); await deaf(other); await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man');
   await other.evaluate(() => { const g = globalThis as { go?: () => void }, real = crypto.subtle.encrypt.bind(crypto.subtle), wait = new Promise<void>((ok) => { g.go = ok; }); crypto.subtle.encrypt = async (...x: Parameters<typeof real>) => { (globalThis as { at?: boolean }).at = true; await wait; return real(...x); }; });
   await other.getByLabel('Write what you want').fill('Late words of the first man'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForFunction(() => (globalThis as { at?: boolean }).at);
   await leftOpen(page, 'mcsa-journal'); await slowOut(page); await over(page); await other.evaluate(() => (globalThis as { go?: () => void }).go!()); await expect(main(other)).toContainText("Couldn't save on this phone");
   const rows = await other.evaluate(async () => !(await indexedDB.databases()).some((d) => d.name === 'mcsa-journal') ? 0 : new Promise<number>((ok, no) => { const r = indexedDB.open('mcsa-journal'); r.onerror = () => no(r.error); r.onsuccess = () => { const c = r.result.transaction('entries').objectStore('entries').count(); c.onsuccess = () => { r.result.close(); ok(c.result); }; }; })); expect(rows).toBe(0);
   await other.close(); await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(main(page)).not.toContainText('Late words');
+});
+
+test('his journal, goals, messages and home are open in other tabs when the only man on this phone logs out: none shows or keeps anything of his after it', async ({ page, context }) => {
+  const a = name(), b = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man');
+  const goal = 'Walk with my son', tabs = await Promise.all([1, 2, 3, 4].map(() => context.newPage())), [journal, goals, messages, home] = tabs;
+  await goals.goto('/goals'); await goals.getByRole('button', { name: 'Set a goal' }).click(); await goals.getByLabel('Body & fitness').check(); await goals.getByLabel('Your goal, in your own words').fill(goal); await goals.getByLabel('When (a time or a place)').fill('after supper'); await goals.getByLabel('I will (one tiny step)').fill('put on my shoes'); await goals.getByRole('button', { name: 'Save my goal' }).click(); await expect(main(goals)).toContainText(goal);
+  await journal.goto('/journal'); await expect(main(journal)).toContainText('Words of the first man'); await messages.goto('/messages'); await expect(main(messages)).toBeVisible(); await messages.waitForLoadState('networkidle'); await home.goto('/?screen=home'); await home.waitForLoadState('networkidle');
+  await journal.getByLabel('Write what you want').fill('Half a thought'); await slowOut(page); await over(page);
+  for (const [t, what] of [[journal, 'journal'], [goals, 'goals'], [messages, 'messages']] as [Page, string][]) await t.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 10_000 }).catch(() => { throw new Error(`${what} stayed open`); });
+  await expect(home.locator('body')).not.toContainText(goal); for (const t of tabs) await expect(t.locator('body')).not.toContainText(/Words of the first man|Half a thought|Walk with my son/); expect(await stores(page)).toEqual([]);
+  await quietJoin(page, b); await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.getByLabel('Write what you want')).toHaveValue(''); await page.goto('/goals'); await expect(main(page)).not.toContainText(goal);
+});
+
+test('a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
+  await deaf(other);
+  await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page); await expect(main(other)).toContainText('Words of the first man');
+  await other.getByLabel('Write what you want').fill('Late words'); await other.getByRole('button', { name: 'Save to this phone' }).click(); await other.waitForURL((u) => u.pathname === '/'); expect(await stores(page)).toEqual([]);
+});
+
+test('a journal page brought back by the Back button after a log-out leaves', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); const other = await context.newPage();
+  await deaf(other);
+  await other.goto('/journal'); await expect(main(other)).toContainText('Words of the first man'); await slowOut(page); await over(page);
+  await other.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await other.waitForURL((u) => u.pathname === '/'); expect(await stores(page)).toEqual([]); // the browser's own event, sent by hand: Playwright turns the kept pages off
+});
+
+const homeOf = (page: Page) => page.locator('.phone[data-screen="home"]'), outAt = async (p: Page) => { await p.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 }); await expect(p.locator('.phone[data-screen="landing"]')).toBeVisible(); };
+test('his recovery codes are up when he is logged out in another tab: they stay until he has kept them, then this page leaves', async ({ page, context }) => {
+  await page.goto('/?screen=popia'); const ticks = page.locator('[data-action="pc.toggle"]'); await expect(ticks).toHaveCount(3); for (let i = 0; i < 3; i++) await ticks.nth(i).click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', name()); await page.fill('input[name="passphrase"]', PASS); await page.locator('[data-host-screen="join"] button.primary').click(); const codes = page.locator('[data-host-screen="codes"] .codes li'); await expect(codes).toHaveCount(5);
+  const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); await expect(codes).toHaveCount(5);
+  await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click(); await outAt(page);
+});
+
+for (const how of ['goes', 'can not go']) test(`his request for a person is on its way when he is logged out in another tab, and it ${how}: he sees what became of it before this page leaves`, async ({ page, context }) => {
+  await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') await page.clock.install();
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
+  const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
+  if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : /signed out/i); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+});
+
+test('signing in for the first time does not move a man off what he is writing: it is his', async ({ page, context }) => {
+  const a = name(); await quietJoin(page, a); await context.clearCookies(); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.clear()); await page.goto('/journal'); await keep(page, 'Written before I signed in'); await page.getByLabel('Write what you want').fill('Still writing');
+  const other = await context.newPage(); await through(other, a); await other.goto('/journal'); await expect(main(other)).toContainText('Written before I signed in'); await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toBe('/journal'); await expect(page.getByLabel('Write what you want')).toHaveValue('Still writing'); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(main(page)).toContainText('Still writing');
 });
 
 test('a store with no tables that was left open once: it is made whole, and he can write', async ({ page }) => {

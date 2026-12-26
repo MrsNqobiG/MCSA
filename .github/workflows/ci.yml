@@ -37,7 +37,7 @@ env:
   SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
   SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
   ALERT_SENDER: fake # L101: the Tier-1 alert outbox delivers through the fake sender in CI (real Web Push/SMS senders are a §12.3 stop)
-  RATE_LIMIT_MULTIPLIER: '10' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
+  RATE_LIMIT_MULTIPLIER: '20' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
 
 defaults:
   run:
@@ -320,6 +320,8 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          # L765: say so before one slow answer refuses a sign-up at random
+          node scripts/audit/e2e-signups.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-e2e-signups.log"
       - name: collect e2e failure context
         if: always()
         run: |

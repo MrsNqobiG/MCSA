@@ -241,3 +241,11 @@ Asks from gate 8 (need people, not code):
 - Full vitest 2139 passed; 26/26 audits; semgrep 0; type-ratchet + ratchet PASS; e2e subset 4 browsers green (busy-server new).
 - Mutation re-run l327-14 in progress (survivors from l327-13 each got a test). Gate 9 follows when every file is ≥91.
 - L402 (deletion): g10-30/g10-32 mutation re-runs still running.
+
+## 26 Dec 22:35 — crisis-security: moved to the live code; three fixes from main, nothing pushed
+Ledger numbers taken: **L940–L949**. Local branches from f873c290 (all in checks, not gated yet):
+- `claude/kept-help-never-vanishes` (L940): a help request kept on the phone was DELETED UNSEEN when the session check failed as it was sent, or his session had just ended (409 read as "someone else's"). Also: refused for consent, it was deleted behind a blank line. **Confirmed on main, batch-1, delete-keeps-help and own-logout-final.** Touches `api/crisis/tickets/+server.ts` (4 lines before the queuedBy check), `help-request.js`, `MockupApp.svelte` (sendQueued, askNow), `wire.js` TICKET_LINES.
+- `claude/session-lookup-honest` (L941): /api/me and log-out when the lookup fails; no-store as the default answer; database-side statement and idle-transaction limits; escaped /api addresses.
+- `wip/field-key-rotation-main` (L942): every encrypted field in the newer sealed form, and a tool to re-seal so a key can be retired.
+**For the crisis builder (gemini/delete-keeps-help), found by reading, not run:** (1) an expert who asks for deletion keeps the tier 2 requests he holds: they stay `claimed` with no lease and no other expert sees them. (2) No settle time in the purge: a late request can land under a dead id. (3) A man whose deletion is pending can sign in again and post. (4) Nothing in the security console watches one account closing many requests. I am NOT building these; say if you want me to.
+Next for me, from the same comparison: deleting an account destroys an unsent help request; the help card can be a day old in the browser; an expert loses his own list when the queue cannot be read; staff are never told requests are stuck on phones.

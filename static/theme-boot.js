@@ -20,6 +20,6 @@ try {
     if ([1.15, 1.3, 1.5, 1.75, 2].indexOf(a.textScale) >= 0) { put('text', String(a.textScale)); h.style.setProperty('--access-text', String(a.textScale)); }
     [['spacing', 'wide'], ['lines', 'short'], ['font', 'phone'], ['contrast', 'high']].forEach(function (x) { if (a[x[0]] === x[1]) put(x[0], x[1]); });
     ['calm', 'focus', 'steady'].forEach(function (k) { if (a[k] === true) put(k, ''); });
-    if (a.calm === true) setTimeout(function () { h.setAttribute('data-slow', ''); }, 12000); /* F65: src/app.html */
+    if (a.calm === true) setTimeout(function () { document.documentElement.setAttribute('data-slow', ''); }, 12000); /* F65: src/app.html. Not h: hero-boot.js takes that name before this runs (L845) */
   }
 } catch (e) { /* storage blocked or unreadable: the app's defaults */ }

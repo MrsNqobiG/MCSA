@@ -25,7 +25,7 @@
         <p>These words are gone when you leave this page. To read them again, write why again.</p></section>
     {/if}
     <h2>Flagged for you</h2>
-    <p>You support the professional. You don’t write to the man from here. If you think he is in danger now, call the professional at once.</p>
+    <p>You support the professional. You don’t write to the man from here. If you think he is in danger now, reach the professional at once, the way you two agreed. The app can’t call him for you.</p>
     {#if data.flagged.length}<ul class="rows">{#each data.flagged as f (f.ticketId)}<li data-flagged={f.pro}>
       <h3>{f.pro}: {data.topics[f.topic]}</h3><p>Flagged {at(f.at)}.{f.openedAt ? ` You last opened it ${at(f.openedAt)}.` : ''}</p>
       <form method="POST" action="?/open" class="fields"><input type="hidden" name="id" value={f.ticketId} /><label>Why do you open it now? (logged)<input name="why" required maxlength={data.most} /></label><button aria-label="Open it, flagged by {f.pro} {at(f.at)}">Open it</button></form>

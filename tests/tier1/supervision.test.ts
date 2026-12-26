@@ -107,4 +107,10 @@ describe.skipIf(!HAVE_DB)('supervision of the professionals', () => {
     const l = await lead(), him = await one('member'), pro = await one('expert'), t = await talk(him.id, pro.id); await sv.flag(pro, t, 'words'); expect((await cl.query('SELECT 1 FROM clinical.supervision_flags WHERE ticket_id = $1', [t])).rowCount).toBe(1);
     await sv.forgetFlags(pro.id); expect((await cl.query('SELECT 1 FROM clinical.supervision_flags WHERE ticket_id = $1', [t])).rowCount).toBe(0); expect(await read(l, t)).toEqual({ ok: false, reason: 'not_open' });
   });
+
+  it('a request that stays after its man deleted his account is not opened, whoever marks it, and his going takes the flag with it', async () => {
+    const l = await lead(), him = await one('member'), pro = await one('expert'), t = await talk(him.id, pro.id); await sv.flag(pro, t, 'words'); await sv.forgetFlags(him.id); expect((await cl.query('SELECT 1 FROM clinical.supervision_flags WHERE ticket_id = $1', [t])).rowCount, 'his request is still there, the flag is not').toBe(0);
+    const u = await talk(him.id, pro.id); await sv.flag(pro, u, 'words'); await cl.query('UPDATE clinical.crisis_tickets SET raised_by = $2 WHERE id = $1', [u, '00000000-0000-0000-0000-000000000000']); // the Crisis builder's blank mark (F269)
+    expect(await read(l, u)).toEqual({ ok: false, reason: 'not_open' }); expect((await sv.flagged(l)).map((f) => f.ticketId)).not.toContain(u);
+  });
 });

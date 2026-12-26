@@ -294,7 +294,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
-    await forgetFlags(id); // F267
+    await forgetFlags(id); // F267: the flags he put up, and the ones on his own requests; before anything changes whose a request is
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);

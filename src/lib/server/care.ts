@@ -192,9 +192,10 @@ export async function readCareThread(input: { ticketId: string; readerId: string
 /**
  * F267 (N48): what the clinical lead ($n = his account) may open now. SQL over `f` (the flag) and `t` (its ticket): flagged by the
  * professional who still holds it, not stopped by the man, and neither his own work nor a request he made himself.
+ * Nor one whose man deleted his account: it may stay, with a blank mark in place of him (F269).
  */
 export const mayBeSupervised = (me: `$${number}`) => `f.flagged_by = t.claimed_by AND t.status = 'claimed' AND (t.lease_until IS NULL OR t.lease_until > now())
-  AND f.flagged_by <> ${me} AND t.raised_by IS NOT NULL AND t.raised_by <> ${me}
+  AND f.flagged_by <> ${me} AND t.raised_by IS NOT NULL AND t.raised_by NOT IN (${me}, '00000000-0000-0000-0000-000000000000')
   AND COALESCE((SELECT x.kind FROM clinical.ticket_events x WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), '') <> 'thread_closed'`;
 /** The words, and who wrote each as "member" or "expert", never whose they are. null: not open to him any more. Only supervision.ts, after the guard has logged it. */
 export async function readSupervised(ticketId: string, leadId: string): Promise<CareMessage[] | null> {

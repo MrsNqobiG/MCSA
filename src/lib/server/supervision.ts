@@ -115,7 +115,7 @@ export async function supportList(me: Me): Promise<{ id: string; handle: string;
 export async function supportDone(me: Me, id: string): Promise<boolean> { await only(me); return UUID.test(id) && !!(await op().query('DELETE FROM operational.supervision_support WHERE account_id = $1', [id])).rowCount; }
 
 /** s24: his flags go with his account. Everything else here goes by itself. */
-export const forgetFlags = async (id: string): Promise<void> => { await cl().query('DELETE FROM clinical.supervision_flags WHERE flagged_by = $1', [id]); };
+export const forgetFlags = async (id: string): Promise<void> => { await cl().query('DELETE FROM clinical.supervision_flags f USING clinical.crisis_tickets t WHERE t.id = f.ticket_id AND $1 IN (f.flagged_by, t.raised_by)', [id]); };
 /** s23: his own part in it */
 export async function supervisionExport(id: string) {
   const [lead, booked, support, flags] = await Promise.all([

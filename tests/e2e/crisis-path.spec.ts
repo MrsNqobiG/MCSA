@@ -44,7 +44,7 @@ async function tapTowardHelp(page: Page): Promise<string | null> {
         if (await numbersVisible(page)) return true;
         const now = await screen();
         return now !== null && now !== before;
-      }, { message: `tapping ${name} on "${before}" led nowhere`, timeout: 15_000, intervals: [50] }).toBe(true);
+      }, { message: `tapping ${name} on "${before}" led nowhere`, timeout: 5_000, intervals: [50] }).toBe(true);
       return name;
     }
   }

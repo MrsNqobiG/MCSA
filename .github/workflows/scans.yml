@@ -1,0 +1,71 @@
+name: scans
+# L820 (operator, 7 Dec 2026, word for word: "yes to them all"; free tools only). Two extra looks at every change:
+#   semgrep  MCSA's own rules (scripts/semgrep): no limit on the way to help, help never behind consent, consent read
+#            before health data is written, no raw HTML. Local rules only; nothing is sent anywhere.
+#   osv      the packages we ship and build with, against OSV.dev, a second source next to npm audit. It sends package
+#            names and versions only.
+# NOT checks any merge waits for: a separate file, so main's required checks do not know it. A red one is for a person to read.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 2 * * 3' # Wednesdays 04:23 SAST: a new warning can appear with no change of ours
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scans-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # => bash -eo pipefail, so `cmd | tee log` still fails when cmd fails
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-24.04 # a fixed image: its Python 3.12 is the one requirements.lock was made for
+    timeout-minutes: 15
+    env: { SEMGREP_SEND_METRICS: 'off', PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: install (every package pinned by its hash)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH" # semgrep starts its own helper by name
+          echo "SG=$RUNNER_TEMP/venv/bin/semgrep" >> "$GITHUB_ENV"
+      - name: the rules catch what they should
+        run: |
+          "$SG" --test --metrics=off --disable-version-check scripts/semgrep 2>&1 | tee test.log
+          # it also exits 0 when it finds no tests at all, so the count must match the number of rules
+          N=$(cat scripts/semgrep/*.yml | grep -c '^  - id: ')
+          grep -Eq "^${N}/${N}: .*All tests passed" test.log
+      - name: scan the app
+        # --strict: a file it cannot read is an error; --disable-nosem: a comment in the code cannot switch a rule off
+        run: |
+          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src
+      - name: questions still open for a clinician or a lawyer (printed, never a failure)
+        run: |
+          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --severity INFO --config scripts/semgrep src
+      - name: each rule really looks at the files it is for
+        run: node tools/semgrep-probe.mjs "$SG"
+
+  osv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: download (pinned by version and checksum) and scan the whole lockfile
+        # when OSV.dev does not answer it prints "0 vulnerabilities" but exits 127, so this goes red, never quietly green
+        run: |
+          node tools/fetch-pinned.mjs "$RUNNER_TEMP/osv-scanner" fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 \
+            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" scan source --lockfile package-lock.json

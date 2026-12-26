@@ -1,0 +1,105 @@
+rules:
+  # L903b: one rule per table, each tied to the consent PURPOSE that governs it (specific consent, s26/s27).
+  # L820: the map's own mark (SET on_map) is left out: it writes no feeling and has its own yes, read just before (majita-map.ts)
+  - id: mcsa-consent-before-checkin-write
+    message: >-
+      Explicit SPECIFIC consent is read before health/special data is written (CLAUDE.md §2, POPIA s26/s27). An INSERT
+      into clinical.checkins must follow an early exit on `!(await hasConsent(..., 'special_info_feelings'))` (return or
+      throw), or sit in the THEN branch of `if (await hasConsent(..., 'special_info_feelings'))`, in the same function.
+      Read the consent live (that is how a withdrawal propagates), then write. Limit: the account argument is not
+      compared with the row written.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    pattern-either:
+      - patterns:
+          # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both.
+          # L903h (critic): a closure handed to a wrapper (withTx(async (c) => { ... })) is not matched as the write (semgrep
+          # binds $SQL's text without the closure body); the INSERT call inside it is judged on its own (fixtures pin both)
+          # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
+          # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
+          - pattern: $F($SQL, ...)
+          - pattern-not: $F(($...P) => { ... }, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b(?!\s+c\s+SET\s+on_map\b)'
+              constant-propagation: true
+          - pattern-not-inside: |
+              if (await hasConsent($A, 'special_info_feelings')) { ... }
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) return $R;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) return;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) throw $E;
+              ...
+      # the ELSE branch of the positive check runs exactly when consent is absent (`if (X) { ... }` above also matches if/else)
+      - patterns:
+          - pattern: |
+              if (await hasConsent($A, 'special_info_feelings')) { ... } else $ELSE
+          - metavariable-pattern:
+              metavariable: $ELSE
+              patterns:
+                - pattern: $F($SQL, ...)
+                - pattern-not: $F(($...P) => { ... }, ...)
+                - metavariable-regex:
+                    metavariable: $SQL
+                    regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b(?!\s+c\s+SET\s+on_map\b)'
+                    constant-propagation: true
+          - focus-metavariable: $ELSE
+
+  - id: mcsa-consent-before-review-item-write
+    # L903d (operator via supervisor, 29 Nov: "just build everything and mark anything that needs a pro to ok it"): INFO, not
+    # ERROR. Whether the distress pre-sort may run only for men who gave crisis_features consent is OPEN (clinician +
+    # lawyer). The CI scan fails on ERROR only; INFO findings are printed. Fixtures kept, so --test still pins the behaviour.
+    message: >-
+      ⟦CLINICIAN-UNSIGNED⟧ PROVISIONAL builder choice, not settled law: whether the review item may be written only
+      behind crisis_features consent is an open clinician and lawyer question.
+      Explicit SPECIFIC consent is read before health/special data is written (CLAUDE.md §2, POPIA s26/s27). An INSERT
+      into clinical.review_items (the distress pre-sort) must follow an early exit on `!(await hasConsent(...,
+      'crisis_features'))` (return or throw), or sit in the THEN branch of `if (await hasConsent(..., 'crisis_features'))`,
+      in the same function. Limit: the account argument is not compared with the row written.
+    severity: INFO
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    pattern-either:
+      - patterns:
+          # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both.
+          # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
+          # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
+          - pattern: $F($SQL, ...)
+          - pattern-not: $F(($...P) => { ... }, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
+              constant-propagation: true
+          - pattern-not-inside: |
+              if (await hasConsent($A, 'crisis_features')) { ... }
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) return $R;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) return;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) throw $E;
+              ...
+      - patterns:
+          - pattern: |
+              if (await hasConsent($A, 'crisis_features')) { ... } else $ELSE
+          - metavariable-pattern:
+              metavariable: $ELSE
+              patterns:
+                - pattern: $F($SQL, ...)
+                - pattern-not: $F(($...P) => { ... }, ...)
+                - metavariable-regex:
+                    metavariable: $SQL
+                    regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
+                    constant-propagation: true
+          - focus-metavariable: $ELSE

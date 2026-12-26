@@ -1,0 +1,40 @@
+rules:
+  - id: mcsa-crisis-no-limiter
+    message: >-
+      The crisis path fails open (CLAUDE.md §4): no rate limiter may stand between a man and the numbers, or between a
+      Tier-1 ticket and the expert who claims it. Remove this limiter from the crisis route; limit elsewhere if abuse needs it.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include:
+        - "/src/routes/api/crisis/"
+        - "/src/routes/help/"
+        - "/src/routes/expert/" # L903b: the claim view is on the never-shed list (load-shed.js, L137)
+        - "/src/routes/api/checkin/" # L906: a heavy check-in raises a crisis ticket (checkin.ts); its consent gate is by design, a limiter is not
+        - "/src/service-worker*"
+        - "/src/lib/server/checkin*" # L906b: checkin.ts raises the crisis ticket (insertTicket); the route file alone was not enough
+        # L903d (gate): the modules a crisis request actually runs through — raise/claim/sweep, broadcast, queued-by, the
+        # expert stream, ticketIdentity. NOT flood.ts: it imports count() from ratelimit by design (floodMark), so it would
+        # fire on a legitimate use; a limiter reached only through flood.ts is outside this rule (L903 LIMITS)
+        - "/src/lib/server/triage*"
+        - "/src/lib/server/alert-outbox*"
+        - "/src/lib/server/queued-by*"
+        - "/src/lib/server/expert-stream*"
+        - "/src/lib/server/crisis-consent*"
+      exclude: # L820: under those folders, but neither raises, sends nor claims a request
+        - "/src/routes/api/checkin/today/" # how many men checked in today: a number to read
+        - "/src/routes/expert/alerts/" # an expert's own phones: the limit is on "Send a test"
+    pattern-either:
+      # any import of the limiter module, in any form (named and default, namespace, dynamic)
+      # (`import { ... }` also matches a default import, and `import rl, { x }`: L903c, checked by deleting each pattern)
+      - pattern: import { ... } from '=~/ratelimit/'
+      - pattern: import * as $X from '=~/ratelimit/'
+      - pattern: import('=~/ratelimit/')
+      # and its exported limiters by name, bare or through a namespace
+      - pattern: limited(...)
+      - pattern: overLimit(...)
+      - pattern: guardedAttempt(...)
+      - pattern: $O.limited(...)
+      - pattern: $O.overLimit(...)
+      - pattern: $O.guardedAttempt(...)
+

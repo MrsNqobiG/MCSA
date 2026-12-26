@@ -1,0 +1,79 @@
+rules:
+  - id: mcsa-help-never-gated-by-consent
+    message: >-
+      Consent gates data use, never help (CLAUDE.md §2, NODE A4). The crisis routes must not read consent directly.
+      ticketIdentity (src/lib/server/crisis-consent.ts) is the only permitted consent read on the ticket path. It CAN
+      withhold an identified ticket (consent_required 403, signed_out 401, store_unavailable 503) while the help card is
+      still returned; this rule does not check what it decides, nor consent read through any other helper (L903d).
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/routes/api/crisis/", "/src/routes/help/"]
+    pattern-either:
+      - pattern: hasConsent(...)
+      - pattern: $O.hasConsent(...)
+      # (this also matches `hasConsent as other`: L903c, checked by deleting each pattern)
+      - pattern: import { ..., hasConsent, ... } from '$X'
+      - pattern: import * as $X from '=~/server\/identity/'
+      # L903g (gate minors 5/11): every consent purpose at once, and a raw read of the consent table
+      - pattern: currentConsents(...)
+      - pattern: $O.currentConsents(...)
+      - pattern: import { ..., currentConsents, ... } from '$X'
+      - patterns:
+          - pattern: $F($SQL, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?consent_records'
+              constant-propagation: true
+
+  - id: mcsa-crisis-response-carries-help
+    message: >-
+      Every crisis-route response points at the help card (helpUrl), so no refusal, error or outage ever leaves a man
+      without the numbers (CLAUDE.md §2 and §4: the help path fails open). Return json({ ..., helpUrl: '/help' }) with that exact value — or the
+      shared NOT_YOURS, whose helpUrl is pinned by tests/unit/queued-by-help.test.ts.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/routes/api/crisis/"]
+    pattern-either:
+      - patterns:
+          - pattern: json($BODY, ...)
+          # L903c: the value is pinned to '/help' (helpUrl: undefined or another URL is no help card)
+          - pattern-not: "json({..., helpUrl: '/help', ...}, ...)"
+          - pattern-not: json(NOT_YOURS, ...)
+      # L903g (gate minors 4/17/24): the NOT_YOURS exemption holds only for the pinned export of $lib/server/queued-by
+      # (tests/unit/queued-by-help.test.ts); a local binding of that name, or one imported from elsewhere, is flagged
+      # (semgrep's `var` pattern also matches const and let: checked by deleting each pattern)
+      - pattern: var NOT_YOURS = $V
+      - patterns:
+          - pattern: import { ..., NOT_YOURS, ... } from '$P'
+          - metavariable-regex:
+              metavariable: $P
+              regex: '^(?!\$lib/server/queued-by$)'
+      # L903g (gate minor 19): an aliased response helper escapes the bare-name patterns
+      - pattern: import { ..., json as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., error as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., text as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., fail as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., redirect as $A, ... } from '@sveltejs/kit'
+      - pattern: Response.error(...)
+      # L903g (gate minor 15): an exception escaping a crisis route gets SvelteKit's default page with no helpUrl
+      - patterns:
+          - pattern: throw $E;
+          # (this also matches `catch { }` with no binding: checked by deleting each pattern; the fixture keeps both forms)
+          - pattern-not-inside: |
+              try { ... } catch ($X) { ... }
+      # L903h (critic): the exclusion above also covers the CATCH body, but a rethrow there always escapes the route
+      - patterns:
+          - pattern: try { ... } catch ($X) { $...C }
+          - metavariable-pattern:
+              metavariable: $...C
+              pattern: throw $E;
+          - focus-metavariable: $...C
+      - pattern: error(...)
+      - pattern: fail(...)
+      - pattern: text(...)
+      - pattern: new Response(...)
+      - pattern: Response.json(...)
+      - pattern: Response.redirect(...)
+      - pattern: redirect(...)

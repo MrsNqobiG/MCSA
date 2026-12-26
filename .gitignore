@@ -40,3 +40,8 @@ handoff/ACCOUNTS.md
 .lighthouseci/
 test-results/lhci/
 test-results/unlighthouse/
+# semgrep-probe's control files (always removed; ignored in case a run is killed)
+src/**/__semgrep_probe_*
+src/service-worker__semgrep_probe_*
+src/lib/server/*__semgrep_probe_*
+src/hooks__semgrep_probe_*

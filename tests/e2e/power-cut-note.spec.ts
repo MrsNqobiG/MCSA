@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { signInAsSyntheticAdmin } from './targets';
+import { goTrulyOffline } from './offline';
 
 /** X-10 (F248) — a cut an admin typed in reaches a man who picked that province, and his phone never says which one he picked. 320 px. */
 test('a man reads about a cut in the area he picked, and only then', async ({ page: boss, browser, baseURL }) => {
@@ -15,6 +16,17 @@ test('a man reads about a cut in the area he picked, and only then', async ({ pa
     await pick('Limpopo'); await expect(note).toContainText('We know of none in Limpopo'); await pick('Northern Cape'); await expect(note).toContainText('A power cut is planned in Northern Cape'); await expect(note).toContainText(at.slice(11)); await clean();
     await man.goto('/better-man'); await expect(note).toContainText('A power cut is planned in Northern Cape'); await man.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.style.setProperty('--access-text', '2'); }); await clean();
     expect(sent.filter((u) => /Northern Cape|Limpopo/.test(u))).toEqual([]);
-    await man.context().clearCookies(); await man.route('**/api/power-cuts', (r) => r.abort()); await man.goto('/settings/area'); await expect(note).toContainText('We could not look just now');
+    await man.context().clearCookies(); await man.route('**/api/power-cuts', (r) => r.abort()); const tries = () => sent.filter((u) => u.includes('/api/power-cuts')).length, before = tries(); await man.goto('/settings/area'); await expect(note).toContainText('We could not look just now'); await man.waitForTimeout(500); expect(tries() - before).toBe(1); // F264: once, not again and again
   } finally { await cut.getByRole('button', { name: /^Take off/ }).first().click(); await expect(cut).toHaveCount(0); await man.context().close(); }
+});
+
+/** F264 — the sentence promises the help numbers with no signal: the link in it opens them from the phone. */
+test('with no signal, the help link in the power-cut note opens the numbers', async ({ page: boss, browser, baseURL, browserName }) => {
+  test.skip(browserName === 'webkit', 'the WebKit projects block the service worker (playwright.config.ts), so nothing can answer offline there: DID NOT RUN');
+  test.setTimeout(120_000); test.skip(!(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const c = await browser.newContext({ ignoreHTTPSErrors: true, baseURL }), man = await c.newPage(), cut = boss.locator('[data-cut="Free State"]');
+  await boss.goto('/admin/power-cuts'); await boss.locator('select[name="where"]').selectOption('Free State'); await boss.locator('input[name="from"]').fill(new Date(Date.now() + 26 * 3_600_000).toISOString().slice(0, 13) + ':00'); await boss.getByRole('button', { name: 'Add it' }).click(); await expect(cut).toHaveCount(1);
+  try {
+    await man.goto('/'); await man.evaluate(() => navigator.serviceWorker.ready.then(() => true)); await man.waitForFunction(() => !!navigator.serviceWorker.controller); await man.goto('/settings/area'); await man.getByRole('button', { name: 'Free State', exact: true }).click(); await man.getByRole('button', { name: 'Save my area' }).click();
+    const link = man.getByRole('region', { name: 'Power cuts near you' }).getByRole('link', { name: 'The help numbers' }); await expect(link).toBeVisible(); await goTrulyOffline(c, man, browserName); await link.click(); await expect(man.locator('a[href^="tel:"]').first()).toBeVisible(); expect(new URL(man.url()).pathname).toBe('/help');
+  } finally { await cut.getByRole('button', { name: /^Take off/ }).first().click(); await expect(cut).toHaveCount(0); await c.close(); }
 });

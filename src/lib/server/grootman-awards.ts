@@ -18,6 +18,10 @@ const GROOT = `a.deletion_requested_at IS NULL AND NOT ${paused('a.id')} AND EXI
 /** SQL: $1 may suggest for `a`: he walks with him, or is a grootman himself; never for himself, never past a block */
 const MAY = `a.id <> $1 AND ${notBlocked('$1', 'a.id')} AND (EXISTS (SELECT 1 FROM operational.mentorship w WHERE w.grootman_id = a.id AND w.member_id = $1 AND w.status = 'active')
   OR EXISTS (SELECT 1 FROM operational.mentorship o JOIN operational.accounts me ON me.id = o.grootman_id WHERE o.grootman_id = $1 AND o.status = 'active' AND NOT ${paused('$1::uuid')}))`;
+/** SQL: `s` could have suggested for `a` last month ($1 is the first day of this one): MAY's own rule, and he was there before the month ended. A block, a pause or
+ *  leaving since then takes him off the count too, so it can come out too low and never too high for what we know. */
+const COULD_HAVE = `s.id <> a.id AND s.deletion_requested_at IS NULL AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = a.id AND b.blocked_id = s.id) OR (b.blocker_id = s.id AND b.blocked_id = a.id)) AND EXISTS (SELECT 1 FROM operational.mentorship w WHERE w.status = 'active' AND w.created < ($1::date::timestamp AT TIME ZONE 'Africa/Johannesburg')
+  AND ((w.grootman_id = a.id AND w.member_id = s.id) OR (w.grootman_id = s.id AND NOT ${paused('s.id')})))`;
 export interface GrootAwards { running: boolean; groot: boolean; mine: { month: string; name: string }[]; next: string; names: string[]; men: { handle: string; pick: string | null }[] }
 
 async function give(c: PoolClient, now: Date, names: string[]): Promise<void> {
@@ -27,7 +31,7 @@ async function give(c: PoolClient, now: Date, names: string[]): Promise<void> {
   const had = (await c.query('SELECT account_id AS id, name FROM operational.grootman_awards WHERE month = $1', [month])).rows as { id: string; name: string }[], back = had.filter((h) => !names.includes(h.name)).map((h) => h.id);
   for (const [id, name] of giveAwards(back, [], names)) await c.query('UPDATE operational.grootman_awards SET name = $3 WHERE month = $1 AND account_id = $2', [month, id, name]);
   // every man who was a grootman before the month began and has none yet: one whose pause ended since is not left out
-  const men = (await c.query(`SELECT a.id, (SELECT count(DISTINCT p)::int FROM (SELECT m.member_id AS p FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active' UNION SELECT x.grootman_id FROM operational.mentorship x WHERE x.status = 'active' AND x.grootman_id <> a.id) q) AS could
+  const men = (await c.query(`SELECT a.id, (SELECT count(*)::int FROM operational.accounts s WHERE ${COULD_HAVE}) AS could
       FROM operational.accounts a WHERE ${GROOT} AND EXISTS (SELECT 1 FROM operational.mentorship b WHERE b.grootman_id = a.id AND b.created < ($1::date::timestamp AT TIME ZONE 'Africa/Johannesburg')) AND NOT EXISTS (SELECT 1 FROM operational.grootman_awards h WHERE h.month = $1 AND h.account_id = a.id) ORDER BY a.id`, [month])).rows as { id: string; could: number }[];
   const open = new Set(men.filter((m) => m.could >= COULD).map((m) => m.id));
   const picks = ((await c.query('SELECT to_id AS "to", name FROM operational.grootman_award_picks WHERE month = $1', [monthOf(now, -1)])).rows as { to: string; name: string }[]).filter((p) => open.has(p.to));

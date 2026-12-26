@@ -44,6 +44,8 @@ describe.skipIf(!HAVE_DB)('who has access', () => {
     expect(both.filter((r) => r.ok)).toHaveLength(1);
     expect((await row(e.id))!.check).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' });
     const his = (await s.myRecheck(e.id))!; expect(his).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' }); expect(Math.round((Date.parse(his.next!) - Date.parse(his.on!)) / 86_400_000)).toBeGreaterThan(180); // PR-05: his own page (F253)
+    // F265: a note from before the admin was told he can read it is not on his page; it stays in his download
+    await owner.query('UPDATE operational.register_checks SET note_shown = false WHERE account_id = $1', [e.id]); expect(await s.myRecheck(e.id)).toMatchObject({ result: 'missing', note: null }); await owner.query('UPDATE operational.register_checks SET note_shown = true WHERE account_id = $1', [e.id]);
     expect((await owner.query('SELECT expert_status FROM operational.accounts WHERE id = $1', [e.id])).rows[0].expert_status).toBe('verified'); // nothing happens by itself
     expect(await s.recheckExport(e.id)).toEqual([{ on: expect.any(String), result: 'missing', note: 'Not on the list today.' }]);
     await expect(s.recordRecheck(mod, e.id, 'same', 'x')).rejects.toThrow('forbidden');

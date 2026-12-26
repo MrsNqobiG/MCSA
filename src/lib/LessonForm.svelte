@@ -1,5 +1,6 @@
 <!-- N120 and CP-04: the fields of a lesson. The form itself stays on the page, with the page's guard for no signal. -->
 <script lang="ts">
+  import { SENSITIVE } from '$lib/lesson-says';
   import type { Lesson, MOST, Words } from '$lib/server/pro-lessons';
   let { l, k, most }: { l: Lesson; k: Words; most: typeof MOST } = $props();
 </script>
@@ -13,7 +14,8 @@
 <fieldset><legend>Goals he can start a Plan from</legend>
   <p>Up to {most.goals}, if the lesson can be put to work. Say what, how much and by when. Leave them empty if not.</p>
   {#each Array.from({ length: most.goals }, (_, i) => i) as i (i)}<label>Goal {i + 1}<input name="goal" maxlength={most.goal} value={k.goals[i] ?? ''} /></label>{/each}</fieldset>
-<label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={k.sensitive} /> Sensitive: it is about anger, alcohol or debt. A clinician must look at it too.</label>
+{#if l.marked}<p class="box">Somebody who read it marked it sensitive, so a clinician must look at it too. You can’t take that off.</p>
+{:else}<label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={k.sensitive} /> Sensitive: it is about {SENSITIVE}. A clinician must look at it too.</label>{/if}
 <button name="do" value="save" class="ghost">Save the draft</button>
 <label class="tick"><input type="checkbox" name="signed" value="yes" /> {l.partner ? `${l.partner} said we may use this and its sources, and I typed it in as they gave it.` : 'I wrote this, I may use the sources, and I sign it with my name here.'}</label>
 <button name="do" value="sign">{l.partner ? 'Send it to a professional' : 'Sign and send for a second look'}</button>

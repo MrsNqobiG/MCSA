@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
 };
 const text = z.string().max(20_000).catch(''); // the real limits are in check(), so his words come back to him
 const Form = z.object({ version: z.coerce.number().int(), title: text, body: text, sources: text, goals: z.array(text).max(MOST.goals) });
-const Look = z.object({ version: z.coerce.number().int(), note: z.string().max(5000).catch(''), do: z.enum(['yes', 'back']) });
+const Look = z.object({ version: z.coerce.number().int(), note: z.string().max(5000).catch(''), do: z.enum(['yes', 'back']), numbers: z.literal('yes').optional(), sensitive: z.literal('yes').optional() });
 export const actions: Actions = {
   save: async ({ locals, params, request }) => {
     const me = expert(locals), f = await request.formData(), p = Form.safeParse({ ...Object.fromEntries(f), goals: f.getAll('goal') }); if (!p.success) return fail(400, { message: NO.moved });
@@ -36,7 +36,7 @@ export const actions: Actions = {
   },
   look: async ({ locals, params, request }) => {
     const me = expert(locals), p = Look.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { note, version } = p.data, yes = p.data.do === 'yes'; let r;
-    try { r = await look(me, params.id, version, yes, note); } catch { return fail(503, { message: DOWN, note }); }
+    try { r = await look(me, params.id, version, yes, note, { numbers: !!p.data.numbers, sensitive: !!p.data.sensitive }); } catch { return fail(503, { message: DOWN, note }); }
     if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], note }); throw redirect(303, `/expert/lessons?did=${yes ? 'yes' : 'back'}`);
   }
 };

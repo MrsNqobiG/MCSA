@@ -4,7 +4,8 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import LessonForm from '$lib/LessonForm.svelte';
   import LessonWords from '$lib/LessonWords.svelte';
-  import { STATE } from '$lib/lesson-says';
+  import LessonNumbers from '$lib/LessonNumbers.svelte';
+  import { SENSITIVE, STATE } from '$lib/lesson-says';
   import type { Words } from '$lib/server/pro-lessons';
   let { data, form } = $props();
   const l = $derived(data.l), k = $derived((form && 'kept' in form && form.kept ? form.kept : l) as Words | null), writing = $derived(!!l?.mine && (l.status === 'draft' || l.status === 'returned'));
@@ -37,10 +38,16 @@
       <input type="hidden" name="version" value={l.version} />
       <label>Your note to {l.partner ? 'the team' : l.author}<textarea name="note" rows="4" maxlength={data.most.note}>{form && 'note' in form ? form.note : ''}</textarea></label>
       <p>Needed if you send it back. {l.partner ? 'The admins see' : 'He sees'} your name and your note. Men see only that a {l.partner ? '' : 'second '}professional checked it.</p>
+      <LessonNumbers numbers={l.numbers} />
+      {#if !l.sensitive}<label class="tick"><input type="checkbox" name="sensitive" value="yes" /> It is about {SENSITIVE}. A clinician must look at it too. You can’t take this tick off later.</label>{/if}
       <button name="do" value="yes">Approve</button><button name="do" value="back" class="ghost">Send back with the note</button>
     </form>
   {/if}
   <a class="back" href="/expert/lessons">My lessons</a>
 </main>
 
-<style>textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; }</style>
+<style>
+  textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; }
+  .plain-page .tick { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; }
+  .plain-page .tick input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--ink); }
+</style>

@@ -27,7 +27,8 @@
     <form method="POST" action="?/drop" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, delete this lesson for good.</label><button class="ghost">Delete this lesson</button></form>
     {:else}
       {#if l.status === 'approved'}<a class="back" href="/admin/lessons/{l.id}">Publish it, or send it back</a>{/if}
-      <form method="POST" action="?/back" class="fields"><button class="ghost">{l.status === 'live' ? 'Take it off, to change it' : 'Take it back, to change it'}</button></form>
+      {#if l.status === 'live'}<a class="back" href="/admin/lessons/{l.id}">Take it down, to change it</a>
+      {:else}<form method="POST" action="?/back" class="fields"><button class="ghost">Take it back, to change it</button></form>{/if}
       <p>After a change a professional must look at it again.</p>
       <LessonWords {l} />
     {/if}

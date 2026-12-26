@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { WHEN } from '../../src/lib/sa-time';
 import { randomBytes } from 'node:crypto';
 
 /** F240 (N64) — the breach file: a person decides, nobody is "told" before that, and an incident that may touch men's data can't close half done. Real database. */
@@ -18,9 +19,10 @@ describe.skipIf(!HAVE_DB)('the breach file (Tier 1)', () => {
     expect(await I.closeIncident(me, id, 'a test')).toBe('decide'); expect(await B.saveFacts(me, id, facts)).toBe('ok'); expect(await B.decide(me, id, true, '')).toBe('bad_words'); expect(await B.decide(me, id, true, 'seen by others')).toBe('ok'); expect(await B.decide(me, id, true, 'again')).toBe('same');
     expect(await I.closeIncident(me, id, 'a test')).toBe('tell'); expect(await I.sayData(me, id, false), 'a breach can not be unsaid by a side door').toBe('tell');
     for (const t of [new Date(NaN), new Date(Date.now() + HOUR), new Date(Date.now() - 6 * HOUR)]) expect(await B.told(me, id, 'regulator', t)).toBe('bad_time');
-    expect(await B.told(me, id, 'regulator', new Date(Date.now() - HOUR))).toBe('ok'); expect(await B.told(me, id, 'regulator', new Date())).toBe('same'); expect(await B.decide(me, id, false, 'changed my mind')).toBe('same'); expect(await I.closeIncident(me, id, 'a test')).toBe('tell');
+    const first = new Date(Date.now() - HOUR), right = new Date(Date.now() - HOUR / 2); expect(await B.told(me, id, 'regulator', first)).toBe('ok'); expect(await B.told(me, id, 'regulator', first)).toBe('same');
+    expect(await B.told(me, id, 'regulator', right)).toBe('ok'); expect((await B.breachFile(me, id))!.regulatorAt).toBe(right.toISOString()); const step = (await I.incident(me, id))!.steps.filter((x) => x.kind === 'regulator_told'); expect(step.map((x) => x.words)).toEqual([null, expect.stringContaining('Before, it said ' + WHEN.format(first))]); // F265: a mistyped time put right expect(await B.decide(me, id, false, 'changed my mind')).toBe('same'); expect(await I.closeIncident(me, id, 'a test')).toBe('tell');
     expect(await B.sayDelay(me, id, 'the police asked us to wait')).toBe('ok'); expect(await I.closeIncident(me, id, 'a test')).toBe('ok'); expect(await B.told(me, id, 'men', new Date())).toBe('gone');
-    expect(await kinds(id)).toEqual(['opened', 'data_maybe', 'breach_facts', 'breach_yes', 'regulator_told', 'breach_delay', 'closed']);
+    expect(await kinds(id)).toEqual(['opened', 'data_maybe', 'breach_facts', 'breach_yes', 'regulator_told', 'regulator_told', 'breach_delay', 'closed']);
   });
   it('not a breach: it can close, and a changed mind stays on record', async () => {
     const id = await open(); await B.saveFacts(me, id, facts); await B.decide(me, id, true, 'first'); expect(await B.decide(me, id, false, 'nobody saw it')).toBe('ok'); expect(await I.closeIncident(me, id, 'a test')).toBe('ok'); expect(await kinds(id)).toEqual(['opened', 'data_maybe', 'breach_facts', 'breach_yes', 'breach_no', 'closed']);

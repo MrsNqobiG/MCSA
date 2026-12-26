@@ -23,7 +23,7 @@
     <section data-talk={t.title} aria-label={t.title}>
       <h2>{t.title}</h2>
       <p class="say">{t.about}</p>
-      <ul><li>Offered by {t.by}, for {WHEN.format(new Date(t.from))}, {t.minutes} minutes.</li><li>{t.kind}.</li><li>For a man who can’t hear: {t.wordsPlan}</li><li>{t.questions ? 'Men may ask questions: a moderator must be there to read each one first.' : 'No questions.'}</li><li>{t.mayRecord ? 'It may be recorded.' : 'It may not be recorded.'}</li></ul>
+      <ul><li>Offered by {t.by}, for {WHEN.format(new Date(t.from))}, {t.minutes} minutes.</li><li>{t.kind}.</li><li>For a man who can’t hear: {t.wordsPlan}</li><li>{t.questions ? 'Men may ask questions: a moderator must be there to read each one first.' : 'No questions.'}</li><li>{t.mayRecord ? 'He may be recorded, never the men. Set the website up so that only he is.' : 'It may not be recorded.'}</li></ul>
       <form method="POST" action="?/plan" class="fields"><input type="hidden" name="id" value={t.id} />
         <label>Starts (South African time)<input type="datetime-local" name="from" required value={typed?.from || asked(t.from)} /></label>
         <label>The page where men join<input type="url" name="join" required maxlength="300" placeholder="https://" value={typed?.join ?? ''} /></label><button>Show {t.title} to men</button></form>

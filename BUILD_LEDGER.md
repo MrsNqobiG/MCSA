@@ -9115,3 +9115,31 @@ GUARD: `tests/e2e/expert-rallies.spec.ts`, `tests/tier1/rally.test.ts`, `tests/e
 - The admin page says plainly that agreeing makes it public. "How our numbers are made" and "About MCSA" lead to it.
 - A report agreed before today becomes readable too. Only test databases have any.
 GUARD: `tests/tier1/transparency.test.ts`, `tests/e2e/transparency.spec.ts`
+
+### F263 — lessons: an admin can take one down, both readers can mark it sensitive, and every number is looked at (26 Dec 2026)
+From the supervisor's read of F245, F249 and F251. ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** The longer list of sensitive subjects is a proposal, not a clinician's. There is still no clinician sign-off in the app, so a lesson marked by a reader can't be published at all, and nobody can take that mark off, not even when it was a mistake. The number list finds digits, not numbers written as words. A tick is a person's word that he looked.
+- **Fixed, and it mattered:** a live lesson could only be taken off by the man who wrote it. An admin can now, with a note: men stop seeing it at once, its author is told and reads the note, and it needs both yeses again. The same rule for a partner's lesson; its old way off the page, without a reason, is gone.
+- **Fixed:** only the author could mark a lesson sensitive. The second professional and the admin now can, and the author can't unmark what they marked. One list for every tick and for the paper outline (`config/sensitive-lessons.v0.json`): anger, alcohol, debt, and now depression, violence or abuse, and suicide or self-harm.
+- **Fixed:** a short emergency number passed the check, and the sources were not checked. Before each yes both readers see every number of three digits or more, sources too, and tick that none is a number to call for help.
+- **Fixed:** a partner's lesson vanished when the admin who typed it in deleted his account. It stays, with no link to him. Migration 0160.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`, `tests/unit/paper-outline.test.ts`
+
+### F264 — live talks say what joining gives away; help links work with no signal (26 Dec 2026)
+From the supervisor's read of F246 and F248. ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ for what men are told about a recording: on the launch list below.
+**Limits first.** The app can't stop the other website, or a man, from recording. An event an admin posted himself with an online link says only "we were not told", because the event form doesn't ask. In WebKit the offline test does not run: its test set-up blocks the service worker.
+- **Fixed, privacy:** a talk opens another company's website, and a man was not told. Above "Where to join" he now reads: it is not MCSA and can see his internet address; no real name, camera and microphone off; if it may be recorded; if he may ask; and how to follow it if he can't hear.
+- Only the professional may be recorded, never the men: his form and the admin's page say so.
+- **Fixed:** the reason for calling a talk off, and the words for a man who can't hear, went to men unchecked for numbers and links.
+- **Fixed:** four links to the help numbers asked the network first, one of them in the sentence that promises no signal is needed. A test now fails on any new one.
+- **Fixed:** the power-cut note asked twice after a failed look-up. Once for each area he picks now.
+- **Launch list:** a lawyer reads the lines on recording, on `/events/on/[id]` and `/expert/talks`.
+GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `tests/e2e/power-cut-note.spec.ts`, `tests/unit/help-links.test.ts`
+
+### F265 — registration notes, grootman awards and breach times (26 Dec 2026)
+From the supervisor's read of F240, F252 and F253.
+**Limits first.** The awards count leaves out men who were blocked, paused or left since the picks were made, so sometimes a real suggestion is not used; it can't know about a pause that has ended. A breach time can only be put right while the incident is open.
+- **Fixed, privacy:** a professional read an admin's note that the admin wrote without knowing it. The box now says he can read it, and his page shows only notes written after that. His download still has them all. Migration 0161.
+- **Fixed, privacy:** the "at least four could have suggested" rule counted grootmen who were paused, blocked or leaving, and men who came after the picks closed. He could then work out who picked. It counts only men who could.
+- **Fixed:** a mistyped time for telling the Regulator or the men could never be corrected. It can now, and the time before stays on the incident's steps.
+GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/grootman-awards.test.ts`, `tests/tier1/breach.test.ts`, `tests/e2e/incidents.spec.ts`

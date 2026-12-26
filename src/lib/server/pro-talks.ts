@@ -26,7 +26,7 @@ const shape = (r: Row): Talk => ({ ...r, from: r.from.toISOString(), kind: KINDS
 
 export async function myTalks(me: Me): Promise<Talk[]> { must(me, 'expert'); return (await op().query(`SELECT ${COLS} FROM ${FROM} WHERE t.author_id = $1 ORDER BY t.captured_at DESC LIMIT 100`, [me.accountId])).rows.map(shape); }
 export async function propose(me: Me, t: TalkIn): Promise<{ ok: true } | { ok: false; reason: No }> {
-  must(me, 'expert'); if ([t.title, t.about].some(leadsOut)) return { ok: false, reason: 'leads_out' }; if (t.from.getTime() <= Date.now()) return { ok: false, reason: 'past' };
+  must(me, 'expert'); if ([t.title, t.about, t.wordsPlan].some(leadsOut)) return { ok: false, reason: 'leads_out' }; if (t.from.getTime() <= Date.now()) return { ok: false, reason: 'past' };
   const r = (await op().query(`INSERT INTO operational.pro_talks (author_id, title, about, starts_at, minutes, kind, words_plan, questions, may_record) SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9 WHERE (SELECT count(*) FROM operational.pro_talks WHERE author_id = $1 AND status = 'proposed') < ${MOST_WAITING} RETURNING id`,
     [me.accountId, t.title, t.about, t.from, t.minutes, t.kind, t.wordsPlan, t.questions, t.mayRecord])).rows[0];
   if (!r) return { ok: false, reason: 'too_many' }; await auditEvent(me.accountId, 'talk.proposed', { talk: r.id }); return { ok: true };
@@ -34,7 +34,7 @@ export async function propose(me: Me, t: TalkIn): Promise<{ ok: true } | { ok: f
 /** Before a time is set he takes it back and it is gone; after, he calls it off and the men who said they were coming are told why. */
 export async function withdraw(me: Me, id: string, why: string): Promise<{ ok: true; off: boolean } | { ok: false; reason: No }> {
   must(me, 'expert'); if ((await op().query(`DELETE FROM operational.pro_talks WHERE id = $1 AND author_id = $2 AND status <> 'scheduled'`, [id, me.accountId])).rowCount) { await auditEvent(me.accountId, 'talk.withdrawn', { talk: id }); return { ok: true, off: false }; }
-  const w = why.trim(); if (w.length < 3 || w.length > 200) return { ok: false, reason: 'no_note' };
+  const w = why.trim(); if (w.length < 3 || w.length > 200) return { ok: false, reason: 'no_note' }; if (leadsOut(w)) return { ok: false, reason: 'leads_out' }; // men read it
   const done = await callOff(w, 'e.talk_id = $2 AND EXISTS (SELECT 1 FROM operational.pro_talks t WHERE t.id = e.talk_id AND t.author_id = $3)', [id, me.accountId]); if (!done.length) return { ok: false, reason: 'gone' };
   await auditEvent(me.accountId, 'talk.called_off', { talk: id }); return { ok: true, off: true };
 }

@@ -36,7 +36,7 @@
         {:else}<p>He gave no registration number.</p>{/if}
         <form method="POST" action="?/check" class="fields"><input type="hidden" name="id" value={s.id} />
           <fieldset><legend>What the register says</legend>{#each Object.entries(FOUND) as [v, w] (v)}<label class="tick"><input type="radio" name="result" value={v} required /> {w[0].toUpperCase() + w.slice(1)}</label>{/each}</fieldset>
-          <label>Note (never the number)<input name="note" required maxlength="300" /></label>
+          <label>Note (he can read this; never the number)<input name="note" required maxlength="300" /></label>
           <button>Save the check of {s.handle}</button></form>
       </section>
     {:else}<p>Nothing is due.</p>{/each}

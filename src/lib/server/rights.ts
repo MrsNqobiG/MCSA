@@ -1,4 +1,4 @@
-import { lessonsExport } from './pro-lessons';
+import { lessonsExport, letGoOfPartners } from './pro-lessons';
 import { talksExport } from './pro-talks';
 import { thanksExport } from './staff-thanks';
 import { rolesAskedFor } from './approvals';
@@ -298,6 +298,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
     await keepYesesOf(op, id); // F15
     await forgetBookingNotices(op, id); // F21
+    await letGoOfPartners(op, id); // F263
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);
   }

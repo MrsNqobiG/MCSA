@@ -27,6 +27,14 @@ describe.skipIf(!HAVE_DB)('grootman awards (Tier 1)', () => {
   it('fewer than four could have suggested: what they picked is not used, so he cannot work out who did', async () => {
     const g = await man(), m = await man(); await pair(g, m); await say(m, g, N[3]); expect((await mine(g))[0].name).toBe(N[0]); // the app's own pick, whatever he said
   });
+  it('F265: only men who could suggest while the picks were open count: not a paused, blocked or leaving one, and not one who came since', async () => {
+    const g = await man(), m = await man(), others = [await man(), await man(), await man()]; await pair(g, m); for (const o of others) await pair(o, await man()); const all = async () => { await db.query('DELETE FROM operational.grootman_awards'); return (await mine(g))[0].name; };
+    await say(m, g, N[5]); expect(await all()).toBe(N[5]); // four could; the app's own picks for four grootmen never reach the last name
+    const { rows } = await db.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref) VALUES ($1, 'member', $2) RETURNING id`, [m.id, others[0].h]); expect(await all()).not.toBe(N[5]); await db.query('DELETE FROM operational.reports WHERE id = $1', [rows[0].id]); expect(await all()).toBe(N[5]);
+    await db.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [g.id, others[1].id]); expect(await all()).not.toBe(N[5]); await db.query('DELETE FROM operational.dm_blocks WHERE blocker_id = $1', [g.id]);
+    await db.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [others[2].id]); expect(await all()).not.toBe(N[5]); await db.query('UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1', [others[2].id]);
+    await db.query(`UPDATE operational.mentorship SET created = '2031-02-01T08:00:00+02' WHERE grootman_id = $1`, [others[0].id]); expect(await all()).not.toBe(N[5]); await db.query(`UPDATE operational.mentorship SET created = '2031-01-31T23:00:00+02' WHERE grootman_id = $1`, [others[0].id]); expect(await all()).toBe(N[5]);
+  });
   it('only his own men and other grootmen may suggest; never himself, a stranger, a man he no longer walks with, or past a block', async () => {
     const g = await man(), o = await man(), m = await man(), x = await man(); await pair(g, m); await pair(o, await man());
     expect(await say(x, g, N[0])).toEqual({ ok: false, reason: 'nobody' }); expect(await say(m, o, N[0])).toEqual({ ok: true, skipped: 1 }); expect(await say(g, g, N[0])).toEqual({ ok: true, skipped: 1 }); expect(await say(m, g, 'A name nobody read')).toEqual({ ok: true, skipped: 1 });

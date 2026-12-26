@@ -18,7 +18,7 @@
   {#if data.down}<p class="box" role="alert">This page could not be loaded. Open it again in a moment.</p>
   {:else}
     <p>When a man changes his post, everyone sees "Edited". What it said before is kept from everyone. If you need it to help him, ask here. A moderator decides.</p>
-    <p>If he is in danger, don't wait for this. <a href="/help">Open the help numbers</a>.</p>
+    <p>If he is in danger, don't wait for this. <a href="/help" data-sveltekit-reload>Open the help numbers</a>.</p>
     {#if data.about}
       <h2>The post by {data.about.handle}, as it is now</h2>
       <p class="box words">{data.about.body}</p>

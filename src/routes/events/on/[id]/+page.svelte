@@ -32,6 +32,16 @@
       {:else}<p><a href="/signin">Sign in</a> to say you're coming.</p>{/if}
       <a class="back" href="/events/on/{e.id}/calendar" download>Add to my calendar</a>
       <p>Your calendar will show the event's name.</p>
+      {#if e.tickets && !e.place}
+        <h2>Before you join</h2>
+        <!-- F264: what joining gives away. ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ for the lines on recording. -->
+        <ul class="join">
+          <li>It opens another website, not MCSA. That website can see your phone's internet address.</li>
+          <li>Don't use your real name there. Keep your camera and microphone off.</li>
+          <li>{#if !e.talk}We were not told if it is recorded. Take it that it can be.{:else if e.talk.recorded}<b>This talk may be recorded.</b> Only the professional may be recorded, never the men.{:else}The professional has said no to recording it. We can't stop another man recording his own screen.{/if}</li>
+          {#if e.talk}<li>{e.talk.questions ? 'You may ask questions. A moderator reads each one first.' : 'There are no questions in this talk.'}</li>
+          <li>If you can't hear it: {e.talk.wordsPlan}</li>{/if}
+        </ul>{/if}
       {#if e.tickets}<a class="back" href={e.tickets} rel="noopener noreferrer">{e.kind === 'Talk' ? 'Where to join' : 'Tickets'} (opens another website)</a>{/if}
       {#if e.place}<a class="back" href="https://www.google.com/maps/search/?api=1&query={encodeURIComponent(`${e.place}, ${e.province}`)}" rel="noopener noreferrer">Directions (opens Google Maps)</a>{/if}
       {#if e.place}<h2>Before you go</h2><p>Tell someone where you are going. You can leave at any time, and you owe nobody a reason.</p>{/if}
@@ -41,6 +51,7 @@
 </main>
 
 <style>
+  .join { margin: 0; padding-left: 20px; display: grid; gap: 8px; overflow-wrap: anywhere; }
   .about { white-space: pre-line; overflow-wrap: anywhere; }
   dl { margin: 0; display: grid; gap: 4px; }
   dt { font-weight: 700; }

@@ -2,6 +2,7 @@
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainForms from '$lib/PlainForms.svelte';
+  import { SENSITIVE } from '$lib/lesson-says';
   let { data, form } = $props();
   const r = $derived(form && 'read' in form ? form.read : null);
 </script>
@@ -25,7 +26,7 @@
       <label>Name of the lesson<input name="title" required maxlength={data.most.title} value={r.title} /></label>
       <label>Your outline<textarea name="body" rows="14" maxlength={data.most.body}>{r.body}</textarea></label>
       <label>Sources: name the paper, who wrote it and when<textarea name="sources" rows="3" required maxlength={data.most.sources}>{r.sources}</textarea></label>
-      <label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={r.sensitive} /> Sensitive: it is about anger, alcohol or debt. A clinician must look at it too.</label>
+      <label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={r.sensitive} /> Sensitive: it is about {SENSITIVE}. A clinician must look at it too.</label>
       <label class="tick"><input type="checkbox" name="rights" value="yes" /> I hold the rights to use this paper here.</label>
       <button>Save as a draft</button>
     </form>

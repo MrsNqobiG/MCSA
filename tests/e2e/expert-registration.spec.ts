@@ -12,7 +12,7 @@ test('due now, then what the admin found and when the next one is', async ({ pag
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const id = (await db.query('SELECT id FROM operational.accounts WHERE handle = $1', [handle])).rows[0].id, main = page.locator('main');
   try {
     await page.goto('/expert'); await page.getByRole('link', { name: 'Your registration check' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your registration check'); await expect(main).toContainText('every 6 months'); await clean();
-    await db.query(`INSERT INTO operational.register_checks (account_id, checked_by, result, note, checked_at) VALUES ($1, $1, 'changed', 'A synthetic note.', now() + interval '1 second')`, [id]);
+    await db.query(`INSERT INTO operational.register_checks (account_id, checked_by, result, note, note_shown, checked_at) VALUES ($1, $1, 'changed', 'A synthetic note.', true, now() + interval '1 second')`, [id]);
     await page.reload(); await expect(main).toContainText('Something on the register had changed.'); await expect(main).toContainText('What the admin wrote: A synthetic note.'); await expect(main).toContainText('Your next check is due on'); await expect(main).toContainText('Nothing changes by itself'); await clean();
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await clean(); await page.getByRole('link', { name: 'Write to the team' }).click(); await expect(page).toHaveURL(/\/settings\/contact$/);
   } finally { await db.query('DELETE FROM operational.register_checks WHERE account_id = $1', [id]); await db.end(); }

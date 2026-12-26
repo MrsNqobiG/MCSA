@@ -75,6 +75,7 @@ export const lines = {
   lookAnswered: () => 'Your second look has an answer. Open this to read it.',
   lessonApproved: () => 'Another professional said yes to your lesson. An admin looks at it next.',
   lessonBack: () => 'Your lesson came back with a note.',
+  lessonDown: () => 'Your lesson was taken off the men’s page. The note says why.',
   lessonLive: () => 'Your lesson is live. Men can read it now.',
   talkReturned: () => 'Your live talk came back with a note.',
   talkPlanned: () => 'Your live talk has a time. Men can see it now.',

@@ -62,7 +62,8 @@
       <label>For the men. An alert that points to it says nothing private.<textarea readonly rows="12">{data.drafts?.men}</textarea></label>
       <ul class="rows">
         {#each [['regulator', 'The Regulator', f.regulatorAt], ['men', 'The men', f.menAt]] as const as [who, name, when] (who)}
-          <li data-told={who}><b>{name}: {when ? `told, ${at(when)}` : 'not told yet'}</b>{#if !when && open}<form method="POST" action="?id={data.id}&/told" class="fields">{@render hidden(who)}<input type="hidden" name="who" value={who} /><label>When you told them<input type="datetime-local" name="at" required max={data.now} value={data.now} /></label><button class="ghost">{who === 'men' ? 'I told the men' : 'I told the Regulator'}</button></form>{/if}</li>
+          <li data-told={who}><b>{name}: {when ? `told, ${at(when)}` : 'not told yet'}</b>{#if !when && open}<form method="POST" action="?id={data.id}&/told" class="fields">{@render hidden(who)}<input type="hidden" name="who" value={who} /><label>When you told them<input type="datetime-local" name="at" required max={data.now} value={data.now} /></label><button class="ghost">{who === 'men' ? 'I told the men' : 'I told the Regulator'}</button></form>
+          {:else if when && open}<details><summary>Put this time right</summary><form method="POST" action="?id={data.id}&/told" class="fields">{@render hidden(who)}<input type="hidden" name="who" value={who} /><label>When you told {who === 'men' ? 'the men' : 'the Regulator'}<input type="datetime-local" name="at" required max={data.now} /></label><p>The time there now stays on the incident's steps.</p><button class="ghost">Save the right time</button></form></details>{/if}</li>
         {/each}
       </ul>
       {#if f.delay}<p class="box">Why somebody is not told yet: {f.delay}</p>{/if}

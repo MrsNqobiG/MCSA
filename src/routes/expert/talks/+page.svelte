@@ -39,9 +39,10 @@
     <label>How many minutes<input type="number" name="minutes" inputmode="numeric" required min="15" max="180" value={typed.minutes ?? '45'} /></label>
     {@render pick('kind', 'Voice or video?', [['audio', 'Voice only (uses less data)'], ['video', 'Video']])}
     <label>How a man who can’t hear follows it<input name="wordsPlan" required maxlength="300" value={typed.wordsPlan ?? ''} /></label>
-    <p>For example: captions while you talk, or a written copy the same day.</p>
+    <p>For example: captions while you talk, or a written copy the same day. Men read these words.</p>
     {@render pick('questions', 'May men ask questions?', [['yes', 'Yes. A moderator reads each one before you see it'], ['no', 'No']])}
-    {@render pick('mayRecord', 'May it be recorded?', [['yes', 'Yes, for men who miss it'], ['no', 'No']])}
+    {@render pick('mayRecord', 'May it be recorded?', [['yes', 'Yes, me only, for men who miss it'], ['no', 'No']])}
+    <p>Only you may be recorded, never the men: not their names, faces, voices or questions. Men are told before they join.</p>
     <button>Send it to an admin</button>
   </form>
   <a class="back" href="/expert/profile">Your profile</a>

@@ -9,10 +9,10 @@ import { lines, notify } from './notifications';
 export const EVENT_KINDS = { conference: 'Conference', talk: 'Talk', braai: 'Braai', watch: 'Watch together', play: 'Play together', walk: 'Walk' } as const;
 export type EventKind = keyof typeof EVENT_KINDS;
 export interface EventIn { kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: Date; to: Date }
-export interface EventCard { id: string; kind: string; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: string; to: string; off: string | null; coming: boolean; came: boolean; checkIn: 'soon' | 'open' | 'over' }
-type Row = { id: string; kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets_url: string | null; starts_at: Date; ends_at: Date; off_reason: string | null; mine?: boolean; came?: boolean };
+export interface EventCard { id: string; kind: string; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: string; to: string; off: string | null; coming: boolean; came: boolean; checkIn: 'soon' | 'open' | 'over'; talk: { recorded: boolean; questions: boolean; wordsPlan: string } | null }
+type Row = { id: string; kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets_url: string | null; starts_at: Date; ends_at: Date; off_reason: string | null; mine?: boolean; came?: boolean; recorded?: boolean | null; questions?: boolean; words_plan?: string };
 const COLS = 'e.id, e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets_url, e.starts_at, e.ends_at, e.off_reason';
-const card = (r: Row): EventCard => ({ id: r.id, kind: EVENT_KINDS[r.kind], title: r.title, about: r.about, host: r.host, province: r.province, place: r.place, tickets: r.tickets_url, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), off: r.off_reason, coming: r.mine === true, came: r.came === true,
+const card = (r: Row): EventCard => ({ id: r.id, kind: EVENT_KINDS[r.kind], title: r.title, about: r.about, host: r.host, province: r.province, place: r.place, tickets: r.tickets_url, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), off: r.off_reason, coming: r.mine === true, came: r.came === true, talk: typeof r.recorded === 'boolean' ? { recorded: r.recorded, questions: r.questions === true, wordsPlan: r.words_plan ?? '' } : null,
   checkIn: r.off_reason || r.ends_at.getTime() < Date.now() ? 'over' : Date.now() < r.starts_at.getTime() + PRESENT_MIN * 60_000 ? 'soon' : 'open' });
 /** showing up counts after 15 minutes there (operator, 25 Oct), so the host's code works only from then until the end */
 export const PRESENT_MIN = 15;
@@ -29,7 +29,7 @@ export async function nextEvents(me: string | null, province: string | null, kin
 }
 export async function anyEvents(): Promise<boolean> { return (await getPool('operational').query('SELECT 1 FROM operational.events WHERE ends_at > now() LIMIT 1')).rowCount === 1; }
 export async function oneEvent(me: string | null, id: string): Promise<EventCard | null> {
-  const r = (await getPool('operational').query(`SELECT ${COLS}, ${MINE} FROM operational.events e WHERE e.id = $2`, [me, id])).rows[0];
+  const r = (await getPool('operational').query(`SELECT ${COLS}, ${MINE}, t.may_record AS recorded, t.questions, t.words_plan FROM operational.events e LEFT JOIN operational.pro_talks t ON t.id = e.talk_id WHERE e.id = $2`, [me, id])).rows[0];
   return r ? card(r) : null;
 }
 export async function setComing(me: string, id: string, on: boolean): Promise<boolean> {

@@ -38,7 +38,7 @@ export async function recordRecheck(admin: { accountId: string; role: string }, 
   let done = false;
   try {
     await c.query('BEGIN'); await c.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR UPDATE', [expertId]);
-    done = !!(await c.query(`INSERT INTO operational.register_checks (account_id, checked_by, result, note) SELECT a.id, $2, $3, $4 FROM operational.accounts a WHERE a.id = $1 AND ${RECHECK_DUE}`, [expertId, admin.accountId, result, note.trim()])).rowCount;
+    done = !!(await c.query(`INSERT INTO operational.register_checks (account_id, checked_by, result, note, note_shown) SELECT a.id, $2, $3, $4, true FROM operational.accounts a WHERE a.id = $1 AND ${RECHECK_DUE}`, [expertId, admin.accountId, result, note.trim()])).rowCount;
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   if (!done) return { ok: false, reason: 'not_due' };
@@ -49,8 +49,8 @@ export async function recordRecheck(admin: { accountId: string; role: string }, 
 export interface MyCheck { on: string | null; next: string | null; due: boolean; result: Found | null; note: string | null }
 export async function myRecheck(me: string): Promise<MyCheck | null> {
   const r = (await getPool('operational').query(
-    `SELECT ${LAST} AS checked, ${LAST} + interval '${RECHECK_MONTHS} months' AS next, ${RECHECK_DUE} AS due, k.result, k.note FROM operational.accounts a
-       LEFT JOIN LATERAL (SELECT result, note FROM operational.register_checks x WHERE x.account_id = a.id ORDER BY x.checked_at DESC LIMIT 1) k ON true WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified'`, [me])).rows[0];
+    `SELECT ${LAST} AS checked, ${LAST} + interval '${RECHECK_MONTHS} months' AS next, ${RECHECK_DUE} AS due, k.result, CASE WHEN k.note_shown THEN k.note END AS note FROM operational.accounts a
+       LEFT JOIN LATERAL (SELECT result, note, note_shown FROM operational.register_checks x WHERE x.account_id = a.id ORDER BY x.checked_at DESC LIMIT 1) k ON true WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified'`, [me])).rows[0];
   return r ? { on: r.checked?.toISOString() ?? null, next: r.next?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null } : null;
 }
 /** s23: the checks on his own registration */

@@ -1,4 +1,5 @@
 import cfg from '../../../config/paper-topics.v0.json';
+import topics from '../../../config/sensitive-lessons.v0.json';
 import { THEMES } from '../goals.js';
 
 /** F249 (PR-38) — headings and common words out of a paper, by fixed rules. No AI, nothing kept: the paper is read once, for him, and forgotten. */
@@ -31,7 +32,7 @@ export function outline(paper: string): Outline {
   const count = new Map<string, number>(); for (const w of wordsOf(lines.join('\n'))) count.set(w, (count.get(w) ?? 0) + 1);
   const words = [...count].filter(([w, n]) => w.length > 3 && n > 1 && !LEAVE.has(w)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 10).map(([w]) => w);
   const score = Object.entries(cfg.topics).map(([id, list]) => ({ id, n: list.reduce((s, w) => s + (count.get(w) ?? 0), 0) })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
-  // only a nudge: he ticks it or not, and the two who read the lesson decide
-  const sensitive = ['alcohol', 'anger', 'angry', 'debt', 'violence', 'abuse', 'suicide'].some((w) => (count.get(w) ?? 0) > 1);
+  // one mention is enough. Only a nudge: he ticks it or not, and the two who read the lesson decide
+  const sensitive = topics.words.some((w) => count.has(w));
   return { headings, words, topics: score.slice(0, 2).map((x) => THEMES.find((t) => t.id === x.id)!.name), sensitive };
 }

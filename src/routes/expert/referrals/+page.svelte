@@ -19,7 +19,7 @@
   {#if data.down}<p class="box" role="alert">This page could not be loaded. Open it again in a moment.</p>
   {:else}
     <p>For a man who would be better helped by a colleague. He is asked first. If he says yes, your colleague gets the name he uses here and your name, and nothing else. He still books himself.</p>
-    <p>If he is in danger, don't use this. <a href="/help">Open the help numbers</a>.</p>
+    <p>If he is in danger, don't use this. <a href="/help" data-sveltekit-reload>Open the help numbers</a>.</p>
     <h2>Ask a man</h2>
     {#if !data.can.length}<p>You have no confirmed session to pass on. Each man is asked once per session.</p>
     {:else if !data.names.length}<p>Men can't book any of your colleagues right now.</p>

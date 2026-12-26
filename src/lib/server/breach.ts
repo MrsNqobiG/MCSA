@@ -2,6 +2,7 @@ import cfg from '../../../config/breach-notice.v0.json';
 import { getPool, storeConfigured } from './db';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
+import { WHEN } from '$lib/sa-time';
 
 /**
  * N64 (F240) — the breach file of an incident (Resilience AD6). The app counts the time and prepares two drafts. A person decides if it was
@@ -38,15 +39,16 @@ export async function packs(me: Me): Promise<{ what: string; since: string; aler
 }
 type Row = { facts_enc: Buffer | null; decision: string | null; regulator_at: Date | null; men_at: Date | null; started_at: Date };
 /** One change, with its step on the incident, while the incident is open and may touch men's data. */
-async function change(me: Me, id: string, kind: string, ok: (r: Row) => Out, set: string, values: unknown[], words: string | null): Promise<Out> {
+async function change(me: Me, id: string, kind: string, ok: (r: Row) => Out, set: string, values: unknown[], words: string | null | ((r: Row) => string | null)): Promise<Out> {
   admin(me); const c = await getPool('operational').connect();
   try {
     await c.query('BEGIN');
     const i = (await c.query(`SELECT started_at FROM operational.incidents WHERE id = $1 AND closed_at IS NULL AND personal_data = 'maybe' FOR UPDATE`, [id])).rows[0]; if (!i) { await c.query('ROLLBACK'); return 'gone'; }
     await c.query('INSERT INTO operational.breach_files (incident_id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
-    const no = ok({ ...(await c.query('SELECT * FROM operational.breach_files WHERE incident_id = $1', [id])).rows[0], ...i }); if (no !== 'ok') { await c.query('ROLLBACK'); return no; }
+    const was: Row = { ...(await c.query('SELECT * FROM operational.breach_files WHERE incident_id = $1', [id])).rows[0], ...i }, no = ok(was); if (no !== 'ok') { await c.query('ROLLBACK'); return no; }
+    const said = typeof words === 'function' ? words(was) : words;
     await c.query(`UPDATE operational.breach_files SET ${set} WHERE incident_id = $1`, [id, ...values]);
-    await c.query('INSERT INTO operational.incident_steps (incident_id, by_id, kind, words_enc) VALUES ($1, $2, $3, $4)', [id, me.accountId, kind, words ? encryptField(words) : null]); await c.query('COMMIT');
+    await c.query('INSERT INTO operational.incident_steps (incident_id, by_id, kind, words_enc) VALUES ($1, $2, $3, $4)', [id, me.accountId, kind, said ? encryptField(said) : null]); await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   await auditEvent(me.accountId, 'incident.breach', { incident: id, kind }); return 'ok'; // never the words
 }
@@ -59,9 +61,9 @@ export async function decide(me: Me, id: string, breach: boolean, why: string): 
   const t = text(why), d = breach ? 'breach' : 'no_breach'; if (!t) return 'bad_words';
   return change(me, id, breach ? 'breach_yes' : 'breach_no', (r) => (!r.facts_enc ? 'facts_first' : r.decision === d || (!breach && (r.regulator_at || r.men_at)) ? 'same' : 'ok'), 'decision = $2, why_enc = $3, decided_by = $4, decided_at = now()', [d, encryptField(t), me.accountId], t);
 }
-/** He told them himself, outside the app, at this time. */
+/** He told them himself, outside the app, at this time. A mistyped time can be put right while the incident is open: the time before stays on its steps. */
 export async function told(me: Me, id: string, who: Told, at: Date): Promise<Out> {
   const col = who === 'men' ? 'men_at' : 'regulator_at'; if (Number.isNaN(at.getTime()) || at.getTime() > Date.now()) return 'bad_time';
-  return change(me, id, `${who}_told`, (r) => (r.decision !== 'breach' ? 'decide_first' : r[col] ? 'same' : at < r.started_at ? 'bad_time' : 'ok'), `${col} = $2`, [at], null);
+  return change(me, id, `${who}_told`, (r) => (r.decision !== 'breach' ? 'decide_first' : r[col]?.getTime() === at.getTime() ? 'same' : at < r.started_at ? 'bad_time' : 'ok'), `${col} = $2`, [at], (r) => (r[col] ? `The time was put right. Before, it said ${WHEN.format(r[col])}.` : null));
 }
 export async function sayDelay(me: Me, id: string, why: string): Promise<Out> { const t = text(why); return t ? change(me, id, 'breach_delay', (r) => (r.decision !== 'breach' ? 'decide_first' : 'ok'), 'delay_enc = $2', [encryptField(t)], t) : 'bad_words'; }

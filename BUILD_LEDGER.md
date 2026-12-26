@@ -8308,3 +8308,10 @@ GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against pag
 - **CAUSE:** the test took the button's place before the press and again while it was held down. The press itself moves it 1.55 px (the comment said under 1), so half a pixel was left. The page is steady: at the test's width the link moves 0.00 px in all five states.
 - **FIX:** the test takes the press out of the sum. Same limit of 2 px; the largest move in 25 runs is now 0.16. With the old fault put back (the list missing until the check ends) all five still fail, by about 1,330 px.
 GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way when the check ends")
+
+### G103 — Five more demo pages: a live talk, a recorded talk, sharing a story, session messages, research codes (26 Dec 2026)
+- **Limits first:** these are demos. Nothing plays, nothing is sent or kept, no consent is recorded, and the content is made up. Not tried on a real phone. The words are COPY-UNREVIEWED; those on sharing a story ("Leave out how anyone was hurt") are also CLINICIAN-UNSIGNED.
+- `/demo/live-talk` (BM-17), `/demo/recorded-talk` (BM-18), `/demo/share-story` (BM-43), `/demo/session-messages` (MS-23) and `/admin/demo/research-codes` (RS-06). The story page has no box to type a story in: nobody would read it.
+- **DEFECT (on the demo pages already built):** beside a long answer the short word on the left broke in half at 320 px: "You" into "Yo" and "u" on `/grootman/demo/talk`. A word there now stays whole, at 200% text too.
+- **Tracker rows still "not found" (57):** help, care, worried flags, the Net, the helpline list and USSD help (the Crisis builder's, some waiting for the operator on keeping a phone number); SMS reminders (ST-09), for the same reason; and X-21 (short messages after a tap), which is a behaviour and not a page. Rows marked "stub" or "test-only" have not been checked again here.
+GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spec.ts` (no word broken in two)

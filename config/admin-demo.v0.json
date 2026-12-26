@@ -1831,6 +1831,65 @@
         }
       ]
     },
+    "research-codes": {
+      "code": "RS-06",
+      "group": "Research and numbers",
+      "title": "Whose code is whose",
+      "lede": "One person keeps this list, and never the one who reads the answers. The figures are made up; there are no codes yet.",
+      "blocks": [
+        {
+          "h": "Codes",
+          "rows": [
+            [
+              "Given out",
+              "40"
+            ],
+            [
+              "Still joined to a man",
+              "33"
+            ]
+          ]
+        },
+        {
+          "h": "Men who left a study",
+          "rows": [
+            [
+              "Links still to destroy",
+              "2"
+            ],
+            [
+              "Destroyed this month",
+              "5"
+            ]
+          ]
+        },
+        {
+          "h": "Destroying a link",
+          "text": [
+            "Once the link between a man and his code is destroyed, nobody can put it back, not even here."
+          ]
+        },
+        {
+          "h": "Who may see what",
+          "rows": [
+            [
+              "This page",
+              "Codes and accounts, no answers"
+            ],
+            [
+              "The one who reads the answers",
+              "Codes and answers, no accounts"
+            ]
+          ]
+        }
+      ],
+      "act": "Destroy the two links",
+      "after": "This is a demo, so there was no link to destroy.",
+      "link": [
+        "who-said-yes",
+        "Who said yes to research"
+      ]
+    },
     "health-study": {
       "code": "RS-07",
       "group": "Research and numbers",

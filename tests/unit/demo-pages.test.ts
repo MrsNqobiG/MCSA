@@ -41,6 +41,19 @@ describe('G65: demo screens', () => {
     expect(new Set(routes).size).toBe(ROLES.length * 2);
     for (const f of routes) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/actions|getPool|fetch\(/);
   });
+  it('G103: a tracker row that says "demo" at a demo page really has one; and the last five are built', () => {
+    const rows = JSON.parse(fs.readFileSync('config/screens-612.v0.json', 'utf8')).entries as Record<string, { status: string; evidence?: string }>;
+    const at = new Map(every.map((e) => [e.at, e.p.code])); // two entries may share a page (X-36 and MD-02)
+    let seen = 0;
+    for (const [code, r] of Object.entries(rows)) {
+      const url = r.status === 'demo' && /^(\/(?:\w+\/)?demo\/[\w-]+)/.exec(r.evidence ?? '')?.[1];
+      if (!url) continue;
+      seen++;
+      expect(at.has(url), `${code} → ${url}`).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(150);
+    for (const code of ['BM-17', 'BM-18', 'BM-43', 'MS-23', 'RS-06']) { expect(rows[code]?.status, code).toBe('demo'); expect([...at.values()], code).toContain(code); }
+  });
   it('with no page named it lists them all, and an unknown name is not found', () => {
     for (const s of sets) {
       const { groups, page } = openDemo(s, undefined);

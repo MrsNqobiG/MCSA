@@ -2169,6 +2169,31 @@
       "status": "partly",
       "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts",
       "note": "the line is on the About page; beside the help numbers it belongs to the Crisis builder"
+    },
+    "BM-17": {
+      "status": "demo",
+      "evidence": "/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; no stream, no captions and no way to count 15 minutes exist"
+    },
+    "BM-18": {
+      "status": "demo",
+      "evidence": "/demo/recorded-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; there is no recording and no player"
+    },
+    "BM-43": {
+      "status": "demo",
+      "evidence": "/demo/share-story — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; no story can be typed, and no consent is recorded, because no consent purpose for stories exists yet; needs a clinician's review step first"
+    },
+    "MS-23": {
+      "status": "demo",
+      "evidence": "/demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built"
+    },
+    "RS-06": {
+      "status": "demo",
+      "evidence": "/admin/demo/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; no research IDs exist, and a separate custodian role does not either"
     }
   }
 }

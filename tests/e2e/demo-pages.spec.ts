@@ -38,6 +38,11 @@ for (const { name, set, from, enter } of SETS) test(`the demos for ${name}`, asy
     await expect(page.locator(`main[data-screen-code="${p.code}"] h1`), slug).toHaveText(p.title);
     expect(await page.locator('a, button').first().getAttribute('href'), 'help comes first').toBe('/help');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `${slug} overflows at 320 px`).toBe(false);
+    expect(await page.locator('main dt').evaluateAll((all) => all.flatMap((e) => [...e.childNodes].filter((t) => t.nodeType === 3).flatMap((t) => [...(t as Text).data.matchAll(/[^\s\-–/]+/g)].filter((m) => {
+      const r = document.createRange();
+      r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+      return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1;
+    }).map((m) => m[0])))), `${slug}: a word broken in two`).toEqual([]);
     const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     expect(axe.violations.map((v) => `${slug} ${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
     if (!p.act) continue;

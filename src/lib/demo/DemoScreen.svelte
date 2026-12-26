@@ -71,6 +71,7 @@
   .links { gap: 0; }
   dl div { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
   dl div + div { border-top: 1px solid var(--lk-hair); }
+  dt { overflow-wrap: break-word; } /* G103: beside a long answer, "You" broke into "Yo" and "u" */
   dd { text-align: right; font-weight: 700; }
   textarea { width: 100%; }
   .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */

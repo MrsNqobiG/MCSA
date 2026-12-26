@@ -3,12 +3,12 @@
   "totals": {
     "works": 154,
     "partly": 87,
-    "demo": 226,
+    "demo": 231,
     "listed-built": 8,
     "code+test": 14,
-    "code-only": 20,
-    "test-only": 7,
-    "not-found": 58,
+    "code-only": 17,
+    "test-only": 6,
+    "not-found": 57,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -1661,10 +1661,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/share-story — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; no story can be typed, and no consent is recorded, because no consent purpose for stories exists yet; needs a clinician's review step first"
     },
     {
       "code": "N26",
@@ -1694,10 +1694,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/events/[id]/+page.svelte",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; no stream, no captions and no way to count 15 minutes exist"
     },
     {
       "code": "BM-18",
@@ -1705,10 +1705,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/recorded-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; there is no recording and no player"
     },
     {
       "code": "BM-40",
@@ -2783,10 +2783,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/messages-batch-08-part3.spec.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built"
     },
     {
       "code": "MS-24",
@@ -5973,10 +5973,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; no research IDs exist, and a separate custodian role does not either"
     },
     {
       "code": "RS-07",

@@ -100,7 +100,9 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
       await owner.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2)`, [post, who.accountId]);
       await owner.query(`INSERT INTO operational.notifications (account_id, kind, text, ref, read_at) SELECT $1, 'System', $2 || ' ' || n, 'a-staff-ref', CASE WHEN n = 1 THEN now() END FROM generate_series(1, 60) n`, [who.accountId, words]);
     }
+    await owner.query(`INSERT INTO operational.posts (account_id, room_id, body, visibility) VALUES ($1, 'father', 'for trusted men', 'trusted')`, [a.accountId]);
     const file = await rights.exportData(a.accountId);
+    expect(file.posts).toEqual([expect.objectContaining({ body: 'for trusted men', visibility: 'trusted', rally_opened_at: null, rally_declined_at: null })]);
     expect(file.reportsYouMade).toEqual([{ about: 'post', which: post, roomId: 'father', yourWords: 'my words', at: expect.any(Date) }]);
     expect(file.lessons).toEqual([{ lesson: 'my ', done: 3, updatedAt: expect.any(Date) }]);
     expect(file.ralliesYouAskedFor).toEqual([{ postId: post, at: expect.any(Date) }]);
@@ -112,6 +114,15 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     await owner.query(`DELETE FROM operational.reports WHERE reporter_account_id = ANY($1)`, [[a.accountId, b.accountId]]);
   });
 
+  it('a professional gets the name of the document they uploaded, never where it is kept', async () => {
+    const a = await man();
+    await owner.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band) VALUES ($1, 'Counsellor', '1-3')`, [a.accountId]);
+    await owner.query(`INSERT INTO operational.expert_credentials (account_id, kind, original_name, mime, bytes, sha256, storage_path) VALUES ($1, 'certificate', 'my-certificate.pdf', 'application/pdf', 9, repeat('a', 64), 'kept/here')`, [a.accountId]);
+    const file = await rights.exportData(a.accountId);
+    expect(file.expertFile?.credentials).toEqual([{ kind: 'certificate', fileName: 'my-certificate.pdf', mime: 'application/pdf', bytes: 9, uploaded_at: expect.any(Date) }]);
+    expect(JSON.stringify(file)).not.toContain('kept/here');
+  });
+
   it('his sign-in and his staff duty: that they are there and when, never a code, a key or a colleague\'s note', async () => {
     const a = await man(), admin = await man(), him = await man(), key = randomBytes(16).toString('base64url');
     expect((await rights.exportData(a.accountId)).staffDuty).toEqual({ timeBookedWithYou: [], onCall: null, readingPaused: [] });
@@ -121,8 +132,9 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     await owner.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 9)`, [a.accountId]);
     await owner.query(`UPDATE operational.staff_holds SET released_at = now(), released_by = $2, release_note = 'a colleague wrote this' WHERE account_id = $1`, [a.accountId, admin.accountId]);
     await owner.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time) VALUES ($1, $2, 'Call', 'Mon 5', '10:00')`, [him.accountId, a.accountId]);
+    await owner.query(`UPDATE operational.accounts SET mfa_enrolled_at = now() WHERE id = $1`, [a.accountId]);
     const file = await rights.exportData(a.accountId);
-    expect(file.signIn).toEqual({ recoveryCodes: [{ usedAt: expect.any(Date) }, ...Array(4).fill({ usedAt: null })], passkeys: [{ label: 'my phone', addedAt: expect.any(Date), lastUsedAt: null }] });
+    expect(file.signIn).toEqual({ twoStepSince: expect.any(Date), recoveryCodes: [{ usedAt: expect.any(Date) }, ...Array(4).fill({ usedAt: null })], passkeys: [{ label: 'my phone', addedAt: expect.any(Date), lastUsedAt: null }] });
     expect(file.staffDuty).toEqual({ timeBookedWithYou: [expect.objectContaining({ mode: 'Call', day: 'Mon 5', time: '10:00', status: 'requested' })], onCall: { active: false, backup: true }, readingPaused: [{ from: expect.any(Date), until: expect.any(Date) }] });
     const all = JSON.stringify(file);
     for (const never of [key, '$argon2', 'a colleague wrote this', 'decrypt_rate', admin.accountId, him.handle, him.accountId]) expect(all, never).not.toContain(never);

@@ -1713,6 +1713,11 @@
       "status": "partly",
       "evidence": "/expert/practice — tests/unit/pro-practice.test.ts, tests/e2e/pro-practice.spec.ts",
       "note": "F250: receive, claim, say why, first contact, still with him, and a claim that goes back. Made up, nothing kept. Not built: a practice log (who may see it is open), closing a ticket (the real page has no button for it), and practice for a professional who is not checked yet"
+    },
+    "X-35": {
+      "status": "works",
+      "evidence": "the notifications list — tests/e2e/honest-copy.spec.ts",
+      "note": "The false line is taken out in wire.js before a man can see it; the generated file still holds it, and nothing shows it"
     }
   }
 }

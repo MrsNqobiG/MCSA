@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 203,
+    "works": 204,
     "partly": 161,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 152,
+    "not-found": 151,
     "stub": 3,
     "not-started": 7,
     "blocked": 4,
@@ -6556,10 +6556,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the notifications list — tests/e2e/honest-copy.spec.ts",
+      "note": "The false line is taken out in wire.js before a man can see it; the generated file still holds it, and nothing shows it"
     },
     {
       "code": "CH-W1",

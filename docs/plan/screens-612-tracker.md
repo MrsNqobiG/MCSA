@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 203 |
+| works (checked) | 204 |
 | partly works | 161 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 152 |
+| not found in code | 151 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | blocked on a decision | 4 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 12 | 24 | 0 | 2 | 0 | 5 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 19 | 0 | 0 | 1 | 1 | 0 | 21 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 15 | 17 | 0 | 4 | 0 | 1 | 0 | 12 | 0 | 1 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 16 | 17 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -688,7 +688,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-24 | Staff status strip | [P] keep | partly works | set by hand | src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts — F220: on the shift page and the admin page; not on every staff page |
 | X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |
 | X-34 | No-JavaScript route to help | [B] keep | works (checked) | set by hand | /help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026) — both JavaScript-off tests |
-| X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | not found in code | text search |  |
+| X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | works (checked) | set by hand | the notifications list — tests/e2e/honest-copy.spec.ts — The false line is taken out in wire.js before a man can see it; the generated file still holds it, and nothing shows it |
 
 ## §12 Channels outside the app: WhatsApp and USSD
 

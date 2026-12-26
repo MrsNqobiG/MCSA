@@ -132,7 +132,7 @@ test('in Best experience the hero is a background on the server HTML, and Batter
   await setUp(page, 'light', 'best');
   await page.goto('/?screen=home');
   const bg = () => page.evaluate(() => { const e = document.querySelector('.lk-photo-bg'); return e ? getComputedStyle(e).backgroundImage : 'missing'; });
-  await expect.poll(bg).toContain('/look/today.');
+  await expect.poll(bg).toContain('/look/room-faith.'); // the evening behind Home's fire, since 25 Dec (G87)
   await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'saver'));
   expect(await bg()).toBe('none');
 });

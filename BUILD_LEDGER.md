@@ -8295,3 +8295,9 @@ GUARD: `tests/unit/not-him-log-out.test.ts`
 - DEFECT: when the log-out landed while the kept copy was being swapped for the marked one, the new copy was written to a phone that had just been cleared. Nothing is written once the log-out has landed.
 GUARD: `tests/unit/not-him-log-out.test.ts`, and on the real queue `tests/e2e/not-him-log-out.spec.ts`: one request, marked, and the next man on the phone neither sends it nor has it.
 - **Batch 1:** the final log-out commit, then PRs 103, 100, 101, 102, 122, 125, 126, 129, 130, 131, 132 and 124, each as approved. By hand: the three files above, and this log, joined entry by entry. L765 was written twice; the newer text (PR 103) stands.
+
+## L823 — the experts page lists every verified expert, and each can be found by name (26 Dec 2026)
+**Limits first:** search still shows at most 30 results (`MAX` in `src/lib/mockup-runtime/search.js`) and does not say there are more: an expert's name finds him, but "counsellor" shows only the first 30. Not changed here. The list is not paged, and the app does not compress it: 105 KB for 1,000 made-up experts on the real server build (115 KB in the review, with other made-up names), about 21 KB for 200. It needs pages before about 200 experts. Only a check of the list itself is kept as a test.
+- **DEFECT:** the list stopped at the first 100 names in alphabetical order. The experts page and search have only that list, so a verified expert after the 100th was on no page and in no search, and nothing said so. Found when the onboarding test failed in a test database holding more than 100.
+- **FIX (`src/lib/server/experts.ts`):** no cut-off. Each expert is let in by a person's decision, so the list grows slowly.
+- GUARD: `tests/tier1/experts.test.ts` (101 more experts: 92 were listed before, 101 now)

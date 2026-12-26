@@ -200,3 +200,10 @@ Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` 
 - **F224, for your information (25 Dec):** `src/app.css` has one new rule for `.plain-numbers .pn-num`, only when a man has bigger text on: at double size the number was wider than a 320 px screen, so it may now break between its groups of digits. `PlainNumbersBlock.svelte` itself is not changed. If you would rather have it in the component, move it there and take the rule out.
 
 - **A demo label on a help request (AD-16, F244, 26 Dec):** in a hallway test "I'm not safe" must show the real numbers and a clearly labelled demo ticket (operator decisions, "Hallway test: no live crisis"). `/admin/demo` cannot do this: tickets are yours. Suggestion: when `clinicalRules().mode === 'demo'`, mark the ticket as a demo one where it is made, and show that word on the on-call desk and in the man's line. Until then `/admin/demo` tells the presenter that requests are not marked.
+
+## Sign-in and the way back in (F259, 26 Dec 2026)
+Both work (`tests/e2e/front-door.spec.ts`). Three small things on your page `/signin`, none urgent:
+- After a wrong passphrase his handle is gone and he types it again; `/recover` keeps it (`form.handle`).
+- The line that says it did not match has no `role="alert"`, so a screen reader does not say it; on `/recover` it does.
+- With no signal, `/signin`, `/recover` and `/mfa` do not say "Sign-in needs signal", which the screens list asks for.
+**Correction to the F220 note above:** since F257 the staff status line shows on `/expert` by itself, right after the help link. Only `/review` is without it: copy `src/routes/admin/+layout.svelte` and `+layout.server.ts` there to add it.

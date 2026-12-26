@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 207 |
-| partly works | 165 |
+| works (checked) | 210 |
+| partly works | 177 |
 | demo only | 5 |
-| built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 8 |
-| named in code, no test (unchecked) | 16 |
-| named in a test only | 9 |
-| not found in code | 149 |
+| built per the list on 1 Nov (unchecked since) | 6 |
+| named in code and tests (unchecked) | 7 |
+| named in code, no test (unchecked) | 7 |
+| named in a test only | 8 |
+| not found in code | 147 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | blocked on a decision | 4 |
@@ -27,17 +27,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 15 | 12 | 1 | 0 | 3 | 2 | 7 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 15 | 15 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 5 | 0 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 23 | 4 | 0 | 0 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 16 | 5 | 0 | 0 | 2 | 3 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 16 | 7 | 0 | 0 | 2 | 1 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 12 | 25 | 0 | 2 | 0 | 4 | 0 | 29 | 0 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 6 | 21 | 0 | 0 | 1 | 1 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 18 | 15 | 0 | 4 | 0 | 1 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
+| §8 Professional (pro) journey | 13 | 28 | 0 | 2 | 0 | 2 | 0 | 27 | 0 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 7 | 22 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 2 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 19 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 1 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -79,7 +79,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |
-| ON-18 | You're one of N majita (first map reveal) | [D] changed | named in a test only | text search | tests/unit/batch-04-part1.test.ts |
+| ON-18 | You're one of N majita (first map reveal) | [D] changed | partly works | set by hand | after a check-in — tests/e2e/after-checkin.spec.ts — F259: "You're one of N majita" from real numbers, rounded to five, with what he can do next under it. No link to the map there, and no national-only wording on a quiet day |
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
@@ -88,8 +88,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
 | ON-23 | Do-over result | [P] keep | not found in code | text search |  |
 | ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
-| /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
-| /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
+| /signin | Sign in | [B] keep | partly works | set by hand | /signin — tests/e2e/front-door.spec.ts, tests/e2e/passphrase-step.spec.ts — F259: the wrong passphrase, the same words when a handle does not exist, and in, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
+| /recover | Get back in | [B] changed | partly works | set by hand | /recover — tests/e2e/front-door.spec.ts — F259: a code works once, other phones are signed out, five new codes only with his passphrase, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N6 | Signed out (session expired or elsewhere) | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says "if you were signed in", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
@@ -277,8 +277,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-30 | Share how it went | [D] NEW | works (checked) | set by hand | /bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts — F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
-| /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |
-| HP-32 | Directory entry detail | [P] NEW | named in code, no test (unchecked) | text search | src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts |
+| /directory | Free services directory | [B] changed | partly works | set by hand | /directory — tests/e2e/directory.spec.ts — F259: works from the published file, with no scripts too; it stays empty until a person has checked entries by phone |
+| HP-32 | Directory entry detail | [P] NEW | partly works | set by hand | /directory/[id] — F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry |
 | N121 | Community partners directory | [D] moved | partly works | set by hand | /partners — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F253: partners with a live lesson are real and come first; the other three are made up and say so. Who vets a partner is open |
 | N122 | Partner profile | [D] moved | partly works | set by hand | /partners — tests/e2e/pro-lessons.spec.ts — F253: name, "Not a health professional", their lessons, and a report a person reads. Offer, cost, area and languages exist only for the made-up partners |
 
@@ -454,14 +454,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | E1 | Professional onboarding (your practice) | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | E2 | Verify credentials | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-02 | Prove it's you: ID, live selfie, reference | [D] keep | not found in code | text search |  |
-| /mfa/enrol | Set up your second factor | [B] keep | named in code, no test (unchecked) | route exists | src/routes/mfa/enrol/+page.svelte |
-| /mfa | Second-factor sign-in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/mfa/+page.svelte |
+| /mfa/enrol | Set up your second factor | [B] keep | works (checked) | set by hand | /mfa/enrol — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts — F259: read against its description; not changed |
+| /mfa | Second-factor sign-in | [B] changed | partly works | set by hand | /mfa — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts — F259: a passkey or a code; an old answer is refused; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | E3 | Verification status | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-03 | More information needed | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team |
 | PR-04 | Not verified, and appeal | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: the reason, one second look read by somebody else, send again, close his account |
 | N107 | Professional walk-out (verified welcome) | [P] changed | partly works | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. The "Working with men" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page |
 | N49 | Professional profile editor | [P] changed | partly works | set by hand | /expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts — F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer) |
-| N45 | Availability and on-call rota | [P] changed | not found in code | text search |  |
+| N45 | Availability and on-call rota | [P] changed | partly works | set by hand | /staff/rota, /expert/bookings — tests/e2e/rota.spec.ts, tests/e2e/expert-bookings.spec.ts — F238: planned on-call hours and his own yes or no. His own weekly booking hours, swaps and a cap on cases are not built (the cap is the clinical lead's) |
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -489,7 +489,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap |
 | PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: confirm, or say he can't make it and the man is asked to pick another; the professional can't put forward a time himself |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN) |
-| PR-24 | Details he shared with you | [D] changed | not found in code | text search |  |
+| PR-24 | Details he shared with you | [D] changed | partly works | set by hand | /expert/bookings/[id] — see N28 — F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built) |
 | PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
 | PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
 | PR-50 | Set a task (pro) | [D] NEW | not found in code | text search |  |
@@ -543,7 +543,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-27 | Spam burst: hold all | [D] NEW | works (checked) | set by hand | /moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts — F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them |
 | N60 | Room requests approval | [P] changed | works (checked) | set by hand | /moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts — F216: approve with a named moderator, ask for changes, or decline, always with a note he reads. With no moderator free it stays in the queue |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
-| /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
+| /moderate | Reports queue | [B] changed | partly works | set by hand | /moderate — tests/e2e/moderate-decisions.spec.ts, tests/tier1/reports.test.ts — F259: the reason, rally requests, words in review, reports, decisions. AI is off (AI_MODE=off); its button shows only in test mode. No claim lock (needs a migration), no timers (values open), no keyboard shortcuts |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |
 | MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | partly works | set by hand | /moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts — Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. F215: pressing with no signal keeps his note; what he typed is not kept |
 | MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts — F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's |
@@ -581,13 +581,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason |
 | AD-04 | Break-glass record | [P] changed | partly works | set by hand | /admin/break-glass — tests/tier1/break-glass.test.ts, tests/e2e/break-glass.spec.ts — F192: an admin's visits to the distress queue with his typed reason, reads during a lockdown, told to the other admins, looked at by a different one. No sealed emergency account (not designed), and there is no clinical lead account to tell |
-| /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
+| /verify | Verify professionals | [B] changed | partly works | set by hand | /verify — tests/e2e/verify-reveal.spec.ts, tests/e2e/expert-check.spec.ts, tests/tier1/verify-reveal.test.ts — F259: the reason, papers, one number at a time, a decision with a note, a second look by somebody else. A second admin for every yes and "not somebody he recruited" are proposals, not built |
 | AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
 | N112 | Professional ratings oversight | [D] changed | partly works | set by hand | /admin/sessions — tests/tier1/booking-followups.test.ts — F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
 | AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188) |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | works (checked) | set by hand | /admin/chain — tests/e2e/admin-chain.spec.ts, tests/tier1/chain-check.test.ts — an admin presses Check the chain: intact or broken, how many entries, when; anyone else is refused by the server |
-| AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
+| AD-18 | Decryption monitor | [P] NEW | works (checked) | set by hand | /admin/decrypt — tests/e2e/admin-decrypt.spec.ts — F259: read against its description; the rate is a stand-in until an auditor sets it |
 | N63 | Incident doc | [D] keep | works (checked) | set by hand | /admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts — F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240) |
 | N64 | Breach flow | [D] keep | partly works | set by hand | /admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts — F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here |
 | N65 | Rights requests | [D] changed | partly works | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts — F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199) |
@@ -650,14 +650,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |
 | X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | partly works | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts — F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only) |
 | X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | partly works | set by hand | /settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts — F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. An admin types the cuts in: no schedule source is chosen. Not on Home yet, and nothing is saved ahead (operator, 23 Dec: Forecast only) |
-| N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| N81 | Busy page (server under strain) | [B] changed | partly works | set by hand | the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts — F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no "Try again" button, only the words |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
 | X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says "if you were signed in", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |
-| +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
+| +error | Something went wrong | [B] keep | works (checked) | set by hand | every page — tests/e2e/not-found.spec.ts, tests/e2e/saved-pages.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts — F52, F259: what happened, whether what he sent arrived, what to do next, and the help numbers, with no scripts too |
 | X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
 | X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
@@ -668,7 +668,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
 | X-33 | Offline placeholder art | [D] keep | works (checked) | set by hand | every face, in the service worker — tests/e2e/offline-cold-open.spec.ts — a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone |
-| X-20 | Notification badge (batched) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| X-20 | Notification badge (batched) | [B] keep | partly works | set by hand | the bell — tests/e2e/notifications-learn.spec.ts — F259: the real count, gone when read. No quiet hours; how often it is batched is open |
 | X-21 | Toasts and confirmations | [D] changed | partly works | set by hand | src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts — F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app |
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | not found in code | text search |  |

@@ -9083,3 +9083,10 @@ GUARD: `tests/tier1/staff-line.test.ts`, `tests/e2e/staff-strip.spec.ts`
 - **Limits first:** tried with answers that never come, in three browsers on this machine, not on a real weak network. Five of the pages are pressed in a browser; the co-sign news, one conversation, a new booking time and the professional's notice use the same line without a browser test of the wait.
 - **BUILT:** the sentence that only the shared waiting state had is now one small part (`src/lib/look/Slow.svelte`), used by twelve waiting lines more. Every one of those pages already gave up by itself; none said anything while it waited. A wait for the phone's own storage does not say it: that has nothing to do with signal.
 GUARD: `tests/e2e/stuck-connection.spec.ts`
+
+### F259 — The front door proved, and fifteen entries read against the list (26 Dec 2026)
+- **Limits first:** nothing a man sees changes. Sign-in and recovery are the Crisis builder's: what I noticed there is in `docs/plan/needs-crisis.md`. Entries of the help and crisis screens are left for that session to judge.
+- **BUILT (tests):** no browser test took a man who forgot his passphrase through getting back in. Now one does, with and without the page's script: a wrong code, a used code, other phones signed out, five new codes only with his passphrase, and the old passphrase dead. Signing in has the same: a handle that does not exist gets the same words as a wrong passphrase.
+- **FOUND AND FIXED:** F257's layout broke `tests/e2e/verify-reveal.spec.ts`: it asked for one part of the page's data by its place, and the place moved. It asks for all of it now, which checks more. The page never showed a number.
+- **THE LIST:** fifteen entries had code and tests but no verdict. Three work, twelve are partly built, each with what is missing.
+GUARD: `tests/e2e/front-door.spec.ts`, `tests/e2e/verify-reveal.spec.ts`

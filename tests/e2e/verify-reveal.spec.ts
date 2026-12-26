@@ -52,7 +52,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     await expect(item).toBeVisible();
     await expect(mod.locator('li.item', { hasText: handle2 })).toBeVisible();
     expect(await mod.content()).not.toContain(REG);
-    const data = await mod.request.get('/verify/__data.json?x-sveltekit-invalidated=01&why=' + encodeURIComponent(why));
+    const data = await mod.request.get('/verify/__data.json?why=' + encodeURIComponent(why));
     expect(data.status()).toBe(200);
     const dataText = await data.text();
     expect(dataText, 'the page data is the queue itself').toContain(handle);

@@ -1758,6 +1758,81 @@
       "status": "demo",
       "evidence": "/webinars — tests/unit/honest-pages.test.ts, tests/e2e/late-voices.spec.ts",
       "note": "no recording exists, and the page says so; made-up talks with a transcript the phone reads aloud"
+    },
+    "/signin": {
+      "status": "partly",
+      "evidence": "/signin — tests/e2e/front-door.spec.ts, tests/e2e/passphrase-step.spec.ts",
+      "note": "F259: the wrong passphrase, the same words when a handle does not exist, and in, with and without scripts; with no signal the page is swapped for the help card, not told \"sign-in needs signal\" (Crisis builder)"
+    },
+    "/recover": {
+      "status": "partly",
+      "evidence": "/recover — tests/e2e/front-door.spec.ts",
+      "note": "F259: a code works once, other phones are signed out, five new codes only with his passphrase, with and without scripts; with no signal the page is swapped for the help card, not told \"sign-in needs signal\" (Crisis builder)"
+    },
+    "/mfa/enrol": {
+      "status": "works",
+      "evidence": "/mfa/enrol — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts",
+      "note": "F259: read against its description; not changed"
+    },
+    "/mfa": {
+      "status": "partly",
+      "evidence": "/mfa — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts",
+      "note": "F259: a passkey or a code; an old answer is refused; with no signal the page is swapped for the help card, not told \"sign-in needs signal\" (Crisis builder)"
+    },
+    "/moderate": {
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/moderate-decisions.spec.ts, tests/tier1/reports.test.ts",
+      "note": "F259: the reason, rally requests, words in review, reports, decisions. AI is off (AI_MODE=off); its button shows only in test mode. No claim lock (needs a migration), no timers (values open), no keyboard shortcuts"
+    },
+    "/verify": {
+      "status": "partly",
+      "evidence": "/verify — tests/e2e/verify-reveal.spec.ts, tests/e2e/expert-check.spec.ts, tests/tier1/verify-reveal.test.ts",
+      "note": "F259: the reason, papers, one number at a time, a decision with a note, a second look by somebody else. A second admin for every yes and \"not somebody he recruited\" are proposals, not built"
+    },
+    "/directory": {
+      "status": "partly",
+      "evidence": "/directory — tests/e2e/directory.spec.ts",
+      "note": "F259: works from the published file, with no scripts too; it stays empty until a person has checked entries by phone"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "/directory/[id]",
+      "note": "F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry"
+    },
+    "+error": {
+      "status": "works",
+      "evidence": "every page — tests/e2e/not-found.spec.ts, tests/e2e/saved-pages.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts",
+      "note": "F52, F259: what happened, whether what he sent arrived, what to do next, and the help numbers, with no scripts too"
+    },
+    "AD-18": {
+      "status": "works",
+      "evidence": "/admin/decrypt — tests/e2e/admin-decrypt.spec.ts",
+      "note": "F259: read against its description; the rate is a stand-in until an auditor sets it"
+    },
+    "N81": {
+      "status": "partly",
+      "evidence": "the busy page (src/hooks.server.ts) — tests/unit/load-shed.test.ts",
+      "note": "F259: which requests are put aside, and that help, tickets, the on-call desk and his own account never are, is proved; the page itself is not pressed in a browser, and there is no \"Try again\" button, only the words"
+    },
+    "X-20": {
+      "status": "partly",
+      "evidence": "the bell — tests/e2e/notifications-learn.spec.ts",
+      "note": "F259: the real count, gone when read. No quiet hours; how often it is batched is open"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "after a check-in — tests/e2e/after-checkin.spec.ts",
+      "note": "F259: \"You're one of N majita\" from real numbers, rounded to five, with what he can do next under it. No link to the map there, and no national-only wording on a quiet day"
+    },
+    "N45": {
+      "status": "partly",
+      "evidence": "/staff/rota, /expert/bookings — tests/e2e/rota.spec.ts, tests/e2e/expert-bookings.spec.ts",
+      "note": "F238: planned on-call hours and his own yes or no. His own weekly booking hours, swaps and a cap on cases are not built (the cap is the clinical lead's)"
+    },
+    "PR-24": {
+      "status": "partly",
+      "evidence": "/expert/bookings/[id] — see N28",
+      "note": "F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built)"
     }
   }
 }

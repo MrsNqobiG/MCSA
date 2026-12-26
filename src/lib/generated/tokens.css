@@ -43,6 +43,13 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "MCSA Name";
+  src: url("/fonts/cormorant-garamond-latin-500-italic-name.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
 .phone {
   --t-page: #f7f0e6;
   --t-surface: #fffaf4;
@@ -60,12 +67,12 @@
   --w-paper: #1b120c;
   --w-sand: #4b3a2e;
   --w-muted: #6f5f53;
-  --w-ember: #85573a;
+  --w-ember: #6a432b;
   --w-glow: #93603f;
   --w-copper: #6a432b;
   --w-copper-deep: #4f311f;
   --w-on-ember: #fbf6ef;
-  --w-ember-text: #85573a;
+  --w-ember-text: #6a432b;
   --rel-3xs: 0.146em;
   --rel-2xs: 0.236em;
   --rel-xs: 0.382em;
@@ -79,10 +86,10 @@
   --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);
   --z-ink: #0c0806;
   --z-ink-2: #140e0a;
-  --z-paper: #f3eadf;
+  --z-paper: #f7f0e6;
   --z-sand: #d8c8b4;
   --z-glow: #cf9c74;
-  --z-ember-text: #cf9c74;
+  --z-ember-text: #e2b78f;
   --ink: var(--t-text);
   --white: var(--t-surface);
   --paper: var(--t-page);
@@ -98,15 +105,34 @@
 }
 [data-theme="dark"] .phone {
   --t-page: #0c0806;
-  --t-surface: #140e0a;
-  --t-text: #f3eadf;
-  --t-muted: #a8988a;
-  --t-line: #a8988a;
-  --t-accent: #cf9c74;
-  --t-tint: #66412a;
-  --t-wash: #1d1510;
-  --t-soft: #2a1f17;
+  --t-surface: #2a1f17;
+  --t-text: #f7f0e6;
+  --t-muted: #cdbcaa;
+  --t-line: #cdbcaa;
+  --t-accent: #e2b78f;
+  --t-tint: #7d5136;
+  --t-wash: #38281d;
+  --t-soft: #4a3526;
   --w-ink: #0c0806;
+  --w-ink-2: #2a1f17;
+  --w-ink-3: #38281d;
+  --w-ink-4: #4a3526;
+  --w-paper: #f7f0e6;
+  --w-sand: #d8c8b4;
+  --w-muted: #cdbcaa;
+  --w-ember: #cf9c74;
+  --w-glow: #e2b78f;
+  --w-copper: #a87048;
+  --w-copper-deep: #7d5136;
+  --w-on-ember: #0c0806;
+  --w-ember-text: #e2b78f;
+  color-scheme: dark;
+}
+.phone:is([data-screen="crisis"], [data-screen="help"]), .phone [data-plain] {
+  --w-ember: #85573a;
+  --w-ember-text: #85573a;
+}
+[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {
   --w-ink-2: #140e0a;
   --w-ink-3: #1d1510;
   --w-ink-4: #2a1f17;
@@ -117,9 +143,27 @@
   --w-glow: #cf9c74;
   --w-copper: #8a5b3b;
   --w-copper-deep: #66412a;
-  --w-on-ember: #0c0806;
   --w-ember-text: #cf9c74;
-  color-scheme: dark;
+}
+[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {
+  --t-page: #0c0806;
+  --t-surface: #140e0a;
+  --t-text: #f3eadf;
+  --t-muted: #a8988a;
+  --t-line: #a8988a;
+  --t-accent: #cf9c74;
+  --t-tint: #66412a;
+  --t-wash: #1d1510;
+  --t-soft: #2a1f17;
+  --ink: var(--t-text);
+  --white: var(--t-surface);
+  --paper: var(--t-page);
+  --muted: var(--t-muted);
+  --line: var(--t-line);
+  --accent: var(--t-accent);
+  --tint: var(--t-tint);
+  --wash: var(--t-wash);
+  color: var(--t-text);
 }
 .phone:not([data-screen="crisis"]):not([data-screen="help"]) [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {
   font-family: "Cormorant Garamond", Georgia, serif;

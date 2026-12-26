@@ -7,6 +7,10 @@
  * LIMIT, said wherever these are shown: the faces and features are the same; only the skin tone changes. Real variety
  * of background needs commissioned art.
  *
+ * The backdrops (operator, 25 Dec 2026, the fire design: "graded warm: no purple, bright yellow or teal"): static/avatars/a<n>.png
+ * are the ten with the design's warm backdrop. tools/avatar-src/ keeps the ten as they were. The recolour finds skin by telling
+ * it from the old backdrop, so it runs on those, and warm() then lays the same backdrop change over the result.
+ *
  * Writes static/avatars/tones/a<n>-t<k>.png and presets 11–40 in config/avatar-presets.v0.json (1–10 are untouched).
  * Run: node tools/gen-avatar-tones.mjs
  */
@@ -73,6 +77,14 @@ export function retone(img, t) {
   return { ...img, data: d };
 }
 
+/** The change of backdrop between a picture as it was and as it is, laid over a recoloured copy of it. */
+/** @param {import('./png-lite.mjs').Image} img @param {import('./png-lite.mjs').Image} was @param {import('./png-lite.mjs').Image} now @returns {import('./png-lite.mjs').Image} */
+export function warm(img, was, now) {
+  const d = Buffer.from(img.data);
+  for (let i = 0; i < d.length; i++) if (i % 4 < 3) d[i] = Math.min(255, Math.max(0, d[i] + now.data[i] - was.data[i]));
+  return { ...img, data: d };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
   /** @type {{ presets: Preset[], tones?: string }} */
   const cfg = JSON.parse(fs.readFileSync(CFG, 'utf8'));
@@ -83,9 +95,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const toned = [];
   for (const t of TONES) {
     for (const p of originals) {
-      const img = readPng(path.join(ROOT, 'static', p.src));
+      const was = readPng(path.join(ROOT, 'tools', 'avatar-src', path.basename(p.src))), now = readPng(path.join(ROOT, 'static', p.src));
       const file = `a${p.n}-t${t.k}.png`;
-      writePng(path.join(OUT, file), retone(img, t));
+      writePng(path.join(OUT, file), warm(retone(was, t), was, now));
       toned.push({ n: 10 * t.k + p.n, src: `/avatars/tones/${file}`, alt: `${p.alt.replace(ORIGINAL_ALT_SUFFIX, '')}, ${t.alt}`, tags: [...p.tags.filter((w) => !ORIGINAL_TONE_TAGS.includes(w)), ...t.tags], from: p.n });
     }
   }

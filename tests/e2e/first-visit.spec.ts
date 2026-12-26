@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from './targets';
 import AxeBuilder from '@axe-core/playwright';
 import { openGate } from './gate';
 
@@ -8,7 +9,8 @@ const line = (page: Page) => page.locator('[data-saving]');
 const offer = (page: Page) => page.locator('[data-notice="install"]');
 /** what Chrome does when the app can be put on the home screen */
 const canInstall = (page: Page) => page.evaluate(() => { dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })); });
-const clean = async (page: Page) => expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => v.id)).toEqual([]);
+// G97: the page as it stands: its two late buttons and its line fade in until 3.8 s, and read half-way they fail contrast (Firefox on CI)
+const clean = async (page: Page) => { await settled(page); expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => v.id)).toEqual([]); };
 const looked = (page: Page) => expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 20_000 }).toBe(true);
 
 test('ON-03: a first visit says the phone is saving, then that it is saved, and it is true; a later visit says nothing', async ({ page }) => {

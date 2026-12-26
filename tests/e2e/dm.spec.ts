@@ -551,7 +551,7 @@ test('F20: a phone that can not keep things still sends and reads', async ({ pag
   await ctx.close();
 });
 
-test('F20: after log-out in another tab nothing is written back, and a real "signed out" keeps his words in the box', async ({ page, browser }) => {
+test('F20: a real "signed out" keeps his words in the box; after log-out in another tab this page leaves and nothing is written back (L795)', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const ctx = await browser.newContext(); const b = await ctx.newPage();
   const { bro, url } = await talking(page, b);
@@ -559,20 +559,20 @@ test('F20: after log-out in another tab nothing is written back, and a real "sig
   await page.goto(url);
   const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
   await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
-  const two = await page.context().newPage(); await two.goto('/help');
+  // his sign-in ended by itself: nothing on this phone was cleared, so he stays where he is
   const cookies = await page.context().cookies(); await page.context().clearCookies();
-  await two.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }); // what log-out does on this phone
-  await box.fill('after log-out'); await go.click();
+  await box.fill('after his sign-in ended'); await go.click();
   await expect(page.getByText('Not sent. You are signed out. Sign in and try again. Your words are still in the box.')).toBeVisible();
-  await expect(box).toHaveValue('after log-out');
-  expect((await kept(page)).n).toBe(0);
-  // no signal, still the old page: it can't be kept, and he is told
-  await page.route('**/api/dm**', (r) => r.abort()); await page.route('**/api/dm/*', (r) => r.abort());
-  await go.click(); await expect(page.getByText(/Your words are still in the box. Sending them again is safe/)).toBeVisible();
-  expect((await kept(page)).n).toBe(0);
+  await expect(box).toHaveValue('after his sign-in ended');
   // signed in again: it goes
-  await page.unrouteAll(); await page.context().addCookies(cookies);
+  await page.context().addCookies(cookies);
   await go.click(); await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  // he logs out in another tab: what is here goes, his words in the box too, and this page can keep nothing after it
+  await box.fill('after log-out');
+  const two = await page.context().newPage(); await two.goto('/help'); await page.context().clearCookies();
+  await two.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }); // what log-out does on this phone
+  await page.waitForURL((u) => u.pathname === '/'); await expect(page.locator('body')).not.toContainText(/first line|after log-out/);
+  expect((await kept(two)).n).toBe(0);
   await ctx.close();
 });
 

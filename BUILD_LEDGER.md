@@ -8372,6 +8372,13 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G108 — "Pull up to the fire": My crew, Your first crew, Open crews, the charter (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up crews. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
+- **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a crew is one thing he picks or belongs to, so its card is back on My crew, Open crews and the charter. Reading, forms and the wait list stay open.
+GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+
 ### G107 — "Pull up to the fire": Your week, Days you showed up, a milestone (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up days. The brief does not name these screens; its rule "each screen has one strong thing" is used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
 - **WHAT:** the cards are gone. His days are the large number on Your week, his total on Days you showed up, and the name of what he reached on a milestone. Each day he came is a round ember. Words, order, what is counted and who sees it are as they were; still nothing about the days he was not here. After review (26 Dec): a 0 is the same size as the other two numbers, so a quiet week is not a telling-off.

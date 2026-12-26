@@ -258,9 +258,11 @@ test('he logs out before a slow phone has written down whose records these are: 
   const busy = await context.newPage(); await busy.goto('/works-offline.html'); await busy.evaluate(() => { void navigator.locks.request('mcsa.whose.v1', () => new Promise(() => {})); }); // the writing down waits, as on a slow phone
   await settings(page); let answer = () => {}; const held = new Promise<void>((ok) => { answer = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toHaveText('One moment…'); await page.locator('.help-badge').click();
-  await busy.close(); await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}').men as string[]).length)).toBe(1); // written down now, after he asked to leave
+  await busy.close(); await page.waitForTimeout(700); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}').men), 'F281: its turn came after he asked to leave, so he is not one of the men here any more').toEqual([]);
   const said = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')); answer(); await said; await page.waitForTimeout(500);
-  await page.goto('/journal', { waitUntil: 'commit' }); await page.waitForURL((u) => u.pathname === '/'); await over(page); // that page clears the phone and leaves for the first page itself await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
+  await page.goto('/journal', { waitUntil: 'commit' }); await page.waitForURL((u) => u.pathname === '/'); await over(page); // that page clears the phone and leaves for the first page itself
+  expect(await page.evaluate(() => localStorage.getItem('mcsa.whose.v1')), 'nor is anything else that names him left').toBeNull(); expect(await leftOf(page)).toEqual([]);
+  await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of the first man');
 });
 
 test('he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told', async ({ page, context }) => {
@@ -353,7 +355,7 @@ const MARKER = 'mcsa.journal.mark.v1', marker = (p: Page) => p.evaluate((k) => l
 const fillUp = async (p: Page) => { await p.evaluate(() => { for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(`fill.${n}.${i}`, 'x'.repeat(n)); } catch { break; } }); expect(await p.evaluate(() => { try { localStorage.setItem('one.more.key', 'x'); return true; } catch { return false; } }), 'it is really full').toBe(false); };
 /** his journal is open and nothing was ever kept in it: the phone has no marker yet, and looking made none */
 async function firstLook(page: Page, context: BrowserContext, { named = true } = {}) {
-  const a = name(); await quietJoin(page, a); if (named) await through(page, a);
+  const a = name(); await quietJoin(page, a); if (named) await through(page, a); else await context.clearCookies({ name: 'mcsa_named' }); // F283: every way in names him now
   await page.goto('/works-offline.html'); // Home makes the marker, in any tab: from here on only his journal is open
   const other = await context.newPage(); await deaf(other); await other.goto('/journal'); await expect(main(other)).toContainText('Nothing written yet');
   await other.evaluate((k) => localStorage.removeItem(k), MARKER); await other.reload(); await expect(main(other)).toContainText('Nothing written yet');

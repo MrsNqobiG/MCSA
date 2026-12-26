@@ -172,8 +172,8 @@ export function whose() {
   return { now: 0, men: [], used: [] };
 }
 export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
-/** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. @type {{ man: string | null }} */
-export const thisPage = { man: null };
+/** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. `left`: a log-out was heard here on Home, and nobody has come since (F285). @type {{ man: string | null, left: boolean }} */
+export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** a short hash per man, never his handle @param {string} handle */

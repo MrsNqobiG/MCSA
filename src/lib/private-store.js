@@ -46,6 +46,7 @@ const here = (name) => (name === 'mcsa-messages' ? name : slotName(name, bound ?
 let under = null;
 /** Is he still the man this page opened its stores for? The first man to sign in is: what was written before that is his. */
 function still() {
+  if (thisPage.left && !thisPage.man && location.pathname !== '/') return false; // F285: Home heard him log out and stayed; what he goes on to from there is still his page, not nobody's
   if (thisPage.man === null) return true;
   const w = whose(), now = cookieMan() ?? w.men[w.now] ?? ''; // he may have signed in and not be written down here yet: then his place is not known
   if ((bound !== null && (!cookieMan() || cookieMan() === w.men[w.now]) && w.now !== bound) || (thisPage.man && now !== thisPage.man)) return false;
@@ -58,7 +59,7 @@ function still() {
 function moved() {
   if (still()) return false;
   const w = whose(), out = (() => { try { return !localStorage.getItem(MARK) || !(cookieMan() ?? w.men[w.now]); } catch { return false; } })();
-  if (location.pathname === '/') { thisPage.man = under = bound = null; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
+  if (location.pathname === '/') { thisPage.man = under = bound = null; thisPage.left = out; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
   else if (out) location.replace('/'); else location.reload();
   return true;
 }
@@ -192,7 +193,7 @@ export function privateStore(name) {
     let life = markNow();
     if (name !== 'mcsa-messages') { await named(); bound ??= whose().now; }
     if (thisPage.man === null) seenHere();
-    else if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
+    if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
     if (make) life ??= phoneMark(); // F279: the first thing he ever keeps here needs a marker too, to compare below. Only after moved(), which takes a missing one for a log-out. A look makes none
     if (!(await settled(here(name)))) throw new Error('could not clear an old store'); // L795: what a log-out left goes before anything is read or kept
     let db = await rawOpen(make);

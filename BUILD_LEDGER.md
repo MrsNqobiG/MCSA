@@ -8204,3 +8204,11 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/tier1/session-life.test.ts`, 
 - F281 alone did not close it: on a second look at Messages the inbox was still kept.
 - **Now:** while a log-out is owed, the messages store takes nothing in (`add()`, `message-store.ts`, the one place all of it goes through).
 GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F285 — Home heard a log-out before it knew who was there, and forgot whose page it was (26 Dec 2026)
+**Limits first:** shown by holding back MCSA's answer and the phone's own on purpose; it needs a log-out in another tab in that moment. Home itself still stays where it is then: it shows nothing of his yet, and that step also guards recovery codes and requests for a person.
+- FINDING (F280's open point): Home stayed open and counted as nobody's page. From there, without a reload, he filled in a new Plan and saved. It was kept as nobody's, and **the next man who signed in was given it**, also one who signed in before the save. In all three browsers.
+- **Now:** Home remembers that it heard a log-out. A page he goes on to from it is still his: it leaves for the first page (or loads again as the other man's) and keeps nothing. Somebody who signs up or in on that Home goes on as himself.
+- Two older tests changed with F281 and F283, and neither checks less. One waited for his name to be written down after he asked to leave; that is refused now, so it checks that he is not. The other needs a man the phone has not named; every way in names him now, so the test takes the name away.
+- FINDING, in the first of those tests: its last checks, that his words are gone, stood behind a `//` on the same line and had never run. They run now, and pass.
+GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/slow-log-out.spec.ts`

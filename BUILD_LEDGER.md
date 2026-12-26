@@ -8342,6 +8342,10 @@ GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `te
 GUARD: `tests/e2e/csp.spec.ts`
 - **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
 GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)
+### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
+- One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).
+GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 
 ### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
 - **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.

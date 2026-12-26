@@ -8007,6 +8007,12 @@ Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always mis
 **Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
 GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
+### F268 — A sign-in that fails keeps the name he typed, and says so out loud (26 Dec 2026)
+- **Limits first:** the page still does not say that signing in needs signal; those words are for the operator. The full browser suite has not run on this.
+- **DEFECT:** after a wrong passphrase the sign-in page came back with an empty handle, and a screen reader was not told that it failed. Now the handle stays (never the passphrase), and the message is announced.
+- **Checked:** the new tests failed on the old page; with the change, sign-in, signed-out help, notices and passkeys pass in Chromium, Firefox and WebKit.
+GUARD: `tests/e2e/sign-in-again.spec.ts`.
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

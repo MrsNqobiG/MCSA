@@ -8386,6 +8386,7 @@ GUARD: `tests/e2e/fire-main.spec.ts` (all five failed on the old screens)
 - **DEFECT (already there):** "All challenges", "Switch it on" and "Back to start" were 18 to 20 px high, and "Switch it on" was told apart by colour alone; Webinars was wider than a 320 px phone at 200% text. Fixed.
 GUARD: `tests/e2e/fire-last.spec.ts` (all five failed on the old pages), `tests/e2e/cosign-brother.spec.ts` (unchanged)
 
+
 ### G119 — "Pull up to the fire": his first pages, the lock, bookings, Partners and his picture (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
 - **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
@@ -8424,6 +8425,8 @@ GUARD: `tests/e2e/fire-you.spec.ts` (all five failed on the old pages), `tests/e
 - **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
 - **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
 GUARD: `tests/e2e/targets.ts` (`pressInView`)
+
+
 ### G128 — In Firefox, the message box pushed the Firesides page off a small phone at the largest text (26 Dec 2026)
 - **Limits first:** found by PR 155's Firefox run at 320 px and 200% text. Firefox runs only on GitHub, so its next run is the proof. Here the fault was copied in Chromium by giving the box the width Firefox counts.
 - **DEFECT:** at 200% text the box's own width is 403 px and its column is 276 px. The page's columns grew to fit it, so lines ran off the side. `main` has the same columns, so it probably has the fault too; no test there looked.

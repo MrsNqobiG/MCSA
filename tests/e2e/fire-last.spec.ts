@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
-import { settled } from './targets';
+import { pressInView, settled } from './targets';
 
 /** G121: a challenge, rally questions, second looks, webinars, Goodbye and signed out, without cards (docs/design/fire-2026-12-25). Only the
     look changed. The two co-sign pages are walked, with axe at 320 px, by cosign-brother.spec.ts. */
@@ -28,7 +28,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
     await join(page); const found: string[] = [];
     for (const url of PAGES) {
       await page.goto(url); await page.waitForLoadState('networkidle'); await expect(page.locator('main h1')).toBeVisible(); await expect(page.locator('main[data-state="loading"]')).toHaveCount(0); await settled(page);
-      if (url === '/webinars') await page.locator('[data-action="n5.confirm18"]').click();
+      if (url === '/webinars') await pressInView(page.locator('[data-action="n5.confirm18"]'));
       found.push(...(await page.locator('main').evaluate((el) => { const w = document.documentElement.clientWidth, out: string[] = [];
         if (document.documentElement.scrollWidth > w) out.push('the page is wider than the phone');
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, legend, textarea, .who, .handle, .name, .stage-name')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
@@ -47,7 +47,7 @@ test('each page has its one strong thing: the days left, his own words, the titl
   await join(page);
   await page.goto(PAGES[1]); await expect(page.locator('.days')).toBeVisible(); expect(await px(page, '.days strong')).toBeGreaterThanOrEqual(38);
   await page.goto(PAGES[4]); await expect(page.locator('.words')).toBeVisible(); expect(await px(page, '.words')).toBeGreaterThanOrEqual(26);
-  await page.goto('/webinars'); await page.locator('[data-action="n5.confirm18"]').click();
+  await page.goto('/webinars'); await pressInView(page.locator('[data-action="n5.confirm18"]'));
   const picked = page.locator('.w-card[aria-pressed="true"]'); await expect(picked).toHaveCount(1); // the one playing has a ring, and only it
   expect(await page.locator('.w-card').evaluateAll((all) => all.filter((e) => getComputedStyle(e).boxShadow !== 'none').length)).toBe(1);
 });

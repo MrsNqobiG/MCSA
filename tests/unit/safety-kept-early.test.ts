@@ -94,7 +94,7 @@ describe('what keeps him safe, in the first moments', () => {
     expect(named.map((stands) => stands())).toEqual([false]); expect(safeOnes()).toHaveLength(1);
     await m.onlyFor('the next man', m.mark());
     expect(named.at(-1)!()).toBe(true); expect(safeOnes()).toHaveLength(1);
-    localStorage.setItem('mcsa.out.v1', 'o'); expect(named.at(-1)!(), 'MCSA has not ended his sign-in: it still says his name').toBe(false);
+    vi.stubGlobal('document', { cookie: '' }); localStorage.setItem('mcsa.out.v1', 'o'); expect(named.at(-1)!(), 'MCSA has not ended his sign-in: it still says his name').toBe(false);
   });
 
   it('a phone that knows him already keeps it at once', async () => {

@@ -8233,3 +8233,9 @@ GUARD: `tests/e2e/early-not-safe.spec.ts`
 **Limits first:** a report only; it changes no result, and it does not explain the Firefox stall (L781).
 - DEFECT: requests still unanswered shared 60 lines with every form sent by any test. In both `/directory` stalls of 25 Dec the forms filled all 60, so an unanswered request from the start of the two minutes would not have shown. Those two reports prove nothing either way about the server. Unanswered requests now come first, with their own 60 lines.
 GUARD: `tests/unit/load-failure-reporter.test.ts`
+
+## L785 — CI's summary stopped short when Chromium's latency numbers were missing (25 Dec 2026)
+**Limits first:** found by trying the last job's steps on made-up results; not seen in a CI run. It could never turn a failed run green, only hide what failed.
+- DEFECT: since L764 `report` looks for the latency file in whichever Chromium part ran that test. With no file at all, as when that part was cut off, the search itself failed and the step stopped before printing the summary. It now goes on without that one line.
+- Also shown there: with every step green, the final gate passes: 56 step outcomes, and it asks for at least 55.
+GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)

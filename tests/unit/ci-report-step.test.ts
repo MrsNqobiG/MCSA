@@ -37,4 +37,9 @@ describe("CI's report step", () => {
     expect(text).toContain('home to help 88 ms');
     for (const p of parts) expect(text).toMatch(new RegExp(`^${p.name} \\| install: +success$`, 'm'));
   });
+  it('still prints every part when no latency numbers were written, as when that test never ran', () => {
+    const text = summary('none');
+    expect(text).not.toContain('interaction latency');
+    expect(text).toContain('mobile-safari offline card');
+  });
 });

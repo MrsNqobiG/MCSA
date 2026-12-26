@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
 /**
- * L826 — the on-call alerts when something goes wrong: one person's push fails, an alert is still waiting when the request
+ * L875 — the on-call alerts when something goes wrong: one person's push fails, an alert is still waiting when the request
  * is claimed, a reminder falls due before the first alert ever got out. Real database; the push and SMS services are
  * stand-ins. The ladder itself (who, when, how often) is alert-outbox.test.ts.
  */

@@ -8202,3 +8202,10 @@ GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one befor
 - **Fix:** one new file, 13 tests, on the real database. It catches 79 of the 89.
 - **Still not caught:** 10, all harmless on reading: a default name for an account that is always there, a word that is only compared with "id", and checks that a later line makes again.
 GUARD: `tests/tier1/talk-edges.test.ts`
+
+## L797 — tests for how a report is filed (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. Measured so far: lines 1 to 110 of `reports.ts`, on clean databases and before these tests: 149 of 177 planted bugs caught. The rest of the file is still being measured, so there is no new score yet and 98.4% stays marked not valid (L789).
+- **DEFECT (tests):** bugs like these passed every test: a report that could not be saved answered as sent; two copies of one report when it is sent twice at once; a sample post shown to the moderators as a real one; the room a report came from dropped; a decision taken with an empty or over-long note.
+- **Fix:** nine more tests in the same file, on the real database, with men of their own. The 28 bugs that got through were planted again one by one, against that file alone: 24 are caught.
+- **Still not caught:** 4, all harmless on reading: two change only the name of the lock (one lock for everyone is slower, not wrong), and two change a default ruling that is refused either way.
+GUARD: `tests/tier1/reports-edges.test.ts`

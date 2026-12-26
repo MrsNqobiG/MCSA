@@ -2,16 +2,24 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomUUID as id } from 'node:crypto';
 
-/** L778 — Reports, the gaps mutation testing found (Tier 1, real database). */
+/** L778, L797 — Reports, the gaps mutation testing found (Tier 1, real database). */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
 if (!HAVE_DB) console.error('TIER-1 reports-edges SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
-  let reports: typeof import('../../src/lib/server/reports'), op: pg.Pool;
+  let reports: typeof import('../../src/lib/server/reports'), op: pg.Pool, by: string, friend: string;
   const mine: string[] = []; // taken away again: the moderators' list shows the 50 oldest, and other tests look for theirs in it
   beforeAll(async () => {
     reports = await import('../../src/lib/server/reports');
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    await (await import('../../src/lib/server/posts')).ensureRooms();
+    const { signUp } = await import('../../src/lib/server/identity');
+    const join = async () => { // his own men, so no other test can take one away
+      const res = await signUp({ handle: `E_${id().slice(0, 8)}`, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+      if (!res.ok) throw new Error('signup failed');
+      return res.accountId;
+    };
+    by = await join(); friend = await join();
     return async () => {
       const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
       await owner.query('DELETE FROM operational.reports WHERE target_ref = ANY($1)', [mine]);
@@ -24,8 +32,7 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
   });
 
   it('the open list gives as many as asked for, oldest first', async () => {
-    const he = (await op.query('SELECT id FROM operational.accounts LIMIT 1')).rows[0].id;
-    for (let i = 0; i < 2; i++) { mine.push(`nobody_${id().slice(0, 8)}`); expect((await reports.fileReport(he, { kind: 'member', ref: mine[i] })).ok).toBe(true); }
+    for (let i = 0; i < 2; i++) { mine.push(`nobody_${id().slice(0, 8)}`); expect((await reports.fileReport(by, { kind: 'member', ref: mine[i] })).ok).toBe(true); }
     const two = await reports.openReports(2);
     expect(two).toHaveLength(2);
     expect(two[0].createdAt <= two[1].createdAt).toBe(true);
@@ -36,5 +43,89 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
     const mod = { accountId: id(), role: 'moderator' }, good = `d1767225600000000.${id()}`;
     expect((await reports.decidedReports(mod, { before: good })).items).toBeInstanceOf(Array);
     for (const before of [`x${good}`, `${good}x`]) await expect(reports.decidedReports(mod, { before })).rejects.toThrow('bad cursor');
+  });
+
+  // L797
+  const nobody = () => { const ref = `Nobody_${id().slice(0, 8)}`; mine.push(ref); return ref; };
+  const saved = async (ref: string) => (await op.query('SELECT room_id, reason, is_demo_target FROM operational.reports WHERE target_ref = $1 ORDER BY created_at', [ref])).rows;
+
+  it('a name of 64 characters is taken; an empty or longer one is a bad request', async () => {
+    const longest = id().padEnd(64, 'x');
+    mine.push(longest);
+    expect(await reports.fileReport(by, { kind: 'member', ref: longest })).toEqual({ ok: true });
+    for (const ref of ['', `${longest}x`]) expect(await reports.fileReport(by, { kind: 'member', ref })).toEqual({ ok: false, reason: 'bad_request' });
+    expect(await saved(`${longest}x`)).toEqual([]);
+  });
+
+  it('a shoutout nobody has is "not found"', async () => {
+    expect(await reports.fileReport(by, { kind: 'shoutout', ref: id() })).toEqual({ ok: false, reason: 'not_found' });
+  });
+
+  it('the moderators are told a sample post is a sample, and never that a real shoutout is', async () => {
+    const post = (await op.query(`INSERT INTO operational.posts (account_id, room_id, body, is_demo, hidden) VALUES ($1, 'father', 'a synthetic sample post', true, true) RETURNING id`, [by])).rows[0].id;
+    const shout = (await op.query(`INSERT INTO operational.shoutouts (from_id, to_id, line) VALUES ($1, $2, 'a synthetic shoutout') RETURNING id`, [friend, by])).rows[0].id;
+    mine.push(post, shout);
+    try {
+      expect(await reports.fileReport(by, { kind: 'post', ref: post })).toEqual({ ok: true });
+      expect(await reports.fileReport(by, { kind: 'shoutout', ref: shout })).toEqual({ ok: true });
+      expect((await saved(post))[0].is_demo_target).toBe(true);
+      expect((await saved(shout))[0].is_demo_target).toBe(false);
+    } finally {
+      const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+      await owner.query('DELETE FROM operational.posts WHERE id = $1', [post]);
+      await owner.query('DELETE FROM operational.shoutouts WHERE id = $1', [shout]);
+      await owner.end();
+    }
+  });
+
+  it('his words are kept without the spaces round them, with the room; words added to a report that had none stand alone', async () => {
+    const ref = nobody();
+    expect(await reports.fileReport(by, { kind: 'member', ref, roomId: 'father', reason: '   ' })).toEqual({ ok: true });
+    expect(await saved(ref)).toEqual([{ room_id: 'father', reason: null, is_demo_target: true }]);
+    expect(await reports.fileReport(by, { kind: 'member', ref, reason: '  what he did ' })).toEqual({ ok: true, already: true });
+    expect((await saved(ref)).map((r) => r.reason)).toEqual(['what he did']);
+  });
+
+  it('added words that make exactly 300 characters still go on the same report', async () => {
+    const ref = nobody(), a = 'a'.repeat(100), b = 'b'.repeat(197); // and ' / ' between them
+    await reports.fileReport(by, { kind: 'member', ref, reason: a });
+    expect(await reports.fileReport(by, { kind: 'member', ref, reason: b })).toEqual({ ok: true, already: true });
+    expect((await saved(ref)).map((r) => r.reason)).toEqual([`${a} / ${b}`]);
+  });
+
+  it('the same report sent four times at once is one report, however he wrote the name', async () => {
+    for (let round = 0; round < 5; round++) {
+      const ref = nobody(), names = [ref, ref.toLowerCase(), ref.toUpperCase(), ref];
+      mine.push(...names);
+      const said = await Promise.all(names.map((name) => reports.fileReport(by, { kind: 'member', ref: name, reason: 'the same words' })));
+      expect(said.filter((r) => r.ok && !r.already)).toHaveLength(1);
+      expect((await op.query('SELECT 1 FROM operational.reports WHERE lower(target_ref) = lower($1)', [ref])).rowCount).toBe(1);
+    }
+  });
+
+  it('a report that cannot be saved is never answered as sent, and the next one still goes through', async () => {
+    const ref = nobody();
+    await expect(reports.fileReport(by, { kind: 'member', ref, reason: 'x'.repeat(301) })).rejects.toThrow('reports_reason_check');
+    expect(await saved(ref)).toEqual([]);
+    expect(await reports.fileReport(by, { kind: 'member', ref, reason: 'short enough' })).toEqual({ ok: true });
+  });
+
+  it('a report about a man shows no post, and a name nobody has is no man in the access log', async () => {
+    const ref = nobody();
+    await reports.fileReport(by, { kind: 'member', ref });
+    // the list shows the oldest first: this one is made the oldest
+    await op.query(`UPDATE operational.reports SET created_at = '2000-01-01' WHERE target_ref = $1`, [ref]);
+    const { items, subjects, reporters } = await reports.openReportsWithSubjects(1);
+    expect(items).toMatchObject([{ kind: 'member', ref, target: null }]);
+    expect(subjects).toEqual([]);
+    expect(reporters).toEqual([by]);
+  });
+
+  it('a decision needs a note of 1 to 300 characters', async () => {
+    const ref = nobody(), mod = { accountId: by, role: 'moderator' };
+    await reports.fileReport(by, { kind: 'member', ref });
+    const report = (await op.query('SELECT id FROM operational.reports WHERE target_ref = $1', [ref])).rows[0].id;
+    for (const note of ['', '   ', 'x'.repeat(301)]) expect(await reports.decideReport(mod, report, 'kept', note)).toEqual({ ok: false, reason: 'bad_request' });
+    expect(await reports.decideReport(mod, report, 'kept', 'x'.repeat(300))).toEqual({ ok: true });
   });
 });

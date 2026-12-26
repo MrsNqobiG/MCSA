@@ -83,7 +83,7 @@ test('check-in with no signal: kept, never shown as sent, and sent when signal r
   await open(page, '?screen=home&overlay=checkin');
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
   await context.setOffline(true);
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // "Okay"
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
   const q = await queue(page);
   expect(q.n).toBe(1);
@@ -103,7 +103,7 @@ test('queued in the order check-in, consent: sent in the order consent, check-in
   await open(page, '?screen=privacy&overlay=checkin'); // both controls on one screen: the check-in over the privacy centre
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
   await context.setOffline(true);
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // first: a check-in ("Okay")
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // first: a check-in ("Okay")
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
   await page.locator('[data-host-screen="queued"] button').first().click(); // he dismisses the notice ("Sharp"), as he would
   await page.locator('[data-action="c.toggle"]').nth(2).click(); // then: a consent change (Research: on)
@@ -126,7 +126,7 @@ test('another man signs in on the same phone before signal returns: nothing queu
   await join(page); // man A
   await open(page, '?screen=privacy&overlay=checkin');
   await context.setOffline(true);
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // A's check-in, kept on the phone
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // A's check-in, kept on the phone
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
   expect((await queue(page)).n).toBe(1);
   // still offline, and without A logging out, man B signs up on this browser: his session cookie replaces A's,
@@ -182,7 +182,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     const handle = (await me(page)).handle;
     await open(page, '?screen=home&overlay=checkin');
     await endSession(page);
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
     await expect(page.locator(NOTICE)).toContainText("you're signed out");
     await expect(page.locator(NOTICE)).not.toContainText('no connection');
     await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
@@ -227,7 +227,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await endSession(page);
     const other = 'oq_' + Math.random().toString(36).slice(2, 10);
     expect((await call(page, '/api/auth/signup', { handle: other, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
     await expect(page.locator(NOTICE)).toContainText('someone else is signed in');
     await page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' }).click();
     await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
@@ -245,14 +245,14 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await join(page);
     await open(page, '?screen=home&overlay=checkin');
     await page.route('**/api/checkin', (r) => r.fulfill(body ? { status, contentType: 'application/json', body: JSON.stringify(body) } : { status, contentType: 'text/html', body: '<h1>nope</h1>' }));
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
     await expect(page.locator(NOTICE)).toContainText(line);
     expect((await queue(page)).n).toBe(kept);
   });
 
   // Supervisor review of PR 30. A slow start: the page does not know who he is yet. Nothing may be refused as "someone else's".
   for (const [what, screen, tap, saved] of [
-    ['an ordinary check-in', '?screen=home&overlay=checkin', (p: Page) => p.locator('[data-action="m.pickAndClose"]').nth(2).click(), async (p: Page) => (await me(p)).checkedInToday === true],
+    ['an ordinary check-in', '?screen=home&overlay=checkin', async (p: Page) => { await p.locator('[data-action="m.pickAndClose"]').nth(2).click(); await p.locator('[data-action="checkIn"]').click(); }, async (p: Page) => (await me(p)).checkedInToday === true],
     ['the heaviest face', '?screen=home&overlay=checkin', (p: Page) => p.locator('[data-action="m.pickAndClose"]').first().click(), async (p: Page) => (await me(p)).checkedInToday === true],
     ['a withdrawal', '?screen=privacy', (p: Page) => p.locator('[data-action="c.toggle"]').nth(1).click(), async (p: Page) => (await server(p, '/api/consent')).consents.crisis_features === false]
   ] as const) {
@@ -282,7 +282,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
 
   test('a visitor who is not signed in taps a face: told nothing was kept, with sign-in and the numbers, never "Checked in"', async ({ page }) => {
     await open(page, '?screen=home&overlay=checkin');
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
     await expect(page.locator(NOTICE)).toContainText("Not saved: you're not signed in, and nothing was kept");
     await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
     await page.locator(NOTICE).getByRole('button', { name: 'Sharp' }).click();
@@ -294,7 +294,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await open(page, '?screen=home&overlay=checkin');
     await endSession(page);
     await page.evaluate(() => { IDBFactory.prototype.open = () => { throw new Error('blocked'); }; });
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
     await expect(page.locator(NOTICE)).toContainText("Not saved: you're not signed in, and nothing was kept");
   });
 });

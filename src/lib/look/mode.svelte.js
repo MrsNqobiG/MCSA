@@ -34,3 +34,5 @@ export function chooseMode(id) {
 const env = $state({ ready: false });
 export function markReady() { env.ready = true; }
 export const photos = () => env.ready && parts().pictures;
+/** May anything move by itself: not in Battery saver, Calm screen or reduced motion */
+export const moving = () => typeof document !== 'undefined' && env.ready && parts().motion && !document.documentElement.hasAttribute('data-access-calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;

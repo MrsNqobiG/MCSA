@@ -31,7 +31,7 @@ test('a check-in made with no signal: a server error never shows "Sent."; the se
   await open(page, 'home');
   await context.setOffline(true);
   await page.locator('[data-action="openCheckin"]').click();
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click(); // "Okay"
   await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
   await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
   // signal returns but our server fails: still kept, never "Sent."
@@ -73,7 +73,7 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context,
   await open(page, 'home');
   await cut();
   await page.locator('[data-action="openCheckin"]').click();
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   await expect(page.locator(STATUS)).toContainText('not sent yet');
   // the designed "no connection" panel (G1) covers the screen until he answers it; one tap clears it
   const panel = page.locator('[data-host-screen="queued"] button').first();

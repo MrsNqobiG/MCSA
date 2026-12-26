@@ -574,7 +574,7 @@
     // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
       const m = await import('./log-out').catch(() => null);
-      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
+      if (m) { oneMore = () => m.oneMoreTry(() => logic.state.x_ticket, helpAgain, () => refusedKinds.has('/api/crisis/tickets')); Out = m.Panel; del = 'logout'; } else if (confirm((asking() ? 'Your request for a person has not gone, and logging out deletes it. Please use a number now. ' : '') + 'Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally
@@ -629,6 +629,10 @@
     if (!stopped() || leavingNow || onHelp()) return;
     owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
+  /** F270: one more try for a request that has not gone, before he is logged out (log-out.ts says how it went) */
+  let oneMore = async () => /** @type {any} */ ('none');
+  const helpAgain = async () => { if (asking() || logic.state.x_ticket === 'notSaved') helpRequester.goNow(); await flushQueue(); };
+  const tryHelp = () => oneMore();
   async function logOut() {
     const before = asking();
     const listed = await leavingMan(myHandle); // F135, L795: whose records go is written down first, so the clearing never has to guess
@@ -1196,7 +1200,7 @@
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} tryHelp={tryHelp} />
       {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">

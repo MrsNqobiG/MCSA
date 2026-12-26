@@ -9198,3 +9198,9 @@ GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
 **Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
 - DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
 GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
+### L843 — The registration check's browser test knows the page's own words again (26 Dec 2026)
+Operator, 26 Dec 2026, "fix the old label in admin-access.spec.ts". Test only: the page is not changed.
+- **DEFECT (in the test):** `e7b2fd0c` changed the label on purpose to "Note (he can read this; never the number)", because the professional can read that note. The test still looked for "Note (never the number)", waited, and ran out of time.
+- **FIX:** the test looks for the page's own label.
+GUARD: `tests/e2e/admin-access.spec.ts`

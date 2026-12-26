@@ -39,6 +39,7 @@ test('the crew’s own name is the strong thing, and nothing says how many men a
     await open(page, path);
     const card = page.locator('[data-crew]').first();
     expect(await card.locator('h2').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), path).toBeGreaterThanOrEqual(28);
+    if (path !== PAGES[2]) expect(await page.locator('[data-crew] + .panel').first().evaluate((e) => getComputedStyle(e).borderTopWidth), 'no line under a card').toBe('0px');
     await expect(card).not.toContainText(/\d+ (men|members|brothers)/i);
   }
 });

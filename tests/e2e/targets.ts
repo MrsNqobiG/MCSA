@@ -54,6 +54,7 @@ export const TARGETS: Target[] = [
   { name: '/better-man/brothers-fund', url: '/better-man/brothers-fund', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/challenges', url: '/better-man/challenges', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/courses', url: '/better-man/courses', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/lessons', url: '/better-man/lessons', group: 'native' }, // F245
   { name: '/better-man/courses/extra', url: '/better-man/courses/extra', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/journal/privacy', url: '/better-man/journal/privacy', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/tools/patterns', url: '/better-man/tools/patterns', group: 'native' }, // F16: BM-41
@@ -196,6 +197,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
   { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
+  { name: '/expert/lessons (signed in)', url: '/expert/lessons', group: 'staff' }, // F245, PR-36
   { name: '/expert/handover (signed in)', url: '/expert/handover', group: 'staff' }, // F182, PR-46
   { name: '/expert/pause (signed in)', url: '/expert/pause', group: 'staff' }, // F166, PR-45
   { name: '/admin/health (signed in)', url: '/admin/health', group: 'staff' }, // F225, N67
@@ -205,6 +207,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/clinical (signed in)', url: '/admin/clinical', group: 'staff' }, // F229, N71
   { name: '/admin/power-cuts (signed in)', url: '/admin/power-cuts', group: 'staff' }, // F243, AD-15
   { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // F244, AD-16
+  { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10
   { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66
   { name: '/staff/rota (signed in)', url: '/staff/rota', group: 'staff' }, // F238
   { name: '/admin/rights (signed in)', url: '/admin/rights', group: 'staff' }, // F239, N65

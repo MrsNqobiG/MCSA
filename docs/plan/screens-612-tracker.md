@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 200 |
-| partly works | 150 |
+| works (checked) | 201 |
+| partly works | 153 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 170 |
+| not found in code | 166 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,9 +33,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 11 | 21 | 0 | 2 | 0 | 5 | 0 | 33 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 6 | 17 | 0 | 0 | 1 | 1 | 0 | 25 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 6 | 18 | 0 | 0 | 1 | 1 | 0 | 24 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -506,9 +506,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-33 | Refer out | [D] keep | partly works | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: to a colleague on MCSA, only after the man says yes, and only his chosen name. Not built: an outside service (the directory is empty until a person has checked one). A man asks for a grootman himself. A lawyer has not signed the consent words |
 | PR-34 | My referrals | [D] keep | works (checked) | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: waiting, said no, told, read, booked, closed. No session time is shown |
 | PR-35 | Sponsor-funded sessions | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PR-36 | My lessons | [P] keep | not found in code | text search |  |
-| N120 | Lesson authoring: SMART templates | [D] changed | not found in code | text search |  |
-| PR-37 | Second-expert review | [P] keep | not found in code | text search |  |
+| PR-36 | My lessons | [P] keep | partly works | set by hand | /expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: his lessons with their state, a new one, and others waiting for a second look. Not built: drafts kept on the phone with no signal (anything new kept on a phone needs the operator's yes), and outline help from a paper (PR-38, proposed) |
+| N120 | Lesson authoring: SMART templates | [D] changed | partly works | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. A goal is one line: the app does not fill dates or counts by itself. A sensitive lesson can't go live: the app has no clinician sign-off for lessons |
+| PR-37 | Second-expert review | [P] keep | works (checked) | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read |
 | PR-38 | Course outline drafting help | [P] changed | not found in code | text search |  |
 | PR-39 | Host a live talk (Indaba) | [P] keep | not found in code | text search |  |
 | PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
@@ -596,7 +596,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |
 | N71 | Clinical rules status [B banner; P screen] | [-] keep | works (checked) | set by hand | /admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts — F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built |
 | N70 | Content management | [P] changed | not found in code | text search |  |
-| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | not found in code | text search |  |
+| AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | partly works | set by hand | /admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: an admin publishes or sends back after the second look. Not built: partner lessons (CP-04), N70, and the review of award names |
 | AD-11 | Man Power catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-12 | Man Power code issuance | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |

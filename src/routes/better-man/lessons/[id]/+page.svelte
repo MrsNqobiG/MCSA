@@ -1,0 +1,49 @@
+<!-- L2 (F245): one lesson by a professional, read aloud by the phone, with its sources; its goals can start a Plan (N115). ⟦COPY-UNREVIEWED⟧ -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
+  import { FMT_DATE_TIME } from '$lib/sa-time';
+  let { data } = $props();
+  const l = $derived(data.l);
+  let ready = $state(false);
+  onMount(() => { ready = true; });
+  const plan = (planTitle: string) => goto('/better-man/plans/new', { state: { planTitle } }); // kept out of the address
+</script>
+
+<svelte:head><title>{l?.title ?? 'A lesson'} · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="less" data-screen-code="L2">
+  {#if !l}<h1>A lesson</h1><p role="alert">This lesson could not be loaded. Check your signal and open it again.</p>
+  {:else}
+    <h1>{l.title}</h1>
+    <p class="meta">{l.minutes} min. Written by {l.by}, a professional a person checked. A second professional read it. Up since {FMT_DATE_TIME.format(new Date(l.at))}.</p>
+    <ReadAloud lines={[l.title, ...l.body]} label="Listen (uses your phone's voice, no data)" />
+    <article>{#each l.body as p, i (i)}<p class="body">{p}</p>{/each}</article>
+    {#if l.goals.length}
+      <section aria-labelledby="put-h"><h2 id="put-h">Put it to work this week?</h2>
+        <p class="meta">Pick one to start a Plan. You can change the words. It stays on this phone.</p>
+        {#each l.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={!ready} onclick={() => plan(g)}>{g}</button>{/each}</section>
+    {/if}
+    <section aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>{#each l.sources as s, i (i)}<li>{s}</li>{/each}</ul></section>
+    <p class="meta">For learning. It is not medical or legal advice, and it is not help in a crisis: use the help button for that.</p>
+  {/if}
+  <p class="links"><a href="/better-man/lessons">More lessons</a><a href="/settings/contact">Something wrong in it? Write to the team</a></p>
+</main>
+</LookPage>
+
+<style>
+  .less, section, article { display: flex; flex-direction: column; gap: var(--rel-md); }
+  section { gap: 10px; }
+  h1, p { margin: 0; overflow-wrap: anywhere; }
+  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .body { font-size: calc(16px * var(--lk-a)); line-height: 1.55; white-space: pre-line; }
+  .meta, li { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  ul { margin: 0; padding-left: 20px; } li { overflow-wrap: anywhere; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
+</style>

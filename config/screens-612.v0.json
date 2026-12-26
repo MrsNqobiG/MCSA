@@ -1623,6 +1623,26 @@
       "status": "partly",
       "evidence": "/admin/demo — tests/tier1/demo-controls.test.ts, tests/unit/demo-paths.test.ts, tests/e2e/demo-controls.spec.ts",
       "note": "F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web"
+    },
+    "PR-36": {
+      "status": "partly",
+      "evidence": "/expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F245: his lessons with their state, a new one, and others waiting for a second look. Not built: drafts kept on the phone with no signal (anything new kept on a phone needs the operator's yes), and outline help from a paper (PR-38, proposed)"
+    },
+    "N120": {
+      "status": "partly",
+      "evidence": "/expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. A goal is one line: the app does not fill dates or counts by itself. A sensitive lesson can't go live: the app has no clinician sign-off for lessons"
+    },
+    "PR-37": {
+      "status": "works",
+      "evidence": "/expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read"
+    },
+    "AD-10": {
+      "status": "partly",
+      "evidence": "/admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
+      "note": "F245: an admin publishes or sends back after the second look. Not built: partner lessons (CP-04), N70, and the review of award names"
     }
   }
 }

@@ -8993,3 +8993,10 @@ GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cuts.spec.ts`
 - **NOT A BUTTON, on purpose:** fresh demo data deletes everything, so it stays a command on the demo computer that refuses any database not named demo.
 - **OPEN (operator):** which screens make each role's path?
 GUARD: `tests/tier1/demo-controls.test.ts`, `tests/unit/demo-paths.test.ts`, `tests/e2e/demo-controls.spec.ts`
+
+### F245 — Lessons by professionals, from the draft to a man's phone (PR-36, N120, PR-37, AD-10) (26 Dec 2026)
+- **Limits first:** no real professional has written one; the demo courses stay as they are, marked demo. A sensitive lesson (anger, alcohol, debt) can't go live, because the app has no clinician sign-off for lessons. Nothing checks that he ticked "sensitive" but the two people who read it. Drafts need signal: keeping them on the phone needs the operator's yes. The words of these pages are unreviewed, and a lawyer has not looked at who may use which source.
+- **BUILT:** migration 0155. A professional writes and signs, with sources. Another checked professional approves it or sends it back with a note. An admin publishes. Men read it at `/better-man/lessons`, signed in or not, can have it read aloud, and can start a Plan from its goals.
+- **RULES HELD BY THE SERVER:** nobody looks at his own; a yes is for the version that was read; an admin can't skip the second look; the database refuses a sensitive one that is live. It leaves the men's page at once when he takes it back, is no longer checked, or asks to be deleted. Men never see who looked at it. Sources are plain words, never links.
+- **OPEN (operator):** who signs a sensitive lesson? I suggest the clinical lead, with one press here, once there is one.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`

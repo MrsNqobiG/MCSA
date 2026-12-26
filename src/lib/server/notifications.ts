@@ -73,6 +73,9 @@ export const lines = {
   breakGlass: () => 'Somebody opened what is normally closed to them. Look at it within 24 hours.',
   lookAsked: () => 'Somebody asks for a second look at a role that was taken away.',
   lookAnswered: () => 'Your second look has an answer. Open this to read it.',
+  lessonApproved: () => 'Another professional said yes to your lesson. An admin looks at it next.',
+  lessonBack: () => 'Your lesson came back with a note.',
+  lessonLive: () => 'Your lesson is live. Men can read it now.',
   powerCut: () => 'A power cut is planned during one of your shifts.',
   rotaAsked: () => 'You are on the plan for a shift. Say if you can do it.',
   rotaOff: () => 'A shift was taken off your plan.',
@@ -218,6 +221,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
     case 'inviteWrong': return '/admin/invites';
+    case 'lesson': return ref ? `/expert/lessons/${ref}` : '/expert/lessons';
     case 'powerCut': case 'rotaAsked': case 'rotaOff': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';
     case 'incidentOpened': return '/admin/incidents';

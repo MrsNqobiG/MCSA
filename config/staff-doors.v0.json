@@ -270,6 +270,18 @@
       ]
     },
     {
+      "name": "Lessons before men read them",
+      "men": "Everybody reads one once it is live.",
+      "expert": "yes",
+      "moderator": "no",
+      "admin": "no",
+      "note": "His own at any time, and another man's while it waits for a second look. An admin sees one on his own page, once it was approved.",
+      "doors": [
+        "expert/lessons",
+        "expert/lessons/[id]"
+      ]
+    },
+    {
       "name": "Shifts, and the notes left for the next one",
       "men": "Nobody.",
       "expert": "no",
@@ -298,6 +310,8 @@
     "admin/rota",
     "admin/power-cuts",
     "admin/demo",
+    "admin/lessons",
+    "admin/lessons/[id]",
     "admin/transparency",
     "staff/guide",
     "staff/practice",

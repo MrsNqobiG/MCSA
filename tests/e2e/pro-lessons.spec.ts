@@ -1,0 +1,34 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+
+/** F245 (PR-36, N120, PR-37, AD-10) — one professional writes, another sends it back and then says yes, an admin publishes, and a man signed out reads it and starts a Plan. 320 px. */
+test('a lesson goes all the way to a man, and comes off when its author takes it back', async ({ page: author, browser, baseURL }) => {
+  test.setTimeout(240_000); const fresh = async () => { const c = await browser.newContext({ ignoreHTTPSErrors: true, baseURL }); return c.newPage(); }, [second, boss, man] = [await fresh(), await fresh(), await fresh()];
+  for (const p of [author, second, boss, man]) { await p.setViewportSize({ width: 320, height: 640 }); await p.emulateMedia({ reducedMotion: 'reduce' }); }
+  const me = await signInAsSyntheticExpert(author), him = me && (await signInAsSyntheticExpert(second)); test.skip(!me || !him || !(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const clean = async (p: Page) => { expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
+  const name = 'Listen first ' + Math.random().toString(36).slice(2, 7), told = (p: Page) => p.getByRole('status'), box = (p: Page, field: string) => p.locator(`[name="${field}"]`).first();
+
+  await author.goto('/expert/profile'); await author.getByRole('link', { name: 'My lessons' }).click(); await box(author, 'title').fill(name); await author.getByRole('button', { name: 'Start a lesson' }).click(); await expect(author.getByRole('heading', { level: 1 })).toHaveText(name);
+  await box(author, 'body').fill('Find me on WhatsApp.'); await author.getByRole('button', { name: 'Save the draft' }).click(); await expect(author.getByRole('alert')).toContainText('Leave out phone numbers'); await expect(box(author, 'body')).toHaveValue('Find me on WhatsApp.');
+  await box(author, 'body').fill('Listen a little longer than feels natural.\n\nThen ask what he needs.'); await box(author, 'goal').fill('Listen for five minutes, twice this week'); await author.getByRole('button', { name: 'Save the draft' }).click(); await expect(told(author)).toContainText('Saved. Only you see it.');
+  await clean(author); const sign = async () => { await author.getByRole('checkbox', { name: /I sign it with my name here/ }).check(); await author.getByRole('button', { name: 'Sign and send' }).click(); };
+  await sign(); await expect(author.getByRole('alert')).toContainText('Say where this comes from'); await box(author, 'sources').fill('A made-up study for this test, 2020'); await sign(); await expect(told(author)).toContainText('Signed and sent');
+
+  await second.goto('/expert/lessons'); await second.getByRole('link', { name }).click(); await expect(second.locator('main')).toContainText('Written by ' + me); await clean(second); const link = second.url();
+  await second.getByRole('button', { name: 'Send back with the note' }).click(); await expect(second.getByRole('alert')).toContainText('Write what must change'); await box(second, 'note').fill('Say why it helps.'); await second.getByRole('button', { name: 'Send back with the note' }).click(); await expect(told(second)).toContainText('Sent back');
+  await author.goto(link); await expect(author.locator('main')).toContainText('Say why it helps.'); await box(author, 'body').fill('Listening helps because he feels heard.\n\nThen ask what he needs.'); await sign(); await expect(told(author)).toContainText('Signed and sent');
+  await second.goto(link); await second.getByRole('button', { name: 'Approve' }).click(); await expect(told(second)).toContainText('Your yes is saved'); expect((await man.request.get(link.replace('/expert/', '/better-man/'))).status()).toBe(404);
+
+  await boss.goto('/admin'); await boss.getByRole('region', { name: 'Waiting for you' }).getByRole('link', { name: /^Lessons to publish/ }).click(); await clean(boss); await boss.getByRole('link', { name }).click(); await expect(boss.locator('main')).toContainText('Listening helps because he feels heard.');
+  await boss.getByRole('button', { name: 'Publish' }).click(); await expect(told(boss)).toContainText('Published');
+  await man.goto('/better-man/courses'); await man.getByRole('link', { name: 'Lessons by professionals' }).click(); await expect(man.getByRole('heading', { level: 1 })).toHaveText('Lessons by professionals'); await clean(man); await man.getByRole('link', { name: new RegExp(name) }).click();
+  await expect(man.getByRole('heading', { level: 1 })).toHaveText(name); await expect(man.locator('main')).toContainText('A made-up study for this test, 2020'); await expect(man.locator('main')).not.toContainText(him as string); await clean(man);
+  await man.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.style.setProperty('--access-text', '2'); }); await clean(man); const lesson = man.url();
+  await man.getByRole('button', { name: 'Listen for five minutes, twice this week' }).click(); await expect(man.getByLabel('Your goal, in your own words')).toHaveValue('Listen for five minutes, twice this week');
+
+  await author.goto(link); await author.getByRole('button', { name: 'Take it off, to change it' }).click(); await expect(told(author)).toContainText('Men do not see it'); expect((await man.goto(lesson))!.status()).toBe(404);
+  await author.getByRole('checkbox', { name: 'Yes, delete this lesson for good.' }).check(); await author.getByRole('button', { name: 'Delete this lesson' }).click(); await expect(told(author)).toContainText('The lesson is deleted'); await expect(author.getByRole('link', { name })).toHaveCount(0);
+  for (const p of [second, boss, man]) await p.context().close();
+});

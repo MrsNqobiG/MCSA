@@ -51,6 +51,7 @@
 
   <p class="meta">Finishing one unlocks nothing.</p>
   <div class="acts">
+    <a class="lk-btn ghost wide" href="/better-man/lessons">Lessons by professionals</a>
     <a class="lk-btn ghost wide" href="/better-man/courses/extra">Optional extras</a>
     <a class="lk-btn ghost wide" href="/better-man/brothers-fund">Ask the brother's fund</a>
     <a class="lk-btn ghost wide" href="/better-man">Back to Better Man</a>

@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { limited } from '$lib/server/ratelimit';
 import { crewMan, crewNo as no } from '$lib/server/crew-http';
 import { askToMove, joinCrew, leaveCrew } from '$lib/server/crews';
+import { leavingNo } from '$lib/server/leaving';
 
 /** MJ-19 — join, only with his yes to the charter. */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
@@ -11,6 +12,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (me instanceof Response) return me;
   if (await limited(`crew-join:${me.id}`, 20, 60 * 60 * 1000)) return no('rate_limited');
   if (!z.strictObject({ agreed: z.literal(true) }).safeParse(await request.json().catch(() => null)).success) return no('bad_request');
+  const leaving = (await leavingNo(me.id)); // L834
+  if (leaving) return leaving;
   const r = await joinCrew(me.id, params.id);
   return r.ok ? json(r) : no(r.reason);
 };

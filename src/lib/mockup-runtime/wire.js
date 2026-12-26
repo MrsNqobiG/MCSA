@@ -192,6 +192,9 @@ export function wire(logic, host) {
   /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
   const asked = new Set();
   const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
+  /** L834: Home shows a reaction at once; one the server refused because his deletion is planned comes off again (the host says why)
+   *  @param {any} sent @param {string | number} id @param {'respect' | 'sol'} kind */
+  const unReact = (sent, id, kind) => Promise.resolve(sent).then((r) => { if (r?.reason === 'leaving') logic.setState((/** @type {any} */ st) => ({ reacted: { ...st.reacted, [id]: { ...(st.reacted[id] ?? {}), [kind]: false } } })); });
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
@@ -323,7 +326,7 @@ export function wire(logic, host) {
         // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
         if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
           const baseSol = v.rallyPost.solidarity;
-          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } }; // the count comes back from the server
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); unReact(host.react(postId, 'solidarity', on), s.rallyId, 'sol').then(() => host.openRally(postId)); } }; // the count comes back from the server
         } else if (v.rallyPost) {
           // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
           // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
@@ -331,7 +334,7 @@ export function wire(logic, host) {
           v.rallyPost = {
             ...v.rallyPost, id: s.rallyId, name: x.post.handle, av: stockAvatar(x.post.handle), mood: STYLE.other.bg, room: x.post.room,
             time: shortAgo(x.post.createdAt), text: x.post.body, solN: x.post.solidarityN, solBg: mine ? 'var(--t-page)' : 'var(--t-surface)', // the design's own two Solidarity backgrounds (PAPER / surface)
-            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
+            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); unReact(host.react(postId, 'solidarity', on), s.rallyId, 'sol').then(() => host.openRally(postId)); } // the count comes back from the server
           };
         }
         v.sendComment = () => {
@@ -715,8 +718,8 @@ export function wire(logic, host) {
             ...po,
             ...(po.countsHidden ? { respectN: null, solN: null, respectAvs: [], solAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back' } : {}),
             open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
-            respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
-            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
+            respect: () => { po.respect(); unReact(host.react(po.id.slice(2), 'respect', !mine.respect), po.id, 'respect'); },
+            solidarity: () => { po.solidarity(); unReact(host.react(po.id.slice(2), 'solidarity', !mine.sol), po.id, 'sol'); },
             // U9: keep it to read again (A17). Saved only once the server says so; private to him.
             saved: !!(logic.state.savedIds ?? {})[po.id],
             save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),

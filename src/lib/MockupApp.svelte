@@ -237,7 +237,7 @@ import { createRequestWatch } from './request-watch.js';
   // N21: where his request is, once it was sent as his. Looks only while the help screen is up and in front of him.
   const watch = createRequestWatch({
     atSeconds: retryCfg.statusAtSeconds,
-    up: () => Boolean(v.is?.help) && document.visibilityState === 'visible',
+    up: () => signedIn && !outElsewhere && Boolean(v.is?.help) && document.visibilityState === 'visible', // L872: logged out, here or in another tab: nothing more is asked
     set: (where) => logic.setState({ x_where: where })
   });
   const helpUp = $derived(Boolean(v.is?.help)); // once per visit: `v` is rebuilt at every change, its answer included

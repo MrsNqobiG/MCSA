@@ -13,11 +13,11 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { owe, owes, settleOut } from './log-out-owed.js';
+  import { earlierMans, owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
+  import { toWeek, wipeAllPrivate, clearLocal, clearEarlier, wipeAfter, leavingMan } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -640,7 +640,8 @@
   }
   /** who is here? a log-out still owed goes first, and until it has gone nobody is */
   async function askMe() {
-    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); owe(o + (await wiped)); }
+    if (owes('w') && earlierMans()) await clearEarlier(); // L794: another man is here now, and the clearing is not his
+    else if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); owe(o + (await wiped)); }
     await settleOut();
     if (owes('o')) throw new Error('log-out owed');
     return api('/api/me');

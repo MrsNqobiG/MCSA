@@ -184,3 +184,33 @@ test('leftovers of a whole-phone clear that did not finish are never the next ma
   await write(page, 'Words of the next man');
   await expect(page.locator('main')).not.toContainText('Words of the first man');
 });
+
+for (const stay of [0, 9000]) test(`L794: the first man's records are slow to go: the next man keeps his own${stay ? ', also when he stays on Home first' : ''}`, async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const a = name(), b = name(), out = () => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
+  await join(page, a); await home(page, 1, 0); await write(page, 'Words of the first man');
+  await page.context().clearCookies();
+  await join(page, b); await home(page, 2, 1); await write(page, 'Words of the second man');
+  await page.context().clearCookies(); await signIn(page, a); await home(page, 2, 0);
+  // another tab holds the first man's journal and does not let go, as a slow phone would
+  const other = await context.newPage(); await other.goto('/help');
+  await other.evaluate(() => new Promise<void>((done) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => { (globalThis as { held?: IDBDatabase }).held = r.result; done(); }; }));
+  await signOutClean(page);
+  expect(await out()).toBe('w'); // his clearing has not ended
+  await signIn(page, b);
+  await expect.poll(async () => (await whose(page)).now, { timeout: 20_000 }).toBe(1); // the app has named the second man
+  await page.waitForTimeout(stay); // eslint-disable-line playwright/no-wait-for-timeout -- he looks at Home for a while
+  expect(await out()).toBe('w');
+  await page.goto('/journal'); // his own page opens: nobody else's clearing takes him off it, or his words from him
+  await expect(page.locator('main')).toContainText('Words of the second man');
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+  await page.goto('/?screen=home'); await page.waitForTimeout(3500); // the app opens again while it is still owed
+  await other.close(); // now the first man's can go
+  await page.goto('/journal');
+  await expect(page.locator('main')).toContainText('Words of the second man');
+  await expect.poll(out).toBeNull();
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
+  // and when he logs out himself, his own go
+  await signOutClean(page); await expect.poll(out).toBeNull();
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-journal')).length)).toBe(0);
+});

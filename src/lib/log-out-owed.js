@@ -20,6 +20,14 @@ export function owe(what) {
   } catch { /* storage is blocked */ }
 }
 
+/** whose stores these are (private-store.js reads and writes it) */
+export const WHOSE = 'mcsa.whose.v1';
+/** L794: the clearing still owed is an earlier man's, and another man is here now: only what the first one left may go (clearEarlier),
+ *  never the whole phone. False once the man here asks to log out himself (leavingMan), and where it cannot be told. */
+export function earlierMans() {
+  try { const w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); return !!(w?.begun && !w.out && w.men?.[w.now]); } catch { return false; }
+}
+
 /** @type {Promise<void> | undefined} */
 let going;
 /** Ends the sign-in he left behind, if one is owed. Anything that asks who is here waits for this first. @returns {Promise<void>} */

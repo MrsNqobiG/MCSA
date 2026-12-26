@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { version } from '$app/env';
   import { readParts } from '$lib/phone-mode.js';
-  import { owes, settleOut } from '$lib/log-out-owed.js';
+  import { earlierMans, owes, settleOut } from '$lib/log-out-owed.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
 
@@ -13,7 +13,10 @@
   if (typeof window !== 'undefined' && !/^\/(signin|recover|mfa)/.test(location.pathname)) {
     const app = location.pathname === '/';
     const help = /^\/help(\/|$)/.test(location.pathname); // F131: nothing takes a man off a help page; the log-out is still finished, quietly
-    if (!app && !help && owes('w')) location.replace('/');
+    // L794: an earlier man's, and another man is here now: it ends quietly and nothing takes him off his page
+    const earlier = !app && !help && owes('w') && earlierMans();
+    if (earlier) void import('$lib/private-wipe.js').then((m) => m.clearEarlier()).catch(() => {});
+    if (!earlier && !app && !help && owes('w')) location.replace('/');
     else if (owes('o')) {
       let typed = false;
       addEventListener('input', () => { typed = true; }, { once: true });

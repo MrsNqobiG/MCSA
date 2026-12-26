@@ -18,6 +18,8 @@ const ROUTES = [
   { source: 'composer', hint: undefined, tier: d.composer_lexicon_match },
   { source: 'help', hint: undefined, tier: d.unassessed } /* F284 (operator, 8 Dec): no severity = urgent */,
   { source: 'checkin', hint: 'okay', tier: null },
+  { source: 'checkin', hint: undefined, tier: d.unassessed } /* a mood tap always names its mood; one that names none is unassessed */,
+  { source: 'checkin', hint: 'not_safe', tier: d.unassessed },
   { source: 'dm', hint: undefined, tier: d.unassessed },
   { source: 'manual', hint: undefined, tier: d.unassessed },
   { source: 'manual', hint: 'check_in_yes', tier: null }
@@ -59,8 +61,8 @@ describe.skipIf(!HAVE_DB)('a new ticket carries the level of its route (L756, Ti
   it('one that nobody assessed is marked as that, and the others are not', async () => {
     const mark = async (o: object) => (await cl.query(`SELECT meta->>'unassessed' AS u FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'`, [(await triage.raiseTicket({ raisedBy: null, ...o } as never)).ticketId])).rows[0].u;
     expect(d.unassessed).toBe(1);
-    expect([await mark({ source: 'help' }), await mark({ source: 'manual' }), await mark({ source: 'dm' })]).toEqual(['true', 'true', 'true']);
-    for (const o of [{ source: 'help', hint: 'not_safe' }, { source: 'help', hint: 'other_danger' }, { source: 'composer' }, { source: 'composer', tier: 2 }, { source: 'checkin', hint: 'heavy' }, { source: 'manual', hint: 'check_in_yes' }]) expect(await mark(o)).toBeNull();
+    expect([await mark({ source: 'help' }), await mark({ source: 'manual' }), await mark({ source: 'dm' }), await mark({ source: 'checkin' })]).toEqual(['true', 'true', 'true', 'true']);
+    for (const o of [{ source: 'help', hint: 'not_safe' }, { source: 'help', hint: 'other_danger' }, { source: 'composer' }, { source: 'composer', tier: 2 }, { source: 'checkin', hint: 'heavy' }, { source: 'checkin', hint: 'okay' }, { source: 'manual', hint: 'check_in_yes' }]) expect(await mark(o)).toBeNull();
   });
 
   it('progress on a claimed ticket is audited against that ticket', async () => {

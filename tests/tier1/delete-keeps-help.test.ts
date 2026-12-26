@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -318,8 +318,11 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
       await own.query(`INSERT INTO operational.zz_holds VALUES ($1)`, [bad]);
       try {
         await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - (CASE WHEN id = $1 THEN 61 ELSE 60 END) * interval '1 day' WHERE id = ANY($2::uuid[])`, [bad, [bad, good]]);
-        const r = await rights.purgeDueDeletions();
+        const said: string[] = [], spy = vi.spyOn(console, 'error').mockImplementation((l: unknown) => { said.push(String(l)); });
+        const r = await rights.purgeDueDeletions().finally(() => spy.mockRestore());
         expect(r.purged).toContain(good); expect(r.purged).not.toContain(bad); expect(r.failed).toBeGreaterThanOrEqual(1);
+        const line = JSON.parse(said.find((l) => l.includes('deletion_sweep_failed'))!);
+        expect(line.reason, 'the database\'s own code for it: a foreign key still points at him').toBe('23503'); expect(said.join()).not.toContain(bad); expect(said.join()).not.toContain('zz_holds');
         expect(await rights.cancelDeletion(bad), 'part of his records has gone: too late to keep it').toBe(false);
         await own.query(`DELETE FROM operational.zz_holds`);
         expect((await rights.purgeDueDeletions()).purged).toContain(bad);

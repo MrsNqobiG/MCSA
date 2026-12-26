@@ -238,11 +238,14 @@ export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purge
   // L96: one purge at a time across every process: the job's lock is held while each account goes on its own.
   const run = await runOnce('operational', 'deletion-purge', () => purgeOnce(now));
   if (!run.ran) return { purged: [], failed: 0 };
-  const { purged, failed } = run.result;
+  const { purged, failed, why } = run.result;
   if (purged.length) log.info('deletion_sweep', { count: purged.length });
-  if (failed) { log.error('deletion_sweep_failed', { count: failed }); recordFailOpen('deletion_sweep_failed'); } // tried again at the next run
-  return run.result;
+  if (failed) { log.error('deletion_sweep_failed', { count: failed, reason: [...why].join(' ') }); recordFailOpen('deletion_sweep_failed'); } // tried again at the next run
+  return { purged, failed };
 }
+
+/** What went wrong, for the log: the database's or the system's own code, else the error's class. Never its message: that can name him. */
+const codeOf = (e: unknown) => { const c = (e as { code?: unknown })?.code ?? (e as Error)?.constructor?.name; return typeof c === 'string' && /^\w{1,40}$/.test(c) ? c : 'unknown'; };
 
 /**
  * Each account on its own, so one that will not go never holds back the others. First the door is closed (purge_started_at: no sign-in, no
@@ -250,10 +253,11 @@ export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purge
  * clinical records once more: a request that was already on its way when the door closed may have landed in between. Limit: one that lands in
  * the last moment, after that second look, would stay under an id that no longer belongs to anybody.
  */
-async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number }> {
+async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number; why: Set<string> }> {
   const pool = getPool('operational'), cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await pool.query(`SELECT id FROM operational.accounts WHERE deletion_requested_at <= $1 ORDER BY deletion_requested_at, id`, [cutoff])).rows as { id: string }[];
   const purged: string[] = [];
+  const why = new Set<string>();
   let failed = 0;
   for (const { id } of due) {
     try {
@@ -264,9 +268,9 @@ async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number 
       await purgeAccount(id);
       purged.push(id);
       await auditEvent('system', 'subject.deleted', { accountRef: id });
-    } catch { failed++; }
+    } catch (e) { failed++; why.add(codeOf(e)); }
   }
-  return { purged, failed };
+  return { purged, failed, why };
 }
 
 async function purgeAccount(id: string): Promise<void> {

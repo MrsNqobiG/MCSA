@@ -8094,8 +8094,11 @@ GUARD: `tests/tier1/close-unreachable.test.ts`
 **Limits first:** no page of ours sends such a request today; this is for one that comes in without saying which it is. There is no "assess" step, so it stays urgent for its whole life. Requests stored before this change keep having no severity. The level is ⟦CLINICIAN-UNSIGNED⟧ (`unassessed` in `config/triage.v0.json`).
 - **DEFECT:** the operator decided on 8 Dec that a request with no severity is treated as urgent until a professional assesses it. Here it was stored without a level and waited at the bottom of the list, with no alert.
 - **Now:** it is alerted like Tier 1, and the list says that nobody has assessed it yet. His yes to a check-in stays out of the urgent alarm (operator, 26 Dec), and a mood tap alone is never urgent.
+- **DEFECT, from the supervisor's review:** the help route also accepts a request marked "check-in" that names no mood. It stayed without a level. A real mood tap always names its mood and does not use this route, so that one is now unassessed, and urgent. No page of ours sends one.
+- **DEFECT, from the same review:** a deletion that failed every night was logged as a number only. The line now carries the database's own error code (or the error's class), never its message, his id or anything of his.
 - Changed tests: those that used such a request as an example of one that is not urgent.
 GUARD: `tests/tier1/triage-routing.test.ts`
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
 GUARD: `tests/tier1/alert-outbox.test.ts`
 GUARD: `tests/unit/triage-routing.test.ts`
 

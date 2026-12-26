@@ -21,18 +21,21 @@ import { tellOfRequests } from './on-call';
 
 export type TicketSource = 'composer' | 'checkin' | 'help' | 'dm' | 'manual';
 
+/** a mood tap names its mood (checkin.ts). One that names none, or a danger, is not a mood tap: nobody has assessed it */
+const moodTap = (source: TicketSource, hint?: string) => source === 'checkin' && !!hint && hint !== 'not_safe' && hint !== 'other_danger';
+
 export function defaultTier(source: TicketSource, hint?: string): number | null {
   const d = triageCfg.sourceDefaults as Record<string, number>;
   if (source === 'help' && hint === 'not_safe') return d.help_not_safe;
   if (source === 'help' && hint === 'other_danger') return d.help_other_danger;
   if (source === 'checkin' && hint === 'heavy') return d.checkin_heavy;
   if (source === 'composer') return d.composer_lexicon_match;
-  if (source === 'checkin' || hint === 'check_in_yes') return null; // a mood tap alone, and a yes to a check-in, are never urgent by default
+  if (moodTap(source, hint) || hint === 'check_in_yes') return null; // a mood tap alone, and a yes to a check-in, are never urgent by default
   return d.unassessed; // F284 (operator, 8 Dec): nobody has said how serious it is, so it is treated as urgent
 }
 
 /** its tier is only the default for "nobody has said": the list says so (F284) */
-const unassessed = (o: RaiseOpts) => o.tier === undefined && !(o.source === 'composer' || o.source === 'checkin' || o.hint === 'check_in_yes' || (o.source === 'help' && (o.hint === 'not_safe' || o.hint === 'other_danger')));
+const unassessed = (o: RaiseOpts) => o.tier === undefined && !(o.source === 'composer' || moodTap(o.source, o.hint) || o.hint === 'check_in_yes' || (o.source === 'help' && (o.hint === 'not_safe' || o.hint === 'other_danger')));
 
 export type RaiseOpts = {
   raisedBy: string | null;

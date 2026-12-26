@@ -13,7 +13,7 @@ const { defaultTier } = await import('../../src/lib/server/triage');
 const SOURCES = ['help', 'checkin', 'composer', 'dm', 'manual'] as const;
 const HINTS = ['not_safe', 'other_danger', 'heavy', 'okay', 'check_in_yes', undefined];
 const expected = (source: string, hint?: string): number | null =>
-  ({ 'help/not_safe': 11, 'help/other_danger': 12, 'checkin/heavy': 13 } as Record<string, number>)[`${source}/${hint}`] ?? (source === 'composer' ? 14 : source === 'checkin' || hint === 'check_in_yes' ? null : 15);
+  ({ 'help/not_safe': 11, 'help/other_danger': 12, 'checkin/heavy': 13 } as Record<string, number>)[`${source}/${hint}`] ?? (source === 'composer' ? 14 : (source === 'checkin' && hint && !['not_safe', 'other_danger'].includes(hint)) || hint === 'check_in_yes' ? null : 15);
 
 describe('the urgency level each route is given (L756)', () => {
   for (const source of SOURCES) for (const hint of HINTS) {

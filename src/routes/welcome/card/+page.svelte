@@ -1,4 +1,4 @@
-<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): a welcome card is a card -->
 <!-- N100 Welcome card, "New Bruuuuu!!". F11 (22 Dec 2026): real, /api/welcome. He sees it first; "Share it" and "Not now" weigh the same, and
      nothing shows to anyone without his tap. He can take it back. The share outside the app carries no handle and no tracking. -->
 <script lang="ts">
@@ -87,9 +87,9 @@
 
 <style>
   .wcard { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .welcome-card { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
-  .card-title { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); color: var(--t-text); }
-  .handle { margin: 0; font: 500 calc(44px * var(--lk-a)) / 1.02 var(--lk-display); color: var(--t-accent); overflow-wrap: anywhere; }
+  .welcome-card { padding: 22px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .card-title { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
+  .handle { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); color: var(--t-accent); overflow-wrap: anywhere; }
   .note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: 8px; }

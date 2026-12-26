@@ -17,7 +17,7 @@ async function join(page: Page) {
 }
 
 for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 320, 1, 'offline'], ['dark', 390, 1, 'best'], ['dark', 320, 2, 'saver']] as const)
-  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
+  test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: no boxes but the few he holds, nothing cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
@@ -29,7 +29,7 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
         for (const e of el.querySelectorAll<HTMLElement>('button, a, h1, h2, p, li, legend, textarea, .who, .handle, .name, .stage-name')) { const b = e.getBoundingClientRect(); if (b.width <= 1) continue;
           if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim());
           if (e.matches('button:not(.lk-switch, .lk-switch *), a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small: ${e.textContent?.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
-        for (const e of el.querySelectorAll('section, .panel, li, ul, article, .stage, .step-card, label:not(:has(input:checked)), .tile:not([aria-checked="true"])')) { const c = getComputedStyle(e); if (c.boxShadow !== 'none' && !c.boxShadow.includes('inset')) out.push('a box: ' + e.className); }
+        for (const e of el.querySelectorAll('section, .panel, li, ul, article, .stage, .step-card, label:not(:has(input:checked)), .tile:not([aria-checked="true"])')) { const c = getComputedStyle(e); if (c.boxShadow !== 'none' && !c.boxShadow.includes('inset') && !e.matches('.card, .stage, .welcome-card, [data-tour-stop], .tour .panel, main[data-booking-status] .panel, [data-screen-code="N29"] .panel, .scene-btn, .tile')) out.push('a box: ' + e.className); }
         if (/invalid date|undefined|\[object/i.test(el.textContent ?? '')) out.push('broken words');
         return out; })).map((x) => `${url}: ${x}`));
       found.push(...(await new AxeBuilder({ page }).include('main').analyze()).violations.map((v) => `${url}: ${v.id} ${v.nodes[0]?.target}`));
@@ -38,11 +38,11 @@ for (const [theme, width, text, mode] of [['light', 390, 1, 'best'], ['light', 3
   });
 
 const px = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-test('each page has its one strong thing: the story, his name, who he booked, the scene he picked', async ({ page }) => {
+test('one thing he holds or picks keeps its card: the slide, his welcome card, a booking, the scene', async ({ page }) => {
   await join(page);
-  await page.goto('/welcome/story'); expect(await px(page, 'main h1')).toBeGreaterThanOrEqual(48);
-  await page.goto('/welcome/card'); expect(await px(page, '.handle')).toBeGreaterThan(await px(page, 'main h1'));
-  await page.goto('/bookings/confirmation?id=b1'); expect(await px(page, '.who')).toBeGreaterThanOrEqual(30);
-  await page.goto('/avatar/scene'); await expect(page.locator('input[name="scene"]:checked')).toHaveCount(1);
-  expect(await page.locator('.scene-btn').evaluateAll((all) => all.filter((e) => getComputedStyle(e).boxShadow !== 'none').length)).toBe(1); // only the picked one has a ring
+  for (const [url, sel] of [['/welcome/story', '.card'], ['/welcome/card', '.welcome-card'], ['/bookings/confirmation?id=b1', '.panel'], ['/bookings', 'li.panel'], ['/avatar/scene', '.stage'], ['/avatar/scene', '.scene-btn:not(:has(input:checked))']] as const) {
+    await page.goto(url); const c = page.locator('main ' + sel).first(); await expect(c).toBeVisible();
+    expect(await c.evaluate((e) => getComputedStyle(e).boxShadow), url + ' ' + sel).not.toBe('none');
+  }
+  await expect(page.locator('input[name="scene"]:checked')).toHaveCount(1);
 });

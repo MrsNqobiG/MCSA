@@ -1,6 +1,6 @@
 <!-- F21: the frame HP-26 to HP-31 share. Loads his bookings, finds the one in ?id=, shows it, and leaves the rest to the page.
      The said line is always there, outside the loaded part, so a message survives a reload.
-     G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G119 (docs/design/fire-2026-12-25): a booking is one thing he holds, so it keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -50,9 +50,9 @@
 </LookPage>
 
 <style>
-  .panel { padding: 20px 0; border-block: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
   .panel p, h2 { margin: 0; }
-  .who { font: 500 calc(30px * var(--lk-a)) / 1.08 var(--lk-display); overflow-wrap: anywhere; }
+  .who { font: 500 calc(27px * var(--lk-a)) / 1.08 var(--lk-display); overflow-wrap: anywhere; }
   h1:focus { outline: none; }
   .said { margin: 0; font-weight: 700; }
   .said:empty { position: absolute; }

@@ -1,4 +1,4 @@
-<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): the picture he makes and the scenes he picks from keep their cards -->
 <!-- ON-13 Pick your scene (Gemini batch 03 part 3, reviewed 19 Dec 2026). Ten backdrops drawn from the look tokens only
      (flat fills, no gradients, no image data; look.css). F26: saved to his account and shown behind his avatar on his
      profile; before he joins it waits on this phone, and the page says so. The mood-colour line was removed: the mood ring is an open operator question (CLAUDE.md appendix
@@ -109,16 +109,16 @@
 
 <style>
   .scene-page { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .stage { padding: 32px 16px; border-radius: var(--lk-radius-card); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--t-text); }
+  .stage { padding: 24px 16px; border-radius: var(--lk-radius-card); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--t-text); }
   .stage img { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; box-shadow: var(--lk-lift-hi); background: var(--t-surface); }
-  .stage-name { margin: 4px 0 0; font: 500 calc(34px * var(--lk-a)) / 1.12 var(--lk-display); }
+  .stage-name { margin: 4px 0 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
   .stage-desc { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
   .mood-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
   .legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
-  .scenes { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 0; }
-  .scene-btn { min-height: 56px; padding: 10px 14px; border: 0; border-top: 1px solid var(--lk-hair); color: var(--t-text); display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font: inherit; }
-  .scene-btn:has(input:checked) { box-shadow: inset 0 0 0 2.5px var(--w-ember); border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .scenes { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .scene-btn { min-height: 56px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font: inherit; }
+  .scene-btn:has(input:checked) { box-shadow: inset 0 0 0 2.5px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
   .scene-btn:focus-within { outline: 3px solid var(--t-text); outline-offset: 2px; }
   input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--w-ember); }
   .swatch { width: 38px; height: 38px; flex: none; border-radius: var(--lk-radius-btn); box-shadow: inset 0 0 0 1px var(--lk-hair); }

@@ -1,4 +1,4 @@
-<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): each step is one slide, so it keeps its card -->
 <!-- ON-30 Show me around (Gemini batch 03, reviewed 19 Dec 2026). Equal-size "Show me around" and "I'll look around
      myself"; five stops he moves through himself (no timers), each with a link to the real screen; ?stop=N shows one
      stop. Not offered to moderators, or after a heavy check-in, on the help path or in a care thread. ?role= only picks
@@ -154,8 +154,7 @@
   .tour { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
-  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
-  article h1 { font-size: calc(50px * var(--lk-a)); line-height: 1; overflow-wrap: anywhere; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .screen-tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }

@@ -1,4 +1,4 @@
-<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+<!-- G119 (docs/design/fire-2026-12-25): open, but each picture he can pick keeps its card (operator, 26 Dec). -->
 <!-- ON-12 Ready-made avatars (Gemini batch 03 part 3, reviewed 19 Dec 2026). The 40 pre-made first-party portraits,
      each with its written description; a numbered placeholder if a picture fails to load; tone and style filters.
      "This is me" saves only the picture's number to his profile through the existing route (POST /api/profile/avatar,
@@ -162,8 +162,8 @@
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
-  .tile { min-height: 112px; padding: 10px 8px; border: 0; background: none; color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; }
-  .tile[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--w-ember); border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .tile { min-height: 112px; padding: 10px 8px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; }
+  .tile[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
   .tile img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: var(--t-wash); }
   .placeholder { width: 68px; height: 68px; border-radius: 50%; background: var(--t-wash); color: var(--t-text); display: grid; place-items: center; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
   .num { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--lk-a)); font-weight: 700; }

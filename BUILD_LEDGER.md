@@ -8104,4 +8104,5 @@ GUARD: `tests/e2e/fire-rest.spec.ts`
 - **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
 - **NOT TOUCHED:** the Help directory and "someone else needs help" (help pages stay plain), and Ask an expert (real pages are on their way in the Crisis builder's branches).
 - **DEFECT (already there):** four links 17 to 20 px high (Change portrait, Back to community partners, See your walk-out again, Back to start); the tour and the portraits page were wider than a 320 px phone at 200% text. Fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the welcome story and tour (each step is one slide), the welcome card, the walk-out, each booking, the picture he makes with its scenes, and the portraits he picks from. The lock, install, partners and forms stay open.
 GUARD: `tests/e2e/fire-doors.spec.ts` (all five failed on the old pages)

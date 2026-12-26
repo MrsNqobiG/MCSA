@@ -129,18 +129,24 @@ export async function takePost(id: number): Promise<Omit<Words, 'clientRef'> | n
 let had = false, was = '', timer: ReturnType<typeof setTimeout> | undefined; // had: a draft of his may be on this phone; was: the one written last
 let hide: (room: string) => boolean = () => true, sure = false;
 let turn = 0, restored = false, shut = false, whose = ''; // once per visit; shut: signed out, nothing of his is touched; whose: whose words are on the screen
+let next: (() => Promise<void>) | null = null; // his last change, not written yet
+const writeNow = () => { clearTimeout(timer); const f = next; next = null; void f?.(); };
 /** called on every change on the screen; most of them are not in the box */
 export function typed(home: Home, who: string): void {
   clearTimeout(timer);
-  timer = setTimeout(async () => {
-    const by = who || (await onPhone().catch(() => null))?.who, s = home.state;
-    if (!by || shut || !restored || (!s.text.trim() && !had)) return; // before the old draft has been looked for, nothing is written over it
-    const now = JSON.stringify([by, s.text, s.roomPick, s.visibility, s.x_noReplies, s.reqRally]);
-    if (now === was) return;
-    was = now;
-    if (s.text.trim()) { had = true; await change(() => put(isDraft, { kind: 'draft', who: by, at: Date.now(), text: s.text, room: s.roomPick, visibility: s.visibility, closed: !!s.x_noReplies, rally: !!s.reqRally })).catch(() => { was = ''; }); }
-    else { had = false; await change(noDraft).catch(() => {}); }
-  }, home.state.text.trim() ? 500 : 0);
+  next = () => keepDraft(home, who);
+  timer = setTimeout(writeNow, home.state.text.trim() ? 500 : 0);
+}
+// F288: he leaves before the half second is over: it is written there and then. After a log-out nothing is: `shut` here, the phone's marker in message-store.ts
+if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNow(); }); addEventListener('pagehide', writeNow); }
+async function keepDraft(home: Home, who: string): Promise<void> {
+  const by = who || (await onPhone().catch(() => null))?.who, s = home.state;
+  if (!by || shut || !restored || (!s.text.trim() && !had)) return; // before the old draft has been looked for, nothing is written over it
+  const now = JSON.stringify([by, s.text, s.roomPick, s.visibility, s.x_noReplies, s.reqRally]);
+  if (now === was) return;
+  was = now;
+  if (s.text.trim()) { had = true; await change(() => put(isDraft, { kind: 'draft', who: by, at: Date.now(), text: s.text, room: s.roomPick, visibility: s.visibility, closed: !!s.x_noReplies, rally: !!s.reqRally })).catch(() => { was = ''; }); }
+  else { had = false; await change(noDraft).catch(() => {}); }
 }
 /** The app opened, and who he is is known (or, with no signal, was known here): what waits goes, and what he had not finished is back in the box. */
 export async function open(f: typeof fetch, home: Home, who: string, hidden: (room: string) => boolean): Promise<void> {
@@ -168,4 +174,4 @@ async function restore(home: Home, by: string, over: () => boolean): Promise<voi
 }
 const clear = (home: Home) => { had = false; was = ''; home.setState((s) => ({ posts: s.posts.filter((p) => !p.kept && !p.waits), text: '' })); };
 /** the server says he is signed out: nothing of his stays on the screen; what the phone keeps for him stays sealed */
-export function signedOut(home: Home): void { turn++; shut = true; sure = false; clearTimeout(timer); if (whose) clear(home); whose = ''; restored = false; }
+export function signedOut(home: Home): void { turn++; shut = true; sure = false; clearTimeout(timer); next = null; if (whose) clear(home); whose = ''; restored = false; }

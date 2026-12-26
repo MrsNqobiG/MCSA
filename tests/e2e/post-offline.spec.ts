@@ -298,3 +298,26 @@ test('G81: posted with no signal while a slow phone is still finding out whose i
   await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect.poll(async () => (await landed(words)).length, { timeout: 15_000 }).toBe(1);
 });
+
+/** what is written to the messages store from now on, counted; the app's own clock stands still, so its half second never ends */
+async function frozen(page: Page) {
+  await page.clock.install(); await toHome(page); await page.clock.pauseAt(Date.now() + 60_000);
+  await page.evaluate(() => { const g = globalThis as unknown as { wrote: number }, real = IDBObjectStore.prototype.put, add = IDBObjectStore.prototype.add; g.wrote = 0;
+    IDBObjectStore.prototype.put = function (...x: Parameters<typeof real>) { if (this.transaction.db.name === 'mcsa-messages') g.wrote++; return real.apply(this, x); };
+    IDBObjectStore.prototype.add = function (...x: Parameters<typeof add>) { if (this.transaction.db.name === 'mcsa-messages') g.wrote++; return add.apply(this, x); }; });
+}
+const wrote = (page: Page) => page.evaluate(() => (globalThis as unknown as { wrote: number }).wrote);
+/** he switches to another app: what the browser itself tells the page then */
+const putAway = (page: Page) => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+test('he puts the phone away straight after his last word: it is kept, before the half second is over', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const words = 'last words ' + name(''); await signup(page, name('pw_')); await frozen(page); await write(page, words); expect(await wrote(page), 'the half second is not over').toBe(0);
+  await putAway(page); await expect.poll(() => wrote(page)).toBeGreaterThan(0); await page.waitForTimeout(500);
+  await page.clock.resume(); await toHome(page); await home(page).locator('[data-action="goComposer"]').click(); await expect(composer(page).getByRole('textbox')).toHaveValue(words);
+});
+test('he has logged out in another tab, and then this page with an unfinished post is put away: nothing is written', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  await signup(page, name('px_')); await frozen(page); await write(page, 'late words ' + name(''));
+  await page.evaluate(() => localStorage.removeItem('mcsa.journal.mark.v1')); // the first thing every log-out does
+  await putAway(page); await page.waitForTimeout(1000); expect(await wrote(page)).toBe(0);
+});

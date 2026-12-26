@@ -8256,3 +8256,9 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/slow-log-out.spec.ts`
 - FINDING (the supervisor's parent session): as the app opens, what waited on the phone is sent, and MCSA is then asked again for his switches. That answer was put on the page without looking whose it is. If another man had signed in on this phone meanwhile, his name, rooms and switches appeared on the first man's page.
 - **Now:** it is used only if it is about the man this page is for, the same check the joining steps already had.
 GUARD: `tests/e2e/offline-queue.spec.ts`
+
+### F296 — The last words of an unfinished post could be lost when he left at once (26 Dec 2026)
+**Limits first:** a phone that kills the page at once can still lose the last half second; a page can ask for that write, not force it. No real phone was tried. NOT changed: a "did not go through" notice can show once more if he leaves within moments of closing it. Told twice is safer than not told, and stopping it means keeping one more thing on the phone.
+- FINDING (helper 1, L850, by reading): what he writes is kept half a second after his last change, and nothing kept it when the page was put away or closed before that.
+- **Now:** putting the page away or leaving it writes the last change there and then. After a log-out nothing is written: the messages store refuses it by the phone's marker (F279), and a sign-out here drops the change.
+GUARD: `tests/e2e/post-offline.spec.ts`

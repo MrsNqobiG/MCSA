@@ -71,7 +71,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(JSON.stringify(st)).not.toContain('9876543'); // even his own wall does not echo it back
   });
 
-  it('every verified expert is on the list members see and search, however many there are', async () => {
+  it('every verified expert is on the list the experts page and search start from, however many there are', async () => {
     const run = 'zz_many_' + randomBytes(3).toString('hex') + '_';
     try {
       // 101 more, so the last by name is always past 100. Each has a made-up passphrase hash: nobody can sign in as them.

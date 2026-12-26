@@ -9235,3 +9235,10 @@ GUARD: `tests/e2e/expert-bookings.spec.ts`
 Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
 - **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
 GUARD: `tests/tier1/booking-expert.test.ts`
+
+### L847 — What is lost when the second step of one tap fails (26 Dec 2026)
+Tests only, asked for by the supervisor session. **NOT DONE: the ten tests below fail on purpose until the app is put right. Do not join this branch before that.**
+- **Limits first:** read by hand from a list a script made of functions that save to more than one store or save and then send a notice. A function that does this only through another function can have been missed. Each test fails one query, once, as a dropped connection would; a server that stops half way ends the same, but was not tried.
+- **Open, worst first:** (1) `care.ts`: his message in a closed conversation is saved, the conversation stays closed and the professional is never told, and the second press says it went. (2) `identity.ts`: a recovery code is used up and his passphrase is not changed. (3) `rights.ts`: one account that can't be deleted keeps every other due account from going. (4) `events.ts`: an event is called off and the men who are coming are never told. (5) `role-removal.ts`: he is told his second look went his way, and no admin has the role to decide. (6) `power-cuts.ts`: the people on duty are never told. (7) `rally.ts`: he is never asked about a rally. (8) `posts.ts`: his ask for a rally is gone. (9) `supervision.ts`: sessions stay after the job is taken away. (10) `triage.ts`: the log does not say who took a request.
+- **Control:** the same ten pass when no query is made to fail.
+GUARD: `tests/tier1/second-step-fails.test.ts`

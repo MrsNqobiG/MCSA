@@ -32,12 +32,12 @@
     <p>After a change it needs a new second look.</p>
     <LessonWords {l} />
   {:else}
-    <p>{l.partner ? `From ${l.partner}, a community partner and not a health professional. The team typed it in.` : `Written by ${l.author}.`} Read it as a man would, and check that the sources say what the lesson says.</p>
+    <p>{l.partner ? `From ${l.partner}, a community partner and not a health professional.${l.typed ? ' The team typed it in.' : ''}` : `Written by ${l.author}.`} Read it as a man would, and check that the sources say what the lesson says.</p>
     <LessonWords {l} />
     <form method="POST" action="?/look" class="fields">
       <input type="hidden" name="version" value={l.version} />
-      <label>Your note to {l.partner ? 'the team' : l.author}<textarea name="note" rows="4" maxlength={data.most.note}>{form && 'note' in form ? form.note : ''}</textarea></label>
-      <p>Needed if you send it back. {l.partner ? 'The admins see' : 'He sees'} your name and your note. Men see only that a {l.partner ? '' : 'second '}professional checked it.</p>
+      <label>Your note to {l.typed ? 'the team' : l.author}<textarea name="note" rows="4" maxlength={data.most.note}>{form && 'note' in form ? form.note : ''}</textarea></label>
+      <p>Needed if you send it back. {l.typed ? 'The admins see' : l.partner ? 'The partner sees' : 'He sees'} your name and your note. Men see only that a {l.partner ? '' : 'second '}professional checked it.</p>
       <LessonNumbers numbers={l.numbers} />
       {#if !l.sensitive}<label class="tick"><input type="checkbox" name="sensitive" value="yes" /> It is about {SENSITIVE}. A clinician must look at it too. You can’t take this tick off later.</label>{/if}
       <button name="do" value="yes">Approve</button><button name="do" value="back" class="ghost">Send back with the note</button>

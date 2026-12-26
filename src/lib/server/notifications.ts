@@ -76,6 +76,9 @@ export const lines = {
   lessonApproved: () => 'Another professional said yes to your lesson. An admin looks at it next.',
   lessonBack: () => 'Your lesson came back with a note.',
   lessonDown: () => 'Your lesson was taken off the men’s page. The note says why.',
+  partnerLive: () => 'Your listing is live. Men can see it now.',
+  partnerBack: () => 'Your listing came back with a note.',
+  partnerOff: () => 'Your listing was taken off. The note says why.',
   lessonLive: () => 'Your lesson is live. Men can read it now.',
   talkReturned: () => 'Your live talk came back with a note.',
   talkPlanned: () => 'Your live talk has a time. Men can see it now.',
@@ -232,6 +235,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'thanked': return '/expert/thanks';
     case 'talk': return '/expert/talks';
     case 'supervisionGiven': case 'supervisionEnded': case 'supervisionFlag': case 'supervisionTime': return '/expert/supervision';
+    case 'partner': return '/partner';
+    case 'partnerLesson': return ref ? `/partner/lessons/${ref}` : '/partner';
     case 'lesson': return ref ? `/expert/lessons/${ref}` : '/expert/lessons';
     case 'powerCut': case 'rotaAsked': case 'rotaOff': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';

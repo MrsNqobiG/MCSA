@@ -12,7 +12,7 @@
 <main class="plain-page" data-screen-code="CP-04">
   <h1>A partner's lesson</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
-  <p>Community partners can't sign in yet, so you type in what they gave you. A professional looks at it, and then you publish it.</p>
+  <p>For a partner who has no account here. You type in what they gave you. A professional looks at it, and then you publish it.</p>
   <p>Men see the partner's name with “Not a health professional”.</p>
   <form method="POST" class="fields">
     <label>The partner's name<input name="partner" required maxlength={data.most.partner} value={form?.partner ?? ''} /></label>

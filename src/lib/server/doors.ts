@@ -30,9 +30,10 @@ const DIRECTORY: Door = { href: '/directory', title: 'Find help near you', what:
 /** @param facts.newCard a new man who has not shared his welcome card yet (F11).
  *  @param facts.care whether he has a message thread of his own (M21)
  *  @param facts.mentors whether an active mentorship names him as the grootman (a grootman is a mentorship row, never a role) */
-export function doorsFor(who: Who, facts: { mentors: boolean; newCard?: boolean; care?: boolean }): Door[] {
+const PARTNER: Door = { href: '/partner', title: 'My partner page', what: 'What men read about you as a community partner, and your lessons.' }; // F268
+export function doorsFor(who: Who, facts: { mentors: boolean; newCard?: boolean; care?: boolean; partner?: boolean }): Door[] {
   const doors: Door[] = [];
-  if (who.role === 'member') { if (facts.newCard) doors.push(WELCOME); if (facts.care) doors.push(CARE); doors.push(...MAN); if (facts.mentors) doors.push(YOUR_MEN); }
+  if (who.role === 'member') { if (facts.newCard) doors.push(WELCOME); if (facts.care) doors.push(CARE); doors.push(...MAN); if (facts.mentors) doors.push(YOUR_MEN); if (facts.partner) doors.push(PARTNER); }
   else if (who.role === 'expert') { if (who.expertStatus === 'verified') doors.push(EXPERT, REVIEW); } // a verified expert is a reviewer too (review/+page.server.ts)
   else if (who.role === 'moderator') doors.push(MODERATE, REVIEW);
   else if (who.role === 'admin') doors.push(ADMIN, MODERATE, REVIEW);

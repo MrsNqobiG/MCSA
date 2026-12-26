@@ -158,6 +158,12 @@
       "group": "help"
     },
     {
+      "file": "partner-agreement",
+      "name": "What a community partner does when a man is not well",
+      "what": "The training a community partner reads before men can see his listing.",
+      "group": "staff"
+    },
+    {
       "file": "supervision",
       "name": "Supervision of the professionals",
       "what": "What a professional can ask for help with, and the words that offer him support.",

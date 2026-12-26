@@ -8,16 +8,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 216 |
-| partly works | 174 |
+| works (checked) | 220 |
+| partly works | 175 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 146 |
+| not found in code | 144 |
 | skeleton only: hidden, not built (still to do) | 3 |
-| not started (set by hand) | 7 |
+| not started (set by hand) | 4 |
 | blocked on a decision | 3 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 1 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 13 | 22 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 1 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 
@@ -279,8 +279,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
 | /directory | Free services directory | [B] changed | partly works | set by hand | /directory — tests/e2e/directory.spec.ts — F259: works from the published file, with no scripts too; it stays empty until a person has checked entries by phone |
 | HP-32 | Directory entry detail | [P] NEW | partly works | set by hand | /directory/[id] — F259: the page is there and no entry is published yet, so nobody can open one. No way to report a problem with an entry |
-| N121 | Community partners directory | [D] moved | partly works | set by hand | /partners — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F253: partners with a live lesson are real and come first; the other three are made up and say so. Who vets a partner is open |
-| N122 | Partner profile | [D] moved | partly works | set by hand | /partners — tests/e2e/pro-lessons.spec.ts — F253: name, "Not a health professional", their lessons, and a report a person reads. Offer, cost, area and languages exist only for the made-up partners |
+| N121 | Community partners directory | [D] moved | partly works | set by hand | /partners — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/tier1/pro-lessons.test.ts — F268: partners an admin checked come first, A to Z, with filters; three made-up ones below them say so. Not kept on the phone; which area is a province only |
+| N122 | Partner profile | [D] moved | partly works | set by hand | /partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: offer, cost, languages, province, lessons, a report a person reads, "No longer listed". Not kept on the phone; talks by a partner are not built |
 
 ## §5 Messages and safety tools
 
@@ -606,12 +606,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N66 | Roster and staffing | [D] changed | partly works | set by hand | /admin/rota, /staff/rota — tests/tier1/rota.test.ts, tests/e2e/rota.spec.ts — F238: plan shifts, the hours nobody covers, his own yes or no. How many each hour needs is a stand-in (one on call, one backup). Not built: a forecast, the cap on open cases and the limit for moderators (clinical lead), and a planned shift does not put anybody on call by itself. Power cuts: AD-15 (F243) |
 | AD-15 | Load-shedding plan [D design; R build] | [-] keep | partly works | set by hand | /admin/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cuts.spec.ts — F243: an admin types in the cuts, sees who is on duty then and where a backup is short; staff see it on their own shift. No schedule source (it may cost money: the operator decides). Not built: saving things ahead on phones, and the note to men (X-10), which needs the area a man picks |
 | AD-16 | Demo and hallway-test controls | [D] changed | partly works | set by hand | /admin/demo — tests/tier1/demo-controls.test.ts, tests/unit/demo-paths.test.ts, tests/e2e/demo-controls.spec.ts — F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web |
-| CP-01 | Partner verification review [D role; R screen] | [-] keep | not found in code | text search |  |
-| CP-02 | Partner listing editor | [P] changed | not found in code | text search |  |
-| N123 | Partner onboarding and verification | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-03 | Partner agreement | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F251: an admin types it in for the partner, a professional says yes, an admin publishes; men see "Not a health professional". Not built: the partner's own sign-in (CP-05), and a file or link to a recording |
-| CP-05 | Partner dashboard | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
+| CP-01 | Partner verification review [D role; R screen] | [-] keep | works (checked) | set by hand | /admin/partners, /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: an admin writes how he checked who it is, and with the body if one is named; approve, send back or take off with the reason |
+| CP-02 | Partner listing editor | [P] changed | works (checked) | set by hand | /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: an admin types one in; the label can't be taken off; traditional healers are a kind |
+| N123 | Partner onboarding and verification | [R] keep | partly works | set by hand | /partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: link, listing, agreement, training, sent, checked. Not built: a draft kept on the phone with no signal. Which body goes with which kind is open; no identity document is kept |
+| CP-03 | Partner agreement | [R] keep | works (checked) | set by hand | /partner/agreement — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: read and signed, with the version and the date; the signature falls when the words change. Lawyer unsigned |
+| CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see "Not a health professional". Not built: a file or link to a recording |
+| CP-05 | Partner dashboard | [R] keep | works (checked) | set by hand | /partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: his listing, his lessons, totals hidden under 10, "I'm worried about him". Bookings come later, as the entry says |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | not found in code | text search |  |

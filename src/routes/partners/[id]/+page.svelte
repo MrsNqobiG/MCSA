@@ -1,6 +1,5 @@
-<!-- N122 Partner profile (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). Demo partner, labelled. Always shows
-     "Not a health professional". Reporting a partner has no server route yet, so the report button says so honestly
-     (Gemini's version toasted "Report sent" for nothing). -->
+<!-- N122 Partner profile (F268: real ones; first drafted by Gemini, 19 Dec 2026). Always shows "Not a health professional". ⟦COPY-UNREVIEWED⟧
+     A concern about a real partner goes to a person through Contact; a made-up one says that nothing is sent. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -12,15 +11,20 @@
   let reportNote = $state('');
 </script>
 
-<svelte:head><title>{p.name} · Community partners</title></svelte:head>
+<svelte:head><title>{p?.name ?? 'Community partner'} · Community partners</title></svelte:head>
 
 <HelpLink />
 <LookPage>
   <main data-screen-code="N122">
-    <p class="lk-label demo-chip" role="note">Demo data</p>
+    {#if !p}
+      <h1>Community partner</h1>
+      {#if data.state === 'gone'}<p class="note" role="status">No longer listed.</p>
+      {:else}<p class="note" role="alert">This partner could not be loaded. Check your signal and open this page again.</p>{/if}
+    {:else}
+    {#if !data.real}<p class="lk-label demo-chip" role="note">Demo data</p>{/if}
     <h1>{p.name}</h1>
     <p class="not-pro">{p.notHealthProfessionalLabel}</p>
-    <p class="note" role="note">{copy.demoNote}</p>
+    {#if !data.real}<p class="note" role="note">{copy.demoNote}</p>{/if}
 
     <section class="panel">
       <p>{p.offer}</p>
@@ -32,15 +36,19 @@
       </dl>
     </section>
 
+    {#if data.lessons.length}<section aria-labelledby="less-h"><h2 id="less-h">Their lessons</h2>{#each data.lessons as l (l.id)}<p class="help-out"><a href="/better-man/lessons/{l.id}">{l.title}</a></p>{/each}</section>{/if}
     <section class="panel" aria-labelledby="pro-h">
       <h2 id="pro-h">{copy.needProHeading}</h2>
       <p class="small">{copy.needProLead}</p>
       <a class="ghost" href="/?screen=experts">{copy.findProLabel}</a>
     </section>
 
-    <button type="button" class="ghost" onclick={() => (reportNote = copy.reportNotConnected)}>{copy.reportLabel}</button>
+    {#if data.real}<a class="ghost" href="/settings/contact?partner={encodeURIComponent(p.name)}">{copy.reportLabel}</a>
+    {:else}<button type="button" class="ghost" onclick={() => (reportNote = copy.reportNotConnected)}>{copy.reportLabel}</button>
     <p class="small" role="status" aria-live="polite">{reportNote}</p>
     {#if reportNote}<p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>{/if}
+    {/if}
+    {/if}
 
     <p class="small"><a href="/partners">Back to community partners</a></p>
   </main>

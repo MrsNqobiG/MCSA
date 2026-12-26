@@ -296,6 +296,18 @@
       ]
     },
     {
+      "name": "How a community partner was checked",
+      "men": "Everybody reads the listing once it is live. Never how he was checked.",
+      "expert": "no",
+      "moderator": "no",
+      "admin": "yes",
+      "note": "Never the account behind it. No copy of an identity document is kept.",
+      "doors": [
+        "admin/partners",
+        "admin/partners/[id]"
+      ]
+    },
+    {
       "name": "Lessons before men read them",
       "men": "Everybody reads one once it is live.",
       "expert": "yes",

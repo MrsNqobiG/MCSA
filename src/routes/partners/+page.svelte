@@ -1,5 +1,5 @@
-<!-- N121 Community partners directory (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). Demo partners only,
-     labelled: no real partner list, vetting or partner data exists yet. Never on the crisis path; A to Z, never by
+<!-- N121 Community partners directory (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). F268: the partners
+     an admin checked come first; the made-up ones below them say so. Never on the crisis path; A to Z, never by
      payment; every entry says "Not a health professional". Filters are on-page pickers (no form send). -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
@@ -13,7 +13,8 @@
   let category = $state('');
   let province = $state('');
   let language = $state('');
-  const result = $derived(filterCommunityPartners(DEMO_PARTNERS, { category, province, language }));
+  const result = $derived(filterCommunityPartners([...data.partners, ...DEMO_PARTNERS], { category, province, language }));
+  const own = $derived(new Set(data.partners.map((p) => p.id))), real = $derived(result.partners.filter((p) => own.has(p.id))), demo = $derived(result.partners.filter((p) => !own.has(p.id)));
   const provinceItems = $derived(result.provinces.map((p) => ({ value: p, label: p })));
   const languageItems = $derived(result.languages.map((l) => ({ value: l, label: l })));
 
@@ -31,7 +32,7 @@
   <main data-screen-code="N121">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
-    {#if data.down}<p role="alert">The partners with lessons could not be loaded. Check your signal and open this page again.</p>
+    {#if data.down}<p role="alert">The partners could not be loaded. Check your signal and open this page again.</p>
     {:else if data.real.length}
       <section aria-labelledby="real-h" class="real">
         <h2 id="real-h">Partners with a lesson here</h2>
@@ -41,9 +42,6 @@
         </li>{/each}</ul>
       </section>
     {/if}
-    <p class="lk-label demo-chip" role="note">Demo data</p>
-    <p class="note" role="note">{copy.demoNote}</p>
-
     <section class="panel" aria-label="Filter community partners">
       <Picker bind:value={category} items={PARTNERS_CONFIG.categories} label="Kind of partner" name="category" placeholder="All kinds" />
       <Picker bind:value={province} items={provinceItems} label="Province" name="province" placeholder="All provinces" />
@@ -53,20 +51,22 @@
       {/if}
     </section>
 
+    {#snippet entry(p: (typeof result.partners)[number])}<li>
+      <a class="card-link" href="/partners/{p.id}">
+        <span class="name">{p.name}</span>
+        <span class="not-pro">{p.notHealthProfessionalLabel}</span>
+        <span>{p.offer}</span>
+        <span class="small">{categoryLabel(p.category)} · {p.cost} · {p.province} · {p.languages.join(', ')}</span>
+      </a>
+    </li>{/snippet}
+    {#if real.length}<ul class="list-real" aria-label="Community partners">{#each real as p (p.id)}{@render entry(p)}{/each}</ul>{/if}
+    <p class="lk-label demo-chip" role="note">Demo data</p>
+    <p class="note" role="note">{data.partners.length ? copy.demoNoteReal : copy.demoNote}</p>
     {#if result.partners.length === 0}
       <EmptyState icon="handshake" text={copy.emptyFilterText} />
     {:else}
       <ul class="list">
-        {#each result.partners as p (p.id)}
-          <li>
-            <a class="card-link" href="/partners/{p.id}">
-              <span class="name">{p.name}</span>
-              <span class="not-pro">{p.notHealthProfessionalLabel}</span>
-              <span>{p.offer}</span>
-              <span class="small">{categoryLabel(p.category)} · {p.cost} · {p.province} · {p.languages.join(', ')}</span>
-            </a>
-          </li>
-        {/each}
+        {#each demo as p (p.id)}{@render entry(p)}{/each}
       </ul>
     {/if}
 
@@ -90,7 +90,7 @@
   .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel h2 { margin: 0; }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .list, .list-real { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   :global(.lk-page) a.card-link { min-height: 48px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
   .name { font-weight: 700; font-size: calc(17px * var(--lk-a)); }
   .not-pro { align-self: flex-start; padding: 2px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(12.5px * var(--lk-a)); }

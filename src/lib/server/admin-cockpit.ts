@@ -16,6 +16,7 @@ import { RECHECK_DUE } from './staff-access';
 import { rotaNos } from './rota';
 import { cutsShort } from './power-cuts';
 import { lessonsWaiting } from './pro-lessons';
+import { partnersWaiting } from './partners';
 import { talksWaiting } from './pro-talks';
 import { reportsWaiting } from './transparency';
 
@@ -35,6 +36,7 @@ const COUNTS = {
   rota: rotaNos,
   cuts: cutsShort,
   lessons: lessonsWaiting,
+  partners: partnersWaiting,
   talks: talksWaiting,
   sessions: sessionsWaiting,
   contact: contactWaiting,

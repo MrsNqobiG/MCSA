@@ -179,6 +179,14 @@
       "source": { "file": "BUILD_LEDGER.md", "quote": "each server has its own disk, so with two servers only the papers on the one that runs the clean-up go" }
     },
     {
+      "id": "partner-sign-off",
+      "title": "Community partners: a lawyer approves what they sign, a clinician approves what they read about a man who is not well, and the operator says who checks them",
+      "owner": "Operator + lawyer + clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "no lawyer has read what a partner signs, and no clinician has read what he is told to do when a man is not well" }
+    },
+    {
       "id": "supervision-sign-off",
       "title": "Supervision of the professionals: a clinical lead is named, a lawyer confirms a man's consent covers the clinical lead reading a flagged conversation, and the clinical lead agrees how it works",
       "owner": "Operator + lawyer + clinical lead",

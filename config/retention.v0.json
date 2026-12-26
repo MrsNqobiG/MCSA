@@ -20,6 +20,8 @@
     "sharedDetailsNote": "F155: the real name and area a man shares with one professional (operational.shared_details). Deleted when he stops, when his last live booking with that professional is cancelled or declined, or with either account. How long a copy may stay after the session is OPEN (lawyer), not invented.",
     "supervision": null,
     "supervisionNote": "F267: a professional's flag on a conversation he holds (clinical.supervision_flags). Deleted when he takes it off, with the request, or with his account; that he flagged it stays in the audit log. Supervision times and asks for support go with the account. Their own durations are OPEN (clinician + lawyer), not invented.",
+    "communityPartners": null,
+    "communityPartnersNote": "F268: a community partner's listing, and how an admin checked him (operational.partners). Goes with his account; one an admin typed in stays until an admin takes it off, and has no delete yet. No copy of an identity document is kept. How long the note on the check may stay is OPEN (lawyer), not invented.",
     "expertQuestions": null,
     "expertQuestionsNote": "Ask an expert (clinical.expert_questions). A question he takes back loses its words at once; the rest goes with his account. Its own duration, and whether the professional must keep a record, are OPEN (clinician + lawyer), not invented.",
     "majitaMapNote": "The Majita map (analytics.map_today) keeps today's numbers only: the first count of a new day replaces the last. Which of his check-ins was counted is kept with the check-in."

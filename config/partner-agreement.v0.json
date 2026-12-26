@@ -1,0 +1,82 @@
+{
+  "_note": "F268. CP-03 how partners work here, and the N123 training on pointing a man to a professional. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ the agreement; ⟦CLINICIAN-UNSIGNED⟧ the training and the third card. `approved` may turn true only when a lawyer has signed the agreement and a clinician the training; that needs a new `version`, new hashes and a line in `changed`, so everybody signs again. Held by tests/tier1/partners.test.ts.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md N123, CP-03, N122",
+  "version": 1,
+  "approved": false,
+  "wording": "3bf52447d996e17b0241e0bdb0a33a9a7ac6ff3790e02808bbcc93995c12c87e",
+  "trainingWording": "3f539b1a7dca8d10d63757a90ec5292ad1785efec6dcf2b9ea089eb5c7b9c8c4",
+  "changed": {
+    "1": ""
+  },
+  "cards": [
+    {
+      "title": "What you are here",
+      "lines": [
+        "Your listing always says \"Not a health professional\". Nobody can take that off, also if you have a health qualification.",
+        "You are never part of the help for a man in danger. That goes to the help numbers and to professionals."
+      ]
+    },
+    {
+      "title": "What you never do",
+      "lines": [
+        "You never tell a man to stop his medicine or his treatment.",
+        "You never talk a man out of seeing a doctor, a psychologist or another professional.",
+        "You never say you can cure an illness.",
+        "Any of these takes you off MCSA."
+      ]
+    },
+    {
+      "title": "When it is about his health",
+      "lines": [
+        "You point him to a professional. You can still be there for him in your own way."
+      ]
+    },
+    {
+      "title": "Fair to everybody",
+      "lines": [
+        "You can't pay to be listed, or to be higher up. The list goes from A to Z.",
+        "You tell a man what it costs before he starts."
+      ]
+    },
+    {
+      "title": "What men tell us",
+      "lines": [
+        "A man can report a concern about you. A person reads it.",
+        "You see totals only, and none under 10. You never see which men opened your listing."
+      ]
+    },
+    {
+      "title": "Leaving",
+      "lines": [
+        "You can take your listing off at any time. MCSA can take it off too, and tells you why."
+      ]
+    }
+  ],
+  "training": [
+    {
+      "title": "He says he feels ill, or that he is low most days",
+      "lines": [
+        "Listen first. Then tell him a professional can help with this, and that you will still be there.",
+        "Show him the professionals on MCSA, or his own clinic or doctor."
+      ]
+    },
+    {
+      "title": "He says he wants to stop his medicine",
+      "lines": [
+        "Don't agree, and don't argue. Ask him to talk to the person who gave it to him before he changes anything."
+      ]
+    },
+    {
+      "title": "He says he may hurt himself or somebody else",
+      "lines": [
+        "Stay with him. Open Help on MCSA together, and call a number there. Don't wait until later, and don't keep it to yourself."
+      ]
+    },
+    {
+      "title": "He says somebody hurts him at home",
+      "lines": [
+        "Believe him. Don't talk to that person about it. Open Help together."
+      ]
+    }
+  ]
+}

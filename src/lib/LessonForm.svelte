@@ -17,8 +17,8 @@
 {#if l.marked}<p class="box">Somebody who read it marked it sensitive, so a clinician must look at it too. You can’t take that off.</p>
 {:else}<label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={k.sensitive} /> Sensitive: it is about {SENSITIVE}. A clinician must look at it too.</label>{/if}
 <button name="do" value="save" class="ghost">Save the draft</button>
-<label class="tick"><input type="checkbox" name="signed" value="yes" /> {l.partner ? `${l.partner} said we may use this and its sources, and I typed it in as they gave it.` : 'I wrote this, I may use the sources, and I sign it with my name here.'}</label>
-<button name="do" value="sign">{l.partner ? 'Send it to a professional' : 'Sign and send for a second look'}</button>
+<label class="tick"><input type="checkbox" name="signed" value="yes" /> {l.typed ? `${l.partner} said we may use this and its sources, and I typed it in as they gave it.` : 'I wrote this, I may use the sources, and I sign it with my name here.'}</label>
+<button name="do" value="sign">{l.typed ? 'Send it to a professional' : 'Sign and send for a second look'}</button>
 
 <style>
   input:not([type='checkbox']), textarea { width: 100%; box-sizing: border-box; }

@@ -53,6 +53,8 @@
       "lookAnswered": "You see this because you asked for a second look.",
       "inviteWrong": "You see this because you are an admin.",
       "lesson": "You see this because you wrote the lesson.",
+      "partner": "You see this because you are a community partner here.",
+      "partnerLesson": "You see this because you wrote the lesson.",
       "talk": "You see this because you proposed the talk.",
       "thanked": "You see this because you are on the team and an admin thanked you.",
       "powerCut": "You see this because you work here.",

@@ -23,7 +23,7 @@
     {#if l.status === 'approved'}
       <form method="POST" class="fields">
         <input type="hidden" name="version" value={l.version} />
-        <label>{l.partner ? 'Your note, for the other admins' : `Your note to ${l.author}`}<textarea name="note" rows="4" maxlength={data.most}>{form?.note ?? ''}</textarea></label>
+        <label>{l.typed ? 'Your note, for the other admins' : `Your note to ${l.author}`}<textarea name="note" rows="4" maxlength={data.most}>{form?.note ?? ''}</textarea></label>
         <p>Needed if you send it back.</p>
         {#if !l.sensitive}<LessonNumbers numbers={l.numbers} /><button name="do" value="yes">Publish</button>{/if}<button name="do" value="back" class="ghost">Send back with the note</button>
         {#if !l.marked}<p>Is it about {SENSITIVE}? Then a clinician must look at it first. Nobody can take this mark off in the app yet.</p><button name="do" value="mark" class="ghost">Mark it sensitive</button>{/if}
@@ -33,11 +33,11 @@
       <p>Men stop seeing it at once. It needs a professional’s yes and an admin’s yes again to come back.</p>
       <form method="POST" class="fields">
         <input type="hidden" name="version" value={l.version} />
-        <label>{l.partner ? 'Why, for the other admins' : `Why, for ${l.author}`}<textarea name="note" rows="4" required maxlength={data.most}>{form?.note ?? ''}</textarea></label>
+        <label>{l.typed ? 'Why, for the other admins' : `Why, for ${l.author}`}<textarea name="note" rows="4" required maxlength={data.most}>{form?.note ?? ''}</textarea></label>
         {#if !l.sensitive}<label class="tick"><input type="checkbox" name="sensitive" value="yes" /> It is about {SENSITIVE}. A clinician must look at it too.</label>{/if}
         <button name="do" value="down">Take it down</button>
       </form>{/if}
-    {#if l.partner && l.status !== 'live'}<a class="back" href="/admin/lessons/partner/{l.id}">Take it back, to change it</a>{/if}
+    {#if l.typed && l.status !== 'live'}<a class="back" href="/admin/lessons/partner/{l.id}">Take it back, to change it</a>{/if}
   {/if}
   <a class="back" href="/admin/lessons">Lessons to publish</a>
 </main>

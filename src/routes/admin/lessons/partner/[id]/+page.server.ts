@@ -12,7 +12,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' }); const me = admin(locals), base = { most: MOST, did: url.searchParams.get('did') }; let l: Lesson | null;
   try { l = await lesson(me, params.id); } catch { return { ...base, l: null }; }
-  if (!l?.partner) throw error(404, 'There is no partner’s lesson here. Another admin may have deleted it.'); return { ...base, l };
+  if (!l?.typed) throw error(404, 'There is no partner’s lesson here. Another admin may have deleted it.'); return { ...base, l };
 };
 const text = z.string().max(20_000).catch(''); // the real limits are in check(), so the words come back
 const Form = z.object({ version: z.coerce.number().int(), title: text, body: text, sources: text, goals: z.array(text).max(MOST.goals) });

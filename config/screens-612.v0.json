@@ -20,16 +20,19 @@
       "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
     },
     "N123": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "partly",
+      "evidence": "/partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: link, listing, agreement, training, sent, checked. Not built: a draft kept on the phone with no signal. Which body goes with which kind is open; no identity document is kept"
     },
     "CP-03": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "works",
+      "evidence": "/partner/agreement — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: read and signed, with the version and the date; the signature falls when the words change. Lawyer unsigned"
     },
     "CP-05": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "works",
+      "evidence": "/partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: his listing, his lessons, totals hidden under 10, \"I'm worried about him\". Bookings come later, as the entry says"
     },
     "N76": {
       "status": "not-started",
@@ -1722,8 +1725,8 @@
     },
     "CP-04": {
       "status": "partly",
-      "evidence": "/admin/lessons/partner — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F251: an admin types it in for the partner, a professional says yes, an admin publishes; men see \"Not a health professional\". Not built: the partner's own sign-in (CP-05), and a file or link to a recording"
+      "evidence": "/admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see \"Not a health professional\". Not built: a file or link to a recording"
     },
     "N70": {
       "status": "partly",
@@ -1742,13 +1745,13 @@
     },
     "N121": {
       "status": "partly",
-      "evidence": "/partners — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F253: partners with a live lesson are real and come first; the other three are made up and say so. Who vets a partner is open"
+      "evidence": "/partners — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/tier1/pro-lessons.test.ts",
+      "note": "F268: partners an admin checked come first, A to Z, with filters; three made-up ones below them say so. Not kept on the phone; which area is a province only"
     },
     "N122": {
       "status": "partly",
-      "evidence": "/partners — tests/e2e/pro-lessons.spec.ts",
-      "note": "F253: name, \"Not a health professional\", their lessons, and a report a person reads. Offer, cost, area and languages exist only for the made-up partners"
+      "evidence": "/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". Not kept on the phone; talks by a partner are not built"
     },
     "BM-16": {
       "status": "partly",
@@ -1844,6 +1847,16 @@
       "status": "works",
       "evidence": "/expert/supervision, /expert/supervision/lead, /admin/supervision — tests/tier1/supervision.test.ts, tests/e2e/supervision.spec.ts",
       "note": "F267: two admins give one checked professional the job; only a flagged conversation opens, after writing why; times to book; a support offer. Nobody holds the job yet. Not built: flagging a question or a booked session, and an outside support line (no number yet)"
+    },
+    "CP-01": {
+      "status": "works",
+      "evidence": "/admin/partners, /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: an admin writes how he checked who it is, and with the body if one is named; approve, send back or take off with the reason"
+    },
+    "CP-02": {
+      "status": "works",
+      "evidence": "/admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
+      "note": "F268: an admin types one in; the label can't be taken off; traditional healers are a kind"
     }
   }
 }

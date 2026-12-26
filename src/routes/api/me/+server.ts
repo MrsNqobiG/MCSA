@@ -16,6 +16,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe, p.scene FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];
   // only WHETHER he checked in today — the value stays encrypted and is not read here
+  const partner = await getPool('operational').query('SELECT 1 FROM operational.partners WHERE account_id = $1', [id]).then((r) => !!r.rowCount).catch(() => false); // F268: a failed read means no door
   const mine = await checkedInToday(id);
   // L601 (W2): his own counts for A14 — posts he wrote (not deleted, not demo) and Respect he gave. Counts only, no content.
   // review (L606): posts in a private Fireside or the sensitive room are not counted (the profile never names them), and a
@@ -38,7 +39,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   const care = await ownThreads(id).then((t) => t.length > 0).catch(() => false);
   return json({
     signedIn: true,
-    doors: doorsFor(locals.session, { mentors, care, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
+    doors: doorsFor(locals.session, { mentors, care, partner, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
     stats: st ? { posts: st.posts ?? 0, respectGiven: st.respect ?? 0 } : null, // null: not known (the profile shows a dash)
     handle: locals.session.handle,
     role: locals.session.role,

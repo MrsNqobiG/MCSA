@@ -9156,3 +9156,13 @@ GUARD: `tests/unit/no-browser-skips.test.ts`
 - **Stores:** the flag is in the clinical store; the job, the times and the asks are in the operational store.
 - **Merging:** the Crisis builder's branch also changes `decrypt-guard.ts` and `care.ts`; keep both.
 GUARD: `tests/tier1/supervision.test.ts`, `tests/e2e/supervision.spec.ts`
+
+### F268 — community partners: a link, a check by a person, and a page of their own (N123, CP-01, CP-02, CP-03, CP-05; N121, N122) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** The words are drafts: no lawyer has read what a partner signs, and no clinician has read what he is told to do when a man is not well. The app checks nobody itself: an admin writes how he did it, and one admin is enough. No proof of an identity and no copy of a document is kept; whether that is enough is for the operator. A man can't reach a partner through the app: the screens list names no contact, and phone numbers and links are refused. The list says nothing about which body goes with which kind of partner. The form is not kept on the phone with no signal. A listing is not kept on the phone either. Not built: bookings, a recording with a lesson, and deleting one that an admin typed in. "Totals" count openings, not men, and pressing again counts again.
+- **BUILT:** an admin makes a link (shown once, 7 days, works once, the partner can say it is not for him) or types a partner in. The partner writes what he offers, what it costs, the province and languages; signs how partners work here; reads what to do when a man is not well; and sends it. An admin writes how he checked who it is, and with the body if one is named. Only then can men see it, always with "Not a health professional".
+- **Kept safe:** the account behind a listing is shown to nobody, not to an admin either. A partner gets no staff role and reads nothing about any man: his totals say "fewer than 10" below ten. Changing a live listing takes it off until it is checked again. An admin takes one off with the reason, and only an admin lets him send it again. A ban, or asking for his account to be deleted, takes it and his lessons off at once. The database itself refuses a live listing without a check, a signature and the training.
+- **His own lessons:** a partner whose listing is live writes them himself. A professional and an admin still say yes first. His draft is his own: an admin could read it at first, and the test for that failed first.
+- **Found by the browser test:** a partner signing his own lesson was shown the words an admin signs.
+- Also: "Traditional healers" is a kind of partner now, as the screens list decided.
+GUARD: `tests/tier1/partners.test.ts`, `tests/e2e/partners.spec.ts`

@@ -220,6 +220,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/registration (signed in)', url: '/expert/registration', group: 'staff' }, // F253, PR-05
   { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38
   { name: '/admin/lessons/partner (signed in)', url: '/admin/lessons/partner', group: 'staff' }, // F251, CP-04
+  { name: '/admin/partners (signed in)', url: '/admin/partners', group: 'staff' }, // F268, CP-01, CP-02
   { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10
   { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66
   { name: '/staff/rota (signed in)', url: '/staff/rota', group: 'staff' }, // F238
@@ -232,6 +233,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
+  { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
   { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
   { name: '/expert/referrals (signed in)', url: '/expert/referrals', group: 'staff' }, // F222, PR-33, PR-34
   { name: '/expert/reports (signed in)', url: '/expert/reports', group: 'staff' }, // F218, PR-54

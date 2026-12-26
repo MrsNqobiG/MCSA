@@ -1,8 +1,14 @@
 import { error } from '@sveltejs/kit';
-import { partnerById } from '$lib/partners.js';
+import type { PageLoad } from './$types';
+import { PARTNERS_CONFIG, partnerById } from '$lib/partners.js';
 
-export const load = ({ params }: { params: { id: string } }) => {
-  const partner = partnerById(params.id);
-  if (!partner) error(404, 'Community partner not found');
-  return { partner };
+type Partner = NonNullable<ReturnType<typeof partnerById>>;
+export interface Shown { real: boolean; state: 'here' | 'gone' | 'down'; partner: Partner | null; lessons: { id: string; title: string }[] }
+/** A made-up partner is in the app itself. A real one is asked for each time (F268), so one that was taken off is never still shown. */
+export const load: PageLoad = async ({ params, fetch }): Promise<Shown> => {
+  const demo = partnerById(params.id); if (demo) return { real: false, state: 'here', partner: demo, lessons: [] };
+  const none = { real: true, partner: null, lessons: [] }; let r: Response, j;
+  try { r = await fetch(`/api/partners/${encodeURIComponent(params.id)}`, { signal: AbortSignal.timeout(10_000) }); j = await r.json(); } catch { return { ...none, state: 'down' }; }
+  if (r.ok && j.partner) return { real: true, state: 'here', partner: { ...j.partner, notHealthProfessionalLabel: PARTNERS_CONFIG.notHealthProfessionalLabel }, lessons: j.lessons };
+  if (r.status !== 404) return { ...none, state: 'down' }; if (!j.gone) error(404, "That partner isn't listed."); return { ...none, state: 'gone' };
 };

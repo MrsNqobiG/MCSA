@@ -56,7 +56,7 @@ describe('buttons, as on the website', () => {
     expect(lkBtn).toContain('text-transform: uppercase');
     expect(lkBtn).toContain('calc(12px * var(--lk-a))');
     expect(lkBtn).toContain('min-height: 52px');
-    expect(lkBtn).toContain('padding: 0 22px');
+    expect(lkBtn).toContain('padding: 10px 22px'); // G118: 10px above and below, seen only when the words need two lines
     for (const s of prim) {
       expect(s).toContain('color:var(--w-on-ember)');
       expect(s).toContain('text-transform:uppercase');

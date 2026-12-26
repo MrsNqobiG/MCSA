@@ -446,6 +446,185 @@
       "act": "Answer",
       "after": "This is a demo, so your answer was not kept."
     },
+    "live-talk": {
+      "code": "BM-17",
+      "group": "Talks and stories",
+      "title": "A live talk",
+      "lede": "What listening in would look like. No talk is on, and nothing plays here. Made up.",
+      "blocks": [
+        {
+          "h": "On now",
+          "quote": "Money talk without the shame",
+          "rows": [
+            [
+              "Who",
+              "A made-up speaker"
+            ],
+            [
+              "Ends",
+              "19:00"
+            ]
+          ]
+        },
+        {
+          "h": "If your signal is weak",
+          "list": [
+            "The picture stops and the voice carries on",
+            "If it drops, you come back where the talk is, not at the start"
+          ]
+        },
+        {
+          "h": "So everyone can follow",
+          "list": [
+            "The words show on the screen as he speaks",
+            "Sign language, when someone is there to do it"
+          ]
+        },
+        {
+          "h": "Ask a question",
+          "text": [
+            "A person reads each question before anyone else sees it."
+          ],
+          "field": "Your question"
+        }
+      ],
+      "act": "Send my question",
+      "after": "This is a demo, so nobody got your question.",
+      "notes": [
+        "Fifteen minutes with us would count as showing up. Nobody can check that here yet."
+      ],
+      "link": [
+        "recorded-talk",
+        "The talk, recorded"
+      ]
+    },
+    "recorded-talk": {
+      "code": "BM-18",
+      "group": "Talks and stories",
+      "title": "A talk you can play again",
+      "lede": "What a recorded talk would look like. There is no recording to play yet. Made up.",
+      "blocks": [
+        {
+          "h": "The talk",
+          "quote": "Money talk without the shame",
+          "rows": [
+            [
+              "How long",
+              "22 minutes"
+            ],
+            [
+              "Data to listen",
+              "About 10 MB"
+            ],
+            [
+              "Where you stopped",
+              "8 minutes in"
+            ]
+          ]
+        },
+        {
+          "h": "How you’d listen",
+          "choices": [
+            "Normal speed",
+            "A bit slower",
+            "A bit faster"
+          ]
+        },
+        {
+          "h": "When you play it",
+          "list": [
+            "Jump back or forward 15 seconds",
+            "Read the words instead of listening",
+            "Save it on your phone when you have Wi-Fi"
+          ]
+        }
+      ],
+      "act": "Play",
+      "after": "This is a demo, so there is nothing to play.",
+      "notes": [
+        "If saving it stopped halfway, the page would say so and you could try again."
+      ],
+      "link": [
+        "live-talk",
+        "A live talk"
+      ]
+    },
+    "share-story": {
+      "code": "BM-43",
+      "group": "Talks and stories",
+      "title": "Share your story?",
+      "lede": "How a man could let us use his story. We can’t take stories yet. Made up.",
+      "blocks": [
+        {
+          "h": "Where it could be used",
+          "list": [
+            "In a lesson",
+            "At a Fireside",
+            "On the podcast"
+          ]
+        },
+        {
+          "h": "Before anyone sees it",
+          "list": [
+            "Your name here is changed to a made-up one",
+            "Leave out how anyone was hurt",
+            "A clinician reads it first, and may ask you to change something"
+          ]
+        },
+        {
+          "h": "Your yes",
+          "ticks": [
+            "You may use my story in the places above",
+            "I know I can take it back any time"
+          ]
+        }
+      ],
+      "act": "Say yes",
+      "after": "This is a demo, so we have no story of yours and no yes from you.",
+      "notes": [
+        "If you take it back we’d remove it. We can’t reach a copy someone else has already saved.",
+        "You don’t earn Man Power for this, and nobody will push you."
+      ]
+    },
+    "session-messages": {
+      "code": "MS-23",
+      "group": "Your sessions",
+      "title": "Messages about your session",
+      "lede": "What you and a professional you booked could say about that session. Made up; nobody is booked.",
+      "blocks": [
+        {
+          "h": "Session 2 of 4",
+          "rows": [
+            [
+              "With",
+              "A made-up professional"
+            ],
+            [
+              "When",
+              "Tuesday, 17:30"
+            ]
+          ]
+        },
+        {
+          "h": "Messages",
+          "text": [
+            "They wrote: Bring the page we filled in, if you still have it.",
+            "You wrote: I have it."
+          ]
+        },
+        {
+          "h": "Your message",
+          "field": "Write about this session"
+        }
+      ],
+      "act": "Send",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "This is only about the session, not a chat for any time.",
+        "If the session is called off, you could still read it but not write.",
+        "With no signal, your message would wait on your phone and say so."
+      ]
+    },
     "research": {
       "code": "ST-10",
       "group": "Research",

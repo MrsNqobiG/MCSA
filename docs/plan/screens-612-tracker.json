@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 202,
-    "partly": 157,
+    "partly": 158,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 160,
+    "not-found": 159,
     "stub": 3,
     "not-started": 7,
     "blocked": 1,
@@ -6127,10 +6127,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts",
+      "note": "F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. An admin types the cuts in: no schedule source is chosen. Not on Home yet, and nothing is saved ahead (operator, 23 Dec: Forecast only)"
     },
     {
       "code": "N81",

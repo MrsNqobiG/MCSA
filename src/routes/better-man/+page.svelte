@@ -7,6 +7,8 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PowerCutNote from '$lib/look/PowerCutNote.svelte';
+  import { AREA_STORAGE_KEY, areaFromStorage } from '$lib/profile-settings.js';
   import { BETTER_MAN_PARTS, BETTER_MAN_SUBTITLE, BETTER_MAN_TITLE } from '$lib/better-man.js';
   import { tick, doneOn, daysShowedUp, ifThen, type Goal } from '$lib/goals.js';
   import { loadGoals, changeGoal } from '$lib/goals-store.js';
@@ -29,8 +31,10 @@
       view = 'unavailable';
     }
   }
+  let area = $state('');
   let firstVisit = $state(false);
   onMount(() => {
+    try { area = areaFromStorage(localStorage.getItem(AREA_STORAGE_KEY)); } catch { /* no private storage: no area, no note */ }
     try { firstVisit = localStorage.getItem(BM01_SEEN_KEY) !== '1'; } catch { firstVisit = false; }
     load();
   });
@@ -120,6 +124,8 @@
   </section>
 
   <p class="meta">Your Plans and journal work offline: they live on this phone.</p>
+  <!-- last, so nothing moves under his thumb when it comes in -->
+  <PowerCutNote {area} />
 </main>
 </LookPage>
 

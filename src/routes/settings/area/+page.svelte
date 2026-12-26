@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PowerCutNote from '$lib/look/PowerCutNote.svelte';
   import { AREA_STORAGE_KEY, PROVINCES, areaFromStorage } from '$lib/profile-settings.js';
 
   let province = $state('');
@@ -32,7 +33,7 @@
 <LookPage>
   <main class="area" data-screen-code="ST-25" data-area={saved}>
     <h1>Pick your area</h1>
-    <p class="lede">Pick a province and Events shows what's near you first. It's optional. No GPS and no location tracking.</p>
+    <p class="lede">Pick a province: Events shows what's near you first, and we tell you about a power cut there. It's optional. No GPS and no location tracking.</p>
     <p class="origin">{saved ? `Your area is ${saved}. You picked it.` : 'No area picked. Events show the whole country.'} It stays on this phone.</p>
 
     <section class="panel">
@@ -48,6 +49,8 @@
       {#if saved}<button type="button" class="lk-btn ghost wide" data-action="st25.clear" onclick={() => store('')}>Clear my area</button>{/if}
       <p class="said" role="status" aria-live="polite">{said}</p>
     </section>
+
+    {#if saved}<PowerCutNote area={saved} full />{/if}
 
     <a class="lk-btn ghost wide" href="/events">{saved ? 'See events' : 'Not now, see all events'}</a>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>

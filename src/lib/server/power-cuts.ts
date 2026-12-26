@@ -46,3 +46,8 @@ export async function cutsIn(shifts: { id: string; from: string; to: string }[])
 }
 /** upcoming cuts with too few people on the plan */
 export const cutsShort = async (): Promise<number> => (await cuts({ accountId: '', role: 'admin' })).filter((c) => c.short.length).length;
+/** X-10 (F248): what men may know, for every province at once, so a phone never says which one is his. Only the next two days: a stand-in. */
+export const SOON_HOURS = 48;
+export interface SoonCut { province: string | null; from: string; to: string; heard: Heard }
+export const cutsSoon = async (): Promise<SoonCut[]> => (await getPool('operational').query(`SELECT province, starts_at, ends_at, heard_from FROM operational.power_cuts WHERE taken_off_at IS NULL AND ends_at > now() AND starts_at < now() + make_interval(hours => $1) ORDER BY starts_at, province LIMIT 100`, [SOON_HOURS])).rows
+  .map((c) => ({ province: c.province, from: c.starts_at.toISOString(), to: c.ends_at.toISOString(), heard: c.heard_from }));

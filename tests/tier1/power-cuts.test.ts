@@ -29,4 +29,9 @@ describe.skipIf(!HAVE_DB)('power cuts (Tier 1)', () => {
     const cut = await one(at(52)); expect(await P.takeOffCut(me, cut.id)).toBe(true); expect(await P.takeOffCut(me, cut.id)).toBe(false); expect((await P.cutsIn([mine]))[mine.id]).toEqual([]);
   });
   it('admins only', async () => { for (const role of ['member', 'moderator', 'expert']) { const no = { ...me, role }; for (const f of [P.cuts(no), P.addCut(no, null, at(1), 1, 'person'), P.takeOffCut(no, me.accountId)]) await expect(f).rejects.toThrow('forbidden'); } });
+  it('X-10 (F248): men get every province at once, only the next two days, never who typed it, and not one that was taken off', async () => {
+    const now = Date.now(), soon = new Date(now + 5 * H), mine = async () => (await P.cutsSoon()).filter((c) => c.from === soon.toISOString()); await P.addCut(me, 'Limpopo', soon, 2, 'person'); await P.addCut(me, 'Gauteng', soon, 2, 'company'); await P.addCut(me, 'Limpopo', new Date(now + 60 * H), 2, 'company');
+    expect(await mine()).toEqual([{ province: 'Gauteng', from: soon.toISOString(), to: new Date(now + 7 * H).toISOString(), heard: 'company' }, { province: 'Limpopo', from: soon.toISOString(), to: new Date(now + 7 * H).toISOString(), heard: 'person' }]); expect((await P.cutsSoon()).every((c) => Date.parse(c.from) < now + 48 * H + 60_000)).toBe(true);
+    await P.takeOffCut(me, (await P.cuts(me)).find((c) => c.from === soon.toISOString() && c.where === 'Limpopo')!.id); expect((await mine()).map((c) => c.province)).toEqual(['Gauteng']);
+  });
 });

@@ -24,7 +24,7 @@ const text = (s: string, most: number) => { const t = s.trim(); return t && t.le
  * Deny by default: every path not named here is closed to a banned man, so a new community page is closed from its first day.
  * Open: help and his care, professionals, everything about himself and his own data, leaving, and what the app needs to run.
  */
-const OPEN_API = ['auth', 'crisis', 'consent', 'me', 'checkin', 'health', 'telemetry', 'passkeys', 'notices', 'notifications', 'contact', 'bookings', 'experts', 'share-details', 'alerts', 'goodbye', 'learn'];
+const OPEN_API = ['auth', 'crisis', 'consent', 'me', 'checkin', 'health', 'telemetry', 'passkeys', 'notices', 'notifications', 'contact', 'bookings', 'experts', 'share-details', 'alerts', 'goodbye', 'learn', 'power-cuts'];
 const OPEN_PAGES = ['help', 'banned', 'care', 'safety', 'safety-plan', 'for-family', 'worried', 'directory', 'bookings', 'tools', 'journal', 'goals', 'better-man', 'privacy', 'settings', 'signin', 'recover', 'session-expired', 'mfa', 'goodbye',
   'appeals', 'access', 'lock', 'system', 'staff', 'numbers'];
 const CLOSED_PARTS = ['/better-man/brothers-fund', '/better-man/tasks', '/better-man/plans/cosign', '/better-man/challenges'];

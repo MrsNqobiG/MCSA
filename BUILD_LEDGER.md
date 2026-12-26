@@ -9017,3 +9017,10 @@ GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `scripts/
 - **OPEN (operator):** is "sessions in his fullest month" the right personal best?
 - **CAUGHT BY THE FULL RUN:** the "why you see this" line for a thank-you did not start from the reader himself, as every one must. The line was reworded; the test was not touched.
 GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`, `tests/unit/batch-08-part3.test.ts`
+
+### F248 — A man reads about a power cut near him (X-10, partly) (26 Dec 2026)
+- **Limits first:** he is told only about cuts an admin typed in (F243); no schedule is fetched. With no signal the note does not show, because keeping it on the phone needs the operator's yes. Nothing is saved ahead (operator, 23 Dec). A cut that is taken off can show for ten more minutes. It is not on Home: that screen is the Screens builder's.
+- **BUILT:** on `/better-man` and `/settings/area`, for a man who picked his province: the cut, its times, and whether the power company, the municipality or somebody told us. It stands last on Better Man, so nothing moves when it comes in.
+- **PRIVATE:** his province stays on the phone. The server gives every province's cuts and the phone picks his; the test reads every request to prove it.
+- **OPEN (operator):** two days ahead is a stand-in.
+GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cut-note.spec.ts`

@@ -21,7 +21,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 - "Keep heavy words" (from a refused post, until a person has read them; lawyer has not seen it).
 - "Keep private messages" (they keep working while a deletion is planned; other community actions are refused, 16 Dec no. 5).
 - "Longest waiting first" (professionals' urgent list). "The clinical lead" (supervises the professionals; not named).
-- Open: may a man be told, without a reason, that a share ended?
+- "yep" (typed to the parent session): when a shared plan ends, the other man sees a neutral line with no reason. Helper 2 builds it.
 
 ### Other branches, read, nothing blocking
 `gemini/staff-refusals` `03a714a3` (at the join `/staff/huddle` needs its own requireStaff), `gemini/missing-answers` `243e97d9`, `gemini/free-scans` `693c7dc4`, `gemini/data-mode-render` `e6b2da36`, `build/pro-supervision` `bc0d6047`. `gemini/db-time-limits` `f1158f8d`: Tier 1 half and Chromium still running. crisis-path passes in Firefox and WebKit on taken-requests, booking-lists, rally-newest, write-limits and help-path-wait. `gemini/crisis-first-install` `30e643cc`: all checks passed.

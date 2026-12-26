@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fileReport } from '$lib/report-client';
+  import { LEAVING } from '$lib/leaving-words';
   import LookPage from '$lib/look/LookPage.svelte';
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
   // No member counts. L415: members read and write the conversation here.
@@ -39,7 +40,7 @@
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
     asking = null;
-    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'leaving' ? LEAVING : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
     await load();
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing

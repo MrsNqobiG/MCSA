@@ -2,6 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { readForm } from '$lib/server/forms';
 import { requestFireside, myRequests } from '$lib/server/fireside-community';
 import { limited } from '$lib/server/ratelimit';
+import { isLeaving } from '$lib/server/post-access';
+import { LEAVING } from '$lib/leaving-words';
 import { schema } from './schema';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,6 +26,7 @@ export const actions: Actions = {
     if (await limited(`fireside-request:${locals.session.accountId}`, 5, 24 * 60 * 60 * 1000)) {
       return fail(429, { form, message: 'Too many requests today. Nothing was sent; try again tomorrow.' });
     }
+    if (await isLeaving(locals.session.accountId)) return fail(409, { form, message: LEAVING }); // L837
     const r = await requestFireside(locals.session.accountId, form.data);
     if (!r.ok) {
       const message = r.reason === 'too_many_open'

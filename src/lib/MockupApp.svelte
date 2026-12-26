@@ -561,6 +561,7 @@
       let res = null;
       try {
         res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
+        if (res?.reason === 'leaving') { infoTitle = 'Help is open'; infoNotice = LEAVING; return; } // L837
         if (!res?.ok) throw 0;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });

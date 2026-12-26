@@ -2,6 +2,17 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
 
+## 000000000. Update, 26 Dec 2026, 23:13 UTC (wins over the sections below where they differ)
+**Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands. "Read" means the supervisor read the code; results are the builders' own.
+- **Final log-out candidate:** being joined on `build/own-logout-final`: `4fec387f` + `gemini/hint-stale-answer` `e04c7c7b` (F287, both missing cases; read by the supervisor and the parent session, nothing blocking) + F284. **F284 is a real leak, on main and 4fec387f too:** after a log-out with no signal, Messages opened with signal keeps his inbox again and the next person can read it offline. Its fix needs the owes() check in add() (message-store.ts), the import, and the empty 'out' record let through. Also to settle: slow-log-out.spec.ts:434 in Firefox (a lock still held once in 8).
+- **Then:** full runs once on that exact hash, the parent's rerun, helper 1, then ask the operator about putting it on PR 138.
+- **Limit to name:** no marker and no name cookie (a sign-in cut off before /signin/next): the late answer is still believed. F283 closes it and comes first among batch 2's log-out changes.
+- **Batch 1:** use `gemini/help-request-join` `1807ab80`, NOT help-request.js from `claude/queue-rehearsal` `a131a4fb` (older). Reviewed twice, nothing blocking. Firefox and WebKit runs asked of helper 1. PR 138's final version uses tests/e2e/left.ts, so `claude/firefox-emptied-store` `610e2278` is not needed. Approved commits (126 and 132 too) are not changed: clashes are settled in the batch join.
+- **Batch 2 also gets:** `build/named-late-draft` `bd988400` (F281 to F285, read); the queue's answer to a copy he has said isn't his (Crisis builder, own commit); a handle check on the /api/me call after a flush.
+- **Batch 3 also gets:** `helper/fixed-waits` `f86601b6` (read, tests only).
+- **Helper 2, read, nothing blocking, waits with the pro-supervision stack:** `pro-offers-a-time` `e72244ef`, `spam-burst-timing` `1112acba`, `look-again-tests` `9964a1c6`, `admin-access-label` `deaf9013`.
+- **`claude/smaller-pages` `3617cb4f` (no PR):** security read done, nothing blocking in its code; private pages stay unpacked on purpose. Open before it joins: it checked Fly, but hosting is Render. If the host's own proxy packs private pages, that protection is lost; test on the real host, or mark private answers no-transform.
+
 ## 00000000. Update, 26 Dec 2026, 22:50 UTC (wins over the sections below where they differ)
 **Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands.
 - **Log-out candidate:** `build/own-logout-final` `4fec387f` (1a39e175 plus the Crisis builder's F287). **Not final:** the parent session found two cases where the "someone was signed in" hint is still written after a log-out, so another person's "I'm not safe" can go out as the first man's: no marker on the phone yet, and a late /api/me answer. The Crisis builder fixes both on top of 4fec387f. Then: join, one full run, both reads, helper 1, then ask the operator about putting it on PR 138.

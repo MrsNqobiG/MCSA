@@ -8015,7 +8015,7 @@ DEFECT: a notice over Home covered the way to help. The help button now shows on
 GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **DEFECT (asked by the second reader):** another tab logs him out while his "I'm not safe" waits on this phone. The page went on saying "Saved on this phone" though the log-out had taken it, and, its own attempts spent, did not try again when signal came back. Now it says "Not sent: no connection, and this phone could not keep it", the numbers stay, and the open page tries again when signal is back.
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him.
-- GUARD: tests/unit/help-request-answers.test.ts and tests/e2e/log-out-help-closed.spec.ts ("another tab logs him out").
+GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

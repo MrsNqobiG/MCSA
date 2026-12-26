@@ -8105,6 +8105,14 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`
 - **Limits of that:** it is not kept again on purpose. A log-out promises that nothing of his stays on this phone, so if he closes that page before signal is back, the request is gone. The tab that logs out does not know that another tab has a request waiting, and does not ask him. Leaving Help after that log-out ends the tries.
 GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/log-out-help-closed.spec.ts` ("another tab logs him out")
 
+### F238 — A passphrase he could set but never confirm (26 Dec 2026)
+Limits first: the two new lines are ⟦COPY-UNREVIEWED⟧. A man who already set a longer one at `/recover` keeps it until he recovers again with another code (synthetic accounts only so far). The hint under the box still names only the shortest length.
+
+**DEFECT (left open in F69):** `/recover` took a new passphrase of any length, but every check that asks for it again stops at 200 characters. Such a man could sign in, and could never take a copy of his data, delete his account or get new codes (s23/s24). At sign-up a longer one was refused with "That did not work", and no reason.
+**FIX:** one limit (`MAX_PASSPHRASE`, `src/lib/server/auth.ts`) for setting and for checking. `/recover` says what is wrong before his code is used, so the code still works; sign-up gives the reason.
+- Sign-up's own schema has no longest length now, so it was tried on the built server: with the image's limit (1 MB, `BODY_SIZE_LIMIT` in `Dockerfile`) and with the server's own default, a 2,000,000-character passphrase is refused as a bad request, and 201 to 900,000 characters are refused before any hashing, in under 0.2 seconds.
+GUARD: `tests/tier1/confirm-himself.test.ts` (201 refused at sign-up and recovery, the same code then works with 200, and that one opens his copy; failed first).
+
 ### F237 — Help beside nine more boxes (26 Dec 2026)
 Limits first: the word list is still clinician-unsigned and only chooses what HE sees; nothing is sent, held or kept because of it. Without JavaScript there is no offer, only the help link every page has. Not covered: the note on a report (it is about another man; "I'm worried about him" is on that page), and "Ask an expert", which is not connected and is being rebuilt on `build/men-ask-expert`; that page should get the offer there.
 

@@ -161,7 +161,7 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     await rights.requestDeletion(me.accountId);
     const done = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
     expect(done.purged).toContain(me.accountId);
-    expect((await cl.query(`SELECT raised_by, status FROM clinical.crisis_tickets WHERE id = $1`, [t.ticketId])).rows[0]).toEqual({ raised_by: null, status: 'open' });
+    expect((await cl.query(`SELECT raised_by, status FROM clinical.crisis_tickets WHERE id = $1`, [t.ticketId])).rows[0]).toEqual({ raised_by: null, status: 'broadcast' });
     expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 

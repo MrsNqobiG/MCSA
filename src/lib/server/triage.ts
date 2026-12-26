@@ -27,8 +27,12 @@ export function defaultTier(source: TicketSource, hint?: string): number | null 
   if (source === 'help' && hint === 'other_danger') return d.help_other_danger;
   if (source === 'checkin' && hint === 'heavy') return d.checkin_heavy;
   if (source === 'composer') return d.composer_lexicon_match;
-  return null; // unassessed → human queue decides
+  if (source === 'checkin' || hint === 'check_in_yes') return null; // a mood tap alone, and a yes to a check-in, are never urgent by default
+  return d.unassessed; // F274 (operator, 8 Dec): nobody has said how serious it is, so it is treated as urgent
 }
+
+/** its tier is only the default for "nobody has said": the list says so (F274) */
+const unassessed = (o: RaiseOpts) => o.tier === undefined && !(o.source === 'composer' || o.source === 'checkin' || o.hint === 'check_in_yes' || (o.source === 'help' && (o.hint === 'not_safe' || o.hint === 'other_danger')));
 
 export type RaiseOpts = {
   raisedBy: string | null;
@@ -73,7 +77,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
+    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(unassessed(opts) ? { unassessed: true } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
   ]);
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);

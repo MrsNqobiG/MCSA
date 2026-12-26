@@ -147,6 +147,7 @@
         <span class="src">{t.source}</span>
         <span class="status">{t.status}</span>
       </div>
+      {#if t.unassessed}<p>Nobody has assessed it yet, so it is treated as Tier 1.</p>{/if}
       {#if t.gone}<p>He deleted his account. No message can reach him here.</p>{/if}
       <div class="row meta">
         <span>{new Date(t.created_at).toLocaleTimeString()}</span>

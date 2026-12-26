@@ -219,7 +219,7 @@ describe.skipIf(!HAVE_DB)('the desk: handing over, closing, deciding', () => {
     it('his yes to a check-in that nobody claims: told again after a phone took the alert, until somebody has it or it is closed, and never the man himself', async () => {
       const { retryPhones, tellOfRequests } = await import('../../src/lib/server/on-call');
       const him = await pro(), q = await pro(), t = (await triage.raiseTicket({ raisedBy: him.id, source: 'manual', hint: 'check_in_yes' })).ticketId;
-      const plain = (await triage.raiseTicket({ raisedBy: (await man()).id, source: 'manual' })).ticketId;
+      const plain = (await triage.raiseTicket({ raisedBy: (await man()).id, source: 'composer' })).ticketId;
       await cl.query(`UPDATE clinical.crisis_tickets SET phones_again_at = NULL`);
       await cl.query(`UPDATE clinical.crisis_tickets SET derived_from = $2 WHERE id = $1`, [t, triage.CHECK_IN]);
       const tries: string[] = [], phone = async (x: string) => { tries.push(x); return true; };

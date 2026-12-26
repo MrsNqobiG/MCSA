@@ -54,7 +54,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
     // is always one tap away (review, 10 Nov).
     rows = (await client.query(
-      `SELECT id, created_at, source, severity_tier, status, timeout_at, owner_gone_at IS NOT NULL AS gone
+      `SELECT id, created_at, source, severity_tier, status, timeout_at, owner_gone_at IS NOT NULL AS gone,
+              EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'unassessed' = 'true') AS unassessed
          FROM clinical.crisis_tickets
         WHERE ${OPEN}
         ORDER BY severity_tier NULLS LAST, created_at, id

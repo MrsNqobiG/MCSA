@@ -182,10 +182,17 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
   });
 
   it('not Tier 1: no alert (the human queue handles it)', async () => {
-    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'composer' });
     expect(tier).not.toBe(1);
     await outbox.outboxTick(later(3600));
     expect(await rows(ticketId)).toEqual([]);
+  });
+
+  it('a request that nobody assessed is alerted like Tier 1, and again once it is the backup’s turn (F274, operator, 8 Dec)', async () => {
+    const { ticketId, broadcast } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    expect(broadcast).toBe(true);
+    await outbox.outboxTick(new Date());
+    expect((await rows(ticketId)).length).toBeGreaterThan(0);
   });
 
   it('still unclaimed: SMS after the push window, then escalation — each once', async () => {

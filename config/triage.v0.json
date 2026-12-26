@@ -20,8 +20,10 @@
     "help_not_safe": 1,
     "help_other_danger": 1,
     "checkin_heavy": 2,
-    "composer_lexicon_match": 2
+    "composer_lexicon_match": 2,
+    "unassessed": 1
   },
+  "unassessedNote": "⟦CLINICIAN-UNSIGNED⟧ Operator, 8 Dec: a request for help that came with no severity is treated as urgent until a professional assesses it, so it is alerted like Tier 1. Two routes are never urgent by default: his yes to a check-in (operator, 26 Dec: a professional had already looked at his situation), and a mood tap (checkinEscalatesNote).",
   "tier1TimeoutSeconds": 120,
   "claimLeaseSeconds": 600,
   "claimLeaseNote": "ST5 (staff-trust addendum v1): a claimed Tier-1 ticket must show a progress event (first contact made, or \"still with him\") within this many seconds, or it returns to the queue and the backup roster is alerted exactly as for an unclaimed ticket. 600 is a BUILD PLACEHOLDER, CLINICIAN-UNSIGNED — a clinician sets it together with tier1TimeoutSeconds.",

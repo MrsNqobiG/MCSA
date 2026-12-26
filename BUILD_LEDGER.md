@@ -8090,6 +8090,15 @@ GUARD: `tests/unit/delete-words.test.ts`
 - `/admin/unreachable` lists them, oldest first, with what stands in the way. It shows no words of his and not how urgent it is. The reason is sealed; the audit log gets the ids only.
 GUARD: `tests/tier1/close-unreachable.test.ts`
 
+### F274 — A request that nobody assessed is alerted as urgent (26 Dec 2026)
+**Limits first:** no page of ours sends such a request today; this is for one that comes in without saying which it is. There is no "assess" step, so it stays urgent for its whole life. Requests stored before this change keep having no severity. The level is ⟦CLINICIAN-UNSIGNED⟧ (`unassessed` in `config/triage.v0.json`).
+- **DEFECT:** the operator decided on 8 Dec that a request with no severity is treated as urgent until a professional assesses it. Here it was stored without a level and waited at the bottom of the list, with no alert.
+- **Now:** it is alerted like Tier 1, and the list says that nobody has assessed it yet. His yes to a check-in stays out of the urgent alarm (operator, 26 Dec), and a mood tap alone is never urgent.
+- Changed tests: those that used such a request as an example of one that is not urgent.
+GUARD: `tests/tier1/triage-routing.test.ts`
+GUARD: `tests/tier1/alert-outbox.test.ts`
+GUARD: `tests/unit/triage-routing.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

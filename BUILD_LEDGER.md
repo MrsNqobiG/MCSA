@@ -8098,3 +8098,10 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G129 — Home's ring: the words hold still while his finger turns it (26 Dec 2026)
+- **Limits first:** measured in Chromium on a computer slowed 6 times, 360 px wide, not on a real phone. The words no longer change as each man passes under his thumb; they change once, when he lifts it. The ring, and the man in front, still turn live.
+- **WHY:** each change of words laid the page out again in the middle of the drag. The supervisor asked for it (26 Dec), under the operator's rule that everything must run on the phones this is built for.
+- **WHAT:** the post is held from the moment the drag begins and shown a little lighter (opacity only). Arrows, keys, a tap on a man and what is read out are as they were.
+- **Measured, a drag across several men (Best experience / Battery saver):** layouts 9 / 10 before, 3 / 3 after; time in them 24 / 28 ms before, 2 / 3 ms after; frames a second 58 / 57 before, 60 / 60 after; longest frame 83 / 100 ms before, 33 / 17 ms after.
+GUARD: `tests/e2e/fire-home.spec.ts` (G129; failed before)

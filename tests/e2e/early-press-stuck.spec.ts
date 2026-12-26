@@ -102,3 +102,17 @@ test('a log-out takes it with everything else of his', async ({ page, context })
 test('nobody has signed in since the log-out: the numbers, and nothing is made', async ({ page, context }) => {
   await stuck(page, context, name()); await pressEarly(page); expect(await beside(page)).toBe(false);
 });
+
+test.describe('Firefox keeps a store open to a page that has gone (L795)', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' }); // the note is made for Firefox only; this checks the note, not Firefox itself
+  const left = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('mcsa.leftopen.v1') ?? '[]') as string[]);
+  for (const beside of [false, true]) test(`an early press that leaves ${beside ? 'the note beside the queue' : 'the queue'} still opening writes it down, and the app reads it`, async ({ page }) => {
+    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await page.waitForTimeout(500);
+    const store = beside ? 'mcsa-queue~1' : 'mcsa-queue';
+    await page.evaluate((owed) => { sessionStorage.clear(); if (owed) localStorage.setItem('mcsa.left.mcsa-queue', 'x'); }, beside);
+    await pressEarly(page); expect(await left(page), 'answered: crossed off').toEqual([]);
+    if (beside) await page.evaluate(() => localStorage.setItem('mcsa.left.mcsa-queue', 'x'));
+    await page.addInitScript((n) => { const real = indexedDB.open.bind(indexedDB); if (location.search === '?screen=crisis') IDBFactory.prototype.open = ((d: string, v?: number) => (d === n ? new EventTarget() : real(d, v))) as typeof indexedDB.open; }, store);
+    await pressEarly(page); expect(await left(page), 'never answered: it stays').toEqual([store]);
+  });
+});

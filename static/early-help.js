@@ -5,6 +5,23 @@
 (function () {
   var used = false;
   var done = function (r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); };
+  /* Firefox: a store still being opened when its page goes stays open to it, and a delete waits. It is written down for this tab before
+     the open and crossed off when it answers, so the app empties such a store instead (private-wipe.js, L795). */
+  function opening(name) {
+    var ff = navigator.userAgent.indexOf('Firefox/') > -1, KEY = 'mcsa.leftopen.v1';
+    var note = function (on) {
+      if (ff) try {
+        var l = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (n) { return n !== name; });
+        if (on) l.push(name);
+        if (l.length) sessionStorage.setItem(KEY, JSON.stringify(l)); else sessionStorage.removeItem(KEY);
+      } catch (x) { /* storage is blocked */ }
+    };
+    var had = ff && (sessionStorage.getItem(KEY) || '').indexOf('"' + name + '"') > -1; // an earlier page's: it stays
+    if (!had) note(true);
+    var r = indexedDB.open(name), over = function () { if (!had) note(false); };
+    r.addEventListener('success', over); r.addEventListener('error', over);
+    return r;
+  }
   /* L805: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key
      of its own that can't be taken out, and the short hash of the man who has signed in since. Nobody has: nothing is made. */
   function beside() {
@@ -14,7 +31,7 @@
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (k) {
       return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify({ at: Date.now(), who: who }))).then(function (ct) {
-        var open = indexedDB.open('mcsa-queue~1');
+        var open = opening('mcsa-queue~1');
         open.onupgradeneeded = function () { open.result.createObjectStore('keys'); };
         return done(open).then(function (db) {
           var box = db.transaction('keys', 'readwrite').objectStore('keys');
@@ -29,7 +46,7 @@
     var list = indexedDB.databases ? indexedDB.databases() : Promise.resolve([{ name: 'mcsa-queue' }]);
     return list.then(function (dbs) {
       if (!dbs.some(function (d) { return d.name === 'mcsa-queue'; })) return; // nobody signed in here: nothing is made
-      var open = indexedDB.open('mcsa-queue');
+      var open = opening('mcsa-queue');
       open.onupgradeneeded = function () { open.transaction.abort(); };
       return done(open).then(function (db) {
         if (!db.objectStoreNames.contains('keys')) { db.close(); return; } // F163: left open, it would hold up the mending

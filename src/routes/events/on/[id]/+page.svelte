@@ -32,7 +32,7 @@
       {:else}<p><a href="/signin">Sign in</a> to say you're coming.</p>{/if}
       <a class="back" href="/events/on/{e.id}/calendar" download>Add to my calendar</a>
       <p>Your calendar will show the event's name.</p>
-      {#if e.tickets}<a class="back" href={e.tickets} rel="noopener noreferrer">Tickets (opens another website)</a>{/if}
+      {#if e.tickets}<a class="back" href={e.tickets} rel="noopener noreferrer">{e.kind === 'Talk' ? 'Where to join' : 'Tickets'} (opens another website)</a>{/if}
       {#if e.place}<a class="back" href="https://www.google.com/maps/search/?api=1&query={encodeURIComponent(`${e.place}, ${e.province}`)}" rel="noopener noreferrer">Directions (opens Google Maps)</a>{/if}
       {#if e.place}<h2>Before you go</h2><p>Tell someone where you are going. You can leave at any time, and you owe nobody a reason.</p>{/if}
     {/if}

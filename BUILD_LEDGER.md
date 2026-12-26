@@ -9000,3 +9000,11 @@ GUARD: `tests/tier1/demo-controls.test.ts`, `tests/unit/demo-paths.test.ts`, `te
 - **RULES HELD BY THE SERVER:** nobody looks at his own; a yes is for the version that was read; an admin can't skip the second look; the database refuses a sensitive one that is live. It leaves the men's page at once when he takes it back, is no longer checked, or asks to be deleted. Men never see who looked at it. Sources are plain words, never links.
 - **OPEN (operator):** who signs a sensitive lesson? I suggest the clinical lead, with one press here, once there is one.
 GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
+
+### F246 — A professional's live talk: offered, planned by an admin, found by men (PR-39) (26 Dec 2026)
+- **Limits first:** the app does not carry the talk. An admin makes the page where men join and puts its link in, and nothing checks what that page does with a man's data. So there are no live questions to moderate here (MD-28 stays blocked), and "a moderator reads each question first" is a promise the admin must keep on that page. No recording is kept. The words are unreviewed.
+- **BUILT:** migration 0156. He offers a talk with its time, length, voice or video, how a man who can't hear follows it, and whether there are questions and a recording. An admin plans it or sends it back with a note. Planned, it is an event like any other (F173), reached from Events and from Courses.
+- **RULES HELD BY THE SERVER:** no phone numbers or links in his words; two admins make one event; only he or an admin can call it off, with a reason. If he is no longer a checked professional, or asks to be deleted, the housekeeping calls it off and tells the men who said they were coming. His name goes from the event with his account.
+- **FOUND ON THE WAY:** the events page called every link "Tickets"; for a talk it now says "Where to join".
+- **RECORDS:** X-04, X-06 and X-09 now say what works and what does not; MD-28 is marked blocked.
+GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`

@@ -1,16 +1,16 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 201,
-    "partly": 153,
+    "works": 202,
+    "partly": 156,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 166,
+    "not-found": 161,
     "stub": 3,
-    "not-started": 7,
+    "not-started": 8,
     "blocked": 0,
     "roadmap": 4,
     "closed": 27
@@ -4774,10 +4774,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts",
+      "note": "F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app"
     },
     {
       "code": "PR-40",
@@ -5137,10 +5137,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"
     },
     {
       "code": "MD-13",
@@ -6050,10 +6050,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts",
+      "note": "Check-ins, consent and posts wait on the phone, encrypted, and go once; log-out wipes them. Private messages, reactions and reports are not kept to send later"
     },
     {
       "code": "N80",
@@ -6083,10 +6083,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/offline-cold-open.spec.ts",
+      "note": "Every member screen opens as the app with no signal, and the help card stays the fallback. His last-seen rooms and profile are not kept on the phone"
     },
     {
       "code": "X-07",
@@ -6116,10 +6116,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts",
+      "note": "F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only)"
     },
     {
       "code": "X-10",

@@ -16,6 +16,7 @@ import { RECHECK_DUE } from './staff-access';
 import { rotaNos } from './rota';
 import { cutsShort } from './power-cuts';
 import { lessonsWaiting } from './pro-lessons';
+import { talksWaiting } from './pro-talks';
 import { reportsWaiting } from './transparency';
 
 /** N62 (F234) — how many of each thing wait for an admin. Counts only: no names, no words. Each is counted on its own; one that fails is null ("we can't tell"), never 0. */
@@ -34,6 +35,7 @@ const COUNTS = {
   rota: rotaNos,
   cuts: cutsShort,
   lessons: lessonsWaiting,
+  talks: talksWaiting,
   sessions: sessionsWaiting,
   contact: contactWaiting,
   fund: fundWaiting,

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import type pg from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { earn, type Earned } from './man-power';
@@ -51,21 +52,26 @@ export async function checkInAt(me: string, id: string, typed: string): Promise<
 }
 
 /* ---- staff: an admin posts and calls off ---- */
+/** `talk`: the professional's proposal it came from (F246) */
+export const insertEvent = async (q: pg.Pool | pg.PoolClient, by: string, e: EventIn, talk: string | null = null): Promise<string> => (await q.query(
+  `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code, talk_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+  [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, by, newCode(), talk])).rows[0].id;
+/** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming are told. */
+export async function callOff(reason: string, where: string, values: unknown[]): Promise<string[]> {
+  const op = getPool('operational'), off = (await op.query(`UPDATE operational.events e SET off_at = now(), off_reason = $1 WHERE ${where} AND e.off_at IS NULL AND e.ends_at > now() RETURNING e.id, e.title`, [reason, ...values])).rows;
+  for (const e of off) for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [e.id])).rows) void notify(m.account_id, 'System', lines.eventOff(e.title), e.id, 'eventOff').catch(() => {});
+  return off.map((e) => e.id);
+}
 export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {
   staff(admin.role);
-  const id = (await getPool('operational').query(
-    `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-    [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, admin.accountId, newCode()])).rows[0].id as string;
+  const id = await insertEvent(getPool('operational'), admin.accountId, e);
   await auditEvent(admin.accountId, 'event.posted', { eventId: id });
   return id;
 }
 export async function callOffEvent(admin: { accountId: string; role: string }, id: string, reason: string): Promise<boolean> {
   staff(admin.role);
-  const op = getPool('operational');
-  const r = (await op.query('UPDATE operational.events SET off_at = now(), off_reason = $2 WHERE id = $1 AND off_at IS NULL AND ends_at > now() RETURNING title', [id, reason])).rows[0];
-  if (!r) return false;
+  if (!(await callOff(reason, 'e.id = $2', [id])).length) return false;
   await auditEvent(admin.accountId, 'event.called_off', { eventId: id }); // never the reason
-  for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [id])).rows) void notify(m.account_id, 'System', lines.eventOff(r.title), id, 'eventOff').catch(() => {});
   return true;
 }
 export async function staffEvents(role: string): Promise<(EventCard & { count: number; here: number; code: string | null })[]> {

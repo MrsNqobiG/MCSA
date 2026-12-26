@@ -8,16 +8,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 201 |
-| partly works | 153 |
+| works (checked) | 202 |
+| partly works | 156 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 166 |
+| not found in code | 161 |
 | skeleton only: hidden, not built (still to do) | 3 |
-| not started (set by hand) | 7 |
+| not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -33,10 +33,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 11 | 21 | 0 | 2 | 0 | 5 | 0 | 33 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
+| §8 Professional (pro) journey | 12 | 21 | 0 | 2 | 0 | 5 | 0 | 32 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 6 | 18 | 0 | 0 | 1 | 1 | 0 | 24 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 14 | 16 | 0 | 4 | 0 | 1 | 0 | 14 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -510,7 +510,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N120 | Lesson authoring: SMART templates | [D] changed | partly works | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. A goal is one line: the app does not fill dates or counts by itself. A sensitive lesson can't go live: the app has no clinician sign-off for lessons |
 | PR-37 | Second-expert review | [P] keep | works (checked) | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read |
 | PR-38 | Course outline drafting help | [P] changed | not found in code | text search |  |
-| PR-39 | Host a live talk (Indaba) | [P] keep | not found in code | text search |  |
+| PR-39 | Host a live talk (Indaba) | [P] keep | works (checked) | set by hand | /expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts — F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app |
 | PR-40 | Rally moments and pinned resources | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N48 | Supervision | [P] keep | not found in code | text search |  |
 | PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
@@ -548,7 +548,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts — F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's |
 | MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
-| MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
+| MD-28 | Live talk moderation | [P] NEW | not started (set by hand) | set by hand | Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
 | MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |
@@ -641,13 +641,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-02 | Back control | [B] keep | partly works | set by hand | the phone app, /wins/new, /shoutouts/new, /posts/[id] — tests/e2e/kept-words.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 25 Dec 2026) — F124, F126: an unfinished post, journal words, a win, a shoutout line, a reply and a report note are kept on his phone and put back. Not kept, on purpose: a question to a professional (health information) and an edit (its time window closes). A rally request and a crew charter have no free text |
 | X-03 | Status line | [D] keep | partly works | set by hand | the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — says what waits and links to it; no "up to date" claim |
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
-| X-04 | Encrypted offline queue and sync | [D] changed | not found in code | text search |  |
+| X-04 | Encrypted offline queue and sync | [D] changed | partly works | set by hand | tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts — Check-ins, consent and posts wait on the phone, encrypted, and go once; log-out wipes them. Private messages, reactions and reports are not kept to send later |
 | N80 | Needs signal | [D] keep | partly works | set by hand | every form but the Crisis builder's nine pages — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts — F215: he stays on the page, his words stay, and he is told. Left: sign-in, the second step, recovery, the distress queue and a professional's help desk |
 | X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | partly works | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet |
-| X-06 | Cold open with no signal [D fix] | [-] changed | not found in code | text search |  |
+| X-06 | Cold open with no signal [D fix] | [-] changed | partly works | set by hand | tests/e2e/offline-cold-open.spec.ts — Every member screen opens as the app with no signal, and the help card stays the fallback. His last-seen rooms and profile are not kept on the phone |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |
-| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | not found in code | text search |  |
+| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | partly works | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts — F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only) |
 | X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | not found in code | text search |  |
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |

@@ -310,6 +310,7 @@
     "admin/rota",
     "admin/power-cuts",
     "admin/demo",
+    "admin/talks",
     "admin/lessons",
     "admin/lessons/[id]",
     "admin/transparency",
@@ -320,6 +321,7 @@
   ],
   "ownAccount": [
     "expert/agreement",
+    "expert/talks",
     "expert/tour",
     "expert/alerts",
     "expert/breaks",

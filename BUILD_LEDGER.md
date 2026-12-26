@@ -8041,7 +8041,6 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
-
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
@@ -8058,7 +8057,51 @@ GUARD: `tests/e2e/log-out.spec.ts`
 - **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
 GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 
+
 ## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### G87 — "Pull up to the fire": Home (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The still flame for a slow phone is shown with a faked clock, not a slow phone. A heavy post can now stand large at the top of Home: a clinician should look at that. New words, all ⟦COPY-UNREVIEWED⟧: "Read the rest" and four that only a screen reader says ("Round the fire", "Hear" and a name, "Previous post", "Next post").
+- **WHY:** the operator approved the look on 25 Dec (`operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`). The balance rules that followed were withdrawn the same day and are not used.
+- **HOME:** a fire with the first six posts of the list below it, one man in front, his words large. Arrows, arrow keys, a tap on a man and dragging all turn it. Respect, Solidarity and Report there are the list's own. After it, everything Home had, in the order it had: Today, check-in, Learn, the doors, the posts. So Today now comes after the fire. A post of his still on its way is not in the ring; "Take it back" is in the list.
+- **THE FIRE:** drawn on the phone, fetched only for Home, stopped when out of view. It never shows how a man feels or who is online. Best experience: a photograph and sparks when the server has saved a reaction. Offline-ready: no photograph. Battery saver, Calm screen, reduced motion, no WebGL or a phone that can't keep up: one still flame.
+- **GUARD CHANGED ON PURPOSE:** `two-queues.mjs` refused every pointer handler, though its rule is "no gesture-only action". It now lets `FireRing.svelte` alone be dragged, and only while it carries a button each way and the arrow keys; without one of them it fails (tried). `look-kit.test.ts`: the "no jump after load" check moved from the check-in card, which has no photograph now, to the fire.
+- **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
+- **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
+GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+- **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
+- **Android Chrome in CI (25 Dec):** the "phone that can't keep up" test looked for the live fire after it had already stepped down, as it should. The page now keeps what the fire showed, so live and then still are both proved.
+
+### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** five men in poses, each with his word. A tap, a drag up to the fire or the keyboard brings one to the fire; the same man again takes the pick back. "Check in" saves it. "Not today" saves nothing. No streak marks on this sheet any more ("no points, streaks or counts"). The scale, the consent gate, what is stored and where each pick leads are as they were.
+- **HEAVY (operator, 25 Dec, in this session: "Help at once"):** picking Heavy opens the help page straight away and saves, as before, with no "Check in" in between. His button is still a `help-now` button, so it also works before the app has loaded. Dragging him presses that same button. The arrow keys only move between the men, so passing Heavy opens nothing.
+- **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
+- **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
+- **Found on `main`, not changed (the Crisis builder's, it holds the Help button):** at 200% text on a 320 px phone the tab bar is 347 px wide. The Help button is cut at the right edge, and the app's outer box (`overflow: hidden`) can be pushed 27 px sideways by a focus or a tap, with no way for him to scroll it back; an open panel then loses its left edge. Seen in a full run here and in CI (PR 119): his check-in lost its left edge. While the check-in is up it now puts the page back. Hiding the overflow another way is not the fix: today that push is what brings Help into view. The bar has to fit.
+GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+- **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
+GUARD: `tests/e2e/csp.spec.ts`
+- **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)
+
+### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
+- One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).
+GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
+
+### G91 — "Pull up to the fire": a room, Learn and You (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
+- **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
+GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G108 — "Pull up to the fire": My crew, Your first crew, Open crews, the charter (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up crews. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
+- **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a crew is one thing he picks or belongs to, so its card is back on My crew, Open crews and the charter. Reading, forms and the wait list stay open.
+GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)

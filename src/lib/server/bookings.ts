@@ -1,3 +1,5 @@
+import type { Tell } from './on-call';
+import { tellNewOnCall } from './worried';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
@@ -154,7 +156,7 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
 }
 
 /** The on-call switch (E4). A verified expert only; the row exists from verification (or the seed). Audited. */
-export async function setOnCall(expertId: string, active: boolean): Promise<{ ok: true; active: boolean; isBackup: boolean } | { ok: false; reason: string }> {
+export async function setOnCall(expertId: string, active: boolean, tell?: Tell): Promise<{ ok: true; active: boolean; isBackup: boolean } | { ok: false; reason: string }> {
   const op = getPool('operational');
   const acc = (await op.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1`, [expertId])).rows[0];
   if (!acc || acc.role !== 'expert' || acc.expert_status !== 'verified') return { ok: false, reason: 'not_verified' };
@@ -162,6 +164,7 @@ export async function setOnCall(expertId: string, active: boolean): Promise<{ ok
     `INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, $2)
      ON CONFLICT (account_id) DO UPDATE SET active = EXCLUDED.active RETURNING active, is_backup`, [expertId, active]);
   await auditEvent(expertId, active ? 'oncall.on' : 'oncall.off', {});
+  if (active) await tellNewOnCall(expertId, tell);
   return { ok: true, active: rows[0].active, isBackup: rows[0].is_backup };
 }
 

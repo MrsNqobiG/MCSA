@@ -31,7 +31,8 @@ import { canonicalHandle } from './handle';
 import { repeatRef } from './care';
 import { recordOnceConsent } from './identity';
 import { lines, notify } from './notifications';
-import { roster, tellOnCall, tellStaff, tellThem, type Tell } from './on-call';
+import { log } from './log';
+import { roster, tellOnCall, tellStaff, tellThem, whoHears, type Tell } from './on-call';
 import { CHECK_IN, auditRaised, checkInLeaseSeconds, insertTicket, type Raised } from './triage';
 
 const NOTE = 'worry.note.content';
@@ -62,7 +63,7 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
 
   const id = randomUUID();
   const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, about, input.accountId, note) : null;
-  let stored: { worryId: string; fresh: boolean; holder: string | null };
+  let stored: { worryId: string; holder: string | null };
   const cl = await getPool('clinical').connect();
   try {
     await cl.query('BEGIN');
@@ -76,26 +77,53 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
       return n.same ? { ok: true, onDuty } : { ok: false, reason: 'limit' };
     }
     // the open case about him, or a new one. DO UPDATE takes the row's lock, so it can't be closed while this report is added
-    const caseId = randomUUID();
     const c = (await cl.query(
       `INSERT INTO clinical.worries AS w (id, about_ref) VALUES ($1, $2)
        ON CONFLICT (about_ref) WHERE closed_at IS NULL DO UPDATE SET about_ref = w.about_ref
-       RETURNING id, CASE WHEN claimed_until > now() THEN claimed_by END AS holder`, [caseId, about])).rows[0];
+       RETURNING id, CASE WHEN claimed_until > now() THEN claimed_by END AS holder`, [randomUUID(), about])).rows[0];
     await cl.query(
       `INSERT INTO clinical.worry_reports (id, worry_id, raised_by, sent_as, note_enc, client_ref) VALUES ($1, $2, $3, $4, $5, $6)`,
       [id, c.id, input.accountId, input.from, note ? seal(NOTE, id, note) : null, ref]);
     await cl.query('COMMIT');
-    stored = { worryId: c.id, fresh: c.id === caseId, holder: c.holder };
+    stored = { worryId: c.id, holder: c.holder };
   } catch (e) {
     await cl.query('ROLLBACK').catch(() => {});
     throw e;
   } finally { cl.release(); }
 
   await auditEvent(input.accountId, 'worry.raised', { worryId: stored.worryId });
-  // a new case: everyone on call. One that is held: its holder. One already waiting: they know
+  // one that is held: its holder. One that waits: everyone on call, unless they were told of it lately
   if (stored.holder) await tellThem([stored.holder], tell);
-  else if (stored.fresh) await tellOnCall(about, tell);
+  else await alertWaiting(tell, { id: stored.worryId });
   return { ok: true, onDuty };
+}
+
+/**
+ * A waiting worry never sits with nobody told. Due: nobody was reached yet, its claim ran out since, or the last alert is alertAgainHours
+ * old. One alert to each professional however many wait, never about himself. told_at is set only after somebody was reached, so a
+ * failure is tried again by the check in hooks.server.ts: twice is better than never. Never throws.
+ */
+export async function alertWaiting(tell: Tell = tellStaff, only: { id?: string; not?: string } = {}): Promise<void> {
+  try {
+    const cl = getPool('clinical');
+    const due = (await cl.query(
+      `SELECT id, about_ref AS about FROM clinical.worries WHERE ${WAITING} AND ($2::uuid IS NULL OR id = $2)
+          AND (told_at IS NULL OR told_at < claimed_until OR told_at <= now() - make_interval(hours => $1))`, [cfg.alertAgainHours, only.id ?? null])).rows as { id: string; about: string }[];
+    if (!due.length) return;
+    const on = await roster(), hears = due.map((d) => ({ id: d.id, who: whoHears(on, [d.about, only.not ?? null]) }));
+    const reached = await tellThem([...new Set(hears.flatMap((h) => h.who))], tell);
+    const done = hears.filter((h) => h.who.some((x) => reached.includes(x))).map((h) => h.id);
+    if (done.length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[])`, [done]);
+  } catch { log.warn('worry_alert_failed', { count: 0 }); }
+}
+
+/** He has just gone on call: he is told if a worry waits, whoever was told before him. Never throws. */
+export async function tellNewOnCall(expertId: string, tell: Tell = tellStaff): Promise<void> {
+  try {
+    const cl = getPool('clinical');
+    const ids = (await cl.query(`SELECT id FROM clinical.worries WHERE ${WAITING} AND about_ref <> $1`, [expertId])).rows.map((r) => r.id);
+    if (ids.length && (await tellThem([expertId], tell)).length) await cl.query(`UPDATE clinical.worries SET told_at = now() WHERE id = ANY($1::uuid[]) AND told_at IS NULL`, [ids]);
+  } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }
 
 /** What waits, oldest first, for a professional on call. No name and no words before a claim, and never one about himself. */
@@ -186,11 +214,14 @@ export async function closeWorry(input: { id: string; expertId: string; reason: 
 }
 
 /** He gives it back (he knows the man, or his shift ends). It waits for the others again. */
-export async function putBackWorry(id: string, expertId: string): Promise<boolean> {
+export async function putBackWorry(id: string, expertId: string, tell: Tell = tellStaff): Promise<boolean> {
   if (!UUID.test(id)) return false;
   const { rowCount } = await getPool('clinical').query(
-    `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL WHERE id = $1 AND ${HIS}`, [id, expertId]);
-  if (rowCount) await auditEvent(expertId, 'worry.put_back', { worryId: id });
+    `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL, told_at = NULL WHERE id = $1 AND ${HIS}`, [id, expertId]);
+  if (rowCount) {
+    await auditEvent(expertId, 'worry.put_back', { worryId: id });
+    await alertWaiting(tell, { id, not: expertId });
+  }
   return Boolean(rowCount);
 }
 

@@ -13,16 +13,21 @@ export async function roster(): Promise<{ id: string; backup: boolean }[]> {
 export type Tell = (who: string, line: string) => Promise<unknown>;
 export const tellStaff: Tell = async (who, line) => { await Promise.all([notify(who, 'System', lines.worryWaiting(), null), pushTo(who, line, 'worry')]); };
 
-/** Tells these professionals; a failed alert never fails what caused it. */
-export async function tellThem(who: string[], tell: Tell = tellStaff): Promise<void> {
+/** Tells these professionals, and says which of them it reached; a failed alert never fails what caused it. */
+export async function tellThem(who: string[], tell: Tell = tellStaff): Promise<string[]> {
   const told = await Promise.allSettled(who.map((x) => tell(x, cfg.alertText)));
   if (told.some((t) => t.status === 'rejected')) log.warn('worry_alert_failed', { count: told.length });
+  return who.filter((_, i) => told[i].status === 'fulfilled');
+}
+/** Who hears of it: everyone on call but these, the backups only when nobody else is. */
+export function whoHears(on: { id: string; backup: boolean }[], except: (string | null)[]): string[] {
+  const left = on.filter((r) => !except.includes(r.id)), first = left.filter((r) => !r.backup);
+  return (first.length ? first : left).map((r) => r.id);
 }
 /** Everyone on call, the backups only when nobody else is; never the man it is about, if he is a professional himself.
  *  Never throws: the crisis sweep calls it, and a failed look-up must not take the queue page down. */
 export async function tellOnCall(except: string | null, tell: Tell = tellStaff): Promise<void> {
   try {
-    const on = (await roster()).filter((r) => r.id !== except), first = on.filter((r) => !r.backup);
-    await tellThem((first.length ? first : on).map((r) => r.id), tell);
+    await tellThem(whoHears(await roster(), [except]), tell);
   } catch { log.warn('worry_alert_failed', { count: 0 }); }
 }

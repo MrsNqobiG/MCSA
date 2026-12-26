@@ -4,6 +4,7 @@ import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
+import { alertWaiting } from './lib/server/worried';
 import { settle } from '$lib/server/challenges';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
@@ -41,6 +42,7 @@ function initOnce() {
   setLagGauge(() => ({ eventLoopLagMs: lag!.current(), maxLagMs: lag!.maxSeen() }));
   if (storeConfigured('clinical')) {
     every(30_000, () => sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); }));
+    every(30_000, () => alertWaiting()); // a waiting worry nobody was told of; it never throws
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {

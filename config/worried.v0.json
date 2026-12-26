@@ -9,6 +9,8 @@
   "maxLetters": 1000,
   "alertText": "MCSA: something new is waiting for the on-call team. Open the expert view.",
   "alertTextStatus": "COPY-UNREVIEWED. Fixed and content-free: safe on a lock screen.",
+  "alertAgainHours": 4,
+  "alertAgainHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: how long a worry nobody has claimed may wait before the on-call team is told again.",
   "askOn": false,
   "askOnStatus": "OFF until a clinician signs the words and the times below, and the pages exist (his question, the professional's status). Off: no man is asked, and a question already sent is not shown.",
   "ask": {

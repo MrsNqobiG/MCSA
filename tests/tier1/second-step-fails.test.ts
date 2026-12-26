@@ -45,4 +45,14 @@ describe.skipIf(!HAVE_DB)('the second step fails', () => {
     await expect.poll(() => lineFor(man.accountId, 'eventOff'), { timeout: 2000 }).toBe(1);
     expect(await press(go)).not.toEqual({ error: true }); expect(await lineFor(man.accountId, 'eventOff')).toBe(1); // and only once
   });
+
+  it.each([/FROM operational\.rota_shifts WHERE taken_off_at/, /INTO operational\.notifications/])('a power cut: the people on the plan are told, on the second press', async (at) => {
+    const pc = await import('../../src/lib/server/power-cuts'), admin = await one('admin'), pro = await one('expert', 'verified'), from = new Date(Math.ceil(Date.now() / 3_600_000 + 5 + Math.random() * 600) * 3_600_000), heard = Object.keys(pc.HEARD)[0] as import('../../src/lib/server/power-cuts').Heard;
+    await owner.query(`INSERT INTO operational.rota_shifts (account_id, duty, starts_at, ends_at, put_by) VALUES ($1, 'first', $2, $3, $4)`, [pro.accountId, from, new Date(from.getTime() + 4 * 3_600_000), admin.accountId]);
+    const failed = failOnce('operational', at), go = () => pc.addCut(admin, null, from, 2, heard);
+    expect(await press(go)).toEqual({ error: true }); expect(failed()).toBe(1);
+    await press(go);
+    await expect.poll(() => lineFor(pro.accountId, 'powerCut'), { timeout: 2000 }).toBe(1);
+    expect(await press(go)).not.toEqual({ error: true }); expect(await lineFor(pro.accountId, 'powerCut')).toBe(1); // and only once
+  });
 });

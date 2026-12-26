@@ -9241,4 +9241,5 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **How:** the change and the line that tells somebody about it are in one store, so they are now saved in one step: both or neither. Pressing again does all of it, and a line is written once. New: `inOne()` in `db.ts`, `notifyIn()` in `notifications.ts`.
 - **Limits:** if the line can't be saved, the change isn't either, and the person who pressed is told so. All other notices are still tried once.
 - **No. 4, an event called off:** the men who said they are coming were never told if the server lost the database after the event was marked off. Also for a professional's talk.
+- **No. 6, a power cut:** the people on the plan for those hours are told in the same step as the cut is typed in.
 GUARD: `tests/tier1/second-step-fails.test.ts`

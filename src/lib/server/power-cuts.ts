@@ -1,8 +1,8 @@
 import cfg from '../../../config/rota.v0.json';
-import { getPool } from './db';
+import { getPool, inOne } from './db';
 import { auditEvent } from './audit';
 import { PROVINCES } from './profile-details';
-import { lines, notify } from './notifications';
+import { lines, notifyIn } from './notifications';
 import { NEEDS, gaps, type Duty, type Gap } from './rota';
 
 /**
@@ -30,9 +30,13 @@ export async function cuts(me: Me): Promise<Cut[]> {
 export async function addCut(me: Me, province: string | null, from: Date, hours: number, heard: Heard): Promise<'ok' | 'bad_time' | 'bad_place' | 'there'> {
   admin(me); if (province !== null && !PROVINCES.includes(province)) return 'bad_place';
   const t = from.getTime(); if (Number.isNaN(t) || !(hours >= 0.5 && hours <= LONG) || t + hours * HOUR <= Date.now() || t > Date.now() + AHEAD * 24 * HOUR) return 'bad_time';
-  const to = new Date(t + hours * HOUR), op = getPool('operational'), r = (await op.query('INSERT INTO operational.power_cuts (province, starts_at, ends_at, heard_from, put_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id', [province, from, to, heard, me.accountId])).rows[0]; if (!r) return 'there';
-  await auditEvent(me.accountId, 'power_cut.added', { cut: r.id });
-  for (const s of (await op.query(`SELECT DISTINCT account_id FROM operational.rota_shifts WHERE taken_off_at IS NULL AND answer IS DISTINCT FROM 'no' AND starts_at < $2 AND ends_at > GREATEST($1, now())`, [from, to])).rows) void notify(s.account_id, 'System', lines.powerCut(), null, 'powerCut').catch(() => {});
+  const to = new Date(t + hours * HOUR), cut = await inOne(async (c) => {
+    const r = (await c.query('INSERT INTO operational.power_cuts (province, starts_at, ends_at, heard_from, put_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id', [province, from, to, heard, me.accountId])).rows[0]; if (!r) return null;
+    const on = (await c.query(`SELECT DISTINCT account_id FROM operational.rota_shifts WHERE taken_off_at IS NULL AND answer IS DISTINCT FROM 'no' AND starts_at < $2 AND ends_at > GREATEST($1, now())`, [from, to])).rows;
+    await notifyIn(c, on.map((s) => s.account_id), 'System', lines.powerCut(), null, 'powerCut'); return r.id as string; // L847: with the cut, or not at all
+  });
+  if (!cut) return 'there';
+  await auditEvent(me.accountId, 'power_cut.added', { cut });
   return 'ok';
 }
 export async function takeOffCut(me: Me, id: string): Promise<boolean> {

@@ -7,13 +7,13 @@ describe('helpAgesOf (pure)', () => {
   const now = 1_000_000;
   it('skips an item with no message, another path, or no usable time; a missing body falls back to when it was kept', () => {
     expect(helpAgesOf([
-      { id: 1, msg: undefined },
+      { id: 1, msg: undefined as never },
       { id: 2, msg: { path: '/api/checkin', queuedAt: now - 1000 } },
       { id: 3, msg: { path: TICKET, queuedAt: now - 4000 } },
       { id: 4, msg: { path: TICKET, body: { tappedAt: -5 } } },
       { id: 5, msg: { path: TICKET, body: {}, queuedAt: 0 } },
-      { id: 6, msg: { path: TICKET, body: { tappedAt: 'x' } } },
+      { id: 6, msg: { path: TICKET, body: { tappedAt: 'x' as never } } },
       { id: 7, msg: { path: TICKET, body: { tappedAt: now - 2000 } } }
-    ], now)).toEqual([{ id: 3, ageSeconds: 4 }, { id: 7, ageSeconds: 2 }]);
+    ] as Parameters<typeof helpAgesOf>[0], now)).toEqual([{ id: 3, ageSeconds: 4 }, { id: 7, ageSeconds: 2 }]);
   });
 });

@@ -22,7 +22,7 @@ const SAY: Record<No['reason'], string> = {
   forbidden: 'You are not an admin any more, so nothing changed.', bad_reason: 'Write why first. Nothing changed.', already: 'Somebody has asked for this already. It is in the list below.',
   no_such: 'Nobody like that was found. For a role, he must have an account and no staff role yet. For a mark, copy the six letters and numbers from the log.',
   gone: 'This can\'t be decided any more: it ran out, it was decided or taken back, or something changed since it was asked. Nothing changed.',
-  own_request: 'You can\'t decide your own request. A different admin must.', about_you: 'You can\'t decide this one. A different admin must.'
+  own_request: 'You can\'t decide your own request. A different admin must.', about_you: 'You can\'t decide this one. A different admin must.', taken: 'Somebody supervises the professionals already. Take that away first. Nothing changed.'
 };
 const DOWN = 'MCSA could not save that. Look at the lists below to see if it went through.';
 const text = async (r: Request) => Object.fromEntries([...(await r.formData())].map(([k, v]) => [k, String(v).slice(0, 400)])) as Record<string, string>;

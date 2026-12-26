@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 215,
+    "works": 216,
     "partly": 174,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 147,
+    "not-found": 146,
     "stub": 3,
     "not-started": 7,
     "blocked": 3,
@@ -4796,10 +4796,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/supervision, /expert/supervision/lead, /admin/supervision — tests/tier1/supervision.test.ts, tests/e2e/supervision.spec.ts",
+      "note": "F267: two admins give one checked professional the job; only a flagged conversation opens, after writing why; times to book; a support offer. Nobody holds the job yet. Not built: flagging a question or a booked session, and an outside support line (no number yet)"
     },
     {
       "code": "PR-53",

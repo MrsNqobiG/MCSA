@@ -38,6 +38,7 @@ import { log } from './log';
 import { grootmanExport } from './grootman';
 import { shiftsExport } from './shifts';
 import { recheckExport } from './staff-access';
+import { forgetFlags, supervisionExport } from './supervision';
 import { roleEndedExport, steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
 import { checkInsExport } from './grootman-check-in';
@@ -210,7 +211,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    staffThanks: await thanksExport(accountId), liveTalksYouProposed: await talksExport(accountId), lessonsYouWrote: await lessonsExport(accountId), nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    supervision: await supervisionExport(accountId), staffThanks: await thanksExport(accountId), liveTalksYouProposed: await talksExport(accountId), lessonsYouWrote: await lessonsExport(accountId), nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     passedOnToAnotherProfessional: await passOnExport(accountId), reportsYouWereAskedAbout: await mySides(accountId), secondReadingsOfDecisions: await againExport(accountId), earlierVersionsYouAskedFor: await askEditsExport(accountId), questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
     postsShownToAReviewer: reviewed, grootman, staffNotice, proNotice, shiftsPlannedForYou: await rotaExport(accountId), dataRequestStepsYouWrote: await rightsStepsExport(accountId), incidentStepsYouWrote: await incidentExport(accountId), agreementsYouSigned: await agreementsSigned(accountId), staffChoices: await choicesExport(accountId), staffHuddle: await myHuddleWords(accountId), bans: await myBans(accountId), staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), staffStepBacks: await staffStepBacks(accountId), expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
@@ -292,6 +293,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
+    await forgetFlags(id); // F267
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);

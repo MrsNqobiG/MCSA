@@ -7,7 +7,7 @@
   const at = (s: string) => FMT_DATE_TIME.format(new Date(s));
   const kept = $derived((form?.kept ?? {}) as Record<string, string>);
   const DID: Record<string, string> = { asked: 'Asked. The other admins are told.', yes: 'You said yes. It is done.', no: 'You said no. The one who asked can read why.', back: 'Taken back. Nothing changed.' };
-  const what = (r: { kind: string; about: string; role: string | null }) => r.kind === 'give_role' ? `Make ${r.about} ${r.role === 'admin' ? 'an admin' : 'a moderator'}` : `Whose mark is ${r.about}?`;
+  const what = (r: { kind: string; about: string; role: string | null }) => r.kind === 'supervision' ? `Let ${r.about} supervise the professionals` : r.kind === 'give_role' ? `Make ${r.about} ${r.role === 'admin' ? 'an admin' : 'a moderator'}` : `Whose mark is ${r.about}?`;
   const END = { approved: 'Yes', declined: 'No', withdrawn: 'Taken back' };
 </script>
 
@@ -32,7 +32,7 @@
         <p>A different admin must decide this.</p>
         <form method="POST" action="?/back"><input type="hidden" name="id" value={r.id} /><button class="ghost" aria-label="Take it back: {what(r)}">Take it back</button></form>
       {:else}
-        {#if r.kind === 'give_role'}<p>If you say yes, he is signed out and has the role when he signs in again.</p>{:else}<p>If you say yes, only the admin who asked sees the name, for {data.hours} hours.</p>{/if}
+        {#if r.kind === 'give_role'}<p>If you say yes, he is signed out and has the role when he signs in again.</p>{:else if r.kind === 'supervision'}<p>If you say yes, this person can open a conversation a professional flagged, after writing why. Nobody else can.</p>{:else}<p>If you say yes, only the admin who asked sees the name, for {data.hours} hours.</p>{/if}
         <form method="POST" action="?/yes"><input type="hidden" name="id" value={r.id} /><button aria-label="Say yes: {what(r)}">Say yes</button></form>
         <form method="POST" action="?/no" class="fields"><input type="hidden" name="id" value={r.id} /><label>Why not (the one who asked can read this)<input name="note" required maxlength={data.most} /></label><button class="ghost" aria-label="Say no: {what(r)}">Say no</button></form>
       {/if}
@@ -64,6 +64,7 @@
     </li>{/each}</ul>{:else}<p>Nothing yet.</p>{/if}
   {/if}
   <a class="back" href="/admin/transparency">Transparency report</a>
+  <a class="back" href="/admin/supervision">Who supervises the professionals</a>
   <a class="back" href="/admin/invites">Links to join as a moderator</a>
   <a class="back" href="/admin/access">Who has access</a>
   <a class="back" href="/admin">Back to the admin page</a>

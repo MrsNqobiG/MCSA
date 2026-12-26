@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -48,11 +48,12 @@ const PURPOSE: Record<Kind, string> = {
   expert_decision: 'made a verification decision about you',
   expert_registration: 'read your registration number, to verify you',
   shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
+  supervision: 'read your messages with the on-call team, to support the professional who helps you', // F267 ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
 
 /** kinds that come from their own event, never from a `record.read` line. Every other kind with words above is shown: none can be forgotten (F160) */
-const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details'] satisfies Exclude<Kind, ReadKind>[]);
+const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision'] satisfies Exclude<Kind, ReadKind>[]);
 
 const READ_WINDOW_MS = 10 * 60_000;
 
@@ -71,7 +72,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what FROM audit.log
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
-         OR (event_type = 'clinical.decrypt' AND lower(meta->>'ticketId') = ANY($2))
+         OR (event_type IN ('clinical.decrypt', 'supervision.decrypt') AND lower(meta->>'ticketId') = ANY($2))
          OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
@@ -96,6 +97,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     const what: Kind | null =
       r.event_type === 'record.read' ? (Object.hasOwn(PURPOSE, r.what) && !FROM_EVENTS.has(r.what) ? (r.what as Kind) : null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
+      : r.event_type === 'supervision.decrypt' ? 'supervision'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
       : r.event_type === 'details.decrypt' ? 'shared_details'

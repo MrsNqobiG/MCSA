@@ -1839,6 +1839,11 @@
       "status": "works",
       "evidence": "/expert/rallies, /?screen=rally — tests/e2e/expert-rallies.spec.ts, tests/tier1/rally.test.ts",
       "note": "F261: open rallies no professional has written on, his word with his badge at once, and a pin in an open Fireside that he can take off himself. With no signal his word goes back in the box; the pin page is a staff page and needs signal"
+    },
+    "N48": {
+      "status": "works",
+      "evidence": "/expert/supervision, /expert/supervision/lead, /admin/supervision — tests/tier1/supervision.test.ts, tests/e2e/supervision.spec.ts",
+      "note": "F267: two admins give one checked professional the job; only a flagged conversation opens, after writing why; times to book; a support offer. Nobody holds the job yet. Not built: flagging a question or a booked session, and an outside support line (no number yet)"
     }
   }
 }

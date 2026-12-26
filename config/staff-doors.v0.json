@@ -86,11 +86,25 @@
       "expert": "own",
       "moderator": "no",
       "admin": "no",
-      "note": "Every professional sees that one is waiting. Only the one who takes it reads it, after writing why.",
+      "note": "Every professional sees that one is waiting. Only the one who takes it reads it, after writing why. He can flag one for supervision.",
       "doors": [
         "expert",
         "expert/care/[id]",
         "expert/stream"
+      ]
+    },
+    {
+      "name": "A conversation a professional flagged for supervision",
+      "men": "Him. He can see that it was opened.",
+      "expert": "reason",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the one person who supervises the professionals, after writing why, and only while the flag is on. No name is shown.",
+      "doors": [
+        "expert/supervision/lead"
+      ],
+      "reasonLater": [
+        "expert/supervision/lead"
       ]
     },
     {
@@ -237,7 +251,8 @@
       "doors": [
         "admin/approvals",
         "admin/invites",
-        "admin/break-glass"
+        "admin/break-glass",
+        "admin/supervision"
       ]
     },
     {
@@ -363,7 +378,8 @@
     "mfa",
     "mfa/enrol",
     "signin/next",
-    "staff/goodbye"
+    "staff/goodbye",
+    "expert/supervision"
   ],
   "notInTheApp": [
     "room moderator with a page of his own",

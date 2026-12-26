@@ -210,6 +210,9 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/power-cuts (signed in)', url: '/admin/power-cuts', group: 'staff' }, // F243, AD-15
   { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // F244, AD-16
   { name: '/expert/rallies (signed in)', url: '/expert/rallies', group: 'staff' }, // F261, PR-40
+  { name: '/expert/supervision (signed in)', url: '/expert/supervision', group: 'staff' }, // F267, N48
+  { name: '/expert/supervision/lead (signed in)', url: '/expert/supervision/lead', group: 'staff' }, // F267, N48
+  { name: '/admin/supervision (signed in)', url: '/admin/supervision', group: 'staff' }, // F267, N48
   { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
   { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44

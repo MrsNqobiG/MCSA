@@ -188,3 +188,18 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
   return { ok: true, messages };
 }
+
+/**
+ * F267 (N48): what the clinical lead ($n = his account) may open now. SQL over `f` (the flag) and `t` (its ticket): flagged by the
+ * professional who still holds it, not stopped by the man, and neither his own work nor a request he made himself.
+ */
+export const mayBeSupervised = (me: `$${number}`) => `f.flagged_by = t.claimed_by AND t.status = 'claimed' AND (t.lease_until IS NULL OR t.lease_until > now())
+  AND f.flagged_by <> ${me} AND t.raised_by IS NOT NULL AND t.raised_by <> ${me}
+  AND COALESCE((SELECT x.kind FROM clinical.ticket_events x WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), '') <> 'thread_closed'`;
+/** The words, and who wrote each as "member" or "expert", never whose they are. null: not open to him any more. Only supervision.ts, after the guard has logged it. */
+export async function readSupervised(ticketId: string, leadId: string): Promise<CareMessage[] | null> {
+  const got = await getPool('clinical').query(`UPDATE clinical.supervision_flags f SET opened_at = now() FROM clinical.crisis_tickets t WHERE t.id = f.ticket_id AND f.ticket_id = $2 AND ${mayBeSupervised('$1')}
+    RETURNING (SELECT json_agg(json_build_object('id', m.id, 'role', m.sender_role, 'at', m.created_at, 'body', encode(m.body_enc, 'hex')) ORDER BY m.created_at, m.id) FROM clinical.care_messages m WHERE m.ticket_id = t.id) AS said`, [leadId, ticketId]);
+  if (!got.rowCount) return null;
+  return ((got.rows[0].said ?? []) as { id: string; role: CareMessage['role']; at: string; body: string }[]).map((m) => ({ role: m.role, at: new Date(m.at), text: open(PURPOSE, m.id, Buffer.from(m.body, 'hex')) }));
+}

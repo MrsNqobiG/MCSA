@@ -1139,3 +1139,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **What it means:** once one admin sends a report and a different admin agrees, anybody can read it, signed in or not.
 - **As before:** totals only; a number under 10, or mostly from one person, is not shown.
 - **Added in the build, not the operator's words:** the public page never says which admins sent or agreed it.
+
+## 26 Dec — The clinical lead supervises the professionals (operator, passed on by the MCSA supervisor)
+- **Asked:** "Who should supervise the professionals on MCSA?" **Answer: "The clinical lead".** Asked with: this person can open a flagged conversation, and every look is logged.
+- **What it means:** one person, not every admin or professional. Nobody is named yet, so nobody can open anything.
+- **Added in the build, not the operator's words** (the supervisor's suggestions): two admins and a reason to give the job, one admin to take it away; the professional flags the conversation himself; no name is shown; it closes when the flag is taken off.
+- **Before real men use it:** a lawyer must say that a man's consent covers this reading, and the clinical lead must agree how it works.

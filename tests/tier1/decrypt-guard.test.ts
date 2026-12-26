@@ -246,8 +246,16 @@ export const actions = {
     const n = strip(fs.readFileSync(details, 'utf8')).match(/export async function openDetails\([\s\S]*?\n\}/)?.[0] ?? '';
     const steps = ['const first = await copyFor(expertId, bookingId)', "{ kind: 'details', subject: first.member }", 'if (!d.ok) return', 'const now = await copyFor(expertId, bookingId)', 'open(WHAT'].map((x) => n.indexOf(x));
     expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${details}: ${steps}`).toBe(true);
+    // Supervision (F267, N48): one way for the clinical lead to open a flagged conversation. Same order: his job and the flag, the guard, his job
+    // again, then the read, which asks for the flag once more in the same query as the words. Nothing else may read them that way.
+    const lead = 'src/lib/server/supervision.ts';
+    const s = strip(fs.readFileSync(lead, 'utf8')).match(/export async function readFlagged\([\s\S]*?\n\}/)?.[0] ?? '';
+    const turns = ["if (!why) return { ok: false, reason: 'reason_required' }", 'if (!(await may())', "{ kind: 'supervision', subject: ticketId, reason: why }", 'if (!d.ok) return', '(await may()) ? await readSupervised('].map((x) => s.indexOf(x));
+    expect(turns.every((x, i) => x > (i ? turns[i - 1] : -1)), `the order in ${lead}: ${turns}`).toBe(true);
+    const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    expect(all('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && /readSupervised\(/.test(strip(fs.readFileSync(f, 'utf8')))).sort()).toEqual(['src/lib/server/care.ts', lead]);
     for (const p of importers) {
-      if (p === care || p === ask || p === details) continue;
+      if (p === care || p === ask || p === details || p === lead) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

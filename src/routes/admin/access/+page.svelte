@@ -58,6 +58,7 @@
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>
+    <a class="back" href="/admin/supervision">Who supervises the professionals</a>
     <h2>Roles taken away</h2>
     {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span>{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
         {#if t.look.outcome}<span><b>{t.look.outcome === 'stays' ? 'The decision stays.' : 'The decision changes.'}</b> {t.look.answer}{t.look.answeredBy ? ` (${t.look.answeredBy})` : ''}</span>

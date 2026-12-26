@@ -87,6 +87,10 @@ export const lines = {
   incidentOpened: () => 'Something is wrong with the app. Another admin opened a record of it.',
   approvalAsked: () => 'Another admin asks for something that needs two people. Look at it.',
   inviteWrong: () => 'Somebody opened a link to join as a moderator and said it was not for them. The link is closed.',
+  supervisionGiven: () => 'You supervise the professionals now. Read how it works first.',
+  supervisionEnded: () => 'Supervision has changed: nobody supervises the professionals at the moment.',
+  supervisionFlag: () => 'A professional asks you to look at something with him.',
+  supervisionTime: () => 'Something changed on your supervision page.',
   approvalDone: () => 'Another admin has decided what you asked for.',
   eventOff: (title: string) => `${title} is called off. Open it to see why.`,
   grootOver: (handle: string) => `You and ${handle} no longer walk together. It is not about you. You can ask for another grootman.`,
@@ -227,6 +231,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'inviteWrong': return '/admin/invites';
     case 'thanked': return '/expert/thanks';
     case 'talk': return '/expert/talks';
+    case 'supervisionGiven': case 'supervisionEnded': case 'supervisionFlag': case 'supervisionTime': return '/expert/supervision';
     case 'lesson': return ref ? `/expert/lessons/${ref}` : '/expert/lessons';
     case 'powerCut': case 'rotaAsked': case 'rotaOff': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';

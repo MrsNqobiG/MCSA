@@ -156,6 +156,12 @@
       "name": "What we tell men after a data breach",
       "what": "A frightened man reads it. A lawyer must sign it too.",
       "group": "help"
+    },
+    {
+      "file": "supervision",
+      "name": "Supervision of the professionals",
+      "what": "What a professional can ask for help with, and the words that offer him support.",
+      "group": "staff"
     }
   ],
   "signed": [],

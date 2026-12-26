@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 215 |
+| works (checked) | 216 |
 | partly works | 174 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 147 |
+| not found in code | 146 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | blocked on a decision | 3 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 14 | 27 | 0 | 1 | 0 | 2 | 0 | 27 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 4 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -513,7 +513,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-38 | Course outline drafting help | [P] changed | partly works | set by hand | /expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts — F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator) |
 | PR-39 | Host a live talk (Indaba) | [P] keep | works (checked) | set by hand | /expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts — F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app |
 | PR-40 | Rally moments and pinned resources | [B] keep | works (checked) | set by hand | /expert/rallies, /?screen=rally — tests/e2e/expert-rallies.spec.ts, tests/tier1/rally.test.ts — F261: open rallies no professional has written on, his word with his badge at once, and a pin in an open Fireside that he can take off himself. With no signal his word goes back in the box; the pin page is a staff page and needs signal |
-| N48 | Supervision | [P] keep | not found in code | text search |  |
+| N48 | Supervision | [P] keep | works (checked) | set by hand | /expert/supervision, /expert/supervision/lead, /admin/supervision — tests/tier1/supervision.test.ts, tests/e2e/supervision.spec.ts — F267: two admins give one checked professional the job; only a flagged conversation opens, after writing why; times to book; a support offer. Nobody holds the job yet. Not built: flagging a question or a booked session, and an outside support line (no number yet) |
 | PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
 | PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |

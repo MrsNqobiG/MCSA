@@ -8132,3 +8132,12 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/unit/deletion-remembered.test
 - FINDING: on `a430b16e` two tests in `slow-log-out.spec.ts` found `mcsa-queue` on the phone after a log-out. A page left while that store was still opening makes the app empty it instead of deleting it (L795). The tests leave the home page that early. 4 of 24 runs here, and 3 of 24 on `14b7c091`, so it is not new. In all 7 the store held no item, only the "emptied" mark and sometimes a new unused key.
 - **FIX (test only):** four checks now let off a store only if it has that mark, nothing in any other table and no other key. A store with an item, a note, a hint, no mark, or nothing at all still fails (each tried).
 GUARD: `tests/e2e/slow-log-out.spec.ts`
+
+### F276 — Firefox: a phone that was cleared got a new, unused key (26 Dec 2026)
+**Limits first:** shown in the test browsers, not on a real phone. In Firefox an emptied store can still stand there after a log-out, with a random mark in it and nothing of his (L795: a delete would wait for a page that is already gone).
+- DEFECT: two tests failed in CI on Firefox: after the log-out the queue was still listed. Repeated under load until it was seen (1 in 25, and 1 in 70). Both times the same: no items, the mark, and one key. The store was emptied by design. The key was new: a signed-out page that only looks for things waiting to be sent made one. It opened nothing of his.
+- **Now:** whoever only reads the queue takes the key that is there and never makes one. Without a key nothing can be opened, which is what a new key gave too.
+- My first fix broke something, and `early-not-safe.spec.ts` caught it before it was sent: an "I'm not safe" pressed before the app runs is kept only if a key is there, and that key had come from those readers by accident. It is now made on purpose, when the phone writes down that a man is signed in, and no key is put in a store that was emptied meanwhile.
+- A second reader found another: the key and the items were read one after the other. An "I'm not safe" kept in another tab between the two was seen without its key, and `flush` deleted it as unreadable. Shown by a test that failed first. Both are now read in one step, in all four readers.
+- The tests ask more, not less: a store must be gone; in Firefox alone it may stand emptied, with no items and nothing beside them but the mark.
+GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/early-not-safe.spec.ts`, `tests/unit/queue-seen-with-key.test.ts`

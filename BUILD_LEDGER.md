@@ -8062,3 +8062,10 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L818 — An overloaded server never turns away a post, a check-in or a sign-in (26 Dec 2026)
+**Limits first:** how many of these a strained server can really take is not measured; no load run was made. While the server is that busy, a moderator who signs in may still find `/moderate` turned away: the 21 Dec "Send to review queue" answer is not built here. Joining and recovery codes can still be turned away.
+- **Operator, 20 Dec, word for word as recorded on `kb/vault`:** "Never shed posts", "Exempt sign-in routes". The record says posts are treated "like check-ins"; on main check-ins were turned away too, so both are covered here.
+- **DEFECT:** above 1 second of delay, POST `/api/posts`, POST `/api/checkin`, `/signin`, `/mfa` and passkey sign-in got "busy". His words or his mood can be the first sign that he is in danger, and nobody can take a request who can't sign in. The word on check-ins never being shed stood only on a branch that never merged.
+- **Now:** never turned away, by exact path. Reading and reacting to posts, setting up a passkey and look-alike paths still are. Sign-in keeps its own limit on tries.
+- GUARD: `tests/unit/load-shed.test.ts`

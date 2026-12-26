@@ -43,7 +43,7 @@ describe('load shedding (AD2)', () => {
   });
 
   it('monotone: whenever a tier sheds, every lower tier sheds too', () => {
-    const probes = { decorative: '/avatars/a2.png', feed_reactions: '/api/feed', everything_else: '/signin' };
+    const probes = { decorative: '/avatars/a2.png', feed_reactions: '/api/feed', everything_else: '/' };
     for (let lag = 0; lag <= 3000; lag += 50) {
       const shed = c.tiers.map((t: { name: keyof typeof probes }) => decide(probes[t.name], 'GET', lag, c) !== null);
       for (let i = 1; i < shed.length; i++) if (shed[i]) expect(shed[i - 1], `lag ${lag}: tier ${i} shed but tier ${i - 1} did not`).toBe(true);
@@ -69,6 +69,22 @@ describe('load shedding (AD2)', () => {
     expect(decide('/api/experts', 'GET', lag, c)).toBe('everything_else');
   });
 
+  // L818 (operator, 20 Dec: "Never shed posts", "Exempt sign-in routes"). A post can be the first sign that a man is in
+  // danger (the word list flags it for a person), and nobody can take a request who can't sign in.
+  it('sending a post or a check-in, and signing in, are never shed, at any lag', () => {
+    for (const lag of [0, 500, 1500, Number.MAX_SAFE_INTEGER]) {
+      for (const p of ['/api/posts', '/api/checkin']) expect(decide(p, 'POST', lag, c), `POST ${p} at ${lag} ms`).toBeNull();
+      for (const p of ['/signin', '/signin/next', '/mfa', '/mfa/enrol', '/api/passkeys/signin/options', '/api/passkeys/signin/verify'])
+        for (const m of ['GET', 'POST']) expect(decide(p, m, lag, c), `${m} ${p} at ${lag} ms`).toBeNull();
+    }
+  });
+  it('only that: reading or reacting to posts, other passkey work and look-alike paths still shed', () => {
+    const lag = Number.MAX_SAFE_INTEGER;
+    expect(decide('/api/posts/abc/react', 'POST', lag, c)).toBe('feed_reactions');
+    for (const [p, m] of [['/api/posts', 'GET'], ['/api/checkin', 'GET'], ['/api/passkeys/register/options', 'POST'], ['/api/passkeys', 'GET'], ['/api/postscript', 'POST'], ['/signin-help', 'GET'], ['/mfax', 'GET']] as const)
+      expect(decide(p, m, lag, c), `${m} ${p}`).toBe('everything_else');
+  });
+
   it('a config that names the man\'s path, or breaks the order, is refused', () => {
     const bad = (mut: (x: any) => void) => { const x = JSON.parse(JSON.stringify(cfg)); mut(x); return () => loadShedConfig(x); };
     expect(bad((x) => x.tiers[0].prefixes.push('/help'))).toThrow(/man's path/);
@@ -76,6 +92,7 @@ describe('load shedding (AD2)', () => {
     expect(bad((x) => x.tiers[1].prefixes.push('/api'))).toThrow(/man's path/); // would cover /api/crisis
     expect(bad((x) => x.tiers[1].prefixes.push('/expert'))).toThrow(/man's path/); // L137
     expect(bad((x) => x.tiers[1].prefixes.push('/api/me'))).toThrow(/man's path/); // L137
+    for (const p of ['/signin', '/mfa', '/api/posts', '/api/checkin', '/api/passkeys/signin']) expect(bad((x) => x.tiers[1].prefixes.push(p)), p).toThrow(/man's path/); // L818
     expect(bad((x) => x.tiers.reverse())).toThrow(/order is fixed/);
     expect(bad((x) => { x.tiers[1].aboveLagMs = 100; })).toThrow(/greater than/);
     expect(NEVER_SHED).toContain('/help');

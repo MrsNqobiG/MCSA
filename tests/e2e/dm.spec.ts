@@ -446,7 +446,15 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
     let made = false; const r = indexedDB.open('mcsa-messages');
     r.onupgradeneeded = (e) => { made = e.oldVersion === 0; if (made) r.transaction!.abort(); };
     r.onerror = () => done(made ? 'gone' : 'could not be opened');
-    r.onsuccess = () => { const names = [...r.result.objectStoreNames]; r.result.close(); done(`left behind: version ${r.result.version}, ${names.join() || 'no stores'}`); };
+    // In Firefox a store still being opened when its page left is emptied, not deleted (private-wipe.js, L795): with the app's own mark on
+    // it and nothing else in it but a new unused key, his messages are gone too. Anything more is named here, by its key, never its words.
+    r.onsuccess = () => {
+      const d = r.result, names = [...d.objectStoreNames], inside: string[] = [];
+      const end = () => { d.close(); done(inside.includes('keys/emptied') && inside.every((k) => k === 'keys/emptied' || k === 'keys/k') ? 'gone' : `left behind: version ${d.version}, ${names.join() || 'no stores'}; in it: ${inside.join(', ') || 'nothing'}`); };
+      if (!names.length) { end(); return; }
+      const t = d.transaction(names); t.oncomplete = end; t.onabort = end;
+      for (const n of names) { const q = t.objectStore(n).getAllKeys(); q.onsuccess = () => { for (const k of q.result) inside.push(`${n}/${k}`); }; }
+    };
   }));
   expect(found).toBe('gone');
   await ctx.close();

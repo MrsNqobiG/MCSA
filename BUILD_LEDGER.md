@@ -8193,6 +8193,20 @@ GUARD: `tests/unit/help-queue-answer.test.ts`, `tests/e2e/not-him-log-out.spec.t
 - His live request is never delayed or refused: with signal it goes at once, without a name. No wait before the numbers, no marker made here, no migration, no dependency.
 GUARD: `tests/e2e/kept-after-log-out.spec.ts`, `tests/e2e/not-him-log-out.spec.ts`
 
+### F305 — After F290 the page no longer said "has not gone yet", and left with his live request (27 Dec 2026)
+**Limits first:**
+- A request that was kept on the phone, and whose copy a log-out in another tab then took, is as before: he is taken to HELP, reads "Not sent", and when he leaves HELP the page leaves and that request ends, also with tries left. Tests from before ask for exactly that (`slow-log-out.spec.ts`, `log-out-help-closed.spec.ts`), so it is a question for the operator and the clinician, not changed here.
+- His own log-out, and the phone can't keep his request: as before, it does not stop the log-out. He reads "Not sent" on HELP, and the request ends when he leaves HELP.
+- The page waits only while it is open. If he closes it before signal is back, the request is gone; he has been told that it did not go.
+
+**DEFECT (mine, F290):** a request made after a log-out in another tab is no longer kept, so its state is "notSaved". What waits for a request counted only "sending" and "queued". So the notice "Your request for a person has not gone yet. Please use a number now." was gone, and the page left as soon as he went back from HELP, with the live request in it. Found by the CI builder on batch 2: `log-out-two-men.spec.ts`, every time. My runs for F290 did not have that file.
+**FIX:** the requester says whether a request on this page is unanswered, its tries spent or not (`unanswered()`), and whether a log-out took its kept copy (`taken()`). "notSaved" itself is not counted: it is also shown where there is no request.
+- The notice where another tab has cleared the phone: said for any unanswered request, and the page stays under it.
+- The stop below it: what stops a log-out is unchanged. Only its words now also say so when a request is unanswered.
+- The page that waits before it leaves: it waits for such a request off HELP too, as long as for a kept one. After the last try he is taken to the numbers once, with "Not sent" there. The request is not called off, and goes if signal comes while he is on HELP.
+- No new words, no wait before the numbers, no migration.
+GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

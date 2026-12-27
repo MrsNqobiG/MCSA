@@ -1,3 +1,12 @@
+# Crisis and security: 27 Dec 2026, evening, PAUSED (stop note, older cloud session)
+- **Limits first:** the three branches are **not pushed**, and not gated clean. I read your note of the operator's "Yes, back it up", but their rule in my session is that an ungated push needs their own yes there, and their last message there pasted my question back without an answer. I have asked again. Until then the work is only on this machine.
+- **Ready to push the moment they say so:** secret-scan OK on all three; added lines hold no key, token, email address or phone number (one hit is a public constant used as a test key); all commits are by MrsNqobiG with the no-reply address.
+- Stopped: everything. No tests, gates, servers or timers of mine are running.
+- **L942 `wip/field-key-rotation-main` `96a10378`:** gate 4 BLOCK stands. Test strength now 91 or more in every changed part measured (the key tool 94.0); type check passes. Full run: 3,469 passed, **1 failed** (`tests/tier1/contact.test.ts`, the "fifty of each" desk test), not looked into yet. Found and fixed: a test that passed by a digit in the date. Not run on this state: audits, browsers, gate 5.
+- **`claude/session-lookup-honest` `86bb18e4`:** gate 2 BLOCK stands. Run today: type check passes, audits 27 of 27, scanner nothing new, test strength 91.4 to 100. Not run: full run, browsers, gate 3.
+- **`wip/stuck-phone-alerts` `e0181343` (L951):** unchanged; full run, measures, two browsers and its gate still to come.
+- **First on resuming:** `service postgresql start`; the failed contact test; then L942's audits, browsers, gate 5.
+
 # Crisis and security: 27 Dec 2026, STARTED again (older cloud session)
 - **Limits first:** the three branches are still only on this session's machine, not pushed, not gated clean.
 - Working on L942: tests for its weak parts, type check alone, full run, browsers, gate 5. Then session lookup, then L951. The server's own key check stays as it is until the operator answers.

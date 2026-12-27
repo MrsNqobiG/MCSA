@@ -79,6 +79,32 @@ describe.skipIf(!HAVE_DB)('I\'m worried about him', () => {
     await Promise.all([op.end(), cl.end(), au.end(), owner.end()]);
   });
 
+  /* F311: a worry held by a professional who goes */
+  const holding = async () => { const p = await pro(), other = await pro(), { a, c } = await raised(); expect(await w.claimWorry(c, p.id)).toBe('won'); expect((await read(c, p)).ok).toBe(true); return { p, other, a, c }; };
+  it('a professional asks for deletion while he holds a worry: it waits for the others at once, and another can claim and read it', async () => {
+    const { p, other, a, c } = await holding(); expect(await waits(other, c)).toBe(false);
+    await rights.requestDeletion(p.id);
+    expect((await caseOf(a))[0]).toMatchObject({ claimed_by: null, claimed_until: null, read_at: null, closed_at: null }); expect(await waits(other, c)).toBe(true);
+    expect((await au.query(`SELECT meta FROM audit.log WHERE event_type = 'worry.put_back' AND actor = $1`, [p.id])).rows).toEqual([{ meta: { worryId: c, reason: 'left' } }]);
+    expect(await w.claimWorry(c, other.id)).toBe('won'); expect(await read(c, other)).toMatchObject({ ok: true, about: a.handle });
+  });
+  it('the same if he is no longer a verified professional, or his account is gone; one who stays keeps his', async () => {
+    const [off, gone, stays] = [await holding(), await holding(), await holding()];
+    await op.query(`UPDATE operational.accounts SET expert_status = 'none' WHERE id = $1`, [off.p.id]); await owner.query('DELETE FROM operational.accounts WHERE id = $1', [gone.p.id]);
+    await Promise.all([w.sweepWorryLeavers(), w.sweepWorryLeavers()]);
+    expect([(await caseOf(off.a))[0].claimed_by, (await caseOf(gone.a))[0].claimed_by, (await caseOf(stays.a))[0].claimed_by]).toEqual([null, null, stays.p.id]);
+    expect((await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE event_type = 'worry.put_back' AND meta->>'worryId' = ANY($1)`, [[off.c, gone.c]])).rows[0].n, 'each once').toBe(2);
+  });
+  it('the accounts can not be read: no worry is taken from anybody. The worry can not go back: no deletion is planned', async () => {
+    const db = await import('../../src/lib/server/db'), { p, a } = await holding(), n = 'f311_' + randomBytes(3).toString('hex');
+    const spy = vi.spyOn(db.getPool('operational'), 'query').mockImplementation((() => Promise.reject(new Error('down'))) as never);
+    try { await expect(w.sweepWorryLeavers()).rejects.toThrow('down'); } finally { spy.mockRestore(); }
+    expect((await caseOf(a))[0].claimed_by).toBe(p.id);
+    await owner.query(`CREATE FUNCTION clinical.${n}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic'; END $$; CREATE TRIGGER ${n} BEFORE UPDATE ON clinical.worries FOR EACH ROW EXECUTE FUNCTION clinical.${n}()`);
+    try { await expect(rights.requestDeletion(p.id)).rejects.toThrow('synthetic'); } finally { await owner.query(`DROP TRIGGER ${n} ON clinical.worries; DROP FUNCTION clinical.${n}()`); }
+    expect((await op.query('SELECT deletion_requested_at AS at FROM operational.accounts WHERE id = $1', [p.id])).rows[0].at).toBeNull();
+  });
+
   it('goes to the professional on call: he claims it, learns who it is about, reads the words, and records what he decided', async () => {
     const p = await pro(), { a, m, c } = await raised();
     expect((await w.waitingWorries(p.id)).find((x) => x.id === c)).toEqual({ id: c, since: expect.any(Date), reports: 1 }); // no name before a claim

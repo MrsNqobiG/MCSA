@@ -8493,6 +8493,16 @@ GUARD: `tests/e2e/logged-out-kept.spec.ts`
 **FIX:** the door is closed, then his clinical records go, then his papers, then his account. His account row is the only thing that knows where the papers are, and it still goes last.
 Looked at and not a fault: the last line in the audit log (`subject.deleted`). When the log can't be written, the line waits on the server's disk and is written later (`audit-queue.ts`). If the server stops at that very moment, the line "deletion asked for" stands in the log for an account that is no longer there, which shows it.
 GUARD: `tests/tier1/delete-keeps-help.test.ts`, `tests/tier1/experts.test.ts`
+### F311 — A worry held by a professional who leaves waited up to 24 hours for nobody (27 Dec 2026)
+**Limits first:**
+- F293 is "all his requests go back at once" (operator, 27 Dec). This does the same for a worry he has claimed ("I'm worried about him"). ⟦CLINICIAN-UNSIGNED⟧: the clinical lead has not seen either.
+- If he had already asked the man "Open to it?" (off, `askOn`), the next professional sees that it was asked and can't ask again, as when a worry is given back by hand.
+- One who only stops being a professional is found by the check that runs every 30 seconds, not in the same moment.
+- A handover offered to him and not answered stays open, but the request itself stays with the one who offered it, who can take the offer back.
+
+**DEFECT (mine, F293):** when a professional asked for his account to be deleted, or was no longer verified, his requests for help went back to the team and the worries he held did not. Nobody else could see or claim them until his claim ran out (`claimHours`, 24).
+**FIX:** the same step puts them back and tells those on call, except him; if they can't go back, no deletion is planned. The same check as for requests finds what a professional who is gone still holds. Logged as given back, with the reason "left".
+GUARD: `tests/tier1/worried.test.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

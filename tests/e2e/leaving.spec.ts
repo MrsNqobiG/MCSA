@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
-import { signInAsSyntheticAdmin, submitForm } from './targets';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F34 (N36, N104): he leaves, sees what he gave if he wants to, answers without his name, and can still come back and keep his account. */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'block' });
@@ -28,6 +28,7 @@ test('he deletes his account, says goodbye, comes back in time and keeps it', as
   await expect(page.locator('.app-notice')).toHaveCount(0);
   await page.locator('[data-action="deleteData"]').click();
   await expect(page.locator('[data-host-screen="delete-confirm"]')).toContainText('What is only on this phone, like your journal, goals and safety plan, goes now for good.');
+  await expect(page.locator('[data-host-screen="delete-confirm"]')).not.toContainText('Sessions men have booked'); // L963: a member's bookings stay
   await page.locator('[data-host-screen="delete-confirm"] input[name="passphrase"]').fill('correct horse battery'); // SG3
   await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
   const asked: string[] = [];
@@ -147,4 +148,28 @@ test('Goodbye opened by its address, and keep-account signed out: no question, n
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await clean(page);
   expect(await post(page, '/api/goodbye', { ticket: 'x'.repeat(32), words: 'hello' })).toBe(409);
+});
+
+test('L963: a professional is told first that his sessions are called off, then they are, and the man reads it without a reason', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const origin = baseURL!, VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL: origin };
+  const ec = await browser.newContext(VP), mc = await browser.newContext(VP);
+  try {
+    const e = await ec.newPage(), expert = await signInAsSyntheticExpert(e);
+    test.skip(!expert, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+    const man = 'lp_' + Math.random().toString(36).slice(2, 10);
+    expect((await mc.request.post('/api/auth/signup', { headers: { origin }, data: { handle: man, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy();
+    const soon = new Date(Date.now() + 3 * 86_400_000), day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][soon.getUTCDay()];
+    expect((await mc.request.post('/api/bookings', { headers: { origin }, data: { expertHandle: expert, mode: 'Text', day, time: '12:00' } })).ok()).toBeTruthy();
+
+    await e.goto('/?screen=privacy'); await e.locator('[data-action="deleteData"]').click();
+    const box = e.locator('[data-host-screen="delete-confirm"]');
+    await expect(box).toContainText('Sessions men have booked or asked for with you are called off now, and the men are told. Keeping your account later won\'t bring them back.'); await clean(e);
+    const open = async () => (await sql.query(`SELECT status FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id WHERE a.handle = $1`, [man])).rows[0].status;
+    expect(await open()).toBe('requested'); // nothing before he confirms
+    await box.locator('input[name="passphrase"]').fill('correct horse battery'); await box.locator('button.primary').click();
+    await expect(e.locator('[data-host-screen="delete-done"]')).toBeVisible(); expect(await open()).toBe('declined');
+    const m = await mc.newPage(); await m.goto('/?screen=notifs');
+    await expect(m.locator('body')).toContainText(expert || '-'); await expect(m.locator('body')).not.toContainText(/account is being deleted|deleted (his|their) account/i);
+  } finally { await ec.close(); await mc.close(); }
 });

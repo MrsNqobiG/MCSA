@@ -186,4 +186,41 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
       expect(await go).toEqual({ got: { ok: true } }); expect([await role(x.pro.accountId), await lineFor(x.men[2].accountId, 'booking')]).toEqual(['member', 1]);
     } finally { await c.end(); }
   });
+
+  describe('L963: a professional asks to delete the account', () => {
+    const lines = async (id: string) => (await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND why IN ('booking', 'booking_offer') ORDER BY created_at DESC`, [id])).rows.map((r) => r.text as string);
+    const planned = async (id: string) => (await owner.query('SELECT deletion_requested_at AS at FROM operational.accounts WHERE id = $1', [id])).rows[0].at;
+    it('every session and offer ends at once, each man is told once and never why, no reminder goes out, and coming back brings nothing back', async () => {
+      const x = await three(), r = await import('../../src/lib/server/rights'), f = await import('../../src/lib/server/booking-followups'), rr = await import('../../src/lib/server/role-removal'); await x.mend();
+      await owner.query(`UPDATE operational.bookings SET offered_at = now() WHERE member_account_id = $1`, [x.men[0].accountId]); // a time he put forward
+      await owner.query(`UPDATE operational.bookings SET remind_hour = true, starts_at = now() + interval '30 minutes' WHERE member_account_id = $1`, [x.men[1].accountId]);
+      await r.requestDeletion(x.pro.accountId); expect(await x.state()).toEqual(DONE); expect(await planned(x.pro.accountId)).not.toBeNull();
+      for (const m of x.men) for (const t of await lines(m.accountId)) expect(t).not.toMatch(/delet|account|leav/i);
+      expect((await lines(x.men[1].accountId))[0]).toContain('It is not about you.');
+      await r.requestDeletion(x.pro.accountId); await rr.callOffLostSessions(); await f.sweepReminders(); expect(await x.state()).toEqual(DONE); // asked twice: told once
+      expect(await count(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'booking_reminder'`, [x.men[1].accountId])).toBe(0);
+      expect(await r.cancelDeletion(x.pro.accountId)).toBe(true); await rr.callOffLostSessions(); expect(await x.state()).toEqual(DONE);
+    });
+    it('one session that can not be ended stops neither the others nor the deletion, and the next run ends it', async () => {
+      const x = await three(), r = await import('../../src/lib/server/rights'), rr = await import('../../src/lib/server/role-removal');
+      try { await r.requestDeletion(x.pro.accountId); expect(await planned(x.pro.accountId)).not.toBeNull(); expect(same(await x.state())).toEqual(HALF); } finally { await x.mend(); }
+      await rr.callOffLostSessions(); expect(await x.state()).toEqual(DONE);
+    });
+    it('one who asked before this was built: the next run ends his sessions', async () => {
+      const x = await three(), rr = await import('../../src/lib/server/role-removal'); await x.mend();
+      await owner.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [x.pro.accountId]); await rr.callOffLostSessions(); expect(await x.state()).toEqual(DONE);
+    });
+    it('a man who plans to delete keeps his sessions, and so does a professional for one he booked as a man', async () => {
+      const x = await session('confirmed'), y = await session('requested'), r = await import('../../src/lib/server/rights'), rr = await import('../../src/lib/server/role-removal'), me = await one('expert', 'verified');
+      await owner.query('UPDATE operational.bookings SET member_account_id = $2 WHERE id = $1', [y.id, me.accountId]);
+      await r.requestDeletion(x.man.accountId); await r.requestDeletion(me.accountId); await rr.callOffLostSessions();
+      const status = async (id: string) => (await owner.query('SELECT status FROM operational.bookings WHERE id = $1', [id])).rows[0].status;
+      expect([await status(x.id), await status(y.id)]).toEqual(['confirmed', 'requested']); expect([await lineFor(x.man.accountId, 'booking'), await lineFor(me.accountId, 'booking')]).toEqual([0, 0]);
+    });
+    it('the deletion itself fails: his sessions are as they were and nobody is told', async () => {
+      const x = await three(), r = await import('../../src/lib/server/rights'); await x.mend();
+      const failed = failOnce('operational', /DELETE FROM operational\.sessions WHERE account_id/); expect(await press(() => r.requestDeletion(x.pro.accountId))).toEqual({ error: true }); expect(failed()).toBe(1);
+      expect(await planned(x.pro.accountId)).toBeNull(); expect(Object.values(await x.state()).map((s) => (s as unknown[])[1])).toEqual([0, 0, 0]);
+    });
+  });
 });

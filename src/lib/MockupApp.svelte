@@ -1202,7 +1202,7 @@
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
       {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
-      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
+      {:else if del !== 'signin'}<Leave now={del} line={notice} pro={logic.state.x_role === 'expert'} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

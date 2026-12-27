@@ -37,9 +37,11 @@ async function endSessions(c: PoolClient, id: string, handle: string): Promise<s
   }
   return told;
 }
-/** Every few minutes, with the step-backs: a session still open with somebody who is no checked professional any more (or is one again, but waits for his check). */
+/** L963: a professional asks to delete the account: what men booked or asked for with him ends in that same step. What he booked himself, as a man, stays. */
+export const endSessionsWith = async (c: PoolClient, id: string): Promise<string[]> => endSessions(c, id, (await c.query('SELECT handle FROM operational.accounts WHERE id = $1', [id])).rows[0]?.handle);
+/** Every few minutes, with the step-backs: a session still open with somebody who is no checked professional any more (or is one again, but waits for his check), or who plans to delete the account. */
 export async function callOffLostSessions(): Promise<void> {
-  const left = (await getPool('operational').query(`SELECT DISTINCT a.id, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE (a.role <> 'expert' OR a.expert_status <> 'verified') AND ${OPEN} LIMIT 100`)).rows;
+  const left = (await getPool('operational').query(`SELECT DISTINCT a.id, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE (a.role <> 'expert' OR a.expert_status <> 'verified' OR a.deletion_requested_at IS NOT NULL) AND ${OPEN} LIMIT 100`)).rows;
   for (const p of left) await inOne((c) => endSessions(c, p.id, p.handle)).catch(() => { log.error('session_not_called_off', { count: 1 }); });
 }
 /** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men who were told come back. */

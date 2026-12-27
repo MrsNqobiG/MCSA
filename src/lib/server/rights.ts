@@ -3,7 +3,7 @@ import { talksExport } from './pro-talks';
 import { thanksExport } from './staff-thanks';
 import { rolesAskedFor } from './approvals';
 import { staffStepBacks } from './staff-step-back';
-import { myRoleEnded } from './role-removal';
+import { endSessionsWith, myRoleEnded } from './role-removal';
 import { myHuddleWords } from './staff-huddle';
 import { myBans } from './bans';
 import { noticeRead } from './staff-notice';
@@ -226,6 +226,7 @@ export async function requestDeletion(accountId: string, ref?: string): Promise<
   try {
     await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
     await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    await endSessionsWith(client, accountId); // L963: the men who booked him are told now, not after 30 days
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
     await client.query('COMMIT');
   } catch (e) {

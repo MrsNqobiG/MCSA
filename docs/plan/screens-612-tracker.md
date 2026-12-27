@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 225 |
-| partly works | 179 |
+| works (checked) | 229 |
+| partly works | 175 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 17 | 25 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 21 | 21 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -457,15 +457,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /mfa/enrol | Set up your second factor | [B] keep | works (checked) | set by hand | /mfa/enrol — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts — F259: read against its description; not changed |
 | /mfa | Second-factor sign-in | [B] changed | partly works | set by hand | /mfa — tests/e2e/passkeys.spec.ts, tests/tier1/mfa.test.ts — F259: a passkey or a code; an old answer is refused; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | E3 | Verification status | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-03 | More information needed | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team |
-| PR-04 | Not verified, and appeal | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: the reason, one second look read by somebody else, send again, close his account |
-| N107 | Professional walk-out (verified welcome) | [P] changed | partly works | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. The "Working with men" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page |
+| PR-03 | More information needed | [P] keep | works (checked) | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team |
+| PR-04 | Not verified, and appeal | [P] keep | works (checked) | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: the reason, one second look read by somebody else, send again, close his account |
+| N107 | Professional walk-out (verified welcome) | [P] changed | works (checked) | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. It is the first link on his page, not opened by itself. The "Working with men" row stays hidden, as the list says, until the clinical lead has written it (the course screens are paused) |
 | N49 | Professional profile editor | [P] changed | works (checked) | set by hand | /expert/profile, /expert/profile/name, /verify/names — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/e2e/pro-name.spec.ts, tests/tier1/experts.test.ts, tests/tier1/pro-name.test.ts — F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with: waits for the clinician's signature. F346: real name, council and number after his yes and a person's check, and "I am a man" if he says so: waits for the lawyer's signature. No in-person area, because no session is in person |
 | N45 | Availability and on-call rota | [P] changed | works (checked) | set by hand | /staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts — F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's |
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-05 | Registration re-check | [D] keep | partly works | set by hand | /expert/registration and /admin/access — tests/tier1/staff-access.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/admin-access.spec.ts — F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. Not built: adding a new paper after he is verified. What follows a registration that has lapsed is for the operator |
+| PR-05 | Registration re-check | [D] keep | works (checked) | set by hand | /expert/registration, /admin/access — tests/tier1/staff-access.test.ts, tests/tier1/newer-paper.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/newer-paper.spec.ts, tests/e2e/admin-access.spec.ts — F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. F347: he sends a newer paper and an admin looks again. What follows a registration that has lapsed is for the operator (PR-47) |
 | PR-06 | Status strip and status page | [D] keep | partly works | set by hand | /staff/status — tests/unit/staff-status.test.ts, tests/tier1/staff-status.test.ts, tests/e2e/staff-status.spec.ts — F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open |
 | PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |

@@ -30,6 +30,7 @@
       <section class="line" aria-labelledby="d-{s.id}" data-due={s.handle}>
         <h3 id="d-{s.id}">{s.handle}</h3>
         <p>{s.check?.on ? `Last checked ${day(s.check.on)}.` : 'No check is on record.'}{s.check?.result && s.check.result !== 'same' ? ` Then: ${FOUND[s.check.result]}. ${s.check.note}` : ''}</p>
+        {#if s.check?.paper}<p>{s.check.paper.fresh ? 'He sent a newer paper' : 'His newest paper came'} on {day(s.check.paper.on)}. <a class="paper" href={`/api/verify/credentials/${s.check.paper.id}`} target="_blank" rel="noopener noreferrer">Open the paper of {s.handle}</a> (opening it is logged)</p>{/if}
         {#if shown?.id === s.id}<p class="box" role="status">Registration number: <b>{shown.number}</b></p>
         {:else if s.check?.hasNumber}
           <form method="POST" action="?/show" class="fields"><input type="hidden" name="id" value={s.id} /><label>Why you need his number (written down)<input name="why" required maxlength="200" /></label><button>Show the number of {s.handle}</button></form>
@@ -73,6 +74,7 @@
 </main>
 
 <style>
+  .paper { display: inline-flex; align-items: center; min-height: 48px; }
   .line { display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   .rows { list-style: none; padding: 0; margin: 0; }
   .rows li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

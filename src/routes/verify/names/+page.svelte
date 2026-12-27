@@ -3,7 +3,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainForms from '$lib/PlainForms.svelte';
   let { data, form } = $props();
-  const KIND: Record<string, string> = { certificate: 'Professional certificate', id_document: 'ID document', proof_of_practice: 'Proof of practice' };
+  const KIND: Record<string, string> = { certificate: 'Professional certificate', id_document: 'ID document', proof_of_practice: 'Proof of practice', renewal: 'Newer paper' };
 </script>
 
 <!-- N49 (F346). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->

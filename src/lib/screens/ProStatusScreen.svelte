@@ -20,7 +20,7 @@
       {/each}
     </div>
     <p><a class="check" href="/expert/check">What the person checking you said, and what you can do</a></p>
-    <p class="lk-meta note">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</p>
+    <p class="lk-meta note">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile until you say yes and a person has checked them.</p>
   </div>
   <div class="foot">
     <button class="lk-btn wide" data-action="goExpert" onclick={v.goExpert}>Preview the expert view</button>

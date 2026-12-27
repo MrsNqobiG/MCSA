@@ -8,15 +8,17 @@ export const RECHECK_MONTHS = 6; // the list, PR-05
 export const QUIET_DAYS = 90;
 export type Found = 'same' | 'changed' | 'missing';
 const LAST = `greatest((SELECT max(d.decided_at) FROM operational.verification_decisions d WHERE d.account_id = a.id AND d.decision = 'verified'), (SELECT max(k.checked_at) FROM operational.register_checks k WHERE k.account_id = a.id))`;
+/** SQL: he sent a newer paper after that (F347) */
+const NEWER = `EXISTS (SELECT 1 FROM operational.expert_credentials n WHERE n.account_id = a.id AND n.kind = 'renewal' AND n.uploaded_at > COALESCE(${LAST}, '-infinity'))`;
 /** SQL: this verified professional's registration is due. `a` is his account */
-export const RECHECK_DUE = `a.role = 'expert' AND a.expert_status = 'verified' AND COALESCE(${LAST}, '-infinity') <= now() - interval '${RECHECK_MONTHS} months'`;
+export const RECHECK_DUE = `a.role = 'expert' AND a.expert_status = 'verified' AND (COALESCE(${LAST}, '-infinity') <= now() - interval '${RECHECK_MONTHS} months' OR ${NEWER})`;
 
-export interface StaffRow { id: string; handle: string; role: string; secondStep: boolean; since: string; lastUsed: string | null; quiet: boolean; check: { on: string | null; due: boolean; result: Found | null; note: string | null; hasNumber: boolean } | null }
+export interface StaffRow { id: string; handle: string; role: string; secondStep: boolean; since: string; lastUsed: string | null; quiet: boolean; check: { on: string | null; due: boolean; result: Found | null; note: string | null; hasNumber: boolean; paper: { id: string; on: string; fresh: boolean } | null } | null }
 export async function staffWithAccess(admin: { accountId: string; role: string }): Promise<StaffRow[]> {
   if (admin.role !== 'admin') throw new Error('forbidden');
   const { rows } = await getPool('operational').query(
-    `SELECT a.id, a.handle, a.role, a.created_at, a.mfa_enrolled_at IS NOT NULL AS mfa, ${LAST} AS checked, ${RECHECK_DUE} AS due, k.result, k.note, p.registration_number_enc IS NOT NULL AS has_number
-       FROM operational.accounts a LEFT JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.id, a.handle, a.role, a.created_at, a.mfa_enrolled_at IS NOT NULL AS mfa, ${LAST} AS checked, ${RECHECK_DUE} AS due, k.result, k.note, p.registration_number_enc IS NOT NULL AS has_number, n.id AS paper, n.uploaded_at AS paper_on, ${NEWER} AS fresh
+       FROM operational.accounts a LEFT JOIN operational.expert_profiles p ON p.account_id = a.id LEFT JOIN operational.expert_credentials n ON n.account_id = a.id AND n.kind = 'renewal'
        LEFT JOIN LATERAL (SELECT result, note FROM operational.register_checks x WHERE x.account_id = a.id ORDER BY x.checked_at DESC LIMIT 1) k ON true
       WHERE a.deletion_requested_at IS NULL AND (a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND a.expert_status = 'verified'))
       ORDER BY due DESC, a.role, lower(a.handle) LIMIT 500`);
@@ -27,7 +29,7 @@ export async function staffWithAccess(admin: { accountId: string; role: string }
     const last = used.get(r.id) ?? null;
     return { id: r.id, handle: r.handle, role: r.role, secondStep: r.mfa, since: r.created_at.toISOString(), lastUsed: last?.toISOString() ?? null,
       quiet: (last ?? (r.created_at as Date)).getTime() < Date.now() - QUIET_DAYS * 86_400_000,
-      check: r.role === 'expert' ? { on: r.checked?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null, hasNumber: r.has_number } : null };
+      check: r.role === 'expert' ? { on: r.checked?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null, hasNumber: r.has_number, paper: r.paper ? { id: r.paper, on: r.paper_on.toISOString(), fresh: r.fresh } : null } : null };
   });
 }
 /** What an admin found on the register. Only when a check is due, so two admins never both write one */
@@ -46,12 +48,12 @@ export async function recordRecheck(admin: { accountId: string; role: string }, 
   return { ok: true };
 }
 /** PR-05 (F253): his own. When his registration was last looked up, what was found, and when the next look is due. Nothing he sends changes it. */
-export interface MyCheck { on: string | null; next: string | null; due: boolean; result: Found | null; note: string | null }
+export interface MyCheck { on: string | null; next: string | null; due: boolean; result: Found | null; note: string | null; paper: { on: string; waits: boolean } | null }
 export async function myRecheck(me: string): Promise<MyCheck | null> {
   const r = (await getPool('operational').query(
-    `SELECT ${LAST} AS checked, ${LAST} + interval '${RECHECK_MONTHS} months' AS next, ${RECHECK_DUE} AS due, k.result, CASE WHEN k.note_shown THEN k.note END AS note FROM operational.accounts a
+    `SELECT ${LAST} AS checked, ${LAST} + interval '${RECHECK_MONTHS} months' AS next, ${RECHECK_DUE} AS due, k.result, CASE WHEN k.note_shown THEN k.note END AS note, (SELECT uploaded_at FROM operational.expert_credentials n WHERE n.account_id = a.id AND n.kind = 'renewal') AS paper_on, ${NEWER} AS fresh FROM operational.accounts a
        LEFT JOIN LATERAL (SELECT result, note, note_shown FROM operational.register_checks x WHERE x.account_id = a.id ORDER BY x.checked_at DESC LIMIT 1) k ON true WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified'`, [me])).rows[0];
-  return r ? { on: r.checked?.toISOString() ?? null, next: r.next?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null } : null;
+  return r ? { on: r.checked?.toISOString() ?? null, next: r.next?.toISOString() ?? null, due: r.due, result: r.result ?? null, note: r.note ?? null, paper: r.paper_on ? { on: r.paper_on.toISOString(), waits: r.fresh } : null } : null;
 }
 /** s23: the checks on his own registration */
 export async function recheckExport(me: string): Promise<{ on: string; result: Found; note: string }[]> {

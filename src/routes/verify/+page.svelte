@@ -8,7 +8,7 @@
   // a member could ever see. Every document link is an audited privileged read.
   let { data, form } = $props();
   const when = (at: string) => FMT_DATE_TIME.format(new Date(at));
-  const kindLabel = (k: string) => (k === 'certificate' ? 'Professional certificate' : k === 'id_document' ? 'ID document' : 'Proof of practice');
+  const kindLabel = (k: string) => (k === 'certificate' ? 'Professional certificate' : k === 'id_document' ? 'ID document' : k === 'renewal' ? 'Newer paper, sent after he was checked' : 'Proof of practice');
 </script>
 
 <svelte:head><title>Verify experts</title></svelte:head>
@@ -57,7 +57,7 @@
           {#each item.documents as d (d.id)}
             <li><a href={`/api/verify/credentials/${d.id}`} target="_blank" rel="noopener noreferrer">{kindLabel(d.kind)}</a> <span class="meta">({d.mime.replace('application/', '').replace('image/', '')}, {Math.round(d.bytes / 1024)} KB)</span></li>
           {/each}
-          {#if item.documents.length < 3}<li class="meta">Only {item.documents.length} of 3 documents attached.</li>{/if}
+          {#if item.documents.filter((d) => d.kind !== 'renewal').length < 3}<li class="meta">Only {item.documents.filter((d) => d.kind !== 'renewal').length} of 3 documents attached.</li>{/if}
         </ul>
         {#each item.before as b (b.at)}<p class="meta">{b.decision === 'declined' ? 'Declined' : b.decision === 'more_info' ? 'Asked for more' : 'Verified'} {when(b.at)}. {b.toHim ? `He was told: ${b.toHim} ` : ''}Note: {b.note}</p>{/each}
         {#if item.look?.mine}<p class="body">You said no the first time, so somebody else answers this.</p>

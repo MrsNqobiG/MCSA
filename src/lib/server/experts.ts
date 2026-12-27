@@ -43,13 +43,13 @@ export function sniff(buf: Buffer): 'application/pdf' | 'image/jpeg' | 'image/pn
 
 /** SQL: when anything a person checks on this file (`p`, his profile row) last changed, exact to the microsecond */
 const FILE_AS_OF = `(SELECT greatest(p.updated_at, max(c.uploaded_at)) FROM operational.expert_credentials c WHERE c.account_id = p.account_id)::text`;
-/** F167: his file may change only while nobody has approved it. The lock makes a change and an approval wait for each other. */
-async function whileUnchecked<T>(accountId: string, job: (q: PoolClient) => Promise<T>): Promise<T | 'not_expert' | 'already_checked'> {
+/** F167: his file may change only while nobody has approved it (`checked`: only once somebody has, for a newer paper, F347). The lock makes a change and an approval wait for each other. */
+async function whileUnchecked<T>(accountId: string, job: (q: PoolClient) => Promise<T>, checked = false): Promise<T | 'not_expert' | 'already_checked' | 'not_verified'> {
   const c = await getPool('operational').connect();
   try {
     await c.query('BEGIN');
     const acc = (await c.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
-    const no = !acc || acc.role !== 'expert' ? 'not_expert' as const : acc.expert_status === 'verified' ? 'already_checked' as const : null;
+    const no = !acc || acc.role !== 'expert' ? 'not_expert' as const : checked !== (acc.expert_status === 'verified') ? (checked ? 'not_verified' as const : 'already_checked' as const) : null;
     const out = no ?? await job(c);
     await c.query(no ? 'ROLLBACK' : 'COMMIT');
     return out;
@@ -77,9 +77,11 @@ export async function saveProfile(accountId: string, p: ProfileInput): Promise<{
 /** F231 (s24): his papers on the disk; the database rows go with his account, the files do not. Throws when the disk refuses. */
 export const forgetPapers = (accountId: string): void => fs.rmSync(path.join(credentialDir(), accountId), { recursive: true, force: true });
 
-export async function addCredential(accountId: string, kind: CredentialKind, originalName: string, buf: Buffer)
+/** F347 (PR-05): a newer paper once he is checked. It never replaces one that was approved; an admin sees it with his next check, which is due from then. */
+export const addNewerPaper = (me: string, name: string, buf: Buffer) => addCredential(me, 'renewal', name, buf);
+export async function addCredential(accountId: string, kind: CredentialKind | 'renewal', originalName: string, buf: Buffer)
   : Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
-  if (!(CREDENTIAL_KINDS as readonly string[]).includes(kind)) return { ok: false, reason: 'bad_kind' };
+  if (kind !== 'renewal' && !(CREDENTIAL_KINDS as readonly string[]).includes(kind)) return { ok: false, reason: 'bad_kind' };
   if (buf.length === 0 || buf.length > MAX_CREDENTIAL_BYTES) return { ok: false, reason: 'bad_size' };
   const ext = (originalName.split('.').pop() ?? '').toLowerCase();
   const claimed = MIME_BY_EXT[ext];
@@ -102,7 +104,7 @@ export async function addCredential(accountId: string, kind: CredentialKind, ori
       [id, accountId, kind, originalName.slice(0, 200), actual, buf.length, sha256, rel]
     );
     return { storage_path: (was?.storage_path ?? null) as string | null };
-  }).catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
+  }, kind === 'renewal').catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
   if (typeof prev === 'string') { fs.rmSync(abs, { force: true }); return { ok: false, reason: prev }; }
   if (prev.storage_path && prev.storage_path !== rel) { try { fs.unlinkSync(path.join(credentialDir(), prev.storage_path)); } catch { /* already gone */ } }
   await auditEvent(accountId, 'expert.credential_uploaded', { kind, bytes: buf.length }); // never the name
@@ -112,7 +114,7 @@ export async function addCredential(accountId: string, kind: CredentialKind, ori
 /** "Submit for review": all three documents must be attached. Status stays pending (it already is). */
 export async function submitForReview(accountId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const op = getPool('operational');
-  const n = (await op.query(`SELECT count(*)::int n FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows[0].n;
+  const n = (await op.query(`SELECT count(*)::int n FROM operational.expert_credentials WHERE account_id = $1 AND kind <> 'renewal'`, [accountId])).rows[0].n;
   if (n < CREDENTIAL_KINDS.length) return { ok: false, reason: 'documents_missing' };
   const r = await op.query(`UPDATE operational.expert_profiles SET submitted_at = now() WHERE account_id = $1 RETURNING account_id`, [accountId]);
   if (!r.rowCount) return { ok: false, reason: 'no_profile' };
@@ -127,7 +129,7 @@ export async function myStatus(accountId: string) {
   const acc = (await op.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
   if (!acc) return null;
   const prof = (await op.query(`SELECT submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
-  const docs = (await op.query(`SELECT kind FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows.map((r) => r.kind as CredentialKind);
+  const docs = (await op.query(`SELECT kind FROM operational.expert_credentials WHERE account_id = $1 AND kind <> 'renewal'`, [accountId])).rows.map((r) => r.kind as CredentialKind);
   const last = (await op.query(`SELECT decision, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at DESC LIMIT 1`, [accountId])).rows[0] ?? null;
   return { status: acc.expert_status as 'none' | 'pending' | 'verified' | 'declined', hasProfile: !!prof, submittedAt: prof?.submitted_at ?? null, attached: docs, decidedAt: last?.decided_at ?? null };
 }

@@ -151,6 +151,22 @@ test('left on the phone from before: nothing says what it is until he has signed
   await expect.poll(() => kept(page)).toBe(0);
 });
 
+test('F317: signal comes back while an earlier try is still failing: his kept request is tried again at once, and goes once', async ({ page }) => {
+  await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await page.unroute('**' + TICKET);
+  let tries = 0, fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; });
+  await page.route('**' + TICKET, async (r) => { if (r.request().method() !== 'POST') return r.fallback(); tries += 1; if (tries > 1) return r.continue(); await held; await r.abort(); });
+  await page.goto('/?screen=home');
+  await expect.poll(() => tries).toBe(1); // the try the app makes as it opens, still without an answer
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(300); fail();
+  await expect.poll(() => kept(page)).toBe(0);
+  expect(tries, 'one more try, not two').toBe(2);
+});
+
 test('F300: left on the phone from before, and his session ends with the page open: it stays on the phone, he is told the truth, and it goes once he signs in', async ({ page }) => {
   const handle = await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());

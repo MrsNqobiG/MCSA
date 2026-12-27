@@ -1,0 +1,40 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { LOOK_VERSION } from '../../src/lib/look/look-version.js';
+
+/** L893: Home's photo is asked for by the first script in the page, only where he wants photos, and the first screen never fades in from nothing. */
+const boot = fs.readFileSync('static/theme-boot.js', 'utf8');
+/** the script as the page runs it, with only what it touches: which files it asks for ahead */
+const asked = (address: string, kept: Record<string, string> = {}) => {
+  const links: Record<string, string>[] = [], marks = new Set<string>();
+  const document = {
+    documentElement: { setAttribute: (k: string) => marks.add(k), hasAttribute: (k: string) => marks.has(k) },
+    createElement: () => { const l: Record<string, unknown> = {}; l.setAttribute = (k: string, v: string) => { l[k] = v; }; return l; },
+    head: { appendChild: (l: Record<string, string>) => links.push(l) }
+  };
+  const at = new URL(address, 'https://mcsa.test');
+  new Function('document', 'location', 'localStorage', 'window', 'addEventListener', boot)(document, at, { getItem: (k: string) => kept[k] ?? null }, {}, () => {});
+  return links.filter((l) => l.rel === 'preload').map((l) => l.href);
+};
+
+describe('Home\'s photo comes with the first words', () => {
+  it('is asked for at its real address, once, in Best experience', () => {
+    for (const a of ['/', '/?screen=home', '/?x=1']) expect(asked(a), a).toEqual([`/look/today.avif?v=${LOOK_VERSION}`]);
+    expect(fs.existsSync('static/look/today.avif')).toBe(true);
+    for (const f of ['HomeScreen', 'LandingScreen']) expect(fs.readFileSync(`src/lib/screens/${f}.svelte`, 'utf8')).toMatch(/<Photo slot="today"[^>]* eager/);
+  });
+  it('is never asked for in Battery saver or Offline-ready, on his help screens or on any other page', () => {
+    for (const mode of ['saver', 'offline']) expect(asked('/', { 'mcsa.mode.v1': mode }), mode).toEqual([]);
+    expect(asked('/', { 'mcsa.mix.v1': JSON.stringify({ mark: 'saver' }) })).toEqual([]);
+    for (const a of ['/?screen=crisis', '/?x=1&screen=tier', '/help', '/journal', '/?screen=homely']) expect(asked(a), a).toEqual([]);
+  });
+  it('that script is the first in the page, before every style file', () => {
+    const html = fs.readFileSync('src/app.html', 'utf8');
+    expect(html.indexOf('/theme-boot.js')).toBeGreaterThan(0); expect(html.indexOf('/theme-boot.js')).toBeLessThan(html.indexOf('%sveltekit.head%'));
+    expect(html.match(/<script[^>]*src="([^"]+)"/)![1]).toBe('/theme-boot.js');
+  });
+  it('a screen fades in only once the app\'s code runs, so never the first one he sees', () => {
+    const css = fs.readFileSync('src/lib/look/look.css', 'utf8'), fades = [...css.matchAll(/^.*\.phone \.lk[^{]*\{ (?:transition: opacity|opacity: 0).*$/gm)].map((m) => m[0]);
+    expect(fades).toHaveLength(2); for (const f of fades) expect(f).toContain('html[data-ready]');
+  });
+});

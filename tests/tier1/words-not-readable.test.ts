@@ -137,7 +137,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
   it('his own file still comes, with the one value marked', async () => {
     await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);
     const whole = await (await import('../../src/lib/server/rights')).exportData(man), file = JSON.stringify(whole);
-    expect([whole.entriesWeCouldNotOpen, Object.keys(whole)[0], JSON.stringify(Object.values(whole)[0])], 'it says at the top that it is not complete').toEqual([3, expect.any(String), expect.stringContaining('3')]);
+    expect([whole.entriesWeCouldNotOpen, Object.keys(whole).slice(0, 2), whole.notice], 'it says at the top that it is not complete').toEqual([3, ['generatedAt', 'notice'], expect.stringMatching(/^THIS COPY IS NOT COMPLETE\. 3 of your entries/)]);
     expect(file).toContain('SYNTH care words');
     expect(file.split(crypto.NOT_READABLE).length - 1, 'the request, the message and the check-in').toBe(3);
     const { exportData } = await import('../../src/lib/server/rights');

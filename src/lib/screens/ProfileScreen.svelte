@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R6: A14 Profile in the approved look. Session C's real data (build/screens: v.profileName, v.profileMeta) is read
      first; the design's own words are the fallback, exactly as their copy seams do. Today's content and order: avatar with his mood ring, handle line, the
      no-streaks line, the three numbers, My rooms, then the list from My grootman to Settings. Best experience: a

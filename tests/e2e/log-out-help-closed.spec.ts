@@ -183,6 +183,14 @@ for (const [iphone, wait] of [[false, 0], [false, 4000], [true, 0]] as const) te
   expect(await waiting(next), 'his request still waits for him alone').toBe(1);
 });
 
+test('F316: he taps a link that opens the phone or a message, and stays: no signal after that is still told', async ({ page, context }) => {
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route('**/api/me', async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.abort().catch(() => {}); }); await next.goto('/?screen=home');
+  await next.evaluate(() => { const a = document.body.appendChild(document.createElement('a')); a.href = 'tel:000'; a.click(); }); // Chromium and Firefox say the page will be left; Safari cuts the question off
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
 test('F316: with no signal he reads that the log-out was stopped, and leaves: that stays true', async ({ page, context }) => {
   const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
   await context.route('**/api/**', (r) => r.abort()); await next.goto('/?screen=home');

@@ -4,7 +4,8 @@ Kept current by the supervisor at every decision or state change, so whoever com
 
 ## 000000000000000000000. PAUSED AGAIN, 27 Dec 2026, about 18:50 UTC; two builders restarted by the operator (wins over everything below)
 **The operator, passed on by the parent session: "pause".** Nothing restarts until the operator says so; the new week at 22:00 UTC is not a go-ahead. No merges while paused, even if green.
-- **Restarted, by their own account of what the operator typed in their own chats (19:45 UTC):** the CI builder ("Carry on": batches 2, 3 and 4 only) and the full build. **Still paused:** Helper 1, Helper 2, both Crisis sessions, Screens, the generator. The parent tells the look fork itself.
+- **Restarted, by their own account of what the operator typed in their own chats (19:45 UTC):** the CI builder ("Carry on": batches 2, 3 and 4 only) and the full build. **Still paused:** Helper 1, Helper 2, older Crisis, Screens, the generator. The parent tells the look fork itself.
+- **Crisis builder restarted too, 19:55 UTC:** by its own account the operator typed "Carry on" in its chat. Weekly usage 88%.
 - **MERGED, 19:54 UTC: batch 1 (PR 162) at c6e3ab72, on the operator's own "Yes, merge batch 1".** Main is now `62171293`, tree as predicted. The pause and the merge hold stand for everything else.
 - **F315:** the Crisis builder reports that the operator typed "yep" in its chat, to "Does your yes also cover the corrected repair?" (50b938da). It counts that for F315 only. F316 and F317 each still need their own yes; F315 waits for F316 and the full checks.
 

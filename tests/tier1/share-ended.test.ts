@@ -23,6 +23,7 @@ describe.skipIf(!HAVE_DB)('a share that ended', async () => {
   const rights = await import('../../src/lib/server/rights');
   const s = await import('../../src/lib/server/plan-backers');
   const gm = await import('../../src/lib/server/grootman');
+  const { decryptField } = await import('../../src/lib/server/crypto');
   const plansLayout = await import('../../src/routes/better-man/plans/+layout.server');
   const mine = await import('../../src/routes/cosign/+page.server');
   const api = await import('../../src/routes/api/cosign/+server');
@@ -182,6 +183,42 @@ describe.skipIf(!HAVE_DB)('a share that ended', async () => {
           await menPage.actions.cosign(event(who, at, { shareId: p.id })), await menPage.actions.tweak(event(who, at, { shareId: p.id, line: 'x' }))]) said.add((r as { data: { message: string } }).data.message);
       }
       expect([...said]).toEqual(['This goal is no longer shared.']);
+    }, 60_000);
+  });
+
+  describe('L966: the accounts are really deleted, by the deletion job', () => {
+    const GOAL = { title: 'Walk daily', step: 'before work', daysShowedUp: 3, consented: true };
+    /** a man with a Plan at a crew brother and a goal at his grootman, as his pages would send them */
+    const shared = async () => {
+      const a = await man(), b = await man(), g = await man(), crew = 'k-' + randomBytes(5).toString('hex'); crews.push(crew);
+      await owner.query(`INSERT INTO operational.rooms (id, name, description, tier, sensitive) VALUES ($1, 'Test crew', '', 'crew', true)`, [crew]);
+      await owner.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, status, code, charter_version, huddle_weekday, huddle_minute) VALUES ($1, 'Test crew', 'fatherhood', 'English', 'Evening', 'open', upper(translate(substr($1::text, 3, 8), '01', 'GH')), 't', 1, 0)`, [crew]);
+      for (const m of [a, b]) await owner.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version) VALUES ($1, $2, 't')`, [crew, m.id]);
+      await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [a.id, g.id]);
+      expect((await s.askBrother(a.id, { title: 'Call my father', step: 'When Sunday comes, I will call him.', days: 3, ref: randomUUID(), to: b.handle })).ok).toBe(true);
+      expect((await gm.shareGoal(a.id, GOAL)).ok).toBe(true);
+      return { a, b, g };
+    };
+    const ask = (m: Man) => rights.requestDeletion(m.id, randomBytes(8).toString('hex'));
+    /** his 30 days are over, and the job runs */
+    const deleted = async (...men: Man[]) => {
+      await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '31 days' WHERE id = ANY($1)`, [men.map((m) => m.id)]);
+      expect((await rights.purgeDueDeletions()).purged).toEqual(expect.arrayContaining(men.map((m) => m.id)));
+    };
+    const rows = async (a: Man) => (await owner.query(`SELECT * FROM operational.ended_shares WHERE owner_id = $1 ORDER BY kind`, [a.id])).rows;
+
+    it('the men it was shared with are deleted: his two lines stay, his own, with nothing that points to either of them', async () => {
+      const { a, b, g } = await shared(); await ask(b); await ask(g); await deleted(b, g);
+      const kept = await rows(a); expect(kept.map((r) => r.kind)).toEqual(['goal', 'plan']);
+      for (const m of [b, g]) for (const r of kept) { expect(JSON.stringify(r)).not.toContain(m.id); expect(JSON.stringify(r)).not.toContain(m.handle); expect(decryptField(r.title_enc)).not.toContain(m.handle); }
+      expect((await s.myBackers(a.id)).map((x) => x.ended)).toEqual([true]); expect(await gm.mySharedGoals(a.id)).toMatchObject([{ title: GOAL.title, ended: true }]);
+      await ask(a); expect(await rows(a), 'and they go the moment he asks for his own deletion').toEqual([]); await deleted(a); expect(await rows(a)).toEqual([]);
+    }, 60_000);
+
+    it('the man who shared is deleted: no line of his is left, also one that was written after he asked', async () => {
+      const { a, b, g } = await shared(); await ask(a); await ask(b); await ask(g); expect(await rows(a)).toEqual([]);
+      for (const [kind, ref] of [['plan', randomUUID()], ['goal', null]]) await owner.query(`INSERT INTO operational.ended_shares (id, owner_id, kind, plan_ref, title_enc, captured_at, derived_from) VALUES ($1, $2, $3, $4, '\\x00', now(), 'test')`, [randomUUID(), a.id, kind, ref]);
+      expect(await rows(a)).toHaveLength(2); await deleted(a, b, g); expect(await rows(a)).toEqual([]);
     }, 60_000);
   });
 });

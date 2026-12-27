@@ -8133,3 +8133,12 @@ GUARD: `tests/tier1/no-community-writes-while-leaving.test.ts`, `tests/unit/wire
 **Limits first:** a test and this entry only; the app is unchanged. It reads id columns, not free text: a handle inside another man's words is not found by it.
 - **New:** `tests/tier1/deletion-covers.test.ts` — every id column in the database must go with the account, be emptied, be removed by the deletion job, or be listed with the reason it may stay. Nothing is missing today. Two made-up tables, one with no link and one whose link would stop the deletion, both made it fail.
 - **OPEN, for the operator, a clinician and a lawyer (not changed):** an account with an open help request is held, never deleted, and that is on purpose (`config/retention.v0.json`). But nothing can close a request on main, and on `gemini/crisis-review-fixes` closing is switched off until a clinician signs it. So a man who once asked for help and later deletes his account is held for good. The goodbye page says "or later if a help request is still open"; the Delete button and its panel say only "Gone in 30 days".
+
+### L966 — A line about a share that ended goes with the man who shared, and only with him (27 Dec 2026)
+Tests only; the app is unchanged. Asked for by the supervisor session: L815's test (merged in here from `gemini/deletion-guard`) didn't know `operational.ended_shares.owner_id` and `plan_ref` (L835).
+- **Limits first:** the line has no database link to the account. A trigger removes it (migration 0182 says why), so the test below is what proves that it goes.
+- **The man who shared deletes his account:** his lines go the moment he asks. One written after that goes with the account when the deletion job runs.
+- **The man it was shared with deletes his:** the line stays, because it is the owner's: his own title, encrypted, so his page can say "no longer shared". It holds neither the other man's number nor his name. It goes when the owner asks for his own deletion.
+- Tried on synthetic accounts with the real deletion job, for a Plan with a crew brother and a goal with a grootman. With the trigger off, the test fails.
+- Both columns are on L815's list, each with its reason.
+GUARD: `tests/tier1/share-ended.test.ts`, `tests/tier1/deletion-covers.test.ts`

@@ -23,6 +23,8 @@ const MAY_STAY: Record<string, string> = {
   'operational.staff_holds.account_id': 'staff: whose reads were held', 'operational.staff_holds.released_by': 'staff: who released them',
   'operational.staff_notices.target_ref': 'the post or comment a notice is about; the notice goes with him',
   'operational.plan_backers.plan_ref': 'a plan on his phone; the row goes with him',
+  'operational.ended_shares.owner_id': 'the man who shared: no link on purpose (0182), a trigger removes the row with his account; tried in share-ended.test.ts (L966)',
+  'operational.ended_shares.plan_ref': 'a plan on the phone of the man who shared; the row goes with him, and never names who he shared it with (L966)',
   'operational.staff_alert_devices.last_token': 'one alert, not a person'
 };
 

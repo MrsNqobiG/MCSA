@@ -3,8 +3,8 @@
      new. data-action names are unchanged, so the wiring and the tests that drive it still hold. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
-  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
+  import EmptyCard from '$lib/look/EmptyCard.svelte';
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
   import Face from '$lib/look/Face.svelte';
@@ -110,7 +110,7 @@
     </div>
     {#if v.feed === 'ready' && v.older}<button class="lk-btn again" aria-disabled={v.older === 'again'} data-action="loadOlder" onclick={v.loadOlder}>Show older posts</button>{/if}
     {#if v.feed === 'failed' || v.feed === 'kept' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
-    {:else if v.feed === 'ready' && !v.posts.length}<EmptyState icon="users" text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms} />{/if}
+    {:else if v.feed === 'ready' && !v.posts.length}<EmptyCard text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms}>{#snippet mark()}<Icon name="users" size={26} />{/snippet}</EmptyCard>{/if}
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>
   </div>
 </div>

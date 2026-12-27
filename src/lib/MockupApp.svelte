@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
 import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
@@ -110,6 +110,7 @@ import { createRequestWatch } from './request-watch.js';
     if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE; return false; }
     const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
     if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
+    if (r.state === 'waits' && r.row) { m?.showSaved(logic, id, r.row); queuedNotice = QUEUED_LINE; void m?.showWaiting(logic).catch(() => {}); return null; } // F299: said as soon as it is true
     await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
     if (r.state === 'done') return r.id || true;
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
@@ -247,6 +248,7 @@ import { createRequestWatch } from './request-watch.js';
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
+    whoIsHere: () => { const w = whose(); return cookieMan() ?? w.men[w.now] ?? ''; }, // F307: a short hash, never a name
     setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); holdLogOut(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
@@ -820,6 +822,7 @@ import { createRequestWatch } from './request-watch.js';
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
+    (window.requestIdleCallback ?? setTimeout)(() => { import('./screens/NotifsScreen.svelte').catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
     his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
     let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
     try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }

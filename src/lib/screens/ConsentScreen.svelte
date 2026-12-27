@@ -6,7 +6,7 @@
      tests/unit/consent-words.test.ts. Look only. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   // U4 (audit 6 Dec): one outline icon per purpose, in the design's order (app, crisis, research, messages), never a bare letter
   const ICONS = /** @type {const} */ (['house', 'buoy', 'chart', 'mail']);
   import copyOverrides from '../../../config/copy-overrides.v0.json';

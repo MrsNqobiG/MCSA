@@ -37,7 +37,7 @@ const post = (page: Page, path: string, body?: unknown) =>
   }, [path, body] as const);
 
 /** F283: the answer that signs him in (or renews his session) says in the same breath whose phone this is */
-const namedIn = (page: Page, path: string) => page.waitForResponse((r) => r.url().endsWith(path)).then(async (r) => (await r.headersArray()).filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => h.value).join('\n').match(/mcsa_(named|session)(?==[^;\s])/g)?.sort());
+const namedIn = (page: Page, path: string) => page.waitForResponse((r) => r.url().endsWith(path)).then(async (r) => (await r.headersArray()).filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => h.value).join('\n').match(/mcsa_(here|named|session)(?==[^;\s])/g)?.sort());
 
 async function passphraseStep(page: Page, handle: string) {
   await page.goto('/signin');
@@ -56,7 +56,7 @@ test('a verified expert adds a passkey, then signs in with it; an old sign-in an
   // add a passkey beside the code
   await page.goto('/mfa/enrol');
   const added = namedIn(page, '/api/passkeys/register/verify'); await page.locator('[data-passkey-enrol]').click();
-  expect(await added).toEqual(['mcsa_named', 'mcsa_session']);
+  expect(await added).toEqual(['mcsa_here', 'mcsa_named', 'mcsa_session']);
   await page.waitForURL(/\/signin\/next|\/expert|\/\?screen=/);
 
   // sign out, then the second step offers the passkey first — and keeps the code
@@ -67,7 +67,7 @@ test('a verified expert adds a passkey, then signs in with it; an old sign-in an
   let captured = null as string | null; // set in the request listener below
   page.on('request', (r) => { if (r.url().endsWith('/api/passkeys/signin/verify')) captured = r.postData(); });
   const signedIn = namedIn(page, '/api/passkeys/signin/verify'); await page.locator('[data-passkey-signin]').click();
-  expect(await signedIn).toEqual(['mcsa_named', 'mcsa_session']);
+  expect(await signedIn).toEqual(['mcsa_here', 'mcsa_named', 'mcsa_session']);
   await page.waitForURL(/\/signin\/next|\/expert|\/\?screen=/);
   expect((await (await page.request.get('/api/me')).json()).signedIn).toBe(true);
   expect((await page.goto('/expert'))?.status()).toBe(200); // the staff page opens

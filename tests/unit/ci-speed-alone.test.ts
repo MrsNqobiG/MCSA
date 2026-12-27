@@ -44,5 +44,10 @@ describe('the speed test on the way to the help numbers runs by itself', () => {
 expect(spec).toContain('const BUDGET_MS = 200;'); expect(spec).toContain('const CPU_SLOWDOWN = 4;');
     expect(spec.match(/^test\(/gm)).toHaveLength(3); expect(spec.match(/expect\(ms\)\.toBeLessThanOrEqual\(BUDGET_MS\);/g)).toHaveLength(3);
     expect(spec.match(/record\(\{ interaction: '([^']+)'/g)).toEqual(["record({ interaction: 'A7 not-safe → numbers'", "record({ interaction: 'A7 not-safe → numbers, after warm-up'", "record({ interaction: 'home → help'"]);
+    // L892: the taps themselves are shared with the busy-machine record: what is waited for and tapped, and what is timed
+    const taps = fs.readFileSync('tests/e2e/latency-taps.ts', 'utf8');
+    expect([...taps.matchAll(/waitForTimeout\((\d+)\)/g)].map((m) => m[1])).toEqual(['500', '300', '300', '300', '500', '300']);
+    expect(taps.match(/await observe\(page\);\n {2}await (button|help)\.click\(\);\n {2}await expect\(page\.locator\(`a\[href="\$\{FIRST_TEL\}"\]`\)\.first\(\)\)\.toBeVisible\(\);/g)).toHaveLength(3);
+    expect(taps).toContain("ms: e.duration"); expect(taps).toContain('b.duration > a.duration');
   });
 });

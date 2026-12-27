@@ -29,7 +29,7 @@ const SAY: Record<Extract<Answer, { ok: false }>['reason'], string> = {
 const run = async (schema: z.ZodType<{ id: string }>, request: Request, act: (d: Record<string, string>) => Promise<Answer>, did: string) => {
   const p = schema.safeParse(Object.fromEntries([...(await request.formData())].map(([k, v]) => [k, String(v).slice(0, 400)])));
   if (!p.success) return fail(400, { message: SAY.bad_request });
-  let r; try { r = await act(p.data as Record<string, string>); } catch { return fail(503, { message: 'MCSA could not save that. Look at the list to see if it went through.' }); }
+  let r; try { r = await act(p.data as Record<string, string>); } catch { return fail(503, { message: 'MCSA could not save that. Nothing was saved, and nobody was told. Try again.' }); }
   if (!r.ok) return fail(r.reason === 'forbidden' ? 403 : 409, { message: SAY[r.reason] });
   throw redirect(303, `/moderate/bans?did=${did}`);
 };

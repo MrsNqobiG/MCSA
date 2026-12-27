@@ -3,7 +3,7 @@ import cfg from '../../../config/moderation.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
-import { lines, notify } from './notifications';
+import { lines, notifyIn } from './notifications';
 import { MODERATORS } from './reports';
 
 /**
@@ -50,9 +50,11 @@ async function locked<T>(run: (c: PoolClient) => Promise<T | { ok: false; reason
 }
 /** his role as it is at this moment, not as it was when his page opened */
 const stillStaff = async (c: PoolClient, me: Me, roles: string[]) => roles.includes(me.role) && !!(await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = ANY($2) AND deletion_requested_at IS NULL`, [me.accountId, roles])).rowCount;
-const tellAdmins = async (line: string, why: 'banAsked' | 'banLook', but: (string | null)[]) => {
-  for (const r of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL AND NOT (id = ANY($1::uuid[]))`, [but.filter(Boolean)])).rows) void notify(r.id, 'System', line, null, why).catch(() => {});
-};
+/** in the caller's own step (L961) */
+const tellAdmins = async (c: PoolClient, line: string, why: 'banAsked' | 'banLook', but: (string | null)[]) =>
+  notifyIn(c, (await c.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL AND NOT (id = ANY($1::uuid[]))`, [but.filter(Boolean)])).rows.map((r) => r.id), 'System', line, null, why);
+/** The man a ban is about, held before the ban itself: his account going at this moment waits for us or we for it, and neither stops the other (L961). */
+const holdHim = (c: PoolClient, id: string) => c.query('SELECT 1 FROM operational.accounts WHERE id = (SELECT account_id FROM operational.bans WHERE id = $1) FOR KEY SHARE', [id]);
 
 /** `man`: an account id the server found itself (the one a report is about), never one from a form. */
 export async function askBan(me: Me, man: string, input: { rule: string; toHim?: string; note: string }, reportId: string | null = null): Promise<Answer> {
@@ -66,11 +68,12 @@ export async function askBan(me: Me, man: string, input: { rule: string; toHim?:
     if (him.role !== 'member') return no('staff');
     await c.query(`UPDATE operational.bans SET lifted_at = until_at WHERE account_id = $1 AND outcome = 'agreed' AND lifted_at IS NULL AND until_at <= now()`, [man]); // one that ran out makes room
     const r = await c.query(`INSERT INTO operational.bans (account_id, reason, to_him, staff_note, asked_by, derived_from) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING id`, [man, rule.words, toHim, note, me.accountId, reportId]);
-    return r.rowCount ? { id: r.rows[0].id as string } : no('already');
+    if (!r.rowCount) return no('already');
+    await tellAdmins(c, lines.banAsked(), 'banAsked', [me.accountId, man]);
+    return { id: r.rows[0].id as string };
   });
   if (!('id' in got)) return got;
   await auditEvent(me.accountId, 'ban.asked', { ban: got.id });
-  await tellAdmins(lines.banAsked(), 'banAsked', [me.accountId, man]);
   return { ok: true };
 }
 /** One admin, never the one who asked. A yes signs him out everywhere, so his next page is the one that tells him why. */
@@ -84,12 +87,12 @@ export async function decideBan(me: Me, id: string, agree: boolean, note: string
     if (agree && b.role !== 'member') return no('staff');
     await c.query('UPDATE operational.bans SET outcome = $2, decided_by = $3, decided_at = now(), decision_note = $4 WHERE id = $1', [id, agree ? 'agreed' : 'refused', me.accountId, why]);
     if (agree) await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [b.account_id]);
-    return { man: b.account_id as string, by: b.asked_by as string | null };
+    if (agree) await notifyIn(c, [b.account_id], 'System', lines.banned(), null, 'ban');
+    await notifyIn(c, [b.asked_by], 'System', lines.banDecided(), null, 'banDecided');
+    return { man: b.account_id as string };
   });
   if (!('man' in got)) return got;
   await auditEvent(me.accountId, agree ? 'ban.agreed' : 'ban.refused', { ban: id, accountId: got.man });
-  if (agree) void notify(got.man, 'System', lines.banned(), null, 'ban').catch(() => {});
-  if (got.by) void notify(got.by, 'System', lines.banDecided(), null, 'banDecided').catch(() => {});
   return { ok: true };
 }
 export async function withdrawBan(me: Me, id: string): Promise<Answer> {
@@ -101,36 +104,44 @@ export async function withdrawBan(me: Me, id: string): Promise<Answer> {
 export async function liftBan(me: Me, id: string): Promise<Answer> {
   const got = await locked(async (c) => {
     if (!(await stillStaff(c, me, ['admin']))) return no('forbidden');
+    await holdHim(c, id);
     const r = await c.query(`UPDATE operational.bans b SET lifted_at = now(), lifted_by = $2 WHERE b.id = $1 AND ${HOLDS} RETURNING b.account_id`, [id, me.accountId]);
-    return r.rowCount ? { man: r.rows[0].account_id as string } : no('gone');
+    if (!r.rowCount) return no('gone');
+    await notifyIn(c, [r.rows[0].account_id], 'System', lines.banOver(), null, 'ban');
+    return { man: r.rows[0].account_id as string };
   });
   if (!('man' in got)) return got;
   await auditEvent(me.accountId, 'ban.lifted', { ban: id, accountId: got.man });
-  void notify(got.man, 'System', lines.banOver(), null, 'ban').catch(() => {});
   return { ok: true };
 }
 /** Once for each ban, by him alone. His words are encrypted. */
 export async function askBanLook(me: string, words: string): Promise<Answer> {
   const t = text(words, LOOK_MOST); if (!t) return no('bad_request');
-  const r = await getPool('operational').query(`UPDATE operational.bans b SET look_enc = $2, look_at = now() WHERE b.account_id = $1 AND ${HOLDS} AND b.look_at IS NULL RETURNING b.id, b.decided_by`, [me, encryptField(t)]);
-  if (!r.rowCount) return no('gone');
-  await auditEvent(me, 'ban.look_asked', { ban: r.rows[0].id }); // never his words
-  await tellAdmins(lines.banLook(), 'banLook', [r.rows[0].decided_by]);
+  const sealed = encryptField(t), id = await locked(async (c) => {
+    await c.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR KEY SHARE', [me]);
+    const r = (await c.query(`UPDATE operational.bans b SET look_enc = $2, look_at = now() WHERE b.account_id = $1 AND ${HOLDS} AND b.look_at IS NULL RETURNING b.id, b.decided_by`, [me, sealed])).rows[0];
+    if (!r) return no('gone');
+    await tellAdmins(c, lines.banLook(), 'banLook', [r.decided_by]);
+    return r.id as string;
+  });
+  if (typeof id !== 'string') return id;
+  await auditEvent(me, 'ban.look_asked', { ban: id }); // never his words
   return { ok: true };
 }
 export async function answerBanLook(me: Me, id: string, outcome: 'stays' | 'lifted', reason: string): Promise<Answer> {
   const why = text(reason, NOTE_MOST); if (!why || !['stays', 'lifted'].includes(outcome)) return no('bad_request');
   const got = await locked(async (c) => {
     if (!(await stillStaff(c, me, ['admin']))) return no('forbidden');
+    await holdHim(c, id);
     const b = (await c.query(`SELECT b.account_id, b.decided_by, b.asked_by FROM operational.bans b WHERE b.id = $1 AND b.look_at IS NOT NULL AND b.look_outcome IS NULL AND b.lifted_at IS NULL FOR UPDATE`, [id])).rows[0];
     if (!b) return no('gone');
     if ([b.decided_by, b.asked_by, b.account_id].includes(me.accountId)) return no('own'); // neither the admin who agreed nor the one who asked
     await c.query(`UPDATE operational.bans SET look_outcome = $2, look_reason = $3, look_by = $4, look_decided_at = now(), lifted_at = CASE WHEN $2 = 'lifted' THEN now() END, lifted_by = CASE WHEN $2 = 'lifted' THEN $4::uuid END WHERE id = $1`, [id, outcome, why, me.accountId]);
+    await notifyIn(c, [b.account_id], 'System', lines.banLookAnswered(), null, 'ban');
     return { man: b.account_id as string };
   });
   if (!('man' in got)) return got;
   await auditEvent(me.accountId, 'ban.look_answered', { ban: id, outcome });
-  void notify(got.man, 'System', lines.banLookAnswered(), null, 'ban').catch(() => {});
   return { ok: true };
 }
 

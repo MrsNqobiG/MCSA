@@ -6,6 +6,7 @@
   // a specific error; focus never falls to the page body when a button removes itself. Every change is made to the goal
   // as stored NOW (changeGoal), so another tab's answers are never undone (L431 review).
   // L433: a goal stays on this phone UNLESS he explicitly shares it with his grootman (the one network call here).
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -169,7 +170,7 @@
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
   {:else if view === 'unavailable'}
-    <p>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</p>
+    <p><StillClearing stores={['mcsa-goals']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</StillClearing></p>
   {:else}
     {#if rows.length}<p class="showed"><b>{showedUp}</b> {showedUp === 1 ? 'day' : 'days'} you showed up</p>{/if}
     {#if unreadable}<p>{unreadable} {unreadable === 1 ? 'goal' : 'goals'} could not be opened on this phone.</p>{/if}

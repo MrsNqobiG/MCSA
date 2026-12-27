@@ -3,6 +3,7 @@
      clinician-UNSIGNED, and its progress would be health data in plain phone storage) and a link to a Fireside "leaderboard".
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { onMount } from 'svelte';
@@ -24,7 +25,7 @@
 <main class="solo lk-open" data-screen-code="N94" data-state={view}>
   <h1>Solo challenges</h1>
   <p class="lede">A few weeks, at your own pace. No rankings, no winners, and you can leave any time without anyone knowing.</p>
-  {#if view === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so you can read the challenges but not follow one here.</p>{/if}
+  {#if view === 'unavailable'}<p><StillClearing stores={['mcsa-growth']}>This browser won't let the app keep anything on the phone (private browsing can do this), so you can read the challenges but not follow one here.</StillClearing></p>{/if}
   <ul class="list" aria-label="Solo challenges">
     {#each challenges as ch (ch.id)}
       <li class="panel">

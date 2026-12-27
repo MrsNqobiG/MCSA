@@ -5,6 +5,7 @@
      ⟦PRO-UNREVIEWED⟧ copy (config/plans.v0.json). Save waits for the page's code (K5/K6).
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -68,7 +69,7 @@
   {#if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This phone's browser won't open its private storage, so the journal can't load here.</p>
+    <p role="alert"><StillClearing stores={['mcsa-goals', 'mcsa-journal']}>This phone's browser won't open its private storage, so the journal can't load here.</StillClearing></p>
   {:else if view === 'missing'}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else}

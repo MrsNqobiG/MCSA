@@ -4,6 +4,7 @@
      help?" need the de-identified store and are not built.
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -59,7 +60,7 @@
   {:else}
     <p class="lede">{lesson.title} · {course.title}</p>
     {#if kept === 'not'}<button type="button" class="lk-btn wide" onclick={tickIt}>Mark it as finished</button>{/if}
-    {#if kept === 'no'}<p role="alert">This browser won't let the app keep anything on the phone, so this lesson can't be ticked. You can carry on.</p>{/if}
+    {#if kept === 'no'}<p role="alert"><StillClearing stores={['mcsa-courses']}>This browser won't let the app keep anything on the phone, so this lesson can't be ticked. You can carry on.</StillClearing></p>{/if}
 
     <section class="panel" aria-labelledby="c24-h">
       <h2 id="c24-h">Did that help? (optional)</h2>

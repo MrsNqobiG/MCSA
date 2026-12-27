@@ -45,7 +45,7 @@
     let first = !sw.controller; // the first worker taking over is not an update
     // F29: a first visit is told what is being saved (ON-03); a later one may be offered the home screen (ON-01)
     const line = document.querySelector<HTMLElement>('[data-saving]');
-    if (first && line) ready().then((m) => m.saving(line)).catch(() => { bar = undefined; });
+    if (line && (first || owes('w'))) ready().then(async (m) => { if (owes('w')) await m.finishing(line); if (first) await m.saving(line); }).catch(() => { bar = undefined; }); // L1118: the last log-out first
     if (!first && !matchMedia('(display-mode: standalone)').matches) {
       if (/iPhone|iPad|iPod/.test(navigator.userAgent)) void tell('install');
       else addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); void tell('install'); }, { once: true });

@@ -2,6 +2,7 @@
      each line with its reason; Reset forgets them. Not built: "Share with my pro" (a pro following trends is a likely
      clinical task: the regulatory adviser must look at it first). -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -36,7 +37,7 @@
   <p class="lede">What your own answers after a tool show. Simple counting, on this phone only. Nobody else sees it.</p>
   <p id="pat-said" class="said" role="status" tabindex="-1">{said}</p>
   {#if view === 'loading'}<p>Opening it on this phone…</p>
-  {:else if view === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so there are no patterns here.</p>
+  {:else if view === 'unavailable'}<p><StillClearing stores={['mcsa-growth']}>This browser won't let the app keep anything on the phone (private browsing can do this), so there are no patterns here.</StillClearing></p>
   {:else if view === 'off'}
     <button type="button" class="lk-btn wide" disabled={busy} onclick={() => act(() => setPatterns(true), 'Patterns are on.')}>Show my patterns</button>
   {:else}

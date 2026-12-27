@@ -3,6 +3,7 @@
      (growth-store.js); log-out wipes it. No ranking, no winner, no Man Power, and a missed day is never counted or shown.
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -67,7 +68,7 @@
   <p class="lede">{ch.dailyAction}</p>
   <p id="solo-said" class="status" role="status" aria-live="polite" tabindex="-1">{status}</p>
   {#if view === 'loading'}<p>Opening it on this phone…</p>
-  {:else if view === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so a challenge can't be followed here.</p>
+  {:else if view === 'unavailable'}<p><StillClearing stores={['mcsa-growth']}>This browser won't let the app keep anything on the phone (private browsing can do this), so a challenge can't be followed here.</StillClearing></p>
   {:else}
   <section class="panel" aria-label="Your challenge">
     {#if phase === 'new'}

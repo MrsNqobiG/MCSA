@@ -4,6 +4,7 @@
      and links to a milestone card (N101) that does not exist. Sharing a win (MJ-17) is said as not built here.
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -37,7 +38,7 @@
     {:else if title}
       <p class="ptitle">{title}</p>
     {:else if view === 'unavailable'}
-      <p class="meta">This browser won't let the app open your Plans here.</p>
+      <p class="meta"><StillClearing stores={['mcsa-goals']}>This browser won't let the app open your Plans here.</StillClearing></p>
     {/if}
     <p>Reaching a goal isn't recorded yet. This Plan stays in My plans until you pause it or delete it.</p>
     <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone else confirmed will, once men can confirm each other's steps here.</p>

@@ -23,7 +23,8 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
     if (role === 'expert') await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [s.accountId]);
     return { handle: h, id: s.accountId };
   }
-  const slot = (h: number) => { const t = new Date(Date.now() + h * 3_600_000 + 2 * 3_600_000); return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getUTCDay()], time: t.toISOString().slice(11, 16), at: new Date(Math.floor((Date.now() + h * 3_600_000) / 60_000) * 60_000).toISOString() }; };
+  const started = Date.now(); // one clock for the whole file: read again each time, a minute that turned between two calls made two different times of one
+  const slot = (h: number) => { const t = new Date(started + h * 3_600_000 + 2 * 3_600_000); return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getUTCDay()], time: t.toISOString().slice(11, 16), at: new Date(Math.floor((started + h * 3_600_000) / 60_000) * 60_000).toISOString() }; };
   const ask = async (m: { id: string }, e: { handle: string }, h: number) => { const r = await bk.requestBooking(m.id, e.handle, { mode: 'Call', day: slot(h).day, time: slot(h).time }); expect(r.ok, JSON.stringify(r)).toBe(true); return (r as { id: string }).id; };
   const at = (b: string, when: string) => owner.query(`UPDATE operational.bookings SET starts_at = now() + $2::interval WHERE id = $1`, [b, when]);
   const row = async (b: string) => (await owner.query(`SELECT * FROM operational.bookings WHERE id = $1`, [b])).rows[0];

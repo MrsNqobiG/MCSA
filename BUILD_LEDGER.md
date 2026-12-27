@@ -8178,6 +8178,8 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 
 **Now:** the journal, goals, plans, courses, challenges, look back, patterns and check-in week ask MCSA who is signed in, as they open, when signal returns and when he comes back to them. Only a real "nobody" hides them: "Sign in to see this page", with the help route first and never whose page it is. The page stays as it is behind it: he signs in and it is back, with what he was typing. Another man who signs in never gets it. A man who has never signed in is not asked about, and keeps what he writes. Messages and Home already did this (F31, F32). F310 was not needed.
 
+**Weight:** more builder notes stay off the phone (internal decisions, labels in the word list that no code reads, two notes about retry times); the config files are unchanged. Home's first visit is 139.54 of 140 kB with this in.
+
 GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (every page that reads a private store must be on the list, or say why not)
 
 ### F320 — What a man was still typing came back for the next man (27 Dec)

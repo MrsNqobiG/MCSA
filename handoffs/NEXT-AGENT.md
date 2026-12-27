@@ -2,6 +2,16 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 00000000000. Update, 27 Dec 2026, 00:50 UTC (wins over the sections below where they differ)
+**Still no merges.** PR 138 is still `0149a8b6`. Results are the builders' own.
+- **Log-out version `4b681bb8`, full runs under way.** Unit and Tier 1: 3,268 passed. Firefox parts 1 and 2 of 3: 981 passed, 1 failed; WebKit part 1 of 3: 487 passed, 1 failed; that failure is demo-rehearsal.spec.ts at a wrong address, and the no-signal test after it did not run, so helper 1 (Firefox, WebKit, mobile Safari) and the CI builder (Chromium, mobile Chrome) run it properly. Late inbox: 150 of 150 clean. Helper 1's name-trace count is still to come.
+- **Batch 1 candidate: local `e79da95f`** on 4b681bb8, with the corrected not-him test (clean in all five projects). help-request.js there is `19342e8c`, the right one; do NOT take it from `claude/queue-rehearsal`. Its long runs start once 4b681bb8 is clean.
+- **Batches 2 and 3 and the later-PR trial still hold the unrepaired help-request.js** and must be rejoined on the final batch 1 and rerun. Batch 3's 1,497 Chromium passes do not cover the repair.
+- **Crisis builder:** `gemini/second-step-faults` `6a2cf012` (F291, F292; read, nothing blocking; browser runs and audits to come); F293 (requests held by a professional who leaves go back; main has the fault) local; then a settle time in the purge; then the "Held, and no answer yet" list. All batch 4, named separately.
+- **For the clinical lead:** how long a professional may leave a man unanswered before the request goes back (perhaps per tier), whether "still with him" may stop that without a limit, whether the man is told. With the security reviewer: how many closings by one account are too many (nothing watches it).
+- **PR 115** `3eb6eced`: read, nothing blocking, needs its own yes.
+- Commits here must use the MrsNqobiG no-reply address: `git config user.email` before each commit.
+
 ## 0000000000. Update, 27 Dec 2026, 00:05 UTC (wins over the sections below where they differ)
 **Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands. "Read" means the supervisor read the code; results are the builders' own.
 - **Log-out version under test: `build/own-logout-final` `4b681bb8`.** App code same as `c3a75b9e`, read by the supervisor and the parent session, nothing blocking. It closes F284 fully: an answer to a question asked while a log-out was owed is never kept. The version before it (`db24fd19`) still let the next person read his inbox; main has the same code by reading. Full runs under way; helper 1 repeats the riskiest files and measures the handle trace.

@@ -139,7 +139,8 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
     await audit('field.reseal', { mode, counts });
     return counts;
   } finally {
-    lock.release(true); // the connection ends, and the lock with it
+    await lock.query(`SELECT pg_advisory_unlock_all()`).catch(() => {}); // now, not when the server notices the closed connection
+    lock.release(true); // and with the connection in any case
   }
 }
 

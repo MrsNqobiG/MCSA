@@ -276,9 +276,11 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     for (const o of [{ reason: '', by: 'x' }, { reason: '  ', by: 'x' }, { reason: 'x', by: '' }]) await expect(reseal.resealAll(o)).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
     await expect(reseal.resealAll({} as never)).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
     expect(await auditSince(last)).toEqual([]);
-    const both = await Promise.allSettled([reseal.resealAll(why), reseal.resealAll(why)]);
-    expect(both.filter((b) => b.status === 'rejected').map((b) => (b as PromiseRejectedResult).reason.code)).toEqual(['ALREADY_RUNNING']);
-    await expect(reseal.resealAll(why), 'the lock is gone when a run ends').resolves.toBeTruthy();
+    await oldRows();
+    let second: unknown;
+    await reseal.resealAll({ ...why, apply: true, beforeWrite: async () => { second ??= await reseal.resealAll(why).catch((e) => e); } });
+    expect(second).toMatchObject({ code: 'ALREADY_RUNNING' });
+    for (let i = 0; i < 5; i++) await expect(reseal.resealAll(why), 'the lock is gone the moment a run ends').resolves.toBeTruthy();
     const { tool } = await withSettings({ PG_URL_AUDIT: 'postgres://nobody:wrong@localhost:1/none' });
     const rows = await oldRows();
     try { await expect(tool.resealAll({ ...why, apply: true })).rejects.toThrow(); } finally { settingsBack(); }

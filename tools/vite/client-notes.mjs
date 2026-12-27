@@ -40,6 +40,7 @@ export const NOTES = {
   'majita-part2.v0.json': ['status', '_refs'],
   'majita.v0.json': ['status', '_refs'],
   'messages-safety.v0.json': ['status'],
+  'notification-kinds.v0.json': ['status', 'withoutSwitch'],
   'notifications.v0.json': ['status', '_note', 'roomsNeverNamedNote', 'lockScreenLineNote'],
   'onboarding-part2.v0.json': ['status', '_refs', 'n100.limits.status'],
   'onboarding.v0.json': ['status', 'n5.saslNote', 'n5.emptyDownloaded', '_refs'],

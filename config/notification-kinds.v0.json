@@ -1,6 +1,6 @@
 {
   "version": "v0",
-  "status": "⟦COPY-UNREVIEWED⟧ N32 (L1116). 'why' are the sources in config/messages-safety.v0.json (ms24) that each switch covers. 'always' are never a switch: each needs an answer from him, or is about his own booking, request or a staff decision. Together they must name every source once.",
+  "status": "⟦COPY-UNREVIEWED⟧ N32 (L1116). 'why' are the sources in config/messages-safety.v0.json (ms24) that each switch covers. 'withoutSwitch' are never a switch: each needs an answer from him, or is about his own booking, request or a staff decision. Together they must name every source once.",
   "kinds": [
     { "id": "posts", "label": "Your posts", "detail": "Replies, Respect, and answers that helped someone.", "why": ["your_post", "your_answer"] },
     { "id": "messages", "label": "Private messages", "detail": "A new message, or a yes to your request. They still wait in Messages.", "why": ["message", "talk_yes"] },
@@ -8,5 +8,5 @@
     { "id": "crew", "label": "Missed you", "detail": "When a brother in your crew missed you.", "why": ["crew_nudge"] },
     { "id": "challenges", "label": "Fireside challenges", "detail": "When one is asked for, starts or ends.", "why": ["challenge", "challenge_part"] }
   ],
-  "always": ["your_rally", "rally_ask", "talk_ask", "backAsked", "backAnswer", "crew_yours", "crew_asked", "crew_wait", "crew_move", "contact", "fund", "booking", "booking_reminder", "booking_for_you", "expert_file", "fireside_request", "staff_notice", "second_look"]
+  "withoutSwitch": ["your_rally", "rally_ask", "talk_ask", "backAsked", "backAnswer", "crew_yours", "crew_asked", "crew_wait", "crew_move", "contact", "fund", "booking", "booking_reminder", "booking_for_you", "expert_file", "fireside_request", "staff_notice", "second_look"]
 }

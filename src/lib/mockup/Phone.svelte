@@ -6,10 +6,9 @@
   import RoomsScreen from '../screens/RoomsScreen.svelte';
   import RoomScreen from '../screens/RoomScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
-  import NotifsScreen from '../screens/NotifsScreen.svelte';
-  import LearnScreen from '../screens/LearnScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
+  import SettingsScreen from '../screens/SettingsScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
   import PopiaScreen from '../screens/PopiaScreen.svelte';
   import ConsentScreen from '../screens/ConsentScreen.svelte';
@@ -188,7 +187,7 @@
 
 
 {#if v.is.notifs}
-<NotifsScreen {v} />
+<LaterScreen load={() => import('../screens/NotifsScreen.svelte')} {v} />
 {/if}
 
 
@@ -233,7 +232,7 @@
 
 
 {#if v.is.settings}
-<LaterScreen load={() => import('../screens/SettingsScreen.svelte')} {v} />
+<SettingsScreen {v} />
 {/if}
 
 
@@ -278,7 +277,7 @@
 
 
 {#if v.is.learn}
-<LearnScreen {v} />
+<LaterScreen load={() => import('../screens/LearnScreen.svelte')} {v} />
 {/if}
 
 

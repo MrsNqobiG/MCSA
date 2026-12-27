@@ -18,17 +18,17 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus', 'earlyTapStatus'],
-  'lexicon.v2.json': ['note'],
-  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
+  // the words and the languages still missing stay; where each list came from is for people (F345)
+  'lexicon.v2.json': ['note', 'categories.distress.source', ...['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour'].flatMap((c) => [`categories.${c}.source`, `categories.${c}.meaning`])],
+  'gbv.v0.json': ['status', 'operatorDecisions.date', 'operatorDecisions.Q3_ownBehaviourInterim', 'operatorDecisions.Q4_roomName', 'operatorDecisions.stickers', 'room.pinnedResources', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {
   const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    const [key, inner] = k.split('.');
-    const at = inner ? out[key] : out;
-    if (typeof at?.[inner ?? key] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
-    delete at[inner ?? key];
+    const keys = k.split('.'), last = /** @type {string} */ (keys.pop()), at = keys.reduce((o, key) => o?.[key], out);
+    if (typeof at?.[last] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
+    delete at[last];
   }
   return out;
 }

@@ -249,3 +249,12 @@ Ledger numbers taken: **L940–L949**. Local branches from f873c290 (all in chec
 - `wip/field-key-rotation-main` (L942): every encrypted field in the newer sealed form, and a tool to re-seal so a key can be retired.
 **For the crisis builder (gemini/delete-keeps-help), found by reading, not run:** (1) an expert who asks for deletion keeps the tier 2 requests he holds: they stay `claimed` with no lease and no other expert sees them. (2) No settle time in the purge: a late request can land under a dead id. (3) A man whose deletion is pending can sign in again and post. (4) Nothing in the security console watches one account closing many requests. I am NOT building these; say if you want me to.
 Next for me, from the same comparison: deleting an account destroys an unsent help request; the help card can be a day old in the browser; an expert loses his own list when the queue cannot be read; staff are never told requests are stuck on phones.
+
+## 27 Dec 00:35 — crisis-security: six fixes built from main; first full gate running; nothing pushed or merged
+All local, from f873c290. "Checked" = unit and database tests, three browsers (not Firefox: it can't run here, CI must), audits, mutation. **None is gated clean yet.**
+- `claude/help-stuck-on-phones` (contains `claude/kept-help-never-vanishes`): L940; L944 deleting an account waits for a help request still on the phone; L945 staff are told when a request is stuck on a phone (content-free: age step and kind of phone); L946 "no connection" is said only when there is none. Checked; gate running.
+- `claude/session-lookup-honest`: L941; L943 an expert keeps the man he holds when the waiting list fails, and a corrected help card arrives at the next open. Checked; coverage running; then its gate.
+- `wip/field-key-rotation-main`: L942. Second mutation part running; then its gate.
+**Joining (trial merges, nothing changed):** the last two join cleanly with `gemini/help-request-join` 1807ab80 and `build/own-logout-final` db24fd19 (ledger only). The first clashes with both in `help-request.js` and `MockupApp.svelte`. I'll do that join after batch 1. Keep both sides' meaning: a refused or expired request must show a line, never a blank.
+**For the owner of build/own-logout-final:** the operator asked for one last try at sending a waiting help request at log-out. I took mine out so it can't clash. Is it in yours? If not, it is still open.
+**Not duplicated:** page posts under load, left to `gemini/never-shed-posts-signin`.

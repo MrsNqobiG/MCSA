@@ -192,3 +192,30 @@ test('he asks again on HELP long after he was logged out in another tab: that re
   const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   expect((await answer.json()).ok).toBe(true); await expect(page.locator('.phone')).toContainText('Sent to the on-call team, without your name.'); await onHelp(page);
 });
+
+/** F305: he was logged out in another tab while HELP was up here, and only then asks for a person, with no signal. Nothing is kept on the phone by then
+ *  (F290), so this open page is all his request has: it stays for it, also when he goes back from HELP. */
+async function outThenAsks(page: Page, context: BrowserContext) {
+  await join(page, name());
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
+  await open(page, 'home'); await page.waitForLoadState('networkidle'); await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.clock.install();
+  await context.route('**/api/crisis/tickets', (r) => r.abort());
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search); await page.waitForTimeout(700);
+  await page.getByRole('button', { name: /not safe/i }).first().click();
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 }); expect(await waiting(page)).toBe(0);
+  await goHome(page); await page.waitForTimeout(1500); await expect(page.locator('.phone[data-screen="home"]'), 'the page waits for his request').toBeVisible();
+}
+test('F305: logged out in another tab, then he asks for a person and goes back from HELP: the page stays, the request goes when signal is back, and he sees that it did', async ({ page, context }) => {
+  await outThenAsks(page, context); await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Sent to the on-call team, without your name.');
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});
+test('F305: the same, and signal never comes: after the last try he is taken to the numbers and told it did not go, and the page leaves when he does', async ({ page, context }) => {
+  await outThenAsks(page, context);
+  for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});

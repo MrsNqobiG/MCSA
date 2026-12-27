@@ -8675,3 +8675,10 @@ GUARD: `tests/e2e/not-him-log-out.spec.ts`
 - NEAR-MISS, found before it happened: the log-out work is to replace `phoneMark()` in `private-store.js`, and later branches add new calls to it on other lines. Git can join those without a clash. Taking the function away on purpose, with one call left, passed the type check and all 2,403 unit tests on the batch 3 rework: that branch has 16 errors fewer than its baseline, so one new one is let off.
 - **Fix:** a name, file or export that isn't there fails `type-ratchet` whatever the totals are. There are none today.
 GUARD: `scripts/audit/type-ratchet.mjs`, `tests/unit/unknown-names.test.ts`
+
+## L888 — the offline tests waited for a question the app no longer asks (27 Dec 2026)
+**Limits first:** tests only, no app code. It ran here in Chromium and mobile Chrome; Firefox, WebKit and mobile Safari not yet.
+- **DEFECT (test):** 15 waits in `post-offline` and `protect-offline` (F80, F83, L776) waited on his first Home for the answer to `/api/dm/receipts`. F287 gives the phone its marker before `/api/me`, so the app knows who he is from that answer and never asks again. Each side passed alone; joined, every one of those tests ran into its 2-minute limit.
+- **FIX:** 13 of them wait until the phone itself keeps something as his: his copy of Home, read with the phone's own key, and the store is never made by looking.
+- **G81 is stricter:** its two tests press while a slow phone is still working out whose it is. They wait only for `/api/me`, and now fail if that work was over by the time he pressed. The report one runs again with another man's copy of Home still on the phone. Each checks that what he did is kept as his, is still there when the work is done, and goes as his.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`

@@ -53,7 +53,7 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     expect(await s.openAsk(c.id, r1.id)).toBeNull();
     expect(await s.openAsk(a.id, r1.id)).toBeNull();
     expect((await s.myBackers(a.id))[0]).toMatchObject({ by: b.handle, seen: false, cosignedAt: null });
-    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null }]);
+    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null, done: null }]);
     await s.openAsk(b.id, r1.id);
     expect((await s.myBackers(a.id))[0].seen).toBe(true);
     expect(await s.answerAsk(c.id, r1.id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
@@ -146,5 +146,33 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = CASE WHEN id = $1 THEN NULL ELSE now() END WHERE id = ANY($2)`, [a.id, [a.id, b.id]]);
     expect((await s.myBackers(a.id))[0].by).toBeNull();
     expect(await s.whoCanBack(a.id)).toEqual([]);
+  });
+
+  it('L1129: "finished" is his to say, only to the man who co-signed; that man answers once, and nobody else can', async () => {
+    const [me, him, other] = [await man(), await man(), await man()], p = plan();
+    await crewOf(me, him, other);
+    const ask = await s.askBrother(me.id, { ...p, to: him.handle }); if (!ask.ok) throw new Error(ask.reason);
+    expect(await s.tellDone(me.id, ask.id, true)).toBe(false); // he has not co-signed
+    expect(await s.answerDone(him.id, ask.id, 'confirmed')).toEqual({ ok: false, reason: 'not_found' }); // not told
+    await s.answerAsk(him.id, ask.id, { as: 'cosigned' });
+    expect(await s.tellDone(other.id, ask.id, true)).toBe(false); expect(await s.tellDone(him.id, ask.id, true)).toBe(false);
+    const both = await Promise.all([s.tellDone(me.id, ask.id, true), s.tellDone(me.id, ask.id, true)]); expect(both).toEqual([true, true]); // two taps are one
+    expect((await s.askedOfMe(him.id))[0]).toMatchObject({ id: ask.id, done: 'told' });
+    expect(await s.answerDone(other.id, ask.id, 'confirmed')).toEqual({ ok: false, reason: 'not_found' });
+    expect(await s.answerDone(him.id, ask.id, 'not_yet')).toEqual({ ok: true }); expect(await s.answerDone(him.id, ask.id, 'confirmed')).toEqual({ ok: false, reason: 'answered' });
+    expect((await s.myBackers(me.id))[0].done).toBe('not_yet');
+    expect(await s.tellDone(me.id, ask.id, true)).toBe(true); expect(await s.tellDone(me.id, ask.id, false)).toBe(true); expect((await s.askedOfMe(him.id))[0].done).toBeNull(); // taken back
+    await s.tellDone(me.id, ask.id, true); expect(await s.answerDone(him.id, ask.id, 'confirmed')).toEqual({ ok: true });
+    expect(await s.tellDone(me.id, ask.id, false)).toBe(false); // confirmed stays
+    expect((await s.backersExport(me.id))[0]).toMatchObject({ finishedAnswer: 'confirmed' });
+    await expect.poll(async () => (await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND text LIKE '%finished a Plan%'`, [him.id])).rowCount).toBe(1); // told three times in a day: one notice
+  });
+
+  it('L1129: once they no longer share a crew, neither can be told nor answer', async () => {
+    const [me, him] = [await man(), await man()], p = plan(), crew = await crewOf(me, him);
+    const ask = await s.askBrother(me.id, { ...p, to: him.handle }); if (!ask.ok) throw new Error(ask.reason);
+    await s.answerAsk(him.id, ask.id, { as: 'cosigned' }); await s.tellDone(me.id, ask.id, true);
+    await owner.query(`DELETE FROM operational.crew_members WHERE crew_id = $1 AND account_id = $2`, [crew, him.id]);
+    expect(await s.answerDone(him.id, ask.id, 'confirmed')).toEqual({ ok: false, reason: 'not_found' });
   });
 });

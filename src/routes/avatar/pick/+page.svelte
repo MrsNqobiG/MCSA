@@ -8,9 +8,9 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import { Field } from '$lib/look/kit/index.js';
   import { matchAvatars } from '$lib/avatar-match.js';
-  import { AVATAR_FLOW_CONFIG, saveAvatarChoice } from '$lib/avatar-flow.js';
+  import copy from '../../../../config/avatar-pick.v0.json';
+  import { saveAvatarChoice } from '$lib/avatar-flow.js';
 
-  const copy = AVATAR_FLOW_CONFIG.on12;
   const SIZES = [[36, 'Feed'], [56, 'Fireside'], [88, 'Profile']] as const;
   let words = $state('');
   let result = $state<ReturnType<typeof matchAvatars> | null>(null);

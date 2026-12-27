@@ -8,7 +8,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 172 |
+| works (checked) | 173 |
 | partly works | 92 |
 | demo only | 229 |
 | built per the list on 1 Nov (unchecked since) | 8 |
@@ -16,7 +16,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | named in code, no test (unchecked) | 17 |
 | named in a test only | 3 |
 | not found in code | 3 |
-| skeleton only: hidden, not built (still to do) | 5 |
+| skeleton only: hidden, not built (still to do) | 4 |
 | not started (set by hand) | 34 |
 | blocked on a decision | 6 |
 | roadmap, not in scope now | 4 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 25 | 10 | 5 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 5 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 17 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 10 | 11 | 4 | 0 | 8 | 3 | 1 | 0 | 0 | 13 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 27 | 15 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
@@ -182,7 +182,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-09 | Plan detail and progress | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
 | BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
 | BM-31 | Task offer (accept or decline) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — no source of offers: empty state; demo build shows a synthetic offer |
-| BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
+| BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | partly works | set by hand | /better-man/tasks/confirm, /cosign/[id] — tests/e2e/cosign-brother.spec.ts, tests/tier1/cosign.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1129: a crew brother confirms a Plan he co-signed, or says not yet. A professional's or a grootman's task waits for their design (§12.6) |
 | BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
 | BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
 | BM-37 | Tool evidence and source | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
@@ -190,7 +190,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-39 | "Is this normal?" cards | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
 | BM-41 | My patterns (on his phone) | [D] NEW | partly works | set by hand | /better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: his own counts with the reason, on, off and reset. "Share with my pro" not built: the regulatory adviser must look first; thresholds are stand-ins |
 | N118 | Goal reflection | [-] MERGED into BM-30 | removed or merged | list disposition | MERGED into BM-30 |
-| BM-10 | Plan done | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-10 | Plan done | [P] changed | works (checked) | set by hand | /better-man/plans/done — tests/e2e/cosign-brother.spec.ts, tests/tier1/cosign.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1129: kept on his phone; telling the brother who co-signed is a tap of its own. No Man Power for it yet, and none is promised |
 | N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |
 | N94 | Challenge library | [D] changed | works (checked) | set by hand | /better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician) |
 | N95 | Challenge in progress (solo) | [D] changed | works (checked) | set by hand | /better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone |

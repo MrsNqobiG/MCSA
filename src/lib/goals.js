@@ -13,7 +13,7 @@ const LOOK_BACK = cfg.lookBack;
 /** @typedef {{ when: string, will: string }} Step */
 /** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
 /** F48: the days (0 Sunday to 6) and the time he picked, by his phone's own clock @typedef {{ days: number[], at: string }} Remind */
-/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind }} Goal */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind, finished?: number }} Goal finished (BM-10, L1129): when he said he reached it; it rests like a paused one */
 
 export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
 const clean = (/** @type {unknown} */ s) => {
@@ -59,7 +59,12 @@ export function tick(g, outcome, at = Date.now()) {
 export const changeStep = (g, step) => ({ ...g, step: stepOf(step) });
 
 /** @param {Goal} g @param {boolean} paused */
-export const setPaused = (g, paused) => ({ ...g, status: /** @type {'active' | 'paused'} */ (paused ? 'paused' : 'active') });
+export function setPaused(g, paused) {
+  const { finished: _old, ...rest } = g;
+  return { ...rest, status: /** @type {'active' | 'paused'} */ (paused ? 'paused' : 'active') };
+}
+/** BM-10: he reached it. Nothing is lost, and picking it up again takes this back. @param {Goal} g @returns {Goal} */
+export const finish = (g, at = Date.now()) => ({ ...g, status: 'paused', finished: g.finished ?? at });
 
 /** @param {Goal} g @param {number} at */
 export const doneOn = (g, at) => g.log.some((l) => l.day === dayOf(at) && l.outcome === 'done');

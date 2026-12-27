@@ -87,6 +87,46 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await a.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
     await expect(a.getByText(`Co-signed by ${hb}. Respect.`)).toBeVisible();
 
+    // L1129 (BM-10, BM-32): he finishes it, says so in a tap of its own, and the man who co-signed answers: not yet, then yes
+    const word = a.locator('#bm10-word');
+    await a.goto(`${origin}/better-man/plans/${id}`);
+    await a.getByRole('link', { name: 'I reached this goal' }).click();
+    await clean(a);
+    await a.getByRole('button', { name: 'I finished this Plan' }).click();
+    await expect(a.getByRole('heading', { name: 'You did it.' })).toBeFocused();
+    await expect(word).toHaveText(`Let ${hb} know?`);
+    await clean(a);
+    await b.goto(`${origin}/better-man/tasks/confirm`);
+    await expect(b.locator('main'), 'nothing is told until he taps').toContainText('Nothing to confirm.');
+    await a.getByRole('button', { name: 'Let him know' }).click();
+    await expect(word).toHaveText(`${hb} knows. Waiting for his answer.`);
+    await b.reload();
+    await clean(b);
+    await b.getByRole('link', { name: /Be a better father/ }).click();
+    await clean(b);
+    await b.getByRole('button', { name: 'Not yet' }).click();
+    await expect(b.locator('[data-screen-code="BM-32"]')).toContainText('You said not yet.');
+    await a.reload();
+    await expect(word).toHaveText(`${hb} says not yet.`);
+    await a.getByRole('button', { name: 'Let him know' }).click();
+    await expect(word).toContainText('knows');
+    // he picks it up again: the other man no longer sees it as finished
+    await a.getByRole('link', { name: 'Back to the Plan' }).click();
+    await a.getByRole('button', { name: 'Pick it up again' }).click();
+    await expect(a.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    await expect.poll(async () => { await b.goto(url); return b.locator('[data-screen-code="BM-32"]').count(); }).toBe(0);
+    await a.goto(`${origin}/better-man/plans/done?plan=${id}`);
+    await a.getByRole('button', { name: 'I finished this Plan' }).click();
+    await a.getByRole('button', { name: 'Let him know' }).click();
+    await expect(word).toContainText('knows');
+    await b.reload();
+    await b.getByRole('button', { name: 'Confirm' }).click();
+    await expect(b.locator('#n117-said')).toHaveText('Confirmed. He will see it.');
+    await a.reload();
+    await expect(word).toHaveText(`${hb} confirmed it. Respect.`);
+    await a.goto(`${origin}/better-man/plans`);
+    await expect(a.getByRole('heading', { name: 'Finished' })).toBeVisible();
+
     // a second Plan: he changes his mind about whom to ask, and the second man passes
     const id2 = await startPlan(a, origin, 'Save a little');
     await a.goto(`${origin}/better-man/plans/cosign/choose?plan=${id2}`);

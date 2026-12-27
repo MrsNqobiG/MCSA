@@ -33,7 +33,7 @@ export function planJournal(input, now = Date.now()) {
   return { .../** @type {JournalAnswers} */ (out), at: now };
 }
 
-/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
+/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, done?: 'told' | 'confirmed' | 'not_yet' | null, declined?: boolean }} Share */
 
 /** @typedef {'waiting' | 'cosigned' | 'tweak' | 'declined' | 'gone'} Standing */
 /** @param {Share} s @returns {Standing} what he can act on first: an answer is never hidden because the man has since left */

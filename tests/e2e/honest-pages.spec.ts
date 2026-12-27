@@ -143,7 +143,6 @@ test('HP-28: no answer to a cancel is never called "nothing changed"; the list i
 test('what is planned, sample or unsigned says so', async ({ page }) => {
   for (const [url, words] of [
     ['/better-man/brothers-fund', "The fund doesn't exist yet."],
-    ['/better-man/plans/done', "Reaching a goal isn't recorded yet."],
     ['/better-man/tools', 'No clinician has signed off the steps']
   ] as const) {
     await page.goto(url);

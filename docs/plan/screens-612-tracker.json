@@ -1,7 +1,7 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 172,
+    "works": 173,
     "partly": 92,
     "demo": 229,
     "listed-built": 8,
@@ -9,7 +9,7 @@
     "code-only": 17,
     "test-only": 3,
     "not-found": 3,
-    "stub": 5,
+    "stub": 4,
     "not-started": 34,
     "blocked": 6,
     "roadmap": 4,
@@ -1430,10 +1430,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "stub",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "\"coming soon\" / not connected"
+      "evidence": "/better-man/tasks/confirm, /cosign/[id] — tests/e2e/cosign-brother.spec.ts, tests/tier1/cosign.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1129: a crew brother confirms a Plan he co-signed, or says not yet. A professional's or a grootman's task waits for their design (§12.6)"
     },
     {
       "code": "BM-35",
@@ -1518,10 +1518,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/plans/done — tests/e2e/cosign-brother.spec.ts, tests/tier1/cosign.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1129: kept on his phone; telling the brother who co-signed is a tap of its own. No Man Power for it yet, and none is promised"
     },
     {
       "code": "N93",

@@ -28,6 +28,12 @@ export async function whoCanBack(ownerId: string): Promise<string[]> {
   return rows.map((r) => r.handle as string);
 }
 
+/** one notice of a kind a day from one man, however often he asks, cancels and asks again */
+async function tellOnce(to: string, text: string, from: string): Promise<void> {
+  const told = await getPool('operational').query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'backAsked' AND text = $2 AND created_at > now() - interval '1 day' LIMIT 1`, [to, text]);
+  if (!told.rowCount) await notify(to, 'Mentions', text, null, 'backAsked', from);
+}
+
 export type AskResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'not_allowed' | 'already_asked' | 'passed' | 'too_many' };
 /** N116 "Send". Every "no" about the other man is one answer. One live request per Plan; the same one sent twice is one. */
 export async function askBrother(ownerId: string, p: { ref: string; to: string; title: string; step: string; days: number }): Promise<AskResult> {
@@ -64,23 +70,48 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
   void (async () => {
     const h = (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE id = $1`, [ownerId])).rows[0];
     if (!h) return;
-    // one notice a day from one man, however often he asks, cancels and asks again
-    const told = await getPool('operational').query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'backAsked' AND text = $2 AND created_at > now() - interval '1 day' LIMIT 1`, [to, lines.backAsked(h.handle)]);
-    if (!told.rowCount) await notify(to, 'Mentions', lines.backAsked(h.handle), null, 'backAsked', ownerId);
+    await tellOnce(to, lines.backAsked(h.handle), ownerId);
   })().catch(() => {});
   return { ok: true, id };
 }
 
-export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null }
+export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null; done: Done | null }
+/** L1129: he told his co-signer that he finished, and what came back */
+export type Done = 'told' | 'confirmed' | 'not_yet';
+const doneOf = (r: Record<string, any>): Done | null => (r.done_at ? (r.done_answer ?? 'told') : null);
 /** BM-07 and BM-08: his own requests. `by` is null once that brother can't answer any more. */
 export async function myBackers(ownerId: string): Promise<Backing[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
+    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, p.done_at, p.done_answer, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
   return rows.map((r) => ({
     shareId: r.id, ref: r.plan_ref, title: decryptField(r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
-    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null
+    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null, done: doneOf(r)
   }));
+}
+
+/** BM-10 "Let him know": only his own tap says it, only to the brother who co-signed, and he can take it back until it is confirmed. A new one after "not yet" starts clean. */
+export async function tellDone(ownerId: string, id: string, done: boolean): Promise<boolean> {
+  if (!UUID.test(id)) return false;
+  const r = await getPool('operational').query(
+    `UPDATE operational.plan_backers p SET done_at = CASE WHEN $3 THEN now() END, done_answer = NULL, done_answered_at = NULL FROM operational.accounts a
+      WHERE p.id = $2 AND p.owner_id = $1 AND a.id = p.backer_id AND p.answer = 'cosigned' AND p.done_answer IS DISTINCT FROM 'confirmed' AND ${STILL}
+        AND (p.done_at IS NULL OR NOT $3 OR p.done_answer = 'not_yet') RETURNING p.backer_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`, [ownerId, id, done]);
+  if (!r.rowCount) return done && !!(await getPool('operational').query(`SELECT 1 FROM operational.plan_backers WHERE id = $2 AND owner_id = $1 AND done_at IS NOT NULL`, [ownerId, id])).rowCount; // told already: the same tap twice is one
+  await auditEvent(ownerId, done ? 'plan.done_told' : 'plan.done_untold', {}); // never whom, never the Plan
+  if (done) void tellOnce(r.rows[0].backer_id, lines.backDone(r.rows[0].handle), ownerId).catch(() => {});
+  return true;
+}
+/** BM-32: the co-signer's word on it, once for each time he is told. */
+export async function answerDone(backerId: string, id: string, a: 'confirmed' | 'not_yet'): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'answered' }> {
+  const ask = await openAsk(backerId, id);
+  if (!ask?.done) return { ok: false, reason: 'not_found' };
+  const r = await getPool('operational').query(
+    `UPDATE operational.plan_backers SET done_answer = $3, done_answered_at = now() WHERE id = $2 AND backer_id = $1 AND done_at IS NOT NULL AND done_answer IS NULL RETURNING owner_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`, [backerId, id, a]);
+  if (!r.rowCount) return { ok: false, reason: 'answered' };
+  await auditEvent(backerId, 'plan.done_answered', {});
+  void notify(r.rows[0].owner_id, 'Mentions', a === 'confirmed' ? lines.backConfirmed(r.rows[0].handle) : lines.backNotYet(r.rows[0].handle), null, 'backAnswer').catch(() => {});
+  return { ok: true };
 }
 
 /** Cancel, or change co-signer: the copy the other man had is deleted. Only his own. */
@@ -91,12 +122,12 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
   return !!r.rowCount;
 }
 
-export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
-const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null });
+export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null; done: Done | null }
+const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null, done: doneOf(r) });
 const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {
-  const { rows } = await getPool('operational').query(`${FOR_ME} AND p.answer IS DISTINCT FROM 'declined' ORDER BY (p.answer IS NULL) DESC, p.captured_at DESC LIMIT 100`, [backerId]);
+  const { rows } = await getPool('operational').query(`${FOR_ME} AND p.answer IS DISTINCT FROM 'declined' ORDER BY (p.answer IS NULL OR (p.done_at IS NOT NULL AND p.done_answer IS NULL)) DESC, p.captured_at DESC LIMIT 100`, [backerId]);
   return rows.map(asked);
 }
 /** N117, one of them; opening it is what "Seen" means. */
@@ -131,7 +162,7 @@ export async function backersExport(accountId: string) {
     `SELECT p.*, a.handle, (p.owner_id = $1) AS mine FROM operational.plan_backers p JOIN operational.accounts a ON a.id = CASE WHEN p.owner_id = $1 THEN p.backer_id ELSE p.owner_id END
       WHERE $1 IN (p.owner_id, p.backer_id) ORDER BY p.captured_at`, [accountId]);
   return rows.map((r) => ({
-    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null,
+    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null, saidFinishedAt: r.done_at, finishedAnswer: r.done_answer, finishedAnsweredAt: r.done_answered_at,
     ...(r.mine ? { title: decryptField(r.title_enc), step: decryptField(r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
   }));
 }

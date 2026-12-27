@@ -5,6 +5,7 @@
      10 s timeout), says plainly if he is signed out or the save failed, then goes on to ON-13 with the choice in the
      link. Placeholder art (CLAUDE.md appendix 7). -->
 <script lang="ts">
+  import copy from '../../../../config/avatar-pick.v0.json';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -12,14 +13,12 @@
   import Icon from '$lib/look/Icon.svelte';
   import { Field } from '$lib/look/kit/index.js';
   import {
-    AVATAR_FLOW_CONFIG,
     AVATAR_PRESETS,
     filterAvatarPresets,
     saveAvatarChoice,
     type SkinToneGroup
   } from '$lib/avatar-flow.js';
 
-  const copy = AVATAR_FLOW_CONFIG.on12;
 
   let tone = $state<SkinToneGroup>('all');
   let query = $state('');

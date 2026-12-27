@@ -26,7 +26,7 @@
 <HelpLink />
 <LookPage>
 <main class="ask lk-open" data-screen-code="N117" data-answer={a.answer ?? 'none'}>
-  <h1>{a.handle} asked you to back a Plan</h1>
+  <h1>{a.done ? `${a.handle}'s Plan` : `${a.handle} asked you to back a Plan`}</h1>
   <section class="plan" aria-labelledby="n117-plan">
     <h2 id="n117-plan">{a.title}</h2>
     <p>{a.step}</p>
@@ -36,7 +36,16 @@
   {#if lost}<p id="n117-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that went through. Check your signal, then load this page again.</p>
   {:else if form?.message}<p id="n117-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 
-  {#if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
+  {#if a.done}
+    <section class="ended" data-screen-code="BM-32" aria-labelledby="bm32">
+      <h2 id="bm32" class="small">{a.done === 'confirmed' ? 'You confirmed that he finished it. Respect.' : a.done === 'not_yet' ? 'You said not yet.' : `${a.handle} says he finished it.`}</h2>
+      {#if a.done === 'told'}
+        <p class="meta">Did he? Only he sees your answer.</p>
+        <form method="POST" action="?/confirm" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Confirm</button></form>
+        <form method="POST" action="?/notYet" use:enhance={once}><button type="submit" class="lk-btn ghost wide" disabled={busy}>Not yet</button></form>
+      {:else if a.done === 'not_yet'}<p class="meta">Have a word with him. If he tells you again, you can answer again.</p>{/if}
+    </section>
+  {:else if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
   {:else if a.answer === 'declined'}<p class="said">You passed on this one. His Plan carries on.</p>
   {:else}
     <form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>
@@ -62,6 +71,7 @@
   .plan { padding: 20px 0; border-block: 1px solid var(--lk-hair); }
   h2 { margin: 0; font: 500 calc(40px * var(--lk-a)) / 1.05 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); overflow-wrap: anywhere; }
   p { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  .small { font-size: calc(28px * var(--lk-a)); line-height: 1.12; }
   .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .said { font-weight: 700; }
   .tweak { display: flex; flex-direction: column; gap: 8px; }

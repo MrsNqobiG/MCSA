@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = locals.session.accountId;
   try {
     const [asks, mine, shares, groot] = await Promise.all([askedOfMe(me), myBackers(me), mySharedGoals(me), myGrootman(me)]);
-    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title }) => ({ shareId, title, by: groot?.handle ?? null }))] };
+    return { failed: false, asks: asks.map(({ id, handle, title, answer, done }) => ({ id, handle, title, answer, done })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title }) => ({ shareId, title, by: groot?.handle ?? null }))] };
   } catch { return { failed: true, asks: [], mine: [] }; }
 };
 

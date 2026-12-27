@@ -31,7 +31,9 @@ describe.skipIf(!HAVE_DB)('the second step fails', () => {
 
   beforeAll(async () => {
     db = await import('../../src/lib/server/db'); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
-    return async () => { await owner.end(); };
+    return async () => { // other files read the newest role, event and power cut
+      for (const [t, by] of [['power_cuts', 'put_by'], ['events', 'posted_by']]) await owner.query(`DELETE FROM operational.${t} WHERE ${by} IN (SELECT id FROM operational.accounts WHERE handle LIKE 'ss\\_%')`);
+      await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE 'ss\\_%'`); await owner.end(); };
   });
   afterEach(() => { vi.restoreAllMocks(); });
 

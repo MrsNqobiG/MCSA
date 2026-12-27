@@ -1,5 +1,13 @@
 {
   "_note": "Operator, 23 Dec 2026 (\"Save only those pages\"): the scripts and styles the phone saves at install are those of Home and of every page that does something with no signal. Every other page is fetched when he opens it. tests/unit/saved-pages.test.ts fails if a page that keeps something on the phone is missing here, if a page that never asks the server is on neither list, or if a page that cannot open without the server is listed.",
+  "_notSaved": "F345 (27 Dec 2026): staff screens inside Home. They are fetched when a staff member opens one; a man's phone never saves them.",
+  "notSaved": [
+    "src/lib/screens/ExpertDashScreen.svelte",
+    "src/lib/screens/ModQueueScreen.svelte",
+    "src/lib/screens/HealthScreen.svelte",
+    "src/lib/screens/SessionScreen.svelte",
+    "src/lib/screens/EscalationScreen.svelte"
+  ],
   "routes": [
     "/",
     "/access",

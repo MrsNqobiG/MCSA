@@ -1,10 +1,12 @@
 # Moderator area: where the work stopped (27 Dec 2026, evening)
 
+**Started again the same night, on the operator's word. Both red ones below are mended.**
+
 WIP, paused. No merges. Nothing restarts until the operator says so. `4759dddd` is the last commit with every check run on it; everything after it is work in progress.
 
 ## Known red, first on resuming
 1. `tests/e2e/role-removal.spec.ts`, "MD-25: a paused moderator reads why…": the test finds two "Why" boxes in the moderator's row (pause, and take the role away). The test must look inside the pause part. Nothing after that line has been tried in a browser yet.
-2. The `type-ratchet` audit: one more untyped value in `src` than before (18 to 19), most likely `let r;` in `endPause`, `src/lib/server/role-removal.ts`.
+2. The `type-ratchet` audit: one more untyped value in `src` than before (18 to 19), and it was only a comment that read like one.
 
 ## On 25716d0a's parents (9a858e7a), stopped half-way
 | Check | Result |

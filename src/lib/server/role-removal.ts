@@ -99,7 +99,7 @@ async function giveBack(c: PoolClient, admin: Admin, pauseId: string, id: string
   await notifyIn(c, [id], 'System', lines.accessBack(), null, 'accessBack');
   return true;
 }
-/** Back: only an admin who did not pause him, as two people agreed to give him the role. Ended: any admin, as for any role. */
+/** Back: only an admin who did not pause him, as two people agreed to give him the role. An admin alone may end the role instead, as for every role. */
 export async function endPause(admin: Admin, pauseId: string, outcome: 'back' | 'ended', reason: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own' | 'gone' | 'no_such' }> {
   if (admin.role !== 'admin') return { ok: false, reason: 'forbidden' };
   const why = reason.trim(); if (!why || why.length > REASON_MOST) return { ok: false, reason: 'bad_reason' };

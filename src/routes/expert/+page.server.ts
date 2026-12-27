@@ -77,7 +77,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId]).then((r) => r.rows),
     waitingList(url).catch(miss('expert_queue_failed')),
     // M3.6: his session requests. L350, N33: the men's ids stay on the server, and nothing is shown that was not recorded as read
-    part(expertBookingsWithMembers(me.accountId).then(async (all) => { await recordStaffRead(me, all.map((b) => b.memberId), 'booking'); return all; })),
+    part((async () => {
+      const all = await expertBookingsWithMembers(me.accountId);
+      await recordStaffRead(me, all.map((b) => b.memberId), 'booking');
+      return all;
+    })()),
     part(onCallState(me.accountId)), // M3.7: his on-call switch (plain forms; work without JS)
     part(returnedFor(me.accountId)),
     pushPublicKey() ? part(devicesOf(me.accountId)) : { value: [] }

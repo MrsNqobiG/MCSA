@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -63,6 +66,25 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
     expect((await op.query(`SELECT 1 FROM operational.accounts WHERE id = $1`, [a])).rowCount).toBe(0);
     expect(await row(t)).toEqual({ ...was, raised_by: null, owner_gone_at: expect.any(Date) });
     expect(await left(a)).toEqual([]);
+  });
+
+  it('the disk will not let his papers go: his clinical records are gone all the same, his papers and his closed account wait, and the next run finishes', async () => {
+    const papers = fs.mkdtempSync(path.join(os.tmpdir(), 'papers-')); vi.stubEnv('CREDENTIAL_DIR', papers); // a folder of this test's own
+    const due = new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
+    const a = await him(), t = await notSafe(a), handle = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [a])).rows[0].handle as string;
+    await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, '\\x00', 'app')`, [a]);
+    const dir = path.join(papers, a), paper = path.join(dir, 'synthetic.pdf'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(paper, '%PDF-synthetic');
+    await rights.requestDeletion(a);
+    const real = fs.rmSync, broken = vi.spyOn(fs, 'rmSync').mockImplementation((...x: Parameters<typeof fs.rmSync>) => { if (String(x[0]).includes(a)) throw Object.assign(new Error('synthetic: the disk refuses'), { code: 'EIO' }); return real(...x); });
+    try { expect((await rights.purgeDueDeletions(due)).purged).not.toContain(a); } finally { broken.mockRestore(); }
+    expect(await left(a), 'nothing of his health is held up by the disk').toEqual([]); expect((await row(t)).raised_by).toBeNull();
+    expect(fs.existsSync(paper)).toBe(true);
+    expect((await op.query(`SELECT purge_started_at IS NOT NULL AS shut FROM operational.accounts WHERE id = $1`, [a])).rows).toEqual([{ shut: true }]);
+    expect(await rights.cancelDeletion(a), 'too late to keep it').toBe(false); expect(await (await import('../../src/lib/server/auth')).signIn(handle, 'correct horse battery'), 'and nobody can sign in to it').toBeNull();
+    expect((await rights.purgeDueDeletions(due)).purged).toContain(a);
+    expect(fs.existsSync(dir)).toBe(false); expect((await op.query(`SELECT 1 FROM operational.accounts WHERE id = $1`, [a])).rowCount).toBe(0); expect((await row(t)).raised_by).toBeNull();
+    expect((await au.query(`SELECT 1 FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [a])).rowCount).toBe(1);
+    vi.unstubAllEnvs(); real(papers, { recursive: true, force: true });
   });
 
   it('a request without a severity that he raised himself stays too; a yes to a check-in stays', async () => {

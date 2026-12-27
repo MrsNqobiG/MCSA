@@ -74,6 +74,7 @@ test('two moves before the session check answers: his last choice is what is kep
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/me'));
   release();
   await answered;
+  await expect.poll(() => posts.length, { timeout: 15_000 }).toBeGreaterThan(0); // L850: sent, however slow the machine; then time enough for a second one
   await page.waitForTimeout(1500);
   expect(posts, 'exactly one record, for the choice he ended on').toHaveLength(1);
   expect(posts[0]).toMatchObject({ purpose: 'research', granted: false });

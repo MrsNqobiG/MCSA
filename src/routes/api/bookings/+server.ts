@@ -7,7 +7,7 @@ import { limited } from '$lib/server/ratelimit';
 
 /** A24 — a member asks a verified expert for a session (POST), sees his own requests (GET), cancels one (POST with cancel). */
 const Body = z.union([
-  z.object({ expertHandle: z.string().min(3).max(24), mode: z.enum(MODES), day: z.string().min(1).max(12), time: z.string().min(1).max(8) }),
+  z.object({ expertHandle: z.string().min(3).max(24), mode: z.enum(MODES), day: z.string().min(1).max(12), time: z.string().min(1).max(8), at: z.iso.datetime().optional() }), // L967: `at` = the moment on his screen
   z.object({ cancel: z.string().uuid() }),
   z.object({ move: z.string().uuid(), day: z.string().min(1).max(12), time: z.string().min(1).max(8), at: z.iso.datetime() }), // F21 · HP-28
   z.object({ remind: z.string().uuid(), day: z.boolean(), hour: z.boolean() }), // HP-27

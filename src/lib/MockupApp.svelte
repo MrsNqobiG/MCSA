@@ -115,6 +115,14 @@ import { createRequestWatch } from './request-watch.js';
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
   }
+  /** L967: a real professional's open days. It always ends in days or in a state the screen says out loud. @param {string} h */
+  async function loadAvailability(h) {
+    const put = (/** @type {object} */ x) => logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: x } });
+    if (!signedIn && !hinted) { put({ state: 'signin' }); return; } // no signal at the start: it is tried, and says so if it fails
+    put({ state: 'loading' });
+    const r = await api('/api/experts/' + encodeURIComponent(h) + '/availability').catch(() => null);
+    put(r?.ok && r.days?.length ? { days: r.days } : { state: r?.reason === 'signed_out' ? 'signin' : r?.reason === 'no_such_expert' ? 'gone' : 'error' });
+  }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
     const ctrl = new AbortController();
@@ -368,9 +376,10 @@ import { createRequestWatch } from './request-watch.js';
       if (!signedIn) { del = 'signin'; return; }
       try {
         const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : r?.reason === 'other_date' ? copyOverrides.additions.bookingDaysChanged.value : copyOverrides.additions.bookingFailed.value;
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
-        api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
+        if (logic.state.x_pick) logic.setState({ x_pick: { ...logic.state.x_pick, at: null } }); // the day stays, the time is asked again
+        loadAvailability(b.expertHandle);
       }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
@@ -411,7 +420,7 @@ import { createRequestWatch } from './request-watch.js';
       else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
-    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    loadAvailability: (/** @type {string} */ h) => loadAvailability(h),
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {

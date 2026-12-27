@@ -254,6 +254,38 @@
       "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
       "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
     },
+    "bookingDaysLoading": {
+      "value": "Getting the days and times that are open.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysError": {
+      "value": "We couldn't get the open days and times, so you can't book yet. Try again.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysRetry": {
+      "value": "Try again",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysGone": {
+      "value": "This professional isn't taking bookings now.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysSignin": {
+      "value": "Sign in to see which days and times are open.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysSigninGo": {
+      "value": "Sign in",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysLost": {
+      "value": "What you picked isn't open any more. Pick a day and a time again.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
+    "bookingDaysChanged": {
+      "value": "The day on your screen isn't the day we would have booked, so nothing was booked. Look at the days again and pick one.",
+      "status": "COPY-UNREVIEWED — L967: A24 for a real professional, until the real calendar is there or when it changed"
+    },
     "bookingSlotTaken": {
       "value": "That time was just taken. Pick another one.",
       "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"

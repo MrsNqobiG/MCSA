@@ -124,7 +124,10 @@ function notifDot(logic) {
 function bookTimeStyles(/** @type {any} */ logic) {
   const probe = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: 0 }, props: logic.props, go() {}, back() {}, setState() {} });
   const pick = (/** @type {any} */ t) => ({ bg: t.bg, fg: t.fg, border: t.border });
-  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]) };
+  const none = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: null }, props: logic.props, go() {}, back() {}, setState() {} });
+  const foot = (/** @type {any} */ p) => ({ bookBg: p.bookBg, bookFg: p.bookFg, bookLabel: p.bookLabel });
+  const day = (/** @type {any} */ d) => ({ bg: d.bg, border: d.border }), on = Math.max(0, logic.state.bookDay ?? 0);
+  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]), ready: foot(probe), notYet: foot(none), dayOn: day(probe.bookDays[on]), dayFree: day(probe.bookDays[on ? 0 : 1]) };
 }
 
 /** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
@@ -163,7 +166,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
- *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
+ *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string, at?: string}) => void,
  *           setOnCall: (active: boolean) => void,
  *           openPost: (postId: string) => void, openInbox: () => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
@@ -350,9 +353,24 @@ export function wire(logic, host) {
     };
     // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
     // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
+    // L967: for a real one nothing can be picked or sent until that calendar is there. x_avail[handle] = { state } while it
+    // loads or when it failed, { days } once it is there. His choice (x_pick) is kept by its date and moment, never by its place in the row.
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-    const cal = realEx ? own(s.x_avail, realEx) : null;
-    if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    const cald = realEx ? own(s.x_avail, realEx) : null;
+    const cal = Array.isArray(cald?.days) && cald.days.length ? cald : null;
+    const pick = cal && s.x_pick?.ex === realEx ? s.x_pick : null; // another professional's choice is never his
+    const calDay = cal ? cal.days.find((/** @type {any} */ d) => d.date === pick?.date) ?? cal.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)] : null;
+    const calTime = pick?.at ? calDay.times.find((/** @type {any} */ t) => t.at === pick.at && !t.off) ?? null : null;
+    if (host && realEx && s.screen === 'book') {
+      // the check of who is signed in may still be running; he may also sign in after he was told to
+      if (cald?.state !== 'signin' || host.signedIn()) askOnce('avail:' + realEx + (cald?.state === 'signin' ? ':in' : ''), () => host.whenSessionKnown(() => host.loadAvailability(realEx)));
+    }
+    if (realEx && !cal) {
+      const w = copyOverrides.additions, st = cald?.state;
+      v.bookDays = []; v.bookTimes = [];
+      v.bookWait = st === 'signin' ? { text: w.bookingDaysSignin.value, go: () => host?.needSignIn(), label: w.bookingDaysSigninGo.value } : st === 'gone' ? { text: w.bookingDaysGone.value }
+        : st === 'error' ? { text: w.bookingDaysError.value, go: () => host?.loadAvailability(realEx), label: w.bookingDaysRetry.value } : { text: w.bookingDaysLoading.value };
+    }
     // E1: psychiatrists are among the professionals (operator/SPEC_PROFESSIONAL_v1.md; 31 Oct) but not in the design's list
     if (Array.isArray(v.professions)) {
       const label = 'Psychiatrist', on = s.pro?.profession === label;
@@ -360,23 +378,19 @@ export function wire(logic, host) {
         bg: on ? 'var(--t-text)' : 'transparent', fg: on ? 'var(--t-surface)' : 'var(--t-muted)', border: on ? 'var(--t-text)' : 'var(--t-wash)' });
     }
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
-      const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
-      const tpl = v.bookDays[0];
-      v.bookDays = cal.days.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...(v.bookDays[i] ?? tpl), dow: d.dow, d: d.d, pick: () => logic.setState({ bookDay: i, bookTime: null }) }));
-      v.bookTimes = cal.days[di].times.map((/** @type {any} */ t, /** @type {number} */ i) => ({
-        label: t.time, off: t.off, ...(t.off ? BOOK.off : s.bookTime === i ? BOOK.on : BOOK.free),
-        pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
+      v.bookDays = cal.days.map((/** @type {any} */ d) => ({ ...(d === calDay ? BOOK.dayOn : BOOK.dayFree), dow: d.dow, d: d.d, pick: () => logic.setState({ x_pick: { ex: realEx, date: d.date, at: null } }) }));
+      v.bookTimes = calDay.times.map((/** @type {any} */ t) => ({
+        label: t.time, off: t.off, ...(t.off ? BOOK.off : t === calTime ? BOOK.on : BOOK.free),
+        pick: () => { if (!t.off) logic.setState({ x_pick: { ex: realEx, date: calDay.date, at: t.at } }); }
       }));
+      Object.assign(v, calTime ? BOOK.ready : BOOK.notYet);
+      if (pick && (pick.date !== calDay.date || (pick.at && !calTime))) v.bookNote = copyOverrides.additions.bookingDaysLost.value;
     }
     v.confirmBooking = () => {
+      // a real one: only a time that is open on his own calendar, with the exact moment he saw
+      if (realEx) { if (host && calTime) host.requestBooking({ expertHandle: realEx, mode: s.bookMode ?? 'Call', day: calDay.dow + ' ' + calDay.d, time: calTime.time, at: calTime.at }); return; }
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
-      const ex = realEx;
-      const cd = cal?.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)];
-      if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
-      const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
-      const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
-      if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
-      else if (host) host.reportDemo(); // a demo expert: nothing to book
+      if (host) host.reportDemo(); // a demo expert: nothing to book
     };
     // E4 (M3.7): the on-call switch is the server's; the design's label/colour logic follows it
     if (host && s.x_onCall) {

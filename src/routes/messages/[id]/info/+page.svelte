@@ -88,7 +88,7 @@
 <style>
   .said { margin: 0; font-weight: 700; }
   .conv { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1 { overflow-wrap: anywhere; font-size: calc(50px * var(--lk-a)); }
+  h1 { overflow-wrap: anywhere; font-size: min(calc(50px * var(--lk-a)), 13.5vw); }
   .panel { display: flex; flex-direction: column; border-bottom: 1px solid var(--lk-hair); }
   .panel .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 0; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .row span { min-width: 0; overflow-wrap: anywhere; }

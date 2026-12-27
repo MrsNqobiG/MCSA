@@ -132,7 +132,7 @@
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .etitle, .meta, .body { overflow-wrap: anywhere; }
-  .etitle { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); }
+  .etitle { margin: 0; font: 500 min(calc(30px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); } /* L1502: a name, not a small label */
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

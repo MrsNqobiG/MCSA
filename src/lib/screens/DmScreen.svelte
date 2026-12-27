@@ -46,7 +46,7 @@
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .who { flex: 1; min-width: 120px; }
-  .nm { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
+  .nm { font: 500 min(calc(30px * var(--lk-a)), 12vw) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
   .acts { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-xs); padding: 4px 4px 0; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   .msgs { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 16px 16px calc(96px * var(--lk-a)); }

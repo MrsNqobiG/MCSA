@@ -27,6 +27,7 @@ const finish = (page: Page) => page.evaluate(() => (window as unknown as W).fini
 const b = (page: Page, name: string) => page.locator('main').getByRole('button', { name, exact: true });
 
 const PAGES = [
+  ['/better-man/tools/grounding', 'Read the steps aloud'],
   ['/welcome/about', 'Read it aloud'], ['/welcome/install/iphone', 'Read steps aloud'], ['/welcome/story', 'Read aloud'], ['/welcome/tour', 'Read aloud'],
   ['/webinars?confirmed18=1', 'Read transcript aloud'], ['/better-man/welcome', 'Read aloud'], ['/better-man/man-power/terms', 'Read the terms aloud'], ['/profile/man-power/how', 'Read it to me'], ['/better-man/tools/grounding/evidence', 'Read aloud']
 ];
@@ -162,4 +163,17 @@ test('a voice that works online never gets his words, and he is told why nothing
   await page.locator('main').getByRole('button', { name: /^Read this entry aloud/ }).click();
   await expect(page.locator('main')).toContainText('Your words are never sent to one online.');
   expect(await said(page)).toEqual([]);
+});
+
+test('"Is this normal?": one card is read at a time, and a second takes the voice from the first', async ({ page }) => {
+  await phone(page);
+  await page.goto('/better-man/tools/is-this-normal');
+  const aloud = page.locator('main').getByRole('button', { name: /^Read aloud:/ }), title = (n: number) => page.locator('main h2').nth(n).innerText();
+  const [first, second] = [await title(0), await title(1)], all = await aloud.count();
+  await expect(async () => { await aloud.first().click(); await expect(b(page, 'Pause')).toBeFocused({ timeout: 1000 }); }).toPass();
+  expect(await texts(page)).toEqual([first]);
+  await aloud.first().click(); // the second card's: the first one's button is Pause now
+  await expect(b(page, 'Pause')).toHaveCount(1);
+  await expect.poll(() => texts(page)).toEqual([first, second]);
+  await expect(aloud).toHaveCount(all - 1);
 });

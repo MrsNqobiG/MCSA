@@ -46,6 +46,10 @@ const worst = async (page: Page) => {
   };
 };
 
+/** L850: the browser reports a tap when it gets to it, later on a busy machine. Asked only after the 0.3 s there always was, so no measured tap is
+ *  disturbed; a tap never reported still fails, and the budget is unchanged. */
+const reported = async (page: Page) => { await page.waitForTimeout(300); await expect.poll(async () => (await worst(page)).ms, { message: 'Event Timing reported the tap' }).toBeGreaterThan(0); };
+
 test.beforeEach(async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
@@ -59,7 +63,7 @@ test(`"I'm not safe right now": tap to numbers within ${BUDGET_MS} ms of interac
   await observe(page);
   await button.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300); // let the entry for the tap arrive
+  await reported(page);
   const { ms, detail } = await worst(page);
   record({ interaction: 'A7 not-safe → numbers', worstEventMs: Math.round(ms), ...detail });
   expect(ms, 'Event Timing reported the tap').toBeGreaterThan(0);
@@ -77,7 +81,7 @@ test(`"I'm not safe right now" after the idle warm-up: tap to numbers within ${B
   await observe(page);
   await button.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await reported(page);
   const { ms, detail } = await worst(page);
   record({ interaction: 'A7 not-safe → numbers, after warm-up', worstEventMs: Math.round(ms), ...detail });
   expect(ms, 'Event Timing reported the tap').toBeGreaterThan(0);
@@ -92,7 +96,7 @@ test(`help from the home screen within ${BUDGET_MS} ms of interaction latency at
   await observe(page);
   await help.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await reported(page);
   const { ms, detail } = await worst(page);
   record({ interaction: 'home → help', worstEventMs: Math.round(ms), ...detail });
   expect(ms, 'Event Timing reported the tap').toBeGreaterThan(0);

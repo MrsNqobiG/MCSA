@@ -169,19 +169,23 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // F196 (MD-04): the room's own fixed rule can make it wait for a person. It is saved either way, and step 2 below runs either way.
   const held = input.isDemo ? null : whyHeld(await autoRules(input.roomId), body);
-  // 1. publish — always, first.
+  // M5.3: "Ask for a rally on this": the author's own request, which is his yes (F6); a moderator decides (rally.ts). F7: no rallies in a crew
+  const rally = input.rally === true && !input.parentId && !input.roomId.startsWith('k-');
+  // 1. publish — always, first. L847: with all that belongs to it in one statement, so "not posted" is never said of a post that is live
   const { rows } = await getPool('operational').query(
     `WITH p AS (
-       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, card, presort_due, hidden, show_counts)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $11, true, $12::text IS NOT NULL,
+       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, card, presort_due, hidden, rally_answer, rally_answered_at, show_counts)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $11, true, $12::text IS NOT NULL, CASE WHEN $13 THEN 'yes' END, CASE WHEN $13 THEN now() END,
                  $3::uuid IS NULL AND $2 NOT LIKE 'k-%' AND COALESCE((SELECT show_counts FROM operational.message_settings WHERE account_id = $1), false)) -- F19, ST-06: a post, not a reply or a crew's own talk
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
      h AS (INSERT INTO operational.post_holds (post_id, kind) SELECT id, $12 FROM p WHERE $12::text IS NOT NULL),
+     q AS (INSERT INTO operational.rally_requests (post_id, account_id) SELECT id, $1 FROM p WHERE $13),
+     m AS (INSERT INTO operational.room_members (room_id, account_id) SELECT $2, $1 FROM p WHERE $14 ON CONFLICT DO NOTHING), -- the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
      w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
      SELECT id FROM p`,
     [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
       !input.parentId && input.repliesClosed === true, input.clientRef ?? null,
-      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null, held]
+      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null, held, rally, !fireside && !known.wall]
   );
   if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
@@ -189,19 +193,9 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   }
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
-  // M5.3: "Ask for a rally on this" — the author's own request; a moderator decides (rally.ts)
-  if (input.rally && !input.parentId && !input.roomId.startsWith('k-')) { // F7: no rallies in a crew
-    await getPool('operational').query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, input.accountId]);
-    await getPool('operational').query(`UPDATE operational.posts SET rally_answer = 'yes', rally_answered_at = now() WHERE id = $1`, [postId]); // F6: asking for his own is his yes
-    await auditEvent(input.accountId, 'rally.requested', { postId });
-  }
+  if (rally) await auditEvent(input.accountId, 'rally.requested', { postId });
   // M5.1: a reply tells the parent's author; a held one only when a person lets it through (F196)
   if (held) void tellHeld(input.accountId, postId); else if (input.parentId) void tellAuthor(postId).catch(() => {});
-  // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
-  if (!fireside && !known.wall) await getPool('operational').query(
-    `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-    [input.roomId, input.accountId]
-  );
 
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
   const offeredHelp = await presortSafely(input.accountId, postId, body, body.slice(0, 5000));

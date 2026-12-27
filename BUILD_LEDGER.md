@@ -9244,4 +9244,5 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **No. 6, a power cut:** the people on the plan for those hours are told in the same step as the cut is typed in.
 - **No. 9, supervising taken away:** the job, the sessions and the lines to those it touches go in one step.
 - **No. 7, a rally on his post:** he counts as asked only if the line that asks him is there. A brother whose ask could not be put to him is told it was not saved, and it was not.
+- **No. 8, a new post:** the post, his ask for a rally and his place in the room are saved in one statement, so he is never told "not posted" about a post that is live, and sending again can't lose the ask or post twice.
 GUARD: `tests/tier1/second-step-fails.test.ts`

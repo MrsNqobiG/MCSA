@@ -76,4 +76,12 @@ describe.skipIf(!HAVE_DB)('the second step fails', () => {
     await rally.requestRally(b.accountId, p.postId, true); await rally.requestRally(a.accountId, p.postId, true);
     await expect.poll(() => lineFor(me.accountId, 'rally_ask'), { timeout: 2000 }).toBe(1);
   });
+
+  it('a post that asks for a rally: the ask is there after he sends it again', async () => {
+    const posts = await import('../../src/lib/server/posts'), me = await one(), room = 'father', clientRef = randomUUID();
+    const failed = failOnce('operational', /INTO operational\.rally_requests/), go = () => posts.createPost({ accountId: me.accountId, roomId: 'father', body: 'Looking for work, brothers.', rally: true, clientRef });
+    expect(await press(go)).toEqual({ error: true }); expect(failed()).toBe(1);
+    expect(await press(go)).toMatchObject({ got: { ok: true } });
+    expect(await count('SELECT 1 FROM operational.rally_requests WHERE account_id = $1', [me.accountId])).toBe(1);
+  });
 });

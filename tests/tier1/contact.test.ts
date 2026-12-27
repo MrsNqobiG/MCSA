@@ -32,6 +32,9 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
   it('L942: the desk shows fifty of each at most, so lost notes never fill it; it opens also when the record of who was told cannot be read', async () => {
     const a = await man(), admin = { accountId: await man(), role: 'admin' }, { seal } = await import('../../src/lib/server/crypto');
     const add = async (lost: boolean) => { const n = randomUUID(); await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref, captured_at) VALUES ($1, $2, 'idea', $3, $4, '2001-01-01')`, [n, a, lost ? randomBytes(60) : seal('contact.note.body', n, 'SYNTH'), randomUUID()]); return n; };
+    // other test files may have left a lost note whose man was told: counted only while the record can't be read
+    const elsewhere = Number((await owner.query(`SELECT count(DISTINCT n.id)::int AS n FROM operational.contact_notes n WHERE n.answered_at IS NULL AND n.id::text = ANY($1)`,
+      [(await (await import('../../src/lib/server/db')).getPool('audit').query(`SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told'`)).rows.map((r) => r.id)])).rows[0].n);
     try {
       for (let i = 0; i < 51; i++) await add(true);
       const first = await c.contactDesk(admin);
@@ -54,7 +57,7 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
       expect(await c.contactWaiting(), 'its words open again: a person can answer it').toBe(waiting);
       const pool = (await import('../../src/lib/server/db')).getPool('audit'), real = pool.query.bind(pool);
       const down = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p: unknown[]) => (/lost_told/.test(sql) ? Promise.reject(new Error('down')) : real(sql, p))) as never);
-      try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); expect(await c.contactWaiting(), 'not known: all are counted').toBe(waiting); } finally { down.mockRestore(); }
+      try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); expect(await c.contactWaiting(), 'not known: all are counted').toBe(waiting + elsewhere); } finally { down.mockRestore(); }
     } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
   });
 

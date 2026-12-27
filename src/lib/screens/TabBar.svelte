@@ -3,7 +3,7 @@
      high contrast and in the same place on every screen. Outline icons; the active tab alone is filled (7 Nov). -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import { look, mixed } from '$lib/look/mode.svelte.js';
   let { v } = $props();
   // Only what is true today (operator, 11 Nov: "True today + 'Coming'"); never a freshness or saving claim.

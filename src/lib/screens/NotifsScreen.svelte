@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R7: A26 Notifications in the approved look. Today's words, filters, items, Mark all read and every handler come from
      the same view model (v). Unread is a dot AND bold text, never colour alone. -->
 <script>

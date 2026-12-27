@@ -1089,3 +1089,13 @@ The operator's words, in chat with the Crisis and security builder, in the order
 - **The five:** bring in a professional, invite him to talk, refer to a service, waiting, no action needed.
 - **Goes with it:** each decision is logged with who and when. That a moderator may choose "No action needed" is ⟦CLINICIAN-UNSIGNED⟧: a clinician confirms it before launch.
 - **Unchanged:** nothing is chosen beforehand, "No action needed" is not first, one reviewer wins, no request goes under a man's name without his consent, and the abuse and distress queues stay separate.
+
+## 25 Dec — Draft the missing words about suicide, and add a clinician consult to the list (operator, in chat with the men's screens builder)
+- **Asked:** who approves the words about suicide that the app's word list misses? The build offered to draft a list for a clinician to sign. **Answer: "draft it and add clinician consult to the list".**
+- **Done:** the draft is `docs/quality/signoff/clinician-suicide-words.md`. The consult is the launch gate `clinician-suicide-words` in `config/prelaunch-gates.v0.json`.
+- **Corrected 27 Dec:** this entry first said that no draft phrase goes into the live list before a clinician signs. Those were the build's words, not the operator's, and not true: the same day another session put 47 unsigned phrases in the live list (F164, `config/lexicon.v2.json`). The entry below decides it.
+
+## 27 Dec — The longer word list stays, unsigned, and there is one list for the clinician (operator, in chat with the integration builder)
+- **Asked:** should the 47 unsigned suicide and self-harm phrases stay in the crisis word list until a clinician signs?
+- **Answer:** "Keep the longer list that's already in main, still marked as not signed by a clinician. Rewrite PR 115 as one list for the clinician to sign, and correct its description. This is not a yes to merge."
+- **What stays:** the launch gate `clinician-suicide-words` keeps the app closed to real men until a clinician signs.

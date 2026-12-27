@@ -4956,7 +4956,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 **ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
 - **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
-- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+- **Author email:** L370 re-committed under 131915232+MrsNqobiG@users.noreply.github.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
 
 ## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
@@ -8568,6 +8568,32 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
 
+## G67 — Send waits until it works, and words typed early are kept (23 Dec 2026; first numbered L747, which main also uses)
+Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
+**DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
+- Send is off until the app has started. `src/lib/early-words.js` reads what he has typed, and the screen gives it to its own message box, as G25 does in the composer. The word check and the help card are unchanged; they now see those words.
+- PR 2's `early-tap.spec.ts` lists these six views as known gaps (`KNOWN_SILENT_SEND`). Whichever of the two merges second must empty that list; the test fails until it does.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (the six views, the A20 help card, and an early rally word that is really sent). All eight fail on the old screens and pass on the new ones.
+
+## G68 — consent, posting, Report and Block wait until they work (23 Dec 2026; first numbered L748, which main also uses)
+Limits first: only Chromium runs here. The feelings, who-can-see and rally choices in the composer still lose an early tap, and so do other buttons across the app; the list is on PR 2. The help buttons do too: they are the Crisis builder's and are not touched here.
+**DEFECT:** on a slow phone these looked ready before the app had started, and a tap did nothing: the three ticks and "Agree" on A2, the rooms and "Post & route" on A5, Report and Block on A20.
+- They cannot be pressed until the app has started. On A2 no word and no rule changes: three ticks are still needed. "Not now — just show me the help numbers" is never held.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (three tests that fail on the old screens, each also checking that no help button is held; and the three ticks and Agree going through).
+
+### G73 — PR 2 is in `main`, so its list of silent Send buttons is empty now (25 Dec 2026)
+- **Limits first:** only Chromium runs here. The other early taps on the list in PR 2 still lose the tap.
+- `tests/e2e/early-tap.spec.ts` listed six views where an early tap on Send was lost. G67 fixed all six, so the list is empty and the test now expects none.
+GUARD: `tests/e2e/early-tap.spec.ts`, `tests/e2e/send-early-tap.spec.ts`
+
+### G77 — `main` with PR 5 and PR 82 merged in: three screens no longer need G67 (25 Dec 2026)
+- **Limits first:** only Chromium runs here. Other early taps in the composer are still lost, "No replies on this post" (new from PR 5) among them.
+- **Taken from `main`, whole:** the direct message (A20), rally (A12) and session (E5) screens. PR 5 draws them only once their code is here, so nothing on them can be tapped or typed in too early. G67's changes there, G68's hold on Report and Block, and `src/lib/early-words.js` are dropped as no longer needed.
+- **Kept from this branch:** in a room, Send waits and early words stay (with `main`'s closed rooms, which show no box); on consent (A2) the three ticks and Agree wait; in the composer the rooms and "Post & route" wait. A2 is otherwise `main`'s, and its help button is untouched.
+- The size limits are `main`'s (first visit 140 kB). `tests/e2e/early-tap.spec.ts` has no list of known gaps: `main`'s last two, the room and the sticker sheet, are the ones fixed here.
+- `main` at `39c432fe` (PRs 86 to 89) is in too. Only this ledger and `tests/tier1/reports.test.ts` clashed; the test is `main`'s (F138).
+GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no box or button is there before it works), `tests/e2e/early-tap.spec.ts`
+
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
 - **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
@@ -8586,6 +8612,12 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F202 — One list of words about suicide and self-harm for a clinician to sign, and the consult on the launch list (25 Dec 2026, rewritten 27 Dec)
+- **Limits first:** no clinician has read it. It is English only, not from a published clinical list, and the everyday sentences in it are made up. The live list is not changed here: its 47 suicide and self-harm phrases stay, marked as not signed (operator, 27 Dec).
+- **DEFECT (documents):** the first version said its words were not live and that "I want to kill myself" matched nothing. The same day F164 put 47 such phrases in the live list. Git joined the two without a word.
+- **Now:** `docs/quality/signoff/clinician-suicide-words.md` has all 56 live phrases, the 35 drafted ones that are not live, each reason F164 gave for leaving one out, the mistakes and seven questions. The questions that stood in `clinician-crisis-path.md` moved there, so there is one place to sign. The launch gate `clinician-suicide-words` still blocks production.
+GUARD: `tests/unit/clinician-suicide-words.test.ts` (the page and the live list can't differ), `scripts/audit/prelaunch-gates.mjs`
 
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
@@ -8643,6 +8675,13 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **DEFECT:** on the log-out pull request every mobile-chrome test passed and the job was still stopped: 580 sign-ups on one server, over the 480 where one slow answer can refuse one at random (L765). Chromium runs the same tests and more in one part; its own count had not been checked, because a failed test ended the job first. With the queued split its two parts add up to 536 to 559 on older code, so it was over as well.
 - **Fix:** mobile-chrome and Chromium run in two parts each. The limits, the 480 and the test scale are unchanged. The report reads all eleven parts, finds the latency figures in whichever Chromium part measured them, and expects 52 successful steps instead of 46 (53 exist).
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,412, mobile-chrome 1,390).
+GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
+
+## L825, second part — every browser runs in three parts (27 Dec 2026)
+**Limits first:** checked here with the real test lists and the report job's own script; no full CI run has used it yet. It gives room, it does not make a sign-up cheaper: every new test that signs somebody up still counts. The sign-ups of the last part were counted here, in Chromium (356) and WebKit (341); the other parts were not. The two parts before it share what is left, about 330 on mobile-chrome, so none can be fuller. The parts are still cut by number of tests, so they are not even. Four more browser jobs run per push, each with its own setup.
+- **DEFECT:** on `4b681bb8` all 742 tests of Chromium 2/2 passed and the job was stopped: 484 sign-ups on one server, over the 480 (L765). The log-out tests added since `0149a8b6` brought it from 450 to 484; mobile-chrome's second part stood at 478, WebKit's and mobile-safari's at 476. A re-run could not help.
+- **Fix:** Chromium, mobile-chrome, WebKit and mobile-safari run in three parts, as Firefox does. The 480, the test scale (20) and all tests are unchanged. The report reads all fifteen parts and expects 64 successful steps instead of 52 (65 exist).
+- **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,490, Firefox and mobile-chrome 1,468, WebKit and mobile-safari 1,459). The report's own steps, taken out of the workflow and run here, pass on the whole and fail on each of the fifteen parts when it is gone.
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
 
 ## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
@@ -8776,3 +8815,63 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.te
 - **DEFECT (test):** "Not sent" shows before the swap of his copy is over, and the end of the swap sends the marked request at once. The test could turn the signal back on before that try, or start listening after the answer, so in WebKit it failed 3 times in 40.
 - **FIX (written by the Crisis builder):** it waits until the page's own marked tries have failed before the signal is back. It also now checks that the server answers once and keeps the request with no name on it.
 GUARD: `tests/e2e/not-him-log-out.spec.ts`
+
+## L888 — the offline tests waited for a question the app no longer asks (27 Dec 2026)
+**Limits first:** tests only, no app code. It ran here in Chromium and mobile Chrome; Firefox, WebKit and mobile Safari not yet.
+- **DEFECT (test):** 15 waits in `post-offline` and `protect-offline` (F80, F83, L776) waited on his first Home for the answer to `/api/dm/receipts`. F287 gives the phone its marker before `/api/me`, so the app knows who he is from that answer and never asks again. Each side passed alone; joined, every one of those tests ran into its 2-minute limit.
+- **FIX:** 13 of them wait until the phone itself keeps something as his: his copy of Home, read with the phone's own key, and the store is never made by looking.
+- **G81 is stricter:** its two tests press while a slow phone is still working out whose it is. They wait only for `/api/me`, and now fail if that work was over by the time he pressed. The report one runs again with another man's copy of Home still on the phone. Each checks that what he did is kept as his, is still there when the work is done, and goes as his.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+### G102 — The first visit is 7 kB lighter (25 Dec 2026)
+- **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
+- **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
+- **Out of the first visit:** the icons only other pages use (`FirstIcon.svelte` draws the base set alone; `Icon.svelte` is the same for every other page), and Notifications, which has to wait for the server anyway. It loads when opened, as 20 other screens do; a signed-in man's phone fetches it quietly while he is on Home. It is still saved for no signal.
+- **Tried and put back:** You and Settings loaded later too, for 2 kB more. Opened directly on a slow phone they then came empty, and an early tap on a phone mode was lost (`early-tap-counts.spec.ts` caught it).
+- **Found by the new guard:** the My awards row on You asked for a `heart` icon that was in neither set, so it showed an empty circle. It is there now; the guard also checks names kept in lists.
+- **Not touched:** the help button, the help pages, the crisis card, the check-in and everything on their path.
+- GUARD: `tests/unit/icon-names.test.ts`
+
+### L891 — Batch 1 was over the first-visit limit; PR 133 brings it under (2026-12-27)
+**Limits first.** Room is thin: 2.1 kB is left for everything that comes after. The limit stays 140 kB.
+- DEFECT: batch 1 joined twelve branches that each passed, and together they made Home's first download 141.3 kB. GitHub's `size-limit` step caught it on 3ef95b2f. My own checks before the push did not: that step was missing from the list I run on a join.
+- Now: PR 133 (G102, 0fa855d8) is merged in, as the commit itself. Measured on the build: 137.9 kB. In `RoomScreen.svelte` both sides stay: the help offer of PR 129 and the lighter icons.
+GUARD: `.size-limit.cjs` (already runs in CI; now also in the checks before a batch is pushed), `tests/unit/icon-names.test.ts`, `tests/e2e/notifs-later.spec.ts` (the bell on a slow line, when the page never comes, and with no signal)
+
+### L890 — A changed check: CI runs the speed test on the way to the help numbers by itself (27 Dec 2026)
+**Limits first: this makes the check easier to pass than it is today.** Until now it ran beside another test, on a machine with other work. By itself it says how fast the app is on a quiet machine, and no longer shows a slowdown that only comes with other work. It is not a real phone. The new CI step has not run on GitHub yet: its script is tested here with stand-ins for Playwright.
+- FINDING: PR 138 failed on GitHub with 312 ms from home to help (limit 200). Measured here with a heavy test beside it, main went over 200 in 12 of 30 tries (slowest 600 ms) and PR 138 in 9 of 29 (slowest 496 ms). Alone, neither did in 25 tries each (slowest 152 and 136 ms). On a busy machine it measured its neighbour as much as the app.
+- **Unchanged:** the limit of 200 ms, the 4 times slowdown, the three tests and their steps, no retry. A unit test pins them.
+- **Now:** the Chromium part that has this file runs it first, with one worker, and then its other files. If it is over the limit the others still run, and the part fails.
+- **It can't quietly drop out:** the report job fails if the speed test did not run by itself, ran beside others, ran twice, or is gone from Chromium's list. Its figures are copied out before the second run empties the folder. Its sign-ups are still counted, in the same database.
+GUARD: `tests/unit/ci-speed-alone.test.ts`, `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`
+- *Brought forward from batch 3 into batch 1 as this one commit (cherry-pick of 5182df72): its branch holds the rest of batch 3 too.*
+
+### L892 — The busy-machine time of the tap to the help numbers is written down on every run (27 Dec 2026)
+**Limits first.** These figures never turn a run red, so a slowdown that only shows beside other work must be seen by a person. They come from Chromium on GitHub's machine, not a phone. For a pull request they are on the run's own page and in its artifact; the `ci-results` branch gets them only when main runs, as with every other result. If the browser itself can't start, this test fails like every other.
+- **Why:** L890 runs the speed test by itself. On batch 1 (3ef95b2f) the tap on "I'm not safe right now" took 208 ms on GitHub beside another test, limit 200. By itself, here, it was 96 ms in the middle and 128 at most, in 24 rounds. The slower figure should not disappear with the change.
+- **The operator's words (27 Dec, passed on by the supervisor):** "Yes, run the Help speed test by itself from batch 1, with the 200 ms limit unchanged. Keep recording the busy-machine time as well, without failing on it. This is not a yes to merge."
+- **Now:** `interaction-latency-busy.spec.ts` does the same three taps five times each, beside whatever other test is running. The summary gives the middle, the slowest, how many were over 200 ms, and how busy the processors were (this test's own work counted in). A round without a figure is called NOT MEASURED, and so is the speed test by itself if its figures are gone.
+- The taps moved unchanged to `latency-taps.ts`, so both tests do the same thing. The limit stays in `interaction-latency.spec.ts`; by itself, over 200 ms is still red.
+GUARD: `tests/unit/latency-busy.test.ts`, `tests/unit/ci-report-step.test.ts`, `tests/unit/ci-speed-alone.test.ts`
+
+### L893 — Home's photo comes with the first words, and the first screen no longer fades in from nothing (27 Dec 2026)
+**Limits first.** Measured on this machine, not on a phone. The race is won 59 times in 60 here; a browser may still draw before the photo, even one that has arrived, and nothing waits for it. Only Home's photo is asked for this early, not the ones on You and Learn.
+- DEFECT: PR 162's page-speed check failed on `3cb269b9`: Home's largest paint 3,125, 3,135 and 3,137 ms on slow 4G, limit 2,500. It ran there for the first time, since the size check before it had failed. My local list lacked it too. `main` has the same fault: 5 of 20 rounds over 2,500 beside other work.
+- **Cause, two parts.** (1) The 180 ms fade meant for a change of screen (aaf6fc27) also ran on the very first screen: every word came later, and a browser does not count a photo drawn while it can't be seen. (2) The photo was asked for by a script after the style files, so it often came one frame after the words. Lighthouse then counts every file fetched so far: about 2,260 ms becomes about 3,120.
+- **Fix:** the fade runs only once the app's code runs. `theme-boot.js`, the first script of all, asks for Home's photo, in Best experience only.
+- **A truly slowed browser (slow 4G, 4x slower processor), 12 loads each, middle:** words 1,900 to 1,784 ms, photo 1,928 to 1,788. When the buttons work did not move (2,082, 2,060).
+- **A changed check, two lines:** `phone-mode.test.ts` and `theme-switch.test.ts` forbid the word "fetch" in `theme-boot.js`, so it can't send anything. The photo's mark `fetchpriority` holds that word. Only that mark is let through; the rule stands for the rest, and `hero-first.test.ts` adds that the script may ask for one address only. Without the mark the photo came 250 ms later on the slow line (2,052 ms).
+- **Lighthouse on Home, 40 rounds:** alone 2,103 to 2,192 ms, with company 1,888 to 2,287; none over 2,500.
+- **Then 20 more, alone, with #84 and #115 joined:** 19 between 2,104 and 2,259 ms, **one at 2,900**. So it is 1 slow round in 60, not none. In that one the photo had arrived 63 ms before the first paint and was still drawn one frame (17 ms) after the words. CI runs Home three times and counts the best, so one slow round alone does not turn it red.
+- **Tried and dropped:** letting the app's code wait for the photo (no help); asking from the page's head before the style files (Lighthouse better, but on the slow line the photo came later, 2,048 ms).
+GUARD: `tests/unit/hero-first.test.ts`, `tests/e2e/hero-first.spec.ts`, and `lighthouserc.cjs`, which holds the 2,500 ms in CI and is now in the checks before a batch is pushed.
+
+### L895 — Two tests looked too early, one of them because of L893 (27 Dec 2026)
+**Limits first.** Tests only, no app change. Shown in Chromium by slowing things on purpose; WebKit and mobile Safari, where the first one failed, are not on this machine and run on the pull request.
+- DEFECT: on `9361554e` GitHub failed `feel-craft.spec.ts:14` in WebKit and mobile Safari ("eases-in" expected, "none" found) and `notifs-later.spec.ts:15` in Chromium (its counter was still 0).
+- **The first came with L893:** a screen moves only once the app's code runs, and the test looked as soon as the page had loaded. With the code 0.4 s late the old test failed 3 of 3, the new one passed 3 of 3. It now waits for the app to run.
+- **The same change had emptied its neighbours:** "no motion in Battery saver, with Calm screen, with reduced motion" would pass before the app runs whatever he had set. They wait as well now, and the Calm test, where the code never comes, also looks with the mark put on by hand. That asks more, not less.
+- **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
+- No assertion changed. Both files as they stand, ten times over: 80 of 80.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`

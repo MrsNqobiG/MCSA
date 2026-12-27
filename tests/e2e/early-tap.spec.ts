@@ -11,12 +11,6 @@ import { TARGETS } from './targets';
  */
 test.use({ javaScriptEnabled: false });
 
-/** G51: message boxes on the app's first screens whose Send has the early-tap gap today. Not fixed here (they are on main, and
- *  their own change); listed so the list can only shrink: a new one fails, and so does one that is fixed but still listed. */
-// F71: rally, dm, dm locked and session left the list: on this branch those screens are drawn only once their code is here (F61's
-// late screens), so no box of theirs can be tapped before it.
-const KNOWN_SILENT_SEND = ['room', 'sticker overlay'];
-
 // G51: pages for one crew, post or tool are not in TARGETS; these are the ones a signed-out man can type on
 const ONE_THING = ['/posts/demo-1/edit', '/better-man/tools/grounding/after', '/crews/crew-dads-gp/huddle', '/crews/crew-dads-gp/awards', '/crews/crew-dads-gp/awards/suggest'];
 
@@ -43,6 +37,6 @@ for (const t of [...TARGETS, ...ONE_THING.map((url) => ({ name: url, url }))]) {
         return [...beside.querySelectorAll('button')].filter((x) => !x.disabled).map((x) => `"${x.textContent?.trim() || x.getAttribute('aria-label')}" beside "${b.id || b.getAttribute('placeholder')}"`);
       })
     );
-    expect(silent.length, silent.join('; ')).toBe(KNOWN_SILENT_SEND.includes(t.name) ? 1 : 0);
+    expect(silent).toEqual([]);
   });
 }

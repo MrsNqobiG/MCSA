@@ -1,11 +1,13 @@
 <!-- N89 Crew page. F7 (22 Dec 2026): real, /api/crews/[id]. For the men in it. This week's goal shows only who is done; no
      winner, no counts, no streaks, no rallies. A message opens as a post, where he can edit, delete or report it.
-     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed.
+     L1504: the crew's fire heads its page, the week's goal is set large, and what is not the next step is a link, not a bar. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import Flame from '$lib/look/Flame.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -74,30 +76,33 @@
 <LookPage>
   <main class="crew-page lk-open" data-screen-code="N89" data-state={got?.state ?? 'loading'}>
     {#if crew}
-      <h1>{crew.name}</h1>
-      <p class="lede">{crew.theme} · {crew.language} · {crew.time}</p>
-      {#if crew.smallCrew}<aside class="panel" aria-label="An offer"><p>Your crew is small right now. There is another one like it.</p><a class="lk-btn ghost wide" href="/crews/{id}/merge">See the other crew</a></aside>{/if}
+      <header class="head">
+        <div class="hearth"><Flame level={crew.huddle?.state === 'live' ? 1 : 0.72}/></div>
+        <h1>{crew.name}</h1>
+        <p class="lede">{crew.theme} · {crew.language} · {crew.time}</p>
+      </header>
+      {#if crew.smallCrew}<aside class="panel" aria-label="An offer"><p>Your crew is small right now. There is another one like it.</p><a class="go" href="/crews/{id}/merge">See the other crew</a></aside>{/if}
       {#if crew.huddle}
         <section class="panel" aria-labelledby="n89-h">
           <h2 id="n89-h">Huddle</h2>
           <p>{crew.huddle.state === 'live' ? 'On right now.' : crew.huddle.state === 'ended' ? 'Done for this week.' : whenSA(crew.huddle.startsAt)}</p>
           {#if crew.huddle.state !== 'ended' && crew.huddle.opener}<p>{crew.huddle.opener.me ? 'You open this one.' : `${crew.huddle.opener.handle ?? 'One of your brothers'} opens.`}</p>{/if}
           <a class="lk-btn wide" class:ghost={crew.huddle.state !== 'live'} href="/crews/{id}/huddle">{crew.huddle.state === 'live' ? 'Go in' : 'Open the huddle'}</a>
-          <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
+          <a class="go" href="/crews/{id}/awards">Monthly awards</a>
         </section>
       {/if}
       <section class="panel" aria-labelledby="n89-g">
         <h2 id="n89-g">This week's goal</h2>
         {#if crew.goal}
-          <p><strong>{crew.goal.text}</strong></p>
+          <p class="goal"><strong>{crew.goal.text}</strong></p>
           {#if crew.goal.mine || crew.goal.done.length}<p data-done>Done: {[...(crew.goal.mine ? ['you'] : []), ...crew.goal.done].join(', ')}</p>{/if}
         {:else}<p>Your crew has not picked a goal for this week yet.</p>{/if}
-        <a class="lk-btn ghost wide" href="/crews/{id}/goal">{crew.goal ? 'Open the goal' : 'Pick a goal'}</a>
+        <a class="go" href="/crews/{id}/goal">{crew.goal ? 'Open the goal' : 'Pick a goal'}</a>
       </section>
       {#if crew.me.suggest}
         <aside class="panel" aria-label="A suggestion">
           <p>A Fireside is a good place to meet more men who care about the same things.</p>
-          <a class="lk-btn ghost wide" href="/?screen=rooms">See the Firesides</a>
+          <a class="go" href="/?screen=rooms">See the Firesides</a>
           <button type="button" class="lk-btn ghost wide" onclick={() => mine({ suggestionDone: true }, { suggest: false })}>Hide this</button>
         </aside>
       {/if}
@@ -136,7 +141,7 @@
         <p>Give him this code. It works while the crew has a place open.</p>
         <p class="code" data-code>{crew.code}</p>
       </section>
-      <a class="lk-btn ghost wide" href="/crews/{id}/leave">Leave or move</a>
+      <a class="go" href="/crews/{id}/leave">Leave or move</a>
     {:else}<h1>Crew</h1><PageState state={got?.state ?? 'loading'} what="this crew" retry={load} gone="You are not in this crew."/>{/if}
     <p class="small"><a href="/crews">Back to My crew</a></p>
   </main>
@@ -148,17 +153,30 @@
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  /* the crew's own fire, dark in both themes; the name and the words under it sit on the plain dark, clear of the glow */
+  .head { margin: 14px -22px 0; padding: 18px 22px 24px; display: flex; flex-direction: column; gap: 8px; background: radial-gradient(75% 130px at 50% 104px, color-mix(in srgb, var(--z-glow) 46%, var(--z-ink)), var(--z-ink)); }
+  :global([data-theme="dark"]) .head { background: radial-gradient(75% 130px at 50% 104px, color-mix(in srgb, var(--z-glow) 46%, var(--z-ink)), transparent); }
+  .hearth { --h: 128px; --fire-h: 112px; --fire-y: 14%; position: relative; height: var(--h); }
+  .head h1 { margin: 0; color: var(--z-paper); overflow-wrap: anywhere; }
+  .head .lede { color: color-mix(in srgb, var(--z-paper) 82%, var(--z-ink)); }
+  .head + .panel { border-top: 0; padding-top: 6px; }
+  .panel .goal { font: 500 min(calc(34px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); font-synthesis: none; text-wrap: balance; }
+  .goal strong { font-weight: inherit; }
+  .go { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; font-weight: 700; text-decoration: underline; }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .chat, .men { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
   .chat li.me .by { color: var(--t-accent); }
   .thank { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
-  .chat .words { white-space: pre-wrap; font-size: calc(17px * var(--lk-a)); }
+  .panel .chat .words { white-space: pre-wrap; font-size: calc(17px * var(--lk-a)); }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
-  .men li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .who { font-weight: 700; overflow-wrap: anywhere; }
-  .panel .code { font-weight: 700; font-size: calc(26px * var(--lk-a)); letter-spacing: 0.12em; }
+  .men { gap: 0; }
+  .men li { padding: 12px 0 6px; border-top: 1px solid var(--lk-hair); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .men .lk-btn { width: auto; }
+  .who { flex: 1 0 100%; /* his name on its own line, whole; what he can do for him together under it */ font: 500 min(calc(21px * var(--lk-a)), 9vw) / 1.15 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  /* the code is what he hands over: the one framed thing here */
+  .panel .code { align-self: flex-start; max-width: 100%; padding: 14px 20px; border: 1px solid var(--lk-hair); border-radius: var(--lk-radius-card); font-weight: 700; font-size: min(calc(26px * var(--lk-a)), 10vw); letter-spacing: 0.1em; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

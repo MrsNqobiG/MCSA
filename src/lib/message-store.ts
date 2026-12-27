@@ -12,7 +12,7 @@
  * may not write any more until the server has named a man again to a request made after it.
  */
 import { owes } from './log-out-owed.js';
-import { belongsTo, inTurn, nobodyYet, privateStore } from './private-store.js';
+import { belongsTo, inTurn, nobodyYet, notHim, privateStore } from './private-store.js';
 import { read, send, type Sent } from './recovered-client';
 import { deleteMessage, removeThread, sendMessage, setReceipts, type Row } from './talk-client';
 
@@ -74,27 +74,38 @@ const add = async (value: Any) => {
 export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
-export const onlyFor = (who: string | null, at?: string | null): Promise<void> => {
+export function onlyFor(who: null): Promise<void>;
+export function onlyFor(who: string, at: string | null): Promise<void>;
+export function onlyFor(who: string | null, at: string | null = null): Promise<void> {
   if (who && at?.startsWith(OWED)) return Promise.resolve(); // F284: MCSA's answer about the man who is leaving: it names nobody here and unseals nothing
+  // F281: `at` is the phone's number from before MCSA was asked. Another one now, or a log-out still owed: that answer is from before he left, and names nobody
+  const stands = () => at === marked() && !owes('o');
   // G94: at once, before the slow sorting below. What he does from here on is his: it carries his name, and add() still checks for a log-out.
   if (who) {
     his = low(who);
-    if (at !== undefined && at === marked()) { life = at; late = false; told = true; }
-    else if (at !== undefined && !told) life = null; // asked before a log-out: this page started after it and has no life to write in
+    if (stands()) { life = at; late = false; told = true; said = who; }
+    else if (!told) life = null; // asked before a log-out: this page started after it and has no life to write in
   }
-  return (async () => { if (who) await named(who).catch(() => {}); return sortOut(who); })();
-};
-/** G81: the last man the server named on this page */
-let his = '';
-/** nothing is kept for a man who is not the one here now */
-export function mayKeep(who: string): void { if (his && his !== low(who)) throw new Error('another man'); }
-/** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
-async function named(who: string) {
-  const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;
-  if (last && last !== who) await belongsTo(last);
-  await belongsTo(who);
+  const now = (async () => { if (who) await named(who, stands).catch(() => {}); return sortOut(who, at, stands); })();
+  naming = Promise.allSettled([naming, now]);
+  return now;
 }
-const sortOut = (who: string | null): Promise<void> => change(async () => {
+/** G81: the last man the server named on this page, and the sorting out that is still going on. `said`: his handle as the server writes it, from an answer that stood */
+let his = '', said = '', naming: Promise<unknown> = Promise.resolve();
+/** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
+ *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
+export async function mayKeep(who: string) {
+  if (late || life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
+  if (his && his !== low(who)) throw new Error('another man');
+}
+/** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
+async function named(who: string, stands: () => boolean) {
+  const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;
+  if (last && last !== who) await belongsTo(last, stands);
+  await belongsTo(who, stands);
+}
+const sortOut = (who: string | null, at: string | null, stands: () => boolean): Promise<void> => change(async () => {
+  if (who !== null) { if (!stands()) return; life = at; late = false; said = who; } // a late answer sorts nothing either: somebody else may be here by now
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
@@ -111,10 +122,10 @@ export const keepSwitch = async (who: string, on: boolean, at: string | null): P
 const mine = (all: { id: number; value: Any }[], who: string): Kept[] =>
   all.flatMap((r) => (waits(r.value) && r.value.who === who ? [{ ...r.value, id: r.id }] : [])).sort((a, b) => a.id - b.id); // the order he did them in, whatever the phone's clock says
 export const waitingFor = async (who: string): Promise<Kept[]> => mine(await rows(), who);
-/** What this phone has without asking the server. null: nothing, or the last real answer was "signed out". */
+/** What this phone has without asking the server. null: nothing, the last real answer was "signed out", or another man is here now. */
 export async function onPhone(): Promise<OnPhone | null> {
   const all = await rows(), who = all.find((r) => r.value.who)?.value.who;
-  if (!who || all.some((r) => r.value.kind === 'out')) return null;
+  if (!who || all.some((r) => r.value.kind === 'out') || (await notHim(who))) return null; // F299: what the last man kept is not shown to who is here now, and nothing goes under his name
   const seen = all.map((r) => r.value).find((v): v is Seen => v.kind === 'seen' && v.who === who), known = all.map((r) => r.value).find((v): v is Known => v.kind === 'known' && v.who === who);
   const gone = new Set(all.flatMap((r) => (r.value.kind === 'block' && r.value.on && !r.value.no ? [low(r.value.handle)] : [])));
   return { who, at: seen?.at ?? 0, threads: (seen?.threads ?? []).filter((t) => !gone.has(low(t.handle))), unlocked: seen?.unlocked ?? false, on: known?.on ?? null, waiting: mine(all, who) };
@@ -166,7 +177,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
   let id: number | undefined;
   try {
     if (!w.who) throw new Error('nobody known');
-    mayKeep(w.who);
+    await mayKeep(w.who);
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
       setLater(true, true);
@@ -220,7 +231,9 @@ export async function dropNote(f: typeof fetch, who: string, id: number): Promis
 export const toldRefused = async (): Promise<void> => { await change(async () => { for (const r of await rows()) if (isSafe(r.value) && r.value.kind !== 'note' && r.value.no) await store.remove(r.id); }); await later(); };
 /** Who is signed in here: what the server says, or with no answer the man this phone keeps messages for. '': nobody can say. */
 export async function whoHere(f: typeof fetch): Promise<string> {
-  const at = mark(), known = (await onPhone().catch(() => null))?.who ?? '';
+  const at = mark(), kept = (await onPhone().catch(() => null))?.who ?? '';
+  // F299: nothing of his is kept yet, but the server named him on this page, and he is still the man here
+  const known = kept || (said && !late && life !== null && life === marked() && !(await notHim(said).catch(() => true)) ? said : '');
   const asked = (async () => {
     const r = await read(f, '/api/dm/receipts');
     if (r.state === 'ok') { const who = String(r.body.me); await onlyFor(who, at).catch(() => {}); return who; }
@@ -233,7 +246,7 @@ export async function whoHere(f: typeof fetch): Promise<string> {
 /** Home knows who he is (/api/me): this page may keep things for him from now on, and what waited for him goes. */
 export async function settle(f: typeof fetch, who: string): Promise<void> {
   if (late || life === null || life !== marked()) await whoHere(f); // the first time on this phone, or since a log-out: named again in answer to a request made now
-  else await onlyFor(who);
+  else await onlyFor(who, life);
   if (local(() => localStorage.getItem(LATER), null)) await sendLater(f);
 }
 /** the men he blocked or muted, as the server last gave them */
@@ -309,7 +322,7 @@ export type Done = { state: 'done' | 'waits' | 'refused' | 'unkept'; reason: str
 export async function act(f: typeof fetch, w: Waiting): Promise<Done> {
   if (w.kind === 'receipts') setOff(!w.on);
   let id: number | undefined;
-  try { mayKeep(w.who); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
+  try { await mayKeep(w.who); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
     if (w.kind === 'receipts') setOff(false);
     const r = await once(f, w);
     return { state: r.ok ? 'done' : FINAL.has(r.reason) || r.reason === 'signed_out' || r.reason === 'other_man' ? 'refused' : 'unkept', reason: r.ok ? '' : r.reason };

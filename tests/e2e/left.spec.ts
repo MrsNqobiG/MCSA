@@ -3,7 +3,7 @@ import { leftOf } from './left';
 
 /** The check the log-out tests rest on: it may let off nothing that could be his. Made-up stores, on a page with none of the app's code; no account. */
 const made: Record<string, { row?: boolean; keys?: string[]; bare?: boolean }> = {
-  'mcsa-a-record': { row: true, keys: ['emptied'] }, 'mcsa-queue': { keys: ['emptied', 'hint'] }, 'mcsa-queue~1': { keys: ['emptied', 'n'] }, 'mcsa-no-mark': { keys: ['k'] }, 'mcsa-nothing': {}, 'mcsa-no-tables': { bare: true },
+  'mcsa-a-record': { row: true, keys: ['emptied'] }, 'mcsa-queue': { keys: ['emptied', 'hint'] }, 'mcsa-queue~1': { keys: ['emptied', 'n'] }, 'mcsa-queue~2': { keys: ['emptied', 'k'] }, 'mcsa-no-mark': { keys: ['k'] }, 'mcsa-nothing': {}, 'mcsa-no-tables': { bare: true },
   'mcsa-journal': { keys: ['emptied'] }, 'mcsa-goals~1': { keys: ['emptied', 'k', 'mark'] }
 };
 test('gone after a log-out: a store that could hold anything of his is named; an emptied one is let off in Firefox only', async ({ page, browserName }) => {

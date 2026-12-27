@@ -109,6 +109,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect(after.mood.length, 'an old unpadded mood is padded to the one width as it is re-sealed (L303)').toBe((await import('../../src/lib/server/mood-cipher')).sealMood(randomUUID(), 'okay').length);
     const again = await reseal.resealAll({});
     expect(Object.values(again).every((c) => c.resealed === 0 && c.stale === 0), 'nothing left to do').toBe(true);
+    for (const p of STORED_V1) expect(again[p].current, `${p}: counted as current now`).toBeGreaterThanOrEqual(counts[p].resealed);
     expect(await rows.raw(), 'a value already current is not rewritten').toEqual(after);
     const gm = await import('../../src/lib/server/grootman');
     expect((await gm.mySharedGoals(rows.me)).find((s) => s.shareId === rows.shareId), 'the app still reads it').toMatchObject({ title: 'SYNTH old title' });

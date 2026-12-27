@@ -1,4 +1,4 @@
-**Not a request to merge until every check is green and it has been read as a whole.** It describes `⟦HEAD⟧`, on top of batch 1.
+**Not a request to merge until every check is green and it has been read as a whole.** It describes `08a83332cc3d0aa3dbbd0702e559c76180ec4a6b`, on top of main with batch 1 in it (62171293).
 
 ## Limits first
 
@@ -7,7 +7,9 @@
 - **`bookings.spec.ts:9` can go red here.** It is a fault in the app that main has too: until a real professional's calendar has loaded, sample days show. The fix (L967) is in a later batch.
 - **The expert list is still sent whole**, and needs pages before about 200 experts (L829).
 - **⟦LAWYER⟧ must still say** whether his copy of his data (L805) holds what the law asks for.
-- ⟦HOME-SIZE⟧ kB on Home's first visit, limit 140.
+- **Home's first visit is 139.39 kB, limit 140**, so little room is left. Batch 1 was 138.0.
+- **Home's photo came late in 1 of 15 speed runs** (2,912 ms, limit 2,500). It is the same rare late frame that batch 1 names, and GitHub's check takes the best of three.
+- **main has one red test that can show here too:** `first-write.spec.ts:61` in Firefox, a log-out in another tab still unfinished after 15 seconds. It comes and goes, and its cause is not proven. It is not to be waved through by a re-run.
 
 ## What touches crisis, consent or privacy
 
@@ -40,4 +42,17 @@ No database changes, no new dependency, no check loosened.
 
 ## Checks
 
-⟦CHECKS⟧
+**Here, Chromium only:**
+- Unit tests 2,498 passed, 2 skipped, and all 27 audits, on this commit.
+- Database tests: 966 passed. Browser tests: 841 and 812, all 1,653 passed. The first half and the database tests ran before the last two test repairs were joined; the four files those touch then ran again, 69 of 69. No app code changed in between.
+- The way to the help numbers, 25 rounds beside batch 1, processor slowed 4 times, limit 200 ms. Middle and slowest, batch 1 → this:
+
+| Tap | Batch 1 | Batch 2 |
+|---|---|---|
+| Home to HELP | 64 / 112 ms | 64 / 96 ms |
+| "I'm not safe" | 64 / 88 ms | 64 / 88 ms |
+| "I'm not safe", app warmed up | 64 / 96 ms | 64 / 104 ms |
+
+- Home on slow 4G, 15 runs each: this 2,104 to 2,332 ms and the one at 2,912; batch 1 2,105 to 2,421.
+
+**Firefox, Safari and the two mobile browsers** run on this page now.

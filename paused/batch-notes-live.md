@@ -161,3 +161,5 @@ Batch 2 add7b68d (gemini/parked-batch-2). Batch 3 4d615ea7. Small batch 4 = 1aa8
 
 ## 27 Dec 19:55 UTC, resumed ("Carry on", operator to me: batches 2, 3, 4; no merges, no push to batch-1)
 Batch 1 c6e3ab72 green 19/19, merge held by the supervisor. Batch 2 0ed02da1: Chromium half 2, then Lighthouse + help speed running. Batch 3 bcec8082 (e3b0729a finished, Helper 1). Batch 4 on NEW branch gemini/parked-batch-4b: a3381d98 without F306, 2f712ac4 with. PR text of batch 2: tools/pr-batch2.md (fill HEAD, HOME-SIZE, CHECKS). Log numbers: L899 used, next free L1000. Owed: fonts.spec.ts:10 with claude/smaller-pages.
+
+## 27 Dec 20:35 UTC: batch 2 = PR 163, 08a83332 (branch gemini/batch-2), draft. All local checks done and good. Batch 3 = cde02ec8, Tier 1 then Chromium running. No re-run and no change to first-write.spec.ts:61 if red: tell the supervisor (L1092, Helper 1). Batch 4 goes in WITHOUT F306 (a3381d98's form).

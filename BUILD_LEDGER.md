@@ -9248,3 +9248,10 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **No. 5, a second look that gives a role back:** the answer, the line to him and the request to another admin are saved together. If that request is refused (another role already waits, he has a staff role again, or he is leaving), nothing is saved and the admin reads why; before, he was told it had changed and nothing waited for anybody. If the same role already waits, that counts as the request. Two new lines for admins on /admin/access. ⟦COPY-UNREVIEWED⟧
 - **The other four are tested where they are fixed:** nos. 1 and 10 in `tests/tier1/half-saved.test.ts` on the Crisis builder's branch, no. 2 on `build/recovery-one-step` (0cdd9f00), no. 3 on `gemini/delete-keeps-help`. Told by the supervisor session, not checked here.
 GUARD: `tests/tier1/second-step-fails.test.ts`
+
+### L960 — Two browser tests that failed by chance (27 Dec 2026)
+Tests only, no app code. Asked for by the operator. No limit, wait or check is looser.
+- **`partners.spec.ts`:** about 1 made-up name in 20 held seven digits in a row or more, which the app rightly refuses as a phone number. The names are letters only now. Shown with the exact unlucky name: the old test fails, the new one passes.
+- **`referrals.spec.ts`:** it measured the next page straight after a click, once before that page was there. It now waits for the page's own heading, and for the confirmed session before that. The same gap in `partners.spec.ts` is closed.
+- **Limits:** the referrals failure happened once and could not be made to happen again, also not with a page that is 1.5 seconds late. Chromium only, five times each: 15 of 15 passed. Firefox and WebKit not run.
+GUARD: `tests/e2e/partners.spec.ts`, `tests/e2e/referrals.spec.ts`

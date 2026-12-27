@@ -3,6 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled, signInAsSyntheticAdmin } from './targets';
 
+/** letters only: seven digits in a row read as a phone number, and a name that holds one is refused */
+const letters = () => randomBytes(4).toString('hex').replace(/\d/g, (d) => 'ghijklmnop'[Number(d)]);
 /** F268 (N123, CP-01, CP-02, CP-03, CP-05, N121, N122) — an admin's link, the partner's own steps, the check, and what men then read. Real screens at 320 px. */
 const clean = async (page: Page) => {
   await settled(page); expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
@@ -10,7 +12,7 @@ const clean = async (page: Page) => {
 };
 test('a partner joins by a link, is checked by an admin, is read by men, and comes off the moment he takes it off', async ({ page, browser, baseURL }) => {
   test.setTimeout(150_000); await page.setViewportSize({ width: 320, height: 640 });
-  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, pc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = randomBytes(4).toString('hex'), name = `Synthetic walkers ${tag}`, handle = `cpe_${tag}`;
+  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, pc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = letters(), name = `Synthetic walkers ${tag}`, handle = `cpe_${tag}`;
   try {
     const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
     await page.goto('/admin'); await page.getByRole('link', { name: /^Community partners/ }).click(); await page.getByLabel('Name men will see').fill(name); await page.getByRole('button', { name: 'Make a link' }).click(); const link = (await page.locator('[data-link]').innerText()).trim(); expect(link).toMatch(/\/partner\/join\/[\w-]{32}$/); await clean(page);
@@ -22,7 +24,7 @@ test('a partner joins by a link, is checked by an admin, is read by men, and com
     await p.getByRole('link', { name: 'What men will read' }).click(); await p.getByLabel('Kind of partner').selectOption('fitness'); await p.getByLabel('What you offer').fill('Find us on WhatsApp'); await p.getByLabel('What it costs').fill('Free'); await p.getByLabel('Province').selectOption('Gauteng'); await p.getByLabel('isiZulu').check(); await clean(p);
     await p.getByRole('button', { name: 'Save' }).click(); await expect(p.getByRole('alert')).toContainText('Leave out phone numbers'); await expect(p.getByLabel('What you offer')).toHaveValue('Find us on WhatsApp'); await expect(p.getByLabel('isiZulu')).toBeChecked();
     await p.getByLabel('What you offer').fill('We walk on Saturdays at eight.'); await p.getByLabel(/^A body you belong to/).fill('Made-up walking council'); await p.getByRole('button', { name: 'Save' }).click(); await expect(p.getByRole('status')).toContainText('Saved');
-    for (const [to, tick, press] of [['How partners work here', /^I read this and I keep/, 'Sign'], ['When a man is not well', /^I read this, and I know/, 'Done']] as const) { await p.getByRole('link', { name: to }).click(); await clean(p); await p.getByRole('checkbox', { name: tick }).check(); await p.getByRole('button', { name: press, exact: true }).click(); await expect(p.getByRole('heading', { level: 1 })).toHaveText(name); }
+    for (const [to, tick, press] of [['How partners work here', /^I read this and I keep/, 'Sign'], ['When a man is not well', /^I read this, and I know/, 'Done']] as const) { await p.getByRole('link', { name: to }).click(); await expect(p.getByRole('heading', { level: 1 })).toHaveText(to); await clean(p); await p.getByRole('checkbox', { name: tick }).check(); await p.getByRole('button', { name: press, exact: true }).click(); await expect(p.getByRole('heading', { level: 1 })).toHaveText(name); }
     await p.getByRole('button', { name: 'Send it to the admins' }).click(); await expect(p.getByRole('status')).toContainText('Sent.');
 
     await page.goto('/admin/partners'); await page.locator('[data-partner="waiting"]').getByRole('link', { name }).click(); await expect(page.locator('main')).toContainText('Made-up walking council'); expect(await page.content()).not.toContain(handle); await clean(page);
@@ -42,7 +44,7 @@ test('a partner joins by a link, is checked by an admin, is read by men, and com
   } finally { await Promise.all([pc.close(), mc.close()]); }
 });
 test('a partner with no account is typed in, listed only with the partner\'s yes, and taken off with the reason', async ({ page }) => {
-  test.setTimeout(90_000); await page.setViewportSize({ width: 320, height: 640 }); const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const name = `Synthetic coach ${randomBytes(4).toString('hex')}`;
+  test.setTimeout(90_000); await page.setViewportSize({ width: 320, height: 640 }); const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const name = `Synthetic coach ${letters()}`;
   await page.goto('/admin/partners'); await page.getByLabel('Name of the partner you type in').fill(name); await page.getByRole('button', { name: 'Type one in' }).click(); await page.getByLabel('Kind of partner').selectOption('healer'); await page.getByLabel('What you offer').fill('A made-up offer.'); await page.getByLabel('What it costs').fill('R50'); await page.getByLabel('Province').selectOption('Limpopo'); await page.getByLabel('English').check(); await clean(page);
   await page.getByRole('button', { name: 'Save the draft' }).click(); await expect(page.getByRole('status')).toContainText('Saved.'); await page.getByLabel('How did you check who this is?').fill('We met.'); await page.getByRole('checkbox', { name: /^The partner read/ }).check(); await page.getByRole('button', { name: 'Put it on the list' }).click(); await expect(page.getByRole('status')).toContainText('It is live.');
   const id = page.url().match(/partners\/([\w-]+)/)![1]; expect((await page.request.get(`/api/partners/${id}`)).status()).toBe(200); await page.getByLabel(/^Why/).fill('A man said he was told to stop his medicine.'); await page.getByRole('button', { name: 'Take it off the list' }).click(); await expect(page.locator('main')).toContainText('A man said he was told'); expect(await (await page.request.get(`/api/partners/${id}`)).json()).toEqual({ gone: true });

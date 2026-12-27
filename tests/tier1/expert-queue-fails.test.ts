@@ -34,7 +34,7 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [[held, waiting].filter(Boolean)]);
     await cl.end();
   });
-  const open = () => load({ url: new URL('http://x/expert'), setHeaders: () => {}, locals: { session: { id: 's', accountId: EXPERT, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } });
+  const open = (n = 1) => load({ url: new URL('http://x/expert?page=' + n), setHeaders: () => {}, locals: { session: { id: 's', accountId: EXPERT, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } });
 
   it('he still sees the man he holds, and the page knows the list failed; it never counts it as empty', async () => {
     broken.list = true;
@@ -85,7 +85,7 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     try {
       expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true);
       const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string; created_at: string }[]; queue: { pages: number } };
-      expect(d.queue.pages, 'all on this page').toBe(1);
+      for (let n = 2; n <= d.queue.pages; n++) d.tickets.push(...((await open(n)) as unknown as typeof d).tickets); // other tests' requests may fill the first page
       const late = (id: string) => [...d.mine, ...d.tickets].find((t) => t.id === id)!.late;
       const { FMT_DATE_TIME } = await import('../../src/lib/sa-time');
       const when = (id: string, s: number) => FMT_DATE_TIME.format(new Date(Date.parse(d.tickets.find((t) => t.id === id)!.created_at) - s * 1000));

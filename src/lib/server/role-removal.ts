@@ -37,9 +37,9 @@ async function endSessions(c: PoolClient, id: string, handle: string): Promise<s
   }
   return told;
 }
-/** Every few minutes, with the step-backs: a session still open with somebody who is no professional any more. */
+/** Every few minutes, with the step-backs: a session still open with somebody who is no checked professional any more (or is one again, but waits for his check). */
 export async function callOffLostSessions(): Promise<void> {
-  const left = (await getPool('operational').query(`SELECT DISTINCT a.id, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE a.role <> 'expert' AND ${OPEN} LIMIT 100`)).rows;
+  const left = (await getPool('operational').query(`SELECT DISTINCT a.id, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE (a.role <> 'expert' OR a.expert_status <> 'verified') AND ${OPEN} LIMIT 100`)).rows;
   for (const p of left) await inOne((c) => endSessions(c, p.id, p.handle)).catch(() => { log.error('session_not_called_off', { count: 1 }); });
 }
 /** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men who were told come back. */

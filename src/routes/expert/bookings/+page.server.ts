@@ -41,7 +41,7 @@ export const actions: Actions = {
       try {
         const r = await offerTime(me.accountId, o.data.id, o.data.at || null, o.data.offer);
         return r.ok ? { ok: true, message: 'Offered. He is told. It is not booked until he says yes.' } : fail(409, { ok: false, message: OFFER[r.reason] });
-      } catch { return fail(503, { ok: false, message: 'MCSA could not save that. Look at the list below before you try again.' }); }
+      } catch { return fail(503, { ok: false, message: 'We can\'t tell if that was saved. Look at the list below before you try again.' }); }
     }
     const p = Act.safeParse({ id: f.get('id'), at: f.get('at'), what: f.get('what') });
     if (!p.success) return fail(400, { message: 'That did not work. Nothing changed. Try again.', ok: false });
@@ -50,6 +50,6 @@ export const actions: Actions = {
       const r = what === 'off' ? await callOffBooking(me.accountId, id, at || new Date(0).toISOString()) : await decideBooking(me.accountId, id, what, at || null);
       if (r.ok) return { ok: true, message: what === 'confirmed' ? 'Confirmed. He is told.' : 'He is told that this time can\'t happen, and that he can pick another.' };
       return fail(409, { ok: false, message: r.reason === 'moved' ? 'The time changed since you opened this page. Look at the new time below, then decide.' : r.reason === 'started' ? 'That session has started, so it can\'t be called off here.' : 'That was already decided or cancelled. The list below is up to date.' });
-    } catch { return fail(503, { ok: false, message: 'MCSA could not save that. Nothing changed. Try again.' }); }
+    } catch { return fail(503, { ok: false, message: 'We can\'t tell if that was saved. Look at the list below before you try again.' }); }
   }
 };

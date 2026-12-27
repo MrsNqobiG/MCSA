@@ -57,7 +57,7 @@ export const actions: Actions = {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').slice(0, 400);
     const kept = { ban: 'on', rule: s('rule'), toHim: s('toHim'), note: s('note') }, p = Ban.safeParse(kept);
     if (!p.success) return fail(400, { kept, message: SAY.bad_request });
-    let r; try { const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'MCSA could not save that. Nothing was saved, and nobody was told. Try again.' }); }
+    let r; try { const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'We can\'t tell if that was saved. Look at "Bans" before you try again.' }); }
     return r.ok ? { asked: 'Asked. One admin decides. Nothing has changed for him yet, and this report is still open.' } : fail(r.reason === 'forbidden' ? 403 : 409, { kept, message: NO_BAN[r.reason] });
   },
   step: async ({ locals, params, request }) => {

@@ -64,13 +64,24 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
     const x = await asked(); await x.b.decideBan(x.admin, x.id, true, ''); await expect.poll(() => lineFor(x.man.accountId, 'ban')).toBe(1); await x.b.askBanLook(x.man.accountId, 'please look');
     await twice(() => x.b.answerBanLook(x.other, x.id, 'stays', 'Two people read it'), x.man.accountId, 'ban');
   });
-  it('a ban whose line is lost: nothing was saved, he is still signed in, and the page says so', async () => {
+  it('a ban whose line is lost: nothing was saved, he is still signed in, and the page sends the admin to the list', async () => {
     const x = await asked(), auth = await import('../../src/lib/server/auth'), sid = await auth.createSession(x.man.accountId), page = await import('../../src/routes/moderate/bans/+page.server');
     const body = new FormData(); body.set('id', x.id);
     const failed = failOnce('operational', /INTO operational\.notifications/), out = await page.actions.yes({ locals: { session: { ...x.admin, mfaEnrolled: true, mfa: true } }, request: new Request('http://x', { method: 'POST', body }) } as never) as { status: number; data: { message: string } };
-    expect([failed(), out.status, out.data.message]).toEqual([1, 503, 'MCSA could not save that. Nothing was saved, and nobody was told. Try again.']);
+    expect([failed(), out.status, out.data.message]).toEqual([1, 503, "We can't tell if that was saved. Look at the list below before you try again."]);
     expect([await x.b.bannedNow(x.man.accountId), (await auth.getSession(sid))?.accountId, await lineFor(x.man.accountId, 'ban')]).toEqual([false, x.man.accountId, 0]);
     expect(await x.b.decideBan(x.admin, x.id, true, '')).toEqual({ ok: true }); expect([await x.b.bannedNow(x.man.accountId), await auth.getSession(sid), await lineFor(x.man.accountId, 'ban')]).toEqual([true, null, 1]);
+  });
+  it('the answer to the last step is lost on its way back: the ban and the session are saved, so no page may say that they are not', async () => {
+    const x = await asked(), y = await session('requested'), bans = await import('../../src/routes/moderate/bans/+page.server'), mine = await import('../../src/routes/expert/bookings/+page.server');
+    const pool = db.getPool('operational'), connect = pool.connect.bind(pool) as () => Promise<pg.PoolClient>;
+    vi.spyOn(pool, 'connect').mockImplementation(((...a: unknown[]) => (a.length ? (connect as (...b: unknown[]) => unknown)(...a) : connect().then((c) => {
+      const real = Object.getPrototypeOf(c).query.bind(c); vi.spyOn(c, 'query').mockImplementation((async (...q: unknown[]) => { const r = await real(...q); if (q[0] === 'COMMIT') throw new Error('connection lost'); return r; }) as never); return c; }))) as never);
+    const send = (f: Record<string, string>) => { const body = new FormData(); for (const [k, v] of Object.entries(f)) body.set(k, v); return new Request('http://x', { method: 'POST', body }); }, SAID = { status: 503, data: { message: "We can't tell if that was saved. Look at the list below before you try again." } };
+    expect(await bans.actions.yes({ locals: { session: { ...x.admin, mfaEnrolled: true } }, request: send({ id: x.id }) } as never)).toMatchObject(SAID);
+    expect(await mine.actions.default({ locals: { session: { ...y.pro, expertStatus: 'verified', mfaEnrolled: true } }, request: send({ id: y.id, at: y.at, what: 'confirmed' }) } as never)).toMatchObject(SAID);
+    vi.restoreAllMocks(); expect(await x.b.bannedNow(x.man.accountId)).toBe(true); expect((await owner.query('SELECT status FROM operational.bookings WHERE id = $1', [y.id])).rows[0].status).toBe('confirmed');
+    expect([await lineFor(x.man.accountId, 'ban'), await lineFor(y.man.accountId, 'booking')]).toEqual([1, 1]);
   });
   it('a ban and a second look that are asked: the admins are told', async () => {
     const x = await asked(), man = await one(); await twice(() => x.b.askBan(x.mod, man.accountId, ASK), x.admin.accountId, 'banAsked');
@@ -138,6 +149,15 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
       await sb.finishStaffStepBacks(); expect(same(await x.state())).toEqual(HALF);
     } finally { await x.mend(); }
     await sb.finishStaffStepBacks(); await sb.finishStaffStepBacks(); expect(await x.state()).toEqual(DONE);
+  });
+  it('he is a professional again but not checked yet, and one session is still open: the next run ends it', async () => {
+    const x = await three(), rr = await import('../../src/lib/server/role-removal'), other = await one('admin'); let id = '';
+    try {
+      await rr.takeRoleAway(x.admin, x.pro.accountId, 'expert', 'synthetic'); id = (await rr.myRoleEnded(x.pro.accountId))[0].id;
+      await rr.askLook(x.pro.accountId, id, 'please look'); expect(await rr.answerLook(other, id, 'changes', 'He was right')).toEqual({ ok: true, next: 'check' });
+      expect((await owner.query('SELECT role, expert_status FROM operational.accounts WHERE id = $1', [x.pro.accountId])).rows[0]).toEqual({ role: 'expert', expert_status: 'pending' }); expect(same(await x.state())).toEqual(HALF);
+    } finally { await x.mend(); }
+    await rr.callOffLostSessions(); expect(await x.state()).toEqual(DONE);
   });
   it('a professional who steps back: the same, and one who can not go stops nobody else', async () => {
     const x = await three(), y = await one('expert', 'verified'), sb = await import('../../src/lib/server/staff-step-back');

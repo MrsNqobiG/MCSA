@@ -1,0 +1,8 @@
+import { test, expect } from '@playwright/test';
+import * as now from './latency-taps';
+import * as before from './zz-taps-old';
+// a busy browser: every report of a tap comes 1.2 s late
+for (const [w, t] of [['old', before], ['new', now]] as const) for (const f of ['tapNotSafe', 'tapNotSafeWarm', 'tapHelpFromHome'] as const) test(`${w} ${f}`, async ({ page }) => {
+  await page.addInitScript(() => { const P = PerformanceObserver; (globalThis as any).PerformanceObserver = class extends P { constructor(cb: any) { super((l, o) => { const e = l.getEntries(); setTimeout(() => cb({ getEntries: () => e }, o), 1200); }); } }; });
+  expect((await t[f](page)).ms, 'reported').toBeGreaterThan(0);
+});

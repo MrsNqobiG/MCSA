@@ -151,3 +151,10 @@ Batch 3: join 243e97d9 (L817 missing answers) unchanged; operator said yes to ad
 ## 27 Dec 18:30 UTC (resumed)
 Batch 1 c6e3ab72 (L895: feel-craft, notifs-later waits). Waiting: helper/f279-note 397faead, join only when Helper 1 says proven for :354.
 Batch 2 add7b68d (gemini/parked-batch-2). Batch 3 4d615ea7. Small batch 4 = 1aa897c7 on NEW branch gemini/parked-batch-4 (old parked-small-batch-4 is out of date). 2da01ff8 left out: 256 commits, 65 db files; asked supervisor. F300/F304 go with batch 5. Log: L895-L897 used, next free L898.
+
+## PAUSED again, 27 Dec ~19:00 UTC. Nothing restarts until the operator says so (22:00 is not a go-ahead).
+- Batch 1 c6e3ab72: one red, expert-live-banner:34 in mobile-safari 3/3 (L965's test fault). Re-run is the supervisor's. Push nothing. If it goes red again: join 59d8f7aa and f83be384 into batch 1, push once.
+- Batch 2: parked 0ed02da1 = add7b68d + f83be384 + 59d8f7aa (tests only). On add7b68d: Tier 1 966 passed; Chromium half 1 841 passed; half 2 stopped at 661 of 812, none failed. Not run: rest of half 2, the 4 changed test files, Lighthouse, help speed.
+- Batch 3: parked with reported() (L898, WIP). First: put zzt/zz-late.spec.ts + zz-taps-old.ts (old taps) into tests/e2e, show old red / new green, then remove. Waits for e3b0729a from Helper 1. Then carry 0ed02da1 in.
+- Batch 4 gemini/parked-batch-4 1aa897c7: first run log-out-help-closed.spec.ts, with and without the tagOf import. F306's join and repair stay LAST; anything new goes before them. 59d8f7aa then comes from batch 2. 2da01ff8 is NOT ours: goes with the full build's stack.
+- Next free log number L899, then L1000.

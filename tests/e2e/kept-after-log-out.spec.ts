@@ -12,7 +12,7 @@ const PASS = 'correct horse battery', NOT_KEPT = 'Not sent — no connection, an
 type Held = { at?: boolean; go?: () => void };
 const ACTS = {
   help: { screen: 'crisis', path: '/api/crisis/tickets', press: (p: Page) => p.locator('[data-action="crisisNotSafe"]').click(), none: NOBODY },
-  checkin: { screen: 'home&overlay=checkin', path: '/api/checkin', press: (p: Page) => p.locator('[data-action="m.pickAndClose"]').nth(2).click(), none: NOT_KEPT },
+  checkin: { screen: 'home&overlay=checkin', path: '/api/checkin', press: async (p: Page) => { await p.locator('[data-action="m.pickAndClose"]').nth(2).click(); await p.locator('[data-action="checkIn"]').click(); }, none: NOT_KEPT },
   consent: { screen: 'privacy', path: '/api/consent', press: (p: Page) => p.locator('[data-action="c.toggle"]').nth(2).click(), none: NOT_KEPT }
 } as const;
 type Kind = keyof typeof ACTS;

@@ -186,6 +186,18 @@
       ]
     },
     {
+      "name": "Journal entries a man sent a professional",
+      "men": "Him. He picks what to send, or says no, and can stop it.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the one he sent them to, only while the man is in his care and has not stopped it. The journal itself is only on the man's phone.",
+      "doors": [
+        "expert/journal",
+        "expert/journal/[id]"
+      ]
+    },
+    {
       "name": "Tasks a professional set a man in his care",
       "men": "Him. He says yes or no, and can drop one any time.",
       "expert": "own",

@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 243,
+    "works": 247,
     "partly": 167,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 132,
+    "not-found": 128,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -1565,7 +1565,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts, tests/unit/access-prefs.test.ts (24 Dec 2026)",
-      "note": "F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built"
+      "note": "F13: his own journal works on the phone, with no signal too. F361: a professional can ask for entries, and he picks. Not checked here: a PIN lock is not built"
     },
     {
       "code": "BM-11",
@@ -1628,10 +1628,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/journal/send — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts",
+      "note": "F361: he says no without a reason, picks entries, or stops it for everybody. Waits for the clinician's and the lawyer's signature."
     },
     {
       "code": "BM-34",
@@ -1639,10 +1639,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/journal/send — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts",
+      "note": "F361: he ticks entries, cuts words, and sees exactly what goes before he sends. The rest never leaves his phone. Waits for the clinician's and the lawyer's signature. It needs signal: nothing waits on the phone to be sent"
     },
     {
       "code": "BM-42",
@@ -4543,10 +4543,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/journal — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts",
+      "note": "F361: only a man in his care, one open ask, once in 30 days. Waits for the clinician's and the lawyer's signature. A grootman has no way to ask"
     },
     {
       "code": "PR-49",
@@ -4554,10 +4554,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/journal/[id] — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts",
+      "note": "F361: only the one he sent it to, while the man is in his care and has not stopped it; every opening is logged first and the man sees it. Waits for the clinician's and the lawyer's signature. How long a copy is kept is open"
     },
     {
       "code": "PR-50",

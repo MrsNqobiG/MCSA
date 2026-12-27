@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision' | 'session_note';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision' | 'session_note' | 'journal_copy';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -49,12 +49,13 @@ const PURPOSE: Record<Kind, string> = {
   expert_registration: 'read your registration number, to verify you',
   shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
   session_note: 'opened the notes about your session', // F352 ⟦COPY-UNREVIEWED⟧
+  journal_copy: 'opened journal entries you sent', // F361 ⟦COPY-UNREVIEWED⟧
   supervision: 'read your messages with the on-call team, to support the professional who helps you', // F267 ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
 
 /** kinds that come from their own event, never from a `record.read` line. Every other kind with words above is shown: none can be forgotten (F160) */
-const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision', 'session_note'] satisfies Exclude<Kind, ReadKind>[]);
+const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision', 'session_note', 'journal_copy'] satisfies Exclude<Kind, ReadKind>[]);
 
 const READ_WINDOW_MS = 10 * 60_000;
 
@@ -70,7 +71,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
   const creds = (await getPool('operational').query(`SELECT id::text AS id FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows.map((r) => r.id as string);
   const asked = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.expert_questions WHERE asked_by = $1`, [accountId])).rows.map((r) => r.id as string);
   const { rows } = await getPool('audit').query(
-    `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what FROM audit.log
+    `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what, meta->>'reason' AS reason FROM audit.log
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
          OR (event_type IN ('clinical.decrypt', 'supervision.decrypt') AND lower(meta->>'ticketId') = ANY($2))
@@ -101,7 +102,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
       : r.event_type === 'supervision.decrypt' ? 'supervision'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
-      : r.event_type === 'note.decrypt' ? 'session_note'
+      : r.event_type === 'note.decrypt' ? (r.reason === 'journal' ? 'journal_copy' : 'session_note')
       : r.event_type === 'details.decrypt' ? 'shared_details'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';

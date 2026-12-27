@@ -35,6 +35,8 @@ export const FIELD_PURPOSES = Object.freeze([
   'session.note.ask', // ... what a man says is wrong in it, and the answer
   'grootman.task', // F157: the line of a task a grootman set, sealed to its row
   'pro.task', // F360: the line of a task a professional set, sealed to its row
+  'journal.ask', // F361: why a professional asks for journal entries
+  'journal.copy', // ... and the entries the man sent him
   'clinical.checkin.mood',
   'expert.registration',
   'auth.totp_secret',
@@ -42,7 +44,7 @@ export const FIELD_PURPOSES = Object.freeze([
 ] as const);
 export type FieldPurpose = (typeof FIELD_PURPOSES)[number];
 /** Purposes born after v2: no legitimate v1 row exists, so open() never tries the unbound v1 reader for them (#44). */
-const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content', 'expert.question.content', 'expert.answer.content', 'share.details', 'grootman.task', 'pro.task', 'session.note', 'session.note.ask', 'handover.note']);
+const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content', 'expert.question.content', 'expert.answer.content', 'share.details', 'grootman.task', 'pro.task', 'journal.ask', 'journal.copy', 'session.note', 'session.note.ask', 'handover.note']);
 
 const MAGIC = Buffer.from('MCS2', 'latin1');
 const IV_BYTES = 12;

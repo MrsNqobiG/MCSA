@@ -218,7 +218,7 @@
   }
 </script>
 
-<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted. No person and no AI reads it." /></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted." /></svelte:head>
 
 <HelpLink />
 <LookPage>
@@ -308,7 +308,7 @@
       </div>
     {/if}
   </section>
-  <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
+  <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/journal/send">A professional asks for entries</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
 </main>
 {/if}
 </LookPage>

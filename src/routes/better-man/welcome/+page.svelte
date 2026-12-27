@@ -10,7 +10,7 @@
 
   const lines = [
     'Learn something. Put it to work. Look back.',
-    'Your Plans and your journal stay on this phone, encrypted. Nobody else reads them.',
+    'Your Plans and your journal stay on this phone, encrypted. Nobody else reads them, unless you send a journal entry to a professional yourself.',
     'Help is always one tap away.'
   ];
 

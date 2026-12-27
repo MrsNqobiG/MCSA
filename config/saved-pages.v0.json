@@ -119,6 +119,7 @@
     "/bookings/confirmation": "his booking",
     "/bookings/details": "his booking and who has his name; never kept on the phone",
     "/privacy/details": "who can see his name and area; never kept on the phone",
+    "/journal/send": "what a professional asked him, and the entries he sent; never kept on the phone",
     "/bookings/notes": "what a professional wrote about him; never kept on the phone",
     "/bookings/handover": "what a professional wrote about him; never kept on the phone",
     "/bookings/questions": "his booking",

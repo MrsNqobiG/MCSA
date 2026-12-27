@@ -23,7 +23,7 @@ const kindOf = (id: string) => cfg.kinds.find((k) => k.id === id);
 const shown = (r: Row) => ({ id: r.id, kind: kindOf(r.kind)?.name ?? 'Task', line: open(WHAT, r.id, r.line_enc), day: r.on_day });
 
 /** Pairs of a man and a checked professional who are in care now. `$1` is one side's account. */
-const inCare = async (side: 'member_account_id' | 'expert_account_id', id: string) => (await op().query(
+export const inCare = async (side: 'member_account_id' | 'expert_account_id', id: string) => (await op().query(
   `SELECT m.id::text AS man, m.handle, p.id::text AS pro, p.handle AS by, max(b.starts_at) AS at FROM operational.bookings b
      JOIN operational.accounts m ON m.id = b.member_account_id AND m.deletion_requested_at IS NULL
      JOIN operational.accounts p ON p.id = b.expert_account_id AND p.role = 'expert' AND p.expert_status = 'verified' AND p.deletion_requested_at IS NULL

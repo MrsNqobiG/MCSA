@@ -188,6 +188,12 @@
       "group": "staff"
     },
     {
+      "file": "journal-share",
+      "name": "Journal entries a professional asks for",
+      "what": "How often he may ask, how much can be sent, what he is told, and the words a man says yes to.",
+      "group": "staff"
+    },
+    {
       "file": "pro-tasks",
       "name": "Tasks a professional sets a man in his care",
       "what": "What kinds of task there are, how many at once, how long after a session, and what he is told not to set.",

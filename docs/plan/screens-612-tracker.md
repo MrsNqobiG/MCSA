@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 243 |
+| works (checked) | 247 |
 | partly works | 167 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 132 |
+| not found in code | 128 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -29,12 +29,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 5 | 0 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 17 | 23 | 4 | 0 | 0 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 19 | 23 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 16 | 7 | 0 | 0 | 2 | 1 | 1 | 26 | 0 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 33 | 15 | 0 | 1 | 0 | 2 | 0 | 20 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 35 | 15 | 0 | 1 | 0 | 2 | 0 | 18 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 15 | 24 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -194,14 +194,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |
 | N94 | Challenge library | [D] changed | works (checked) | set by hand | /better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician) |
 | N95 | Challenge in progress (solo) | [D] changed | works (checked) | set by hand | /better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone |
-| N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts, tests/unit/access-prefs.test.ts (24 Dec 2026) — F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built |
+| N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts, tests/unit/access-prefs.test.ts (24 Dec 2026) — F13: his own journal works on the phone, with no signal too. F361: a professional can ask for entries, and he picks. Not checked here: a PIN lock is not built |
 | BM-11 | Journal entry (write and read) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: write, prompts, unsaved words kept, save, read, delete. F100: the phone reads an entry aloud with its own voice only. No voice input: on most phones that sends his voice to a company's servers, and the journal sends nothing |
 | BM-12 | Quiet help card (journal) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026), tests/unit/journal.test.ts — F98: the card shows on his phone only, with the help numbers on it (they show with no signal), a link to the help card and Not now. Call my net (N17) and My safety plan (N24) do not exist; wording CLINICIAN-UNSIGNED |
 | BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-14 | Export or delete journal | [D] keep | works (checked) | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — export to a file, delete one, delete all |
 | BM-15 | Backup choice (journal and goals) | [D] keep | not found in code | text search |  |
-| BM-33 | Journal request received | [D] NEW | not found in code | text search |  |
-| BM-34 | Choose entries to send | [D] NEW | not found in code | text search |  |
+| BM-33 | Journal request received | [D] NEW | works (checked) | set by hand | /journal/send — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: he says no without a reason, picks entries, or stops it for everybody. Waits for the clinician's and the lawyer's signature. |
+| BM-34 | Choose entries to send | [D] NEW | works (checked) | set by hand | /journal/send — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: he ticks entries, cuts words, and sees exactly what goes before he sends. The rest never leaves his phone. Waits for the clinician's and the lawyer's signature. It needs signal: nothing waits on the phone to be sent |
 | BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts — F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
 | N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
@@ -490,8 +490,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: confirm, or say he can't make it and the man is asked to pick another; L841: or offer another of his open times, booked only when the man says yes. No SMS reminders |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | works (checked) | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/e2e/booking-not-met.spec.ts, tests/tier1/booking-expert.test.ts, tests/tier1/booking-not-met.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator) |
 | PR-24 | Details he shared with you | [D] changed | partly works | set by hand | /expert/bookings/[id] — see N28 — F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built) |
-| PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
-| PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
+| PR-48 | Request journal entries | [D] NEW | works (checked) | set by hand | /expert/journal — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only a man in his care, one open ask, once in 30 days. Waits for the clinician's and the lawyer's signature. A grootman has no way to ask |
+| PR-49 | Shared journal entries | [D] NEW | works (checked) | set by hand | /expert/journal/[id] — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only the one he sent it to, while the man is in his care and has not stopped it; every opening is logged first and the man sees it. Waits for the clinician's and the lawyer's signature. How long a copy is kept is open |
 | PR-50 | Set a task (pro) | [D] NEW | works (checked) | set by hand | /expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts — F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal |
 | PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
 | PR-25 | Before the session | [P] changed | not found in code | text search |  |

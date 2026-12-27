@@ -1,8 +1,7 @@
 <!-- BM-13 · Journal privacy (first-use notice and privacy page) [D] (Screens List §3; Δ015). Reviewed and rebuilt from Gemini
      batch 13, 19 Dec 2026. Every line is a fact about the journal as built (config/journal.v0.json; journal-store.js;
      MockupApp wipeDevice → wipeAllPrivate at log-out). Removed on review: promises about features that do not exist
-     (encrypted backup, a pro asking to read entries, a PIN) and a plain localStorage "seen" flag. The decided line about a pro
-     asking for entries (Δ015, wording lawyer-checked UNSIGNED) is listed as not built rather than promised. -->
+     (encrypted backup, a PIN) and a plain localStorage "seen" flag. A pro asking for entries (Δ015): F361. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -18,6 +17,7 @@
   <section class="panel">
     <ul>
       <li>{PRIVACY_NOTE}</li>
+      <li>A professional who works with you can ask for entries. You pick what to send, or say no. <a href="/journal/send">See who asks, and stop it</a></li>
       <li>{CHECK_NOTE}</li>
       <li>{BACKUP_LINE}</li>
       <li>On most Android phones with MCSA installed, you can share words or a link from another app into your journal. They go into the box on this phone, not to MCSA, and nothing is saved until you tap Save.</li>

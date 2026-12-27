@@ -4956,7 +4956,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 **ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
 - **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
-- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+- **Author email:** L370 re-committed under 131915232+MrsNqobiG@users.noreply.github.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
 
 ## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
@@ -8949,6 +8949,12 @@ GUARD: `tests/tier1/triage-edges.test.ts`
 - **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
 - **26 Dec, from L842:** in Firefox a store that a page left still opening is emptied, not deleted. The check lets a store off only with the app's own "emptied" mark and nothing else in any table. Until F276 is in, the queue alone may also have an unused key beside the mark. One shared helper should then replace this one and the one in `slow-log-out.spec.ts`.
 GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L884), `tests/e2e/week-checkins.spec.ts`
+## L825, second part — every browser runs in three parts (27 Dec 2026)
+**Limits first:** checked here with the real test lists and the report job's own script; no full CI run has used it yet. It gives room, it does not make a sign-up cheaper: every new test that signs somebody up still counts. The sign-ups of the last part were counted here, in Chromium (356) and WebKit (341); the other parts were not. The two parts before it share what is left, about 330 on mobile-chrome, so none can be fuller. The parts are still cut by number of tests, so they are not even. Four more browser jobs run per push, each with its own setup.
+- **DEFECT:** on `4b681bb8` all 742 tests of Chromium 2/2 passed and the job was stopped: 484 sign-ups on one server, over the 480 (L765). The log-out tests added since `0149a8b6` brought it from 450 to 484; mobile-chrome's second part stood at 478, WebKit's and mobile-safari's at 476. A re-run could not help.
+- **Fix:** Chromium, mobile-chrome, WebKit and mobile-safari run in three parts, as Firefox does. The 480, the test scale (20) and all tests are unchanged. The report reads all fifteen parts and expects 64 successful steps instead of 52 (65 exist).
+- **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,490, Firefox and mobile-chrome 1,468, WebKit and mobile-safari 1,459). The report's own steps, taken out of the workflow and run here, pass on the whole and fail on each of the fifteen parts when it is gone.
+GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
 
 ## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
 **Limits first:** Firefox itself was not run here. The cause was shown in Chromium with Firefox's name, which turns on the same code in the app; that CI's two failures were this is read from that.

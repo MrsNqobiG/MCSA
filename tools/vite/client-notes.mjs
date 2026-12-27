@@ -15,17 +15,32 @@ export const NOTES = {
   'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status'],
   'notifications.v0.json': ['_note', 'status', 'roomsNeverNamedNote', 'lockScreenLineNote'],
   // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
-  'better-man-tools.v0.json': ['_refs'],
-  'better-man-more.v0.json': ['_refs'],
-  'crews-community.v0.json': ['_refs'],
+  'better-man-tools.v0.json': ['_refs', 'source', 'status', 'patterns._note'],
+  'better-man-more.v0.json': ['_refs', 'status'],
+  'crews-community.v0.json': ['_refs', 'status', 'crews.themes.4.closedWhy'],
   'firesides-challenges.v0.json': ['_refs'],
   'majita-part2.v0.json': ['_refs'],
-  'majita.v0.json': ['_refs'],
-  'onboarding-part2.v0.json': ['_refs'],
-  'onboarding.v0.json': ['_refs'],
-  'posts-rally-wins.v0.json': ['_refs'],
-  'profile-settings.v0.json': ['_refs'],
-  'settings-account.v0.json': ['_refs']
+  'majita.v0.json': ['_refs', 'status'],
+  'onboarding-part2.v0.json': ['_refs', 'status', 'n100.limits.status'],
+  'onboarding.v0.json': ['_refs', 'status'],
+  'posts-rally-wins.v0.json': ['_refs', 'status'],
+  'profile-settings.v0.json': ['_refs', 'status', 'n27._whatCounts'],
+  'settings-account.v0.json': ['_refs', 'status'],
+  // L1201: which source it came from and who still has to sign: no page shows it, and every phone was saving it
+  'firesides.v0.json': ['status', 'operatorDecisions', 'consent.status', 'words.sources'],
+  'bookings-flow.v0.json': ['source', 'status'],
+  'system-resilience.v0.json': ['source', 'status'],
+  'better-man-core.v0.json': ['source', 'status'],
+  'tools.v0.json': ['source', 'status', 'copyStatus', 'afterwards.keptNoteStatus', 'tools.1.stepsStatus'],
+  'plans.v0.json': ['source', 'status', 'cosign.brother.status'],
+  'grootman.v0.json': ['source', 'status', 'tasks._note', 'checkIn._note', 'notBuilt'],
+  'goals.v0.json': ['source', 'status', 'notBuilt'],
+  'week-checkins.v0.json': ['status'],
+  'booking-followups.v0.json': ['source', 'status', 'share._note'],
+  'brotherhood-map.v0.json': ['status', 'minProvinceCountStatus', 'roundToStatus'],
+  'safety-plan.v0.json': ['source', 'status'],
+  'walls.v0.json': ['_note'],
+  'journal.v0.json': ['source', 'status']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

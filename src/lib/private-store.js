@@ -52,8 +52,8 @@ function moved() {
   return true;
 }
 if (typeof window !== 'undefined') {
-  addEventListener('storage', (e) => { if (e.key === WHOSE || e.key === MARK || e.key === null) moved(); });
-  addEventListener('pageshow', (e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
+  addEventListener('storage', (/** @type {StorageEvent} */ e) => { if (e.key === WHOSE || e.key === MARK || e.key === null) moved(); });
+  addEventListener('pageshow', (/** @type {PageTransitionEvent} */ e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
 }
 
 /** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below). @param {string} tag */

@@ -26,8 +26,6 @@ const MAY_STAY: Record<string, string> = {
   'clinical.worries.claimed_by': 'staff: who holds the worry; one who leaves gives it back (F311)', 'clinical.worries.told_to': 'staff: whose phones were told',
   'clinical.worries.ask_id': 'its own number for one question, not a person; the row goes with the man it is about', 'clinical.worries.ticket_id': 'the request his yes opened; the row goes with the man it is about',
   'clinical.review_items.ticket_ref': 'the request opened from his post; the row goes with him, so a request that stays can not be traced back to it',
-  'operational.ended_shares.owner_id': 'his own title of what he shared; a trigger removes it with the account (0182), in the last test here',
-  'operational.ended_shares.plan_ref': 'a plan on his phone; the row goes with him',
   'operational.lockdowns.started_by': 'staff: who locked the records', 'operational.lockdown_unlocks.admin_id': 'staff: who unlocked them',
   'operational.staff_holds.account_id': 'staff: whose reads were held', 'operational.staff_holds.released_by': 'staff: who released them',
   'operational.staff_notices.target_ref': 'the post or comment a notice is about; the notice goes with him',

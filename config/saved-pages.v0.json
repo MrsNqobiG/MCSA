@@ -109,6 +109,7 @@
     "/avatar/do-over/vote"
   ],
   "needsSignal": {
+    "/settings/app-icon": "counts only when he adds the app to his home screen, which needs signal",
     "/ask-expert": "a question goes to a pro",
     "/ask-expert/[id]": "an answer from a pro",
     "/ask-expert/mine": "answers from pros",

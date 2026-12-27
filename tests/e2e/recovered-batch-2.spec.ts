@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PARTS } from '../../src/lib/offline-ready';
 import AxeBuilder from './axe';
+import { pressInView } from './targets';
+import { readFile } from 'node:fs/promises';
 
 /** G34: MS-05 conversation info, N32 notifications, ON-03 ready without signal, ST-16 backup — recovered from Gemini. */
 async function shell(page: Page, code: string) {
@@ -162,4 +164,24 @@ test('ST-16: reached from the journal, says there is no backup, and offers nothi
   await expect(page.getByRole('switch')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /turn on/i })).toHaveCount(0);
   await shell(page, 'ST-16');
+});
+
+test('ST-16: his goals go into a file on his phone, with the days and what he wrote; nothing is sent (L1121)', async ({ page }) => {
+  await page.goto('/settings/backup');
+  const save = page.getByRole('button', { name: 'Save my goals to a file' });
+  await pressInView(save); await expect(page.locator('main')).toContainText('No goals on this phone, so there is nothing to save.');
+  await page.goto('/goals');
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Fatherhood & relationships').check();
+  await page.getByRole('button', { name: '15 minutes of phone-free time with my child' }).click();
+  await page.getByLabel('When (a time or a place)').fill('after supper');
+  await page.getByLabel('I will (one tiny step)').fill('put my phone in the kitchen');
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
+  await page.getByRole('button', { name: 'Done today' }).click(); await expect(page.getByText('Today: done.')).toBeVisible();
+  await page.goto('/settings/backup');
+  const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+  const file = page.waitForEvent('download'); await pressInView(save);
+  const text = await readFile((await (await file).path())!, 'utf8');
+  expect(text).toContain('1 goal.'); expect(text).toContain('When after supper, I will put my phone in the kitchen.'); expect(text).toMatch(/\d{4}-\d\d-\d\d: done/);
+  await expect(page.locator('main')).toContainText('my-goals.txt'); expect(sent).toEqual([]);
 });

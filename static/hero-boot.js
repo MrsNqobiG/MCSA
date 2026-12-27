@@ -28,3 +28,7 @@ try {
     if (at && at.getAnimations) at.getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.updatePlaybackRate(8); });
   }, { passive: true });
 });
+/* ST-24 (L1120): he picked the plain name and icon (/settings/app-icon), so what his phone adds to the home screen is that one. */
+try {
+  if (localStorage.getItem('mcsa.icon.v1') === 'plain') document.querySelector('link[rel="manifest"]').href = '/plain.webmanifest';
+} catch (e) { /* storage blocked: nothing was picked */ }

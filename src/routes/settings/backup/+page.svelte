@@ -4,6 +4,28 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import StillClearing from '$lib/StillClearing.svelte';
+
+  // L1121: his goals in a file he keeps himself, made here from what this phone keeps; nothing is sent
+  let said = $state(''), failed = $state(false), busy = $state(false);
+  async function saveGoals() {
+    if (busy) return;
+    busy = true; said = ''; failed = false;
+    try {
+      const [{ loadGoals, loadPlanJournals }, { goalsText }] = await Promise.all([import('$lib/goals-store.js'), import('$lib/goals-export.js')]);
+      const r = await loadGoals(), rows = await Promise.all(r.goals.sort((a, b) => a.goal.created - b.goal.created).map(async ({ id, goal }) => ({ goal, journals: await loadPlanJournals(id) })));
+      const lost = r.unreadable ? ` This phone could not read ${r.unreadable} of them, so ${r.unreadable === 1 ? 'it is' : 'they are'} not in the file.` : '';
+      if (!rows.length) said = r.unreadable ? 'No file was made.' + lost : 'No goals on this phone, so there is nothing to save.';
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([goalsText(rows)], { type: 'text/plain;charset=utf-8' })); a.download = 'my-goals.txt';
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30_000); // slow phones need time to read it
+        said = 'Your goals file should download now: my-goals.txt.' + lost;
+      }
+    } catch { failed = true; }
+    busy = false;
+  }
 </script>
 
 <svelte:head><title>Back up my journal and goals · Settings</title></svelte:head>
@@ -25,9 +47,11 @@
 
     <section class="panel" aria-labelledby="st16-copy">
       <h2 id="st16-copy">Keep a copy yourself</h2>
-      <p>You can export your journal to a file. The file is plain text: anyone who opens it can read it, so keep it somewhere private.</p>
+      <p>You can save each to a file. The files are plain text: anyone who opens them can read them, so keep them somewhere private. MCSA can't put them back in the app.</p>
       <a class="lk-btn wide" href="/journal">Open my journal to export</a>
-      <p>Goals can't be exported yet.</p>
+      <button type="button" class="lk-btn ghost wide" data-action="st16.goals" disabled={busy} onclick={saveGoals}>{busy ? 'Getting your goals…' : 'Save my goals to a file'}</button>
+      <p role="status" aria-live="polite">{said}</p>
+      {#if failed}<p role="alert"><StillClearing stores={['mcsa-goals']}>This phone could not open your goals, so no file was made. Nothing was changed.</StillClearing></p>{/if}
     </section>
 
     <p>A goal you shared with your grootman is also kept by MCSA, so he can see it.</p>

@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 167 |
-| partly works | 81 |
-| demo only | 231 |
+| partly works | 82 |
+| demo only | 230 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -30,7 +30,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 15 | 16 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| §6 Profile and Settings | 25 | 16 | 15 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
@@ -360,7 +360,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-26 | Research prompt (micro-survey) | [D] NEW | demo only | set by hand | /demo/research-question — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-14 | Your data helped | [P] keep | demo only | set by hand | /demo/research-helped — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-15 | Today's mood on the map | [D] changed | demo only | set by hand | /demo/mood-map — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
+| ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup; his journal and (L1121) his goals can each be saved to a file. No backup service exists: where such a copy would be kept, and whether he can lose the key to it, is not decided |
 | ST-17 | Dead-zone forecast | [D] keep | demo only | set by hand | /settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — nothing records sync times, so no switch; says what works now |
 | ST-18 | Who can see my details | [P] keep | demo only | set by hand | /demo/my-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N33 | Access log | [P] changed | works (checked) | set by hand | /privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed |
@@ -370,8 +370,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no code checker, so no code box |
 | ST-21 | PIN and quick exit | [D] changed | demo only | set by hand | /demo/pin-and-exit — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row, the PIN's too (L1101); quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
-| ST-24 | Choose an app icon | [D] NEW | demo only | set by hand | /demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row, the PIN's (L1101) and the icon's (L1120) too; quick exit and leave-no-trace are not built, so no 'all done' line |
+| ST-24 | Choose an app icon | [D] NEW | partly works | set by hand | /settings/app-icon — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (chromium, 27 Dec 2026) — L1120: real for an app he has not added yet; Chrome reads the name and icon he picked. Not tried on a real phone, and one already on the home screen may keep its icon: the page says both |
 | N39 | Devices and sessions | [P] keep | partly works | set by hand | Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026) — F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md) |
 | N40 | Change passphrase / new recovery codes | [P] changed | partly works | set by hand | /recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts — a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase |
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |

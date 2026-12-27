@@ -29,8 +29,14 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
+/** ST-24 (L1120): the plain icon, for a man who would rather it did not say MCSA: a page with four written lines, inside the safe zone.
+ *  Left, right, top and height, as parts of the canvas. */
+const LINES = [[0.28, 0.72, 0.29], [0.28, 0.72, 0.42], [0.28, 0.72, 0.55], [0.28, 0.54, 0.68]], THICK = 0.05;
+/** @param {number} x @param {number} y */
+const written = (x, y) => LINES.some(([l, r, t]) => x >= l && x <= r && y >= t && y <= t + THICK);
+
 /** size px; `safe` = fraction of the canvas the motif may use (maskable icons keep it inside the 80% safe zone) */
-export function drawIcon(size, { safe = 0.92, rounded = true } = {}) {
+export function drawIcon(size, { safe = 0.92, rounded = true, plain = false } = {}) {
   const raw = Buffer.alloc((size * 4 + 1) * size);
   const c = (size - 1) / 2;
   const R = (size / 2) * safe * 0.62, w = Math.max(2, size * 0.075); // the ring
@@ -46,7 +52,7 @@ export function drawIcon(size, { safe = 0.92, rounded = true } = {}) {
       }
       const d = Math.hypot(x - c, y - c);
       const ring = Math.abs(d - R) <= w / 2;
-      const col = ring ? RING : GROUND;
+      const col = plain ? (written(x / size, y / size) ? GROUND : RING) : ring ? RING : GROUND;
       const o = y * (size * 4 + 1) + 1 + x * 4;
       raw[o] = col[0]; raw[o + 1] = col[1]; raw[o + 2] = col[2]; raw[o + 3] = inside ? 255 : 0;
     }
@@ -60,6 +66,8 @@ export function drawIcon(size, { safe = 0.92, rounded = true } = {}) {
 export function svgIcon() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="${palette.INK}"/><circle cx="50" cy="50" r="28.5" fill="none" stroke="${palette.TINT}" stroke-width="7.5"/></svg>\n`;
 }
+
+const svgPlain = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="${palette.TINT}"/>${LINES.map(([l, r, t]) => `<rect x="${Math.round(l * 100)}" y="${Math.round(t * 100)}" width="${Math.round((r - l) * 100)}" height="${THICK * 100}" fill="${palette.INK}"/>`).join('')}</svg>\n`;
 
 /** /favicon.ico, which browsers ask for by themselves: the 192 px icon in an ICO wrapper (a PNG inside an ICO is standard) */
 export function favicon() {
@@ -77,6 +85,10 @@ export const FILES = {
   'icon-512.png': () => drawIcon(512),
   'icon-maskable-512.png': () => drawIcon(512, { safe: 0.8, rounded: false }),
   'icon.svg': () => Buffer.from(svgIcon()),
+  'plain-192.png': () => drawIcon(192, { plain: true }),
+  'plain-512.png': () => drawIcon(512, { plain: true }),
+  'plain-maskable-512.png': () => drawIcon(512, { plain: true, rounded: false }),
+  'plain.svg': () => Buffer.from(svgPlain()),
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {

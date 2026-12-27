@@ -1,6 +1,6 @@
 <!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-22 Shared phone check-up (first drafted by Gemini, batch 11; recovered 22 Dec 2026, G36). Each row says what is true on
-     this phone now. No "all done" line: quick exit, a neutral icon and leave-no-trace are not
+     this phone now. No "all done" line: quick exit and leave-no-trace are not
      built, so the page never tells a man his phone is safe to share. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -8,13 +8,14 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { readStoredPin } from '$lib/pin-lock.js';
+  import { iconPicked } from '$lib/app-icon.js';
   import { look } from '$lib/look/mode.svelte.js';
 
   let mounted = $state(false);
-  let pin = $state(false);
+  let pin = $state(false), icon = $state('mcsa');
   let soundOn = $state(false); // the saved switch only: this page must not be able to play a sound (sound-gate.test.ts)
   onMount(() => {
-    pin = Boolean(readStoredPin());
+    pin = Boolean(readStoredPin()); icon = iconPicked();
     try { soundOn = localStorage.getItem('mcsa.sound.v1') === 'on'; } catch { /* storage blocked: sounds are off too */ }
     mounted = true;
   });
@@ -24,7 +25,8 @@
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
     { id: 'lock', title: 'Lock screen', now: 'Nothing is sent there today.', href: '/messages/lock-preview' },
     { id: 'files', title: 'Files you save', now: 'Your data file and a journal export stay on the phone after you log out. Delete them yourself.', href: '/settings/download-data' },
-    { id: 'pin', title: 'App PIN', now: pin ? 'On. MCSA asks for it when it opens, and after a minute away.' : 'Off. Anyone who opens MCSA on this phone sees what you see.', href: '/lock/pin' }
+    { id: 'pin', title: 'App PIN', now: pin ? 'On. MCSA asks for it when it opens, and after a minute away.' : 'Off. Anyone who opens MCSA on this phone sees what you see.', href: '/lock/pin' },
+    { id: 'icon', title: 'Name and icon', now: icon === 'plain' ? 'You picked Notes. It counts from the next time you add the app to your home screen.' : 'MCSA. You can have it called Notes instead.', href: '/settings/app-icon' }
   ]);
 </script>
 
@@ -43,7 +45,7 @@
       </ul>
     {:else}<p role="status">Checking this phone…</p>{/if}
     <p>MCSA can't block screenshots, and anyone holding your unlocked phone can open your browser.</p>
-    <p class="small">Not available yet: quick exit, a neutral app icon, and an app that leaves no trace.</p>
+    <p class="small">Not available yet: quick exit, and an app that leaves no trace.</p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
   </main>
 </LookPage>

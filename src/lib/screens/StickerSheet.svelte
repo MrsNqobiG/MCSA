@@ -26,7 +26,7 @@
   .sheet { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 24px; border-radius: var(--lk-radius-card) var(--lk-radius-card) 0 0; background: var(--t-page); box-shadow: inset 0 1px 0 var(--lk-hair), 0 -20px 60px -20px color-mix(in srgb, var(--z-ink) 50%, transparent); max-height: 82%; overflow-y: auto; overscroll-behavior: contain; }
   .sheet > * { flex: none; }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--rel-sm); }
-  .top .lk-title { flex: 1 1 min(100%, calc(150px * var(--lk-a))); font-size: calc(28px * var(--lk-a)); line-height: 1.04; }
+  .top .lk-title { flex: 1 1 min(100%, calc(150px * var(--lk-a))); font-size: min(calc(28px * var(--lk-a)), 11vw); line-height: 1.04; }
   .tabs { display: flex; flex-wrap: wrap; column-gap: 12px; border-block: 1px solid var(--lk-hair); }
   .tabs button { min-height: 48px; min-width: 48px; padding: 0; border: 0; background: none; color: var(--t-muted); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); text-align: left; }
   /* picked: ink, bold and underlined, so it never rests on colour */

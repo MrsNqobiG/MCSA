@@ -71,3 +71,25 @@ test('on a usual phone all eight stickers show at once; the keyboard picks a cat
   await expect(sheet.locator('.recent button')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Close' }).click(); await expect(sheet).toHaveCount(0);
 });
+
+test("largest text on a small phone: the first sticker is within one screen, and the keyboard reaches all eight and Close", async ({ page }) => {
+  await start(page, "light", "saver", 2, 320);
+  await page.goto("/?screen=room&overlay=sticker");
+  const sheet = page.getByRole("dialog", { name: "Answer without words" }), stickers = sheet.locator('[data-action="s.send"]');
+  await expect(stickers).toHaveCount(8); await settled(page);
+  const down = await sheet.evaluate((e) => e.querySelector('[data-action="s.send"]')!.getBoundingClientRect().top - e.getBoundingClientRect().top + e.scrollTop);
+  expect(down, "how far down the sheet the first sticker starts").toBeLessThan(700);
+  await sheet.getByRole("button", { name: "Close" }).focus();
+  const reached: string[] = [];
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.press("Tab");
+    const at = page.locator(":focus"); await expect(at).toBeInViewport({ ratio: 0.99 });
+    reached.push((await at.textContent())!.trim());
+  }
+  expect(reached).toEqual([...CATEGORIES, ...Array.from({ length: 8 }, (_, i) => "I hear you · " + (i + 1))]);
+  for (let i = 0; i < 15; i++) await page.keyboard.press("Shift+Tab");
+  const close = sheet.getByRole("button", { name: "Close" }); await expect(close).toBeFocused(); await expect(close).toBeInViewport({ ratio: 0.99 });
+  await sheet.hover(); await page.mouse.wheel(0, 3000); await expect(stickers.last()).toBeInViewport({ ratio: 0.99 });
+  await page.mouse.wheel(0, -3000); await expect(close).toBeInViewport({ ratio: 0.99 });
+  await close.press("Enter"); await expect(sheet).toHaveCount(0);
+});

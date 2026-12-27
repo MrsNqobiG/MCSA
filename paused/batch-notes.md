@@ -147,3 +147,5 @@ Batch 3: join 243e97d9 (L817 missing answers) unchanged; operator said yes to ad
 **Batch 2 = 4f1c8e7f (gemini/parked-batch-2).** Size 139.39, unit 2,498, 27 audits, post-offline 70/70. Tier 1 had only started; Chromium, Lighthouse, help speed not run.
 **Batch 3 = 6c757c48 (gemini/parked-batch-3)** on 4f1c8e7f, with 243e97d9 and notes-off-phones e3b0729a. Size 138.14, unit 2,616, 27 audits. Hand-settled: MockupApp.svelte, wire.js, onboarding-part2.js, heavy-words.js (values by name, behaviour of batch 3), client-copy.mjs, first-visit-notes.test.ts (n23 lineNote/smsNote are words he reads). No Tier 1, no browsers.
 **Next:** the two test repairs on batch 1, push, carry them into 2 and 3, then b2full.sh. Then small batch 4.
+
+**Third red on 9361554e, Firefox 3/3:** `slow-log-out.spec.ts:354` (F279), same message as :332, also right after leftOpen(). Told the supervisor. helper/f279-note 85e14595 would cover both; prove it in Firefox, then join it with the two test repairs. All other browser parts green.

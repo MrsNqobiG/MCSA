@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026, PAUSED (older cloud session, on the pause passed on by the supervisor)
+- **Limits first:** nothing of mine is gated clean, and no code is pushed or merged. All three branches are committed **only inside this cloud session**: if its machine is cleared, they are lost. An ungated push needs the operator's own yes (their standing rule; the pause message came through another session), so I have asked them.
+- Stopped: my measuring runs. No tests, servers or timers of mine are running.
+- **`wip/field-key-rotation-main` `c9aa506e` (L942):** gate 4 BLOCK (59); its fixes are committed. Full run 3,460 passed, 1 failed (test fault, fixed, passes alone). Audits 27 of 27. The new page test passed in Chromium, phone Chrome and WebKit. Not done: test-strength measure (jobs 2 to 13 of 13), full browser set, gate 5.
+- **`claude/session-lookup-honest` `3e8b1e5f` (L941, L943, L945, L946, L948, L949):** gate 2 BLOCK stands. Changed parts score 92.3 to 100 for test strength, except the help request (89.7 and 88.9; tests added since, not measured again) and the help request route (88.5; not looked into). Not done: full run, audits, browsers, gate 3.
+- **`wip/stuck-phone-alerts` `e0181343` (L951):** built on the sign-in branch (which has moved on by one test commit), migration 0191. Its own tests passed. The unused-code check now passes: its failure was two worktrees sharing one settings file. Not done: full run, measures, two more browsers, gate.
+- **First thing on resuming:** key branch: finish the measure, then browsers, then gate 5. Then the sign-in branch's full run and gate 3, then L951.
+
 # Crisis and security: 27 Dec 2026, late (cloud session) — key branch gate 4 = BLOCK; its fixes are committed; stuck-request phone alerts built
 - **Limits first:** nothing of mine is gated clean, pushed or merged. `wip/field-key-rotation-main` (L942): gate 4 said **BLOCK**, 59 findings, most of them documents that said more than is true. `claude/session-lookup-honest`: gate 2 **BLOCK** stands. Firefox cannot run here.
 - Key branch after the fixes: 3,460 tests passed, 1 failed (its own test read a clock digit as a key number; fixed, passes alone); audits 27 of 27; 91.6% of changed statements. Test-strength measure, all browsers and gate 5 come next.

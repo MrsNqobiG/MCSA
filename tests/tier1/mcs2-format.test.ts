@@ -142,6 +142,11 @@ describe('MCS2 format (Tier 1)', () => {
     expect(() => m.seal('auth.totp_secret', ROW, 'x')).toThrow('no field key configured');
   });
 
+  it('with no CLINICAL_FIELD_KEY the old writer refuses, and says which setting is missing', async () => {
+    const m = await load({});
+    expect(() => m.encryptField('x')).toThrow('CLINICAL_FIELD_KEY not configured');
+  });
+
   it('legacy v1 values open while allowed, from encryptField and from the seed tool layout', async () => {
     for (const setting of [undefined, 'true']) {
       const m = await load({ CLINICAL_FIELD_KEY: LEGACY, ALLOW_LEGACY_FIELD_FORMAT: setting });
@@ -196,6 +201,7 @@ describe('MCS2 format (Tier 1)', () => {
     expect(m.isCurrent('grootman.goal.title', ROW, m.encryptField('synthetic')), 'v1').toBe(false);
     expect(m.isCurrent('grootman.goal.title', ROW, Buffer.from('MCS2')), 'a bare header').toBe(false);
     expect(m.isCurrent('grootman.goal.title', ROW, 'MCS2\u0001' as unknown as Buffer), 'not a Buffer').toBe(false);
+    expect(m.isCurrent('grootman.goal.title', ROW, new Uint8Array(one) as unknown as Buffer), 'the same bytes, not a Buffer').toBe(false);
     const forged = Buffer.from(one); forged[4] = 2; // claims the other key in the ring
     expect(m.isCurrent('grootman.goal.title', ROW, forged)).toBe(false);
     const next = await load({ ...ring, FIELD_ACTIVE_KEY_ID: '2' });

@@ -57,6 +57,14 @@ describe('the stored mood gives nothing away by its size (Tier 1)', () => {
 
   it('a mood longer than the padded width is refused, never stored at a size that gives it away', async () => {
     const { sealMood } = await load();
-    expect(() => sealMood(ROW, 'x'.repeat(64))).toThrow();
+    expect(() => sealMood(ROW, 'x'.repeat(17))).toThrow('mood id does not fit the padded width');
+    expect(() => sealMood(ROW, 'x'.repeat(64))).toThrow('mood id does not fit the padded width');
+    expect(() => sealMood(ROW, 'ok\0')).toThrow('mood id does not fit the padded width'); // its own NUL would be lost on reading
+  });
+
+  it('one that fills the width exactly is stored and reads back; only the padding at the end is taken off', async () => {
+    const { sealMood, openMood } = await load();
+    expect(openMood(ROW, sealMood(ROW, 'x'.repeat(16)))).toBe('x'.repeat(16));
+    expect(openMood(ROW, oldRow('a\0b\0\0'))).toBe('a\0b');
   });
 });

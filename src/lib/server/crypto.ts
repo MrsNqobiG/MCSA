@@ -109,7 +109,7 @@ function openV2(purpose: FieldPurpose, rowRef: string, blob: Buffer): string | n
  */
 export function isCurrent(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
   checkBinding(purpose, rowRef);
-  return Buffer.isBuffer(blob) && blob.length > MAGIC.length && blob[MAGIC.length] === keyRing().active && openV2(purpose, rowRef, blob) !== null;
+  return Buffer.isBuffer(blob) && blob[MAGIC.length] === keyRing().active && openV2(purpose, rowRef, blob) !== null;
 }
 
 /** Tries MCS2, then v1 (a v1 value can start with "MCS2" by chance; GCM makes a wrong parse fail safely). */

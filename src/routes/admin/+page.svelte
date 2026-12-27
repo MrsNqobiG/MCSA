@@ -97,7 +97,7 @@
     font-family: 'DM Sans', system-ui, sans-serif; color: var(--w-paper); }
   .adm-eyebrow { font-family: 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 0.16em; font-size: 12px; color: var(--w-ember-text); margin: 18px 0 0; }
   .adm-h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 40px; line-height: 1; margin: 0.12em 0 0; }
-  .adm-lede { color: var(--w-sand); font-size: 15px; margin: 0.5em 0 0; }
+  .adm-lede { color: var(--w-sand); font-size: calc(15px * var(--access-text, 1)); margin: 0.5em 0 0; }
   .adm-lab { font-family: 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 0.16em; font-size: 11px; color: var(--w-muted); font-weight: 700; margin: 30px 0 2px; }
   .adm-rows { list-style: none; padding: 0; margin: 0; }
   .adm-row { display: flex; align-items: center; gap: 14px; padding: 16px 2px; border-bottom: 1px solid var(--t-line); text-decoration: none; color: inherit; min-height: 48px; }

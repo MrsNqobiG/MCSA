@@ -18,7 +18,9 @@ test('the admin page says who urgent requests go to when nobody takes them, at 3
   await expect(line).toHaveAttribute('data-clinical-lead', state);
   await expect(line).toHaveText(SAYS[state]);
   for (const size of [1, 2]) {
-    await page.evaluate((s) => { document.documentElement.style.setProperty('--access-text', String(s)); document.documentElement.style.fontSize = `${s * 100}%`; }, size);
+    await page.evaluate((s) => localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: s })), size); // the app's own setting
+    await page.reload();
+    await expect.poll(() => line.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), { message: 'the line grows with it' }).toBe(15 * size);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `text x${size}: no sideways scroll`).toBe(true);
     if (process.env.SHOTS) { await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/lead-${state}-${size}-${info.project.name}.png` }); }
   }

@@ -8178,6 +8178,7 @@ GUARD: `tests/e2e/claim-repeat.spec.ts`
 - The lead must have a phone set up for alerts, like any other staff account. The admin page says when they have none; nothing else chases it.
 - If the server cannot read the staff accounts at all, no alert run can plan anything, for the admins either. That was so before.
 - The new admin and professional wording is ⟦COPY-UNREVIEWED⟧.
+- The chosen text size reaches this line and the other plain lines on `/admin`, not the page's lists, which have fixed sizes as before.
 
 The operator asked for this to be "a variable for the app". `src/lib/server/clinical-lead.ts` is the one place that reads it. The value is the account's own id, not a handle: a handle can be taken by somebody else once its account is gone.
 - Empty: an urgent request nobody takes goes to the active admins, exactly as before, and the staff pages that mention the lead say none is named yet.

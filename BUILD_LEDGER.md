@@ -8219,6 +8219,24 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/e2e/log-out-help-closed.spec.
 - **The queue's copy already agreed:** `flush()` compares the copy with the man signed in and deletes another man's unsent, and MCSA refuses one that says it is another man's (409, L94). Only the open page's own road was wrong.
 GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
 
+### F310 — Just signed in, no signal: the phone did not know him, or took him for the last man (27 Dec 2026)
+**Limits first:**
+- He must have reached MCSA once: the sign-in answer itself carries the mark. With cookies blocked there is no sign-in either.
+- "I'm not safe" pressed before the app itself is running (F63) is still asked about only when signal is back, if that is soon enough.
+- The request waits on the phone until there is signal, as every kept request does. The numbers are there all the time.
+- A signed-out answer that comes late, from another tab, can take the new mark away. Then it is as it was before this change.
+- One more cookie, with the same short hash as `mcsa_named`. That one could not be used: his private stores need it also after his sign-in has ended. Approved by the operator, 27 Dec 2026 ("Allow the cookie"), and in the device storage policy. It lives 12 hours at most, as long as a sign-in can, and a page reads it itself because with no signal there is no server to ask.
+- If his sign-in was ended on MCSA's side while the app was closed, and somebody else opens it with no signal, that person is asked and what he keeps is under the first man. That was already so with the phone's own note. It is not sent unless the first man signs in again, and another man's sign-in deletes it.
+- Both faults are on `main` (f873c290) too: shown there by the same tests.
+- It needs F283 (the sign-in answer names him), which is on `build/batch-2-next`.
+
+**DEFECT:** the app writes down "someone was signed in here" only some moments after he has come in. Closed before that and opened with no signal at HELP, it did not offer "I'm not safe": about 1 time in 20 straight after joining (a full run of the test suite found it).
+**DEFECT:** on a phone where another man's sign-in had ended, that man's note was still there. The new man was asked, but his request was kept under the last man's note, and thrown away unsent when signal came back.
+**CHECKED:** both cookies are always set together, to the same man. With the first man's journal entry and waiting post still on the phone, and the second only just signed in, the second sees neither on Home, in Messages or in the journal, and his own entry does not land in the first man's.
+**FIX:** the server's sign-in answer leaves the mark in the same step. While it is there it goes before any older note, and a request kept under it is sent only as that man's; if another man signs in, it is deleted unsent, as before. It goes when the app has written its own note, when MCSA says nobody is signed in, and at log-out, also one that could not reach MCSA.
+**ALSO (a test only):** `slow-log-out.spec.ts`, "named him nowhere", failed once in WebKit. Messages loads itself again once it knows whose phone it is, and that crossed the test's own step to the journal. It is the same without this change (2 of 40 there). The test now goes to the journal again; what it checks is unchanged. 20 of 20 with and without the change.
+GUARD: `tests/e2e/just-joined-hint.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

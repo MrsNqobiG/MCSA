@@ -8170,6 +8170,15 @@ Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse w
 **FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
 GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
 
+### F289 — The queue's answer to the first copy ended the request he had just said was not that man's (26 Dec 2026)
+**Limits first:**
+- If the queue delivered the first copy, the request is under that man's name until the marked one reaches MCSA. If he closes the page before signal is back and the phone kept nothing, the name stays on it.
+- The same is on `main`. Found by reading and timing probes, not by a report from anybody.
+
+**DEFECT:** the queue can be sending the first copy of "I'm not safe" when he presses "I'm not <name>". Its answer matched only by the request's reference, so it stopped this page's tries and said "Sent" as that man's. The marked request then waited for the queue's next turn, or was never sent where the phone kept nothing.
+**FIX:** the queue says which copy was answered. If he has said it isn't him and that copy had no mark, its answer changes nothing: the marked request still goes, with the same reference, so there is still one request.
+GUARD: `tests/unit/help-queue-answer.test.ts`, `tests/e2e/not-him-log-out.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

@@ -128,9 +128,10 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] */
-    settledByQueue(ref, sent, line) {
+    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
+    settledByQueue(ref, sent, line, body) {
       if (!cur || cur.ref !== ref) return false;
+      if (cur.notHim && !body?.notHim) return true; // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
       cur.over = true; // answered: never again when signal is back
       finish(cur);
       deps.setState(sent ? (line ?? 'sent') : '');

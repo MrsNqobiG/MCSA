@@ -12,6 +12,7 @@ import { notifyMessage } from './notifications';
  *    (operator, 19 Oct: "No open DMs from men to pros"); a pro never starts one. Conversations that exist stay readable;
  *  - age: AGE_POLICY must be 18_PLUS and the account must hold the 18+ attestation record;
  *  - Block is easy and mutual in effect; rate limits on new threads and messages;
+ *  - a planned deletion (L836, operator 26 Dec 2026: "Keep, both ways") ends no conversation until the account is gone; nothing new opens;
  *  - bodies never reach the audit log (ids only), analytics or the crisis layer; the design's distress
  *    nudge on a draft runs on the phone, not here.
  */
@@ -87,13 +88,14 @@ async function needsSession(x: Acc, y: Acc): Promise<boolean> {
 export async function openTo(meId: string, other: Acc): Promise<{ ok: true; threadId: string | null } | { ok: false; reason: string }> {
   if (env().AGE_POLICY !== '18_PLUS') return { ok: false, reason: 'age_policy' };
   const me = await account('id', meId);
-  if (!me || me.deleted) return { ok: false, reason: 'not_found' };
+  if (!me) return { ok: false, reason: 'not_found' };
   if (!me.attested || !other.attested) return { ok: false, reason: 'age_attestation' };
-  if (other.deleted || other.id === me.id) return { ok: false, reason: 'not_found' };
+  if (other.id === me.id) return { ok: false, reason: 'not_found' };
   // G35: a man who was blocked gets the same answer as for a handle that does not exist
   if (await blocked(me.id, other.id)) return { ok: false, reason: (await blockedByMe(me.id, other.id)) ? 'blocked' : 'not_found' };
   const had = (await getPool('operational').query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [me.id, other.id])).rows[0];
   if (had) return { ok: true, threadId: had.id };
+  if (me.deleted || other.deleted) return { ok: false, reason: 'not_found' }; // L836: only what they already had carries on
   if (isExpert(other)) return me.role !== 'member' ? { ok: false, reason: 'staff_never_initiates' } : (await hasSession(me.id, other.id)) ? { ok: true, threadId: null } : { ok: false, reason: 'book_first' };
   if (isStaff(me)) return { ok: false, reason: 'staff_never_initiates' }; // MDR: OPEN; he answers a conversation the man opened
   if (!(await unlockState(me.id)).unlocked) return { ok: false, reason: 'locked' };
@@ -138,7 +140,7 @@ export async function threads(meId: string) {
        LEFT JOIN operational.dm_removed d ON d.thread_id = t.id AND d.account_id = $1
        LEFT JOIN LATERAL (SELECT m.body, m.deleted_at, m.created_at FROM operational.dm_messages m WHERE m.thread_id = t.id AND (d.removed_at IS NULL OR m.created_at > d.removed_at)
                            ORDER BY m.created_at DESC, m.id DESC LIMIT 1) l ON true
-      WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
+      WHERE ($1 = t.a_id OR $1 = t.b_id) AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = a.id) OR (b.blocker_id = a.id AND b.blocked_id = $1))
       ORDER BY 5 DESC LIMIT 50`, [meId]);
   return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe }));
@@ -224,15 +226,15 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
   const t = await participant(meId, threadId);
   if (!t) return null;
   const other = await account('id', t.other_id);
-  if (!other) return null; // a man who is leaving still shows here: only one answer less would say who left and who blocked
+  if (!other) return null; // his account is gone, and the thread with it
   return { handle: other.handle, met: await metWord(meId, other), blockedByMe: await blockedByMe(meId, other.id) };
 }
 
-/** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
+/** Why he can't write to this man now, if anything. G35: 'unavailable' never says that he was blocked. L836: a man who is leaving can still be written to. */
 async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | null> {
   if (await blockedByMe(meId, otherId)) return 'blocked';
   const other = await account('id', otherId), me = await account('id', meId);
-  if (!other || !me || other.deleted || (await blocked(meId, otherId))) return 'unavailable';
+  if (!other || !me || (await blocked(meId, otherId))) return 'unavailable';
   return (await needsSession(me, other)) ? 'book_first' : null;
 }
 

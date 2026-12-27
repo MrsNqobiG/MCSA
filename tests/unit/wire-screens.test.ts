@@ -5,7 +5,7 @@ import askExpert from '../../config/ask-expert.v0.json';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
 
 type Call = [string, ...unknown[]];
-export function harness(o: { signedIn?: boolean; start?: string } = {}) {
+export function harness(o: { signedIn?: boolean; start?: string; react?: () => Promise<unknown> } = {}) {
   const calls: Call[] = [];
   const rec = (name: string) => (...a: unknown[]) => { calls.push([name, ...a]); };
   const host: Record<string, unknown> = new Proxy({}, {
@@ -13,6 +13,7 @@ export function harness(o: { signedIn?: boolean; start?: string } = {}) {
       if (k === 'signedIn') return () => o.signedIn ?? true;
       if (k === 'whenSessionKnown') return (fn: () => void) => fn();
       if (k === 'hintedOffline') return () => false;
+      if (k === 'react' && o.react) return o.react;
       return rec(k);
     }
   });
@@ -634,5 +635,22 @@ describe('E1: psychiatrists can sign up as professionals', () => {
   it('every kind a man can ask (config/ask-expert.v0.json) is on the sign-up list', () => {
     const labels = harness({ start: 'pro1' }).v().professions.map((p: { label: string }) => p.label);
     for (const kind of Object.keys(askExpert.types)) expect(labels).toContain(kind);
+  });
+});
+
+describe('L834: a reaction refused because his deletion is planned comes off Home again', () => {
+  const seen = async (answer: unknown) => {
+    const { logic, v } = harness({ react: () => Promise.resolve(answer) });
+    logic.setState({ posts: [...logic.state.posts, { id: 'r:p1', real: true, who: 'thabo', room: 'Fatherhood', roomId: 'father', time: 'now', text: 'words', respectN: 2, solN: 0, respectAvs: [], solAvs: [] }], reacted: {} });
+    const card = () => v().posts.find((p: { id: string }) => p.id === 'r:p1');
+    const out: number[] = [];
+    card().respect(); card().solidarity();
+    out.push(card().respectN, card().solN);
+    await new Promise((ok) => setTimeout(ok));
+    return [...out, card().respectN, card().solN];
+  };
+  it('refused: shown for a moment, then gone; taken: it stays', async () => {
+    expect(await seen({ ok: false, reason: 'leaving' })).toEqual([3, 1, 2, 0]);
+    expect(await seen({ ok: true })).toEqual([3, 1, 3, 1]);
   });
 });

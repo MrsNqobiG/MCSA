@@ -281,16 +281,19 @@ jobs:
           - { project: firefox, part: 1, parts: 3 }
           - { project: firefox, part: 2, parts: 3 }
           - { project: firefox, part: 3, parts: 3 }
-          - { project: webkit, part: 1, parts: 2 }
-          - { project: webkit, part: 2, parts: 2 }
+          - { project: webkit, part: 1, parts: 3 }
+          - { project: webkit, part: 2, parts: 3 }
+          - { project: webkit, part: 3, parts: 3 }
           - { project: mobile-safari, part: 1, parts: 3 }
           - { project: mobile-safari, part: 2, parts: 3 }
           - { project: mobile-safari, part: 3, parts: 3 }
-          - { project: mobile-chrome, part: 1, parts: 2 }
-          - { project: mobile-chrome, part: 2, parts: 2 }
+          - { project: mobile-chrome, part: 1, parts: 3 }
+          - { project: mobile-chrome, part: 2, parts: 3 }
+          - { project: mobile-chrome, part: 3, parts: 3 }
           # L744: Chromium was a step of build-audit-test
-          - { project: chromium, part: 1, parts: 2 }
-          - { project: chromium, part: 2, parts: 2 }
+          - { project: chromium, part: 1, parts: 3 }
+          - { project: chromium, part: 2, parts: 3 }
+          - { project: chromium, part: 3, parts: 3 }
     services:
       postgres:
         image: postgres:16
@@ -322,10 +325,20 @@ jobs:
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           files=$(node tools/e2e-part.mjs "$RUNNER_TEMP/ci-out/expected-tests.json" ${{ matrix.project }} ${{ matrix.part }} ${{ matrix.parts }}) || exit 1
-          npx playwright test --project=${{ matrix.project }} $files 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          # L890: the speed test first and by itself, or it measures its neighbour as much as the app. Its limit, its slowdown and its steps are unchanged.
+          # The rest runs whatever it says, and the step still fails with it; `report` fails if it never ran
+          speed=0; alone='/tests/e2e/interaction-latency\.spec\.ts$'
+          case " $files " in *" $alone "*)
+            files=" $files "; files=${files/" $alone "/ }
+            PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/e2e-speed-report.json" npx playwright test --project=${{ matrix.project }} --workers=1 "$alone" 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log" || speed=1
+            node scripts/audit/e2e-skips.mjs "$RUNNER_TEMP/ci-out/e2e-speed-report.json" 2>&1 | tee "$RUNNER_TEMP/ci-out/07a-e2e-speed-skips.log" || speed=1
+            cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/" || speed=1 ;; # the next run empties test-results
+          esac
+          npx playwright test --project=${{ matrix.project }} $files 2>&1 | tee -a "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
           # L765: say so before one slow answer refuses a sign-up at random
           node scripts/audit/e2e-signups.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-e2e-signups.log"
+          exit $speed
       - name: collect e2e failure context
         if: always()
         run: |
@@ -412,7 +425,7 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-drills/OUTCOMES.txt ]; then sed "s/^/drills | /" ci-drills/OUTCOMES.txt; else echo "drills | job: missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
-            for p in chromium-1-of-2 chromium-2-of-2 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-2 mobile-chrome-2-of-2; do
+            for p in chromium-1-of-3 chromium-2-of-3 chromium-3-of-3 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-3 webkit-2-of-3 webkit-3-of-3 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-3 mobile-chrome-2-of-3 mobile-chrome-3-of-3; do
               if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true

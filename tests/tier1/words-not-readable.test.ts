@@ -35,13 +35,23 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
       await cl.end(); await op.end();
     };
   });
-  const view = async () => {
+  const view = async (id = ticket, why = 'synthetic check', who = expert) => {
     const { actions } = await import('../../src/routes/expert/+page.server');
-    const form = new FormData(); form.set('ticketId', ticket); form.set('why', 'synthetic check');
+    const form = new FormData(); form.set('ticketId', id); form.set('why', why);
     return (actions.view as unknown as (e: unknown) => Promise<{ content?: string; status?: number; data?: { message: string } }>)({
-      locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } }, request: new Request('http://x/expert', { method: 'POST', body: form }) });
+      locals: { session: { id: 's', accountId: who, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } }, request: new Request('http://x/expert', { method: 'POST', body: form }) });
   };
 
+  it('reading needs a real request, a reason, and that he holds it; a request with no words says so', async () => {
+    const no = async (...a: Parameters<typeof view>) => { const r = await view(...a); return [r.status, r.data?.message]; };
+    expect(await no('x')).toEqual([400, 'Bad request.']);
+    expect(await no(ticket, '  ')).toEqual([400, 'A reason is required to view clinical content (justification checkpoint).']);
+    expect(await no(randomUUID())).toEqual([404, 'no such ticket']);
+    expect(await no(ticket, 'x', randomUUID())).toEqual([403, 'claim the ticket first']);
+    const bare = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    try { expect(await triage.claimTicket(bare, expert)).toBe(true); expect((await view(bare)).content).toBe('(no text content)'); }
+    finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [bare]); }
+  });
   it('the expert: he is told, told to carry on, "decrypted" is not on record, and the monitor hears of it', async () => {
     expect((await view()).content).toBe('SYNTH words');
     expect(await events()).toBe(1);

@@ -128,6 +128,21 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     }
   });
 
+  it('a code typed with spaces, a code one step late, and an account with no second factor', async () => {
+    holdClock(stepStart(1));
+    const e = await verifiedExpert(), { secret } = mfa.beginEnrolment(e.handle), spaced = (c: string) => ` ${c.slice(0, 3)}  ${c.slice(3)} `;
+    expect(await mfa.completeSignIn(e.accountId, '123456')).toEqual({ ok: false, reason: 'not_enrolled' });
+    expect(await mfa.completeSignIn('00000000-0000-4000-8000-000000000000', '123456')).toEqual({ ok: false, reason: 'not_enrolled' });
+    const early = await generate({ secret });
+    holdClock(Date.now() + STEP); // typed a little late: the step it belongs to is recorded, not the one it is now
+    expect((await mfa.confirmEnrolment(e.accountId, secret, spaced(early))).ok).toBe(true);
+    const step = async () => Number((await owner.query(`SELECT mfa_last_step FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0].mfa_last_step);
+    expect(await step()).toBe(mfa.stepNow() - 1);
+    expect((await mfa.completeSignIn(e.accountId, spaced(await generate({ secret })))).ok).toBe(true);
+    await owner.query(`UPDATE operational.accounts SET mfa_last_step = NULL WHERE id = $1`, [e.accountId]);
+    expect((await mfa.completeSignIn(e.accountId, await generate({ secret }))).ok, 'no step on record yet').toBe(true);
+  });
+
   it('one code sent twice at the same moment opens one session, not two', async () => {
     holdClock(stepStart());
     const e = await verifiedExpert();

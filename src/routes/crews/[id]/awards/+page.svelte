@@ -5,6 +5,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { page } from '$app/state';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
   import { shareAward } from '$lib/share-award';
@@ -15,7 +16,7 @@
   const id = $derived(page.params.id ?? '');
   let got = $state<Awaited<ReturnType<typeof loadAwards>> | null>(null);
   const a = $derived(got?.state === 'ok' ? got.awards : null);
-  let busy = $state(false), about = $state(''), value = $state(''), error = $state(''), copied = $state('');
+  let busy = $state(false), about = $state(''), wrote = $state(''), value = $state(''), error = $state(''), copied = $state('');
   const refFor = refForContent();
   async function load() { got = null; got = await loadAwards(fetch, id); }
   onMount(() => { void load(); });
@@ -36,7 +37,7 @@
     busy = true; error = '';
     const body = `To ${about}: ${line}`; // no word about awards: men who don't take part read the chat too
     const r = await say(fetch, id, body, refFor(body));
-    if (r.ok) { value = ''; about = ''; toast('Sent to your crew chat.', { kind: 'done' }); } else error = crewWhyNot('Not sent. Your words are still here.', r.reason);
+    if (r.ok) { value = ''; wrote = about; about = ''; toast('Sent to your crew chat.', { kind: 'done' }); } else error = crewWhyNot('Not sent. Your words are still here.', r.reason);
     busy = false;
   }
   const date = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
@@ -66,7 +67,8 @@
               <li data-award={g.me ? 'me' : g.handle}><p class="by">{g.me ? 'You' : g.handle}</p><p class="name">{g.name}</p>
                 {#if g.me}<button type="button" class="lk-btn sm ghost" data-action="mj34.share" onclick={() => share(g.name)}>Share mine</button><p class="small" role="status">{copied}</p>
                 {:else}<button type="button" class="lk-btn sm ghost" aria-label="Say something about {g.handle}'s award" onclick={() => { about = g.handle; error = ''; }}>Say something</button>
-                  {#if about === g.handle}<form class="lk-form" onsubmit={comment} novalidate><Field name="awardComment" label="To {g.handle}, in the crew chat" maxlength={200} error={error || undefined} bind:value/><button type="submit" class="lk-btn sm" disabled={busy}>Send</button></form>{/if}{/if}
+                  {#if about === g.handle}<form class="lk-form" onsubmit={comment} novalidate><Field name="awardComment" label="To {g.handle}, in the crew chat" maxlength={200} error={error || undefined} bind:value/><button type="submit" class="lk-btn sm" disabled={busy}>Send</button></form>{/if}
+                  {#if about === g.handle || wrote === g.handle}<HeavyOffer text={about === g.handle ? value : ''} verb="send"/>{/if}{/if}
               </li>
             {:else}<li>No awards this month. The next ones come on {date(a.next)}.</li>{/each}
           </ul>

@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { passphraseStep, MEMBER_PASSPHRASE_TRIES, PASSPHRASE_WINDOW_MS, type SessionInfo } from './auth';
+import { passphraseStep, MAX_PASSPHRASE, MEMBER_PASSPHRASE_TRIES, PASSPHRASE_WINDOW_MS, type SessionInfo } from './auth';
 import { guardedAttempt } from './ratelimit';
 
-const Passphrase = z.string().min(1).max(200); // the same bound as sign-up
+const Passphrase = z.string().min(1).max(MAX_PASSPHRASE);
 
 /**
  * SG3 — is it still him? An open session is what someone holding his unlocked phone has, so a copy of his data, the

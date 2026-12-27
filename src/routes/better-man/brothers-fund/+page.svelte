@@ -6,6 +6,7 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
   import type { SubmitFunction } from './$types';
 
@@ -23,6 +24,7 @@
     if (busy) { cancel(); return; }
     busy = true; lost = false;
     return async ({ result, update }) => {
+      if (result.type === 'success' && action.search === '?/ask' && !formData.has('brother')) carryHelp(String(formData.get('note') ?? '')); // F237: his form goes; the offer stays
       if (result.type === 'error') lost = true;
       // a refusal means this page may be out of date; after "no answer" it stays, so the same try again counts once
       else await update({ reset: result.type === 'success', refreshAll: result.type !== 'failure' || result.status !== 503 });
@@ -85,11 +87,13 @@
       <section aria-labelledby="ask-h">
         <h2 id="ask-h">Ask for yourself</h2>
         {#if waiting}<p>Your request is with staff. You can ask again after they answer.</p>
+          <HeavyOffer/>
         {:else}
           <form method="POST" action="?/ask" class="ask" use:enhance={send}>
             {@render what('What do you need?')}
             <label for="fund-note">{copy.askNote}</label>
             <textarea id="fund-note" name="note" rows="3" maxlength="300" bind:value={mine}></textarea>
+            <HeavyOffer text={mine} verb="send"/>
             <p class="meta">{copy.privacyNote} A person decides, never a computer.</p>
             <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Sending…' : 'Ask privately'}</button>
           </form>
@@ -104,6 +108,7 @@
             {@render what('What does he need?')}
             <label for="fund-why">{copy.askNote}</label>
             <textarea id="fund-why" name="note" rows="3" maxlength="300" bind:value={his}></textarea>
+            <HeavyOffer text={his} verb="send"/>
             <p class="meta">{copy.named} A person decides, never a computer.</p>
             <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Sending…' : 'Nominate privately'}</button>
           </form>

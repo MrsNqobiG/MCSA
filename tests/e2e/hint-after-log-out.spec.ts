@@ -45,7 +45,7 @@ async function pressOffline(page: Page) {
   await page.route('**/api/**', (r) => r.abort());
   await page.goto('/?screen=crisis'); await page.waitForTimeout(2000); // longer than the app waits for the phone's own note (1.5 s)
   await page.locator('[data-action="crisisNotSafe"]').first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
-  const yes = page.getByRole('button', { name: /^Yes/ }); if (await yes.isVisible()) await yes.click();
+  const yes = page.locator('[data-action="askNowYes"]'); if (await yes.isVisible()) await yes.click();
   await page.waitForTimeout(1500);
 }
 

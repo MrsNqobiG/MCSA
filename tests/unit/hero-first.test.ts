@@ -28,6 +28,10 @@ describe('Home\'s photo comes with the first words', () => {
     expect(asked('/', { 'mcsa.mix.v1': JSON.stringify({ mark: 'saver' }) })).toEqual([]);
     for (const a of ['/?screen=crisis', '/?x=1&screen=tier', '/help', '/journal', '/?screen=homely']) expect(asked(a), a).toEqual([]);
   });
+  it('that script can ask for nothing else: one address, on this site, and no way to send anything', () => {
+    expect(boot.match(/\.(href|src|action)\s*=[^=]|open\(|import\(|new (Image|WebSocket|EventSource|Worker)/g)).toEqual(['.href = ']);
+    expect(boot).toContain(`l.href = '/look/today.avif?v=${LOOK_VERSION}'`);
+  });
   it('that script is the first in the page, before every style file', () => {
     const html = fs.readFileSync('src/app.html', 'utf8');
     expect(html.indexOf('/theme-boot.js')).toBeGreaterThan(0); expect(html.indexOf('/theme-boot.js')).toBeLessThan(html.indexOf('%sveltekit.head%'));

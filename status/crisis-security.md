@@ -1,3 +1,7 @@
+# Crisis and security: 27 Dec 2026, STARTED again (older cloud session)
+- **Limits first:** the three branches are still only on this session's machine, not pushed, not gated clean.
+- Working on L942: tests for its weak parts, type check alone, full run, browsers, gate 5. Then session lookup, then L951. The server's own key check stays as it is until the operator answers.
+
 # Crisis and security: 27 Dec 2026, about 15:35 UTC, PAUSED again (stop note, older cloud session)
 - **Limits first:** nothing of mine is gated clean, and no code is pushed or merged. **All three branches are only on this session's machine**; if it is cleared, they are lost. I asked the operator in my own session whether to push them as "WIP, paused"; no answer yet, so they stay local.
 - Stopped: all my runs. No tests, gates, servers or timers of mine are running.

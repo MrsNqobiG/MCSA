@@ -5801,7 +5801,8 @@ LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-pickin
 - **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+Retired in G97: the first page draws no faces now, so the copies, their tool and the test (wall-faces.test.ts) are gone.
+GUARD: `tests/e2e/first-page.spec.ts` (was the wall-faces test: 24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
 
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec; from the Screens branch at the operator's word)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. It is the likely cause of WebKit's `access-settings` and `theme-switch` failures; not proven until CI's WebKit jobs run.
@@ -6767,7 +6768,8 @@ GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e
 - **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+Retired in G97: the first page draws no faces now, so the copies, their tool and the test (wall-faces.test.ts) are gone.
+GUARD: `tests/e2e/first-page.spec.ts` (was the wall-faces test: 24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
 
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. CI on 6bf1651 showed WebKit still failing after G23's fix, so G23's cause was real but not WebKit's; this one is the better candidate. Not proven until CI's WebKit jobs run.
@@ -8308,6 +8310,16 @@ GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no b
 - **A test that failed 2 times in 60 on a busy computer:** "a reaction the server refused makes no tone". At the moment the offline worker takes over, a request can go around the answer the test makes up, and the real server said yes; the tone was right. The test now runs without the worker, as `mutes.spec.ts` does: 70 of 70. What it checks is the same. About 30 other test files also make up answers with the worker on. None has failed this way, so they are left as they are.
 - **Not in here yet:** PRs 84 and 91, which go in first. `main` comes in once more after them.
 GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages), `tests/e2e/best-motion.spec.ts`
+### G79 — A brighter, warmer dark mode (25 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
+- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
+- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
+- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
+- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
+- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
+- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
+GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
+
 
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
@@ -8341,6 +8353,15 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way wh
 - **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
 - **FIX:** "Do-over" and "Do-over vote" now say three.
 GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
@@ -8362,6 +8383,87 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+
+
+### G87 — "Pull up to the fire": Home (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The still flame for a slow phone is shown with a faked clock, not a slow phone. A heavy post can now stand large at the top of Home: a clinician should look at that. New words, all ⟦COPY-UNREVIEWED⟧: "Read the rest" and four that only a screen reader says ("Round the fire", "Hear" and a name, "Previous post", "Next post").
+- **WHY:** the operator approved the look on 25 Dec (`operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`). The balance rules that followed were withdrawn the same day and are not used.
+- **HOME:** a fire with the first six posts of the list below it, one man in front, his words large. Arrows, arrow keys, a tap on a man and dragging all turn it. Respect, Solidarity and Report there are the list's own. After it, everything Home had, in the order it had: Today, check-in, Learn, the doors, the posts. So Today now comes after the fire. A post of his still on its way is not in the ring; "Take it back" is in the list.
+- **THE FIRE:** drawn on the phone, fetched only for Home, stopped when out of view. It never shows how a man feels or who is online. Best experience: a photograph and sparks when the server has saved a reaction. Offline-ready: no photograph. Battery saver, Calm screen, reduced motion, no WebGL or a phone that can't keep up: one still flame.
+- **GUARD CHANGED ON PURPOSE:** `two-queues.mjs` refused every pointer handler, though its rule is "no gesture-only action". It now lets `FireRing.svelte` alone be dragged, and only while it carries a button each way and the arrow keys; without one of them it fails (tried). `look-kit.test.ts`: the "no jump after load" check moved from the check-in card, which has no photograph now, to the fire.
+- **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
+- **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
+GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+- **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
+- **Android Chrome in CI (25 Dec):** the "phone that can't keep up" test looked for the live fire after it had already stepped down, as it should. The page now keeps what the fire showed, so live and then still are both proved.
+### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** five men in poses, each with his word. A tap, a drag up to the fire or the keyboard brings one to the fire; the same man again takes the pick back. "Check in" saves it. "Not today" saves nothing. No streak marks on this sheet any more ("no points, streaks or counts"). The scale, the consent gate, what is stored and where each pick leads are as they were.
+- **HEAVY (operator, 25 Dec, in this session: "Help at once"):** picking Heavy opens the help page straight away and saves, as before, with no "Check in" in between. His button is still a `help-now` button, so it also works before the app has loaded. Dragging him presses that same button. The arrow keys only move between the men, so passing Heavy opens nothing.
+- **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
+- **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
+- **Found on `main`, not changed (the Crisis builder's, it holds the Help button):** at 200% text on a 320 px phone the tab bar is 347 px wide. The Help button is cut at the right edge, and the app's outer box (`overflow: hidden`) can be pushed 27 px sideways by a focus or a tap, with no way for him to scroll it back; an open panel then loses its left edge. Seen in a full run here and in CI (PR 119): his check-in lost its left edge. While the check-in is up it now puts the page back. Hiding the overflow another way is not the fix: today that push is what brings Help into view. The bar has to fit.
+GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+- **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
+GUARD: `tests/e2e/csp.spec.ts`
+- **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)
+### G89 — The rally: stand with him (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The men are drawn stand-ins until the operator's pictures come. At most eight men are drawn (him, six others and the viewer); past that only the words beside them say how many. When the author keeps his counts private (F4), another man sees only the author and himself. New words are ⟦COPY-UNREVIEWED⟧: "Stand with him", "Step back", "He's not standing alone." and the two lines for a save that failed.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** the man, his fire, and beside him only the men the server names. "Stand with him" is the Solidarity that was already there; "Step back" takes it away. His own man walks in after the server has saved it. If it is not saved, nobody walks in and the page says so. The author's yes, who may open a rally, the review of words and "In review" are as they were. He has no "Stand with him" on his own rally: the old button there let a man back himself.
+- **SERVER:** the rally's answer now also says whether the viewer stands there, whether it is his own rally, and who the *others* are. Nothing new is stored, and it names nobody it did not name before.
+- **DEFECT, found by the new test before it went out:** after coming back to a rally, his own man was drawn twice, because the page did not know his name yet. The server leaves him out of the others now.
+- **Photographs in Best experience (operator, 25 Dec, later: "no avatars"):** two men on a bakkie before; on "Stand with him", after the server's yes, it fades to men standing together. The second (17 KB) is fetched only when he stands. The picture never counts anyone: the words do. If the first photograph doesn't come, the men are drawn. Offline-ready and Battery saver keep the drawn men. Both photographs are the design's stand-ins until the operator's come.
+- **Not built, needs the operator:** the bright photograph for good news. Nothing in the app says whether a rally is for hard times or good news, and guessing it from a man's words is not allowed (§2). Until then every rally shows the first pair.
+- **Found by the new test, fixed:** opened by its address, the page never turned photographs on, because only `Photo.svelte` did that and it is no longer here.
+- **Found by the full run, fixed:** the rally picture's styles were linked in Home's head, an eleventh file where ten is the limit. They now travel with the rally's own code (`tests/e2e/first-paint.spec.ts`).
+GUARD: `tests/e2e/fire-rally.spec.ts`, `tests/tier1/reactions-membership.test.ts`, `tests/unit/wire-screens.test.ts`, `tests/unit/men-at-the-fire.test.ts`
+
+### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
+- One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).
+GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
+### G91 — "Pull up to the fire": a room, Learn and You (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
+- **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
+GUARD: `tests/e2e/fire-rest.spec.ts`
+
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
+
+### G97 — The first page: the website's logo moment (25 Dec 2026)
+- **Limits first:** not seen on a real phone, and no man has tried it. "Better men. Better nation." is new on this page (the website's own line, in the approved design); its place here is ⟦COPY-UNREVIEWED⟧. The live light was watched in Chromium only.
+- **Asked for (operator, 25 Dec):** "Yes, build it", then: it plays by itself, the reading button matches "I need help now". Design: `design/fire-brief` at `c8c53abd`.
+- **What he sees:** the emblem rises, M C S Λ opens into Men's Conference South Africa, about 4 seconds, in the light colours unless he picked dark. "I need help now" and "MCSA is for men 18 and over" are there from the first moment. "I'm 18 or older" and "Make it easier to read or hear" arrive with the full name. A tap or a key finishes it. Coming back from Help or the reading settings, he finds the finished name.
+- **Built differently from the prototype, on purpose:** the prototype moves it with a script; here it is CSS on the server's own page. It starts with the first paint, and with every app script blocked the buttons still arrive and Help still opens (tested).
+- **Kept:** the 18+ step before any content, I'm under 18, What is MCSA?, I'm here for someone else, the five languages, "Help is always one tap away", the headline and its second line, the form behind the help button. The button still says "I'm 18 or older. Take me to majita": the prototype's "Pull up a chair" leaves the 18+ step out. At 320 px and 200% text, Help is on the first screen.
+- **Gone from this page:** the wall of drawn faces and the photograph (the approved design has neither), with the wall's 24 small pictures, their maker and its test.
+- **Still, with every button at once:** Battery saver, "Motion off", Calm screen, a phone set to less motion.
+- **Licences, read before adding (25 Dec):** the light is a port of "Godrays" from Shaders, MIT, © 2026 Shader Effects Inc.; its notice is in the code and the licence ships at `/licences/shaders-LICENSE.txt`. The italic letters are Cormorant Garamond 500 italic, SIL OFL 1.1, cut to the fifteen letters used (2.0 kB), so the 80 KB font limit stands. Montserrat 500 was not needed as a font: M, C and S are drawn from its shapes.
+- **The light** loads after the page is up (1.4 kB), slows from the ninth second, stops at 45, pauses when hidden or out of view, and gives way to the CSS light if the phone can't draw it, loses it or can't keep up.
+- **Kept on the phone:** one word in this tab only (`mcsa.hi`), that the opening has played. It says nothing about him.
+- **Found by Lighthouse before pushing, fixed:** the moving light was drawn by the processor on a machine with no graphics chip and blocked the page 340 to 390 ms (score 0.76 to 0.91). It is now only for a phone with a chip, and it is compiled beside the page. The emblem is faintly there at the first paint instead of nothing. Five runs after: 0.97 to 0.99 four times, 0.87 on the first, cold run; blocking 0 to 160 ms. **What the score can't see:** Lighthouse has no chip, so it never measures the light; and it counts the emblem, not the full name, which by design takes about 4 seconds.
+- **Test moved:** the offline check that a face never saved shows placeholder art used this page's faces; it opens Home now. Same checks.
+- **Found by the text-spacing test, fixed:** at 320 px with wide letter spacing the travelling letters reached past the phone's edge. Only the letters travel now; the words stand in their place and are wiped in.
+- **Firefox on CI (26 Dec, `bfbf51fd`), a test that looked too early:** `first-visit.spec.ts` checked contrast while the two late buttons and the line under the name were still fading in (until 3.8 s). Shown in Chromium by holding the opening at 3.5 s: contrast fails on the line; with the test's new wait the page is fully there and passes. At rest it passes in light and dark at 1280, 390 and 320. For those 0.6 s the three really are faint; Help and the 18+ line are not among them.
+GUARD: `tests/e2e/first-page.spec.ts`, `tests/unit/fonts.test.ts`, `tests/e2e/first-visit.spec.ts`
+
+### G120 — Deleting an account: the words say it can take longer (26 Dec 2026) ⟦COPY-UNREVIEWED⟧
+- **Limits first:** words only. The rule and the 30 days are as they were, and the hold itself is still for the lawyer and the clinician (`config/retention.v0.json`).
+- **DEFECT:** an account with an open help request is held, not deleted after 30 days. Goodbye said so; the row in Privacy and the delete panel promised "Gone in 30 days." Found by review.
+- **FIX:** both now say "or later if a help request is still open", like Goodbye. Every man sees the same line, so it never tells whether he has a request open. "Help page still works after" stays.
+GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all three pages, at 390 px and at 320 px with 200% text)
+
 ### G94 — A report, block or mute made just after Home shows is kept, even if the signal goes that moment (25 Dec 2026)
 - **Limits first:** made to happen on purpose in Chromium; not run on Firefox here (this machine has none), so that the two red Firefox jobs had this cause is a close fit, not shown. Not tried on a real phone. If the signal goes before `/api/me` itself is answered on a phone he is new on, nobody can say who he is, and he still reads the honest "we can't say".
 - **SEEN:** Firefox part 3 of 3, twice on 25 Dec with G81 in the code: PR 102 (`protect-offline.spec.ts:228`) and main at `cdc8bee0` (`:154`): "MCSA didn't answer, so we can't say if it was sent" instead of "Kept on this phone."
@@ -8405,6 +8507,38 @@ GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all th
 - **Now:** with no clear answer, "checking" shows only if it is still open, or when the app has just started and looks by itself. A sure answer (deleted, or signed out) still shows. His first press still counts, and the next opening of the app finds out.
 - Found by the CI builder. Both new tests failed on the old code.
 - GUARD: `tests/e2e/delete-reply-lost.spec.ts`
+
+### G98 — "Sign in first" is said only to a man the server has said is signed out (25 Dec 2026)
+- **Limits first:** shown in Chromium by holding back or failing the app's first question to the server, not on a real phone. The answer can be up to 12 seconds late; after one second the status line says "Waiting for an answer…" (new words, COPY-UNREVIEWED). An offline report from these buttons is still not kept; he is told it could not reach us.
+- **DEFECT (on main, found by the CI builder):** on a slow phone, or when the app's first check failed, a signed-in man who pressed Delete was told "Sign in first" instead of being asked for his passphrase. Report, Message, booking, rally, the feelings consent, room messages, stickers and room settings said the same, most of them while the answer was still coming.
+- **FIX (`isHim()` in `MockupApp.svelte`, used by every one of them):** the press waits for the answer; if the check failed it is asked once more; with still no answer: "Could not reach us. Try again". The last of two presses counts, and nothing opens over a page he has moved on to. Help waits for none of this.
+GUARD: `tests/e2e/late-answer.spec.ts` (5 of 7 failed before)
+
+### G101 — "What works with no signal" says what the app does now (25 Dec 2026)
+- **Limits first:** the new lines are unreviewed copy. The proof is browser tests on a computer; the page still says no iPhone and no real phone in airplane mode was tried.
+- **What was wrong:** the page said a post and a message need signal to be sent. Since F20, F44 and G81 a post, a private message, a block, a mute and a report wait on the phone and go by themselves, and the journal works with no signal; the page named none of them.
+- **Now:** they are under "Works with no signal". Fireside and crew chat words are still under "Needs signal": they do not wait, he is told and can try again.
+- **Left for the Crisis builder, not changed:** the page's last line on "I'm not safe right now" (opened with no signal, "nothing is kept to send later") looks older than F67, whose test keeps the request when he was signed in here.
+- GUARD: `tests/unit/offline-page-true.test.ts`
+
+### G102 — The first visit is 7 kB lighter (25 Dec 2026)
+- **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
+- **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
+- **Out of the first visit:** the icons only other pages use (`FirstIcon.svelte` draws the base set alone; `Icon.svelte` is the same for every other page), and Notifications, which has to wait for the server anyway. It loads when opened, as 20 other screens do; a signed-in man's phone fetches it quietly while he is on Home. It is still saved for no signal.
+- **Tried and put back:** You and Settings loaded later too, for 2 kB more. Opened directly on a slow phone they then came empty, and an early tap on a phone mode was lost (`early-tap-counts.spec.ts` caught it).
+- **Found by the new guard:** the My awards row on You asked for a `heart` icon that was in neither set, so it showed an empty circle. It is there now; the guard also checks names kept in lists.
+- **Not touched:** the help button, the help pages, the crisis card, the check-in and everything on their path.
+- GUARD: `tests/unit/icon-names.test.ts`
+
+### G79 — A brighter, warmer dark mode (25 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
+- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
+- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
+- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
+- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
+- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
+- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
+GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
 
 ### G102 — The first visit is 7 kB lighter (25 Dec 2026)
 - **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).

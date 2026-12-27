@@ -6,7 +6,7 @@
   import '$lib/plain-page.css';
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
-  import type { SubmitFunction } from '@sveltejs/kit';
+  import type { SubmitFunction } from './$types';
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import copy from '../../../config/worried-page.v0.json';

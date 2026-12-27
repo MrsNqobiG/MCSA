@@ -8401,3 +8401,10 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.te
 - **DEFECT (test):** "Not sent" shows before the swap of his copy is over, and the end of the swap sends the marked request at once. The test could turn the signal back on before that try, or start listening after the answer, so in WebKit it failed 3 times in 40.
 - **FIX (written by the Crisis builder):** it waits until the page's own marked tries have failed before the signal is back. It also now checks that the server answers once and keeps the request with no name on it.
 GUARD: `tests/e2e/not-him-log-out.spec.ts`
+
+## L888 — the offline tests waited for a question the app no longer asks (27 Dec 2026)
+**Limits first:** tests only, no app code. It ran here in Chromium and mobile Chrome; Firefox, WebKit and mobile Safari not yet.
+- **DEFECT (test):** 15 waits in `post-offline` and `protect-offline` (F80, F83, L776) waited on his first Home for the answer to `/api/dm/receipts`. F287 gives the phone its marker before `/api/me`, so the app knows who he is from that answer and never asks again. Each side passed alone; joined, every one of those tests ran into its 2-minute limit.
+- **FIX:** 13 of them wait until the phone itself keeps something as his: his copy of Home, read with the phone's own key, and the store is never made by looking.
+- **G81 is stricter:** its two tests press while a slow phone is still working out whose it is. They wait only for `/api/me`, and now fail if that work was over by the time he pressed. The report one runs again with another man's copy of Home still on the phone. Each checks that what he did is kept as his, is still there when the work is done, and goes as his.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`

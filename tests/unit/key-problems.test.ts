@@ -87,6 +87,26 @@ describe('is every key right?', () => {
     kept = [lost, bad('staff.alert.phone', 9)];
     expect(await tool.keyProblems(on('staff.alert.phone'))).toEqual({ ...NONE, missing: [9] });
   });
+  it('the pages read the same list: only that value, in that column, is lost for good; every other one counts as our fault', async () => {
+    const lost = bad('staff.alert.phone', 9).v, other = bad('staff.alert.phone', 9).v, by = { ledger: 'L000', by: 'a synthetic person', on: '2026-12-27' };
+    const typed = { values: ['staff.alert.phone', 'auth.mfa_pending'].map((purpose) => ({ purpose, sha256: sha(lost).toUpperCase(), ...by })) };
+    vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: typed }));
+    try {
+      const { crypto } = await load(RING);
+      expect([crypto.LOST_FOR_GOOD.values.map((l) => l.purpose), crypto.LOST_FOR_GOOD.bad], 'a sign-in step is never stored, so it can never be lost').toEqual([['staff.alert.phone'], 1]);
+      const open = async (purpose: string, v: Buffer) => (await crypto.countNotOpened(async () => crypto.openOrLost(purpose as never, ROW, v)))[1];
+      expect(await open('staff.alert.phone', lost)).toEqual({ now: 0, forGood: 1 });
+      expect(await open('staff.alert.device', lost), 'the same bytes in another column').toEqual({ now: 1, forGood: 0 });
+      expect(await open('staff.alert.phone', other), 'another value in that column').toEqual({ now: 1, forGood: 0 });
+      expect(await open('staff.alert.phone', null as never), 'no bytes at all: ours, and no error').toEqual({ now: 1, forGood: 0 });
+    } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
+  });
+  it('a hash with one sign too many, or a list that is no list, is left out and counted', async () => {
+    const { readLost } = await import('../../src/lib/server/lost-values');
+    const entry = (sha256: string) => ({ purpose: 'staff.alert.phone', sha256, ledger: 'L000', by: 'a synthetic person', on: '2026-12-27' }), right = 'a'.repeat(64);
+    expect(readLost([entry(right + 'a'), entry('z' + right), entry(right)], ['staff.alert.phone'])).toEqual({ values: [entry(right)], bad: 2 });
+    expect(readLost('typed wrong', ['staff.alert.phone'])).toEqual({ values: [], bad: 1 });
+  });
   it('the shipped list: every entry is right, and a wrong one says the check is not complete', async () => {
     const shipped = (await import('../../config/field-values-lost.v0.json')).default.values;
     expect((await load(RING)).tool.lostValues(shipped).bad).toBe(0);

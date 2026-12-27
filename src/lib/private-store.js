@@ -79,6 +79,9 @@ const isHere = (tag, stands) => inTurn(WHOSE, async () => {
 });
 /** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle @param {() => boolean} stands F281: is that answer still true when its turn comes? */
 export const belongsTo = async (handle, stands) => isHere(await tagOf(handle), stands);
+/** F299: does the phone say that somebody else than him is here now? His sign-in ran out and another man has come in since, by whichever way.
+ *  Where the phone names nobody it can't say so. @param {string} handle */
+export const notHim = async (handle) => { const tag = await tagOf(handle), w = whose(), now = cookieMan() ?? w.men[w.now]; return now ? now !== tag : w.men.includes(tag); };
 /** nobody has been named on this phone since these stores were made one set per man */
 export const nobodyYet = () => !whose().men.length;
 /** he has just signed in and this is the first store opened since */

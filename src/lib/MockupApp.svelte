@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, tagOf } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -1049,7 +1049,6 @@
         signedIn = true; sessionFailed = signedOutHere = hinted = half = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
-        await tagOf(myHandle).then((t) => { document.cookie = `mcsa_named=${t}; path=/; max-age=2592000; secure; samesite=strict`; }).catch(() => {}); // L795: named at once, as /signin/next does: no page may still show the last man's journal
         beginClearing(); // a log-out that was stopped is another man's now
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;

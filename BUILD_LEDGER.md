@@ -8240,6 +8240,12 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`
 - **Now:** `setSessionCookie()` names him in the same answer, so no route can do one without the other. It is only called once a sign-in is complete: a right passphrase alone, or a wrong code, names nobody where a second step is needed. `/signin/next` still names him too.
 GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/tier1/session-life.test.ts`, `tests/e2e/passkeys.spec.ts`
 
+### F283, second part — the same for a man who joins (27 Dec 2026)
+**Limits first:** tested with the phone's own hashing slowed to 6 seconds; helper 1 measured 13 ms at normal speed. On main it needs no slowing (helper 1): going on after the recovery codes is enough.
+- FINDING (helper 1): a man joined on a phone where the last man's sign-in had run out. Between MCSA's answer and the page naming him, a reload or a second tab on his journal showed him **the last man's journal**. Red on `4b681bb8`, both ways; in the second tab it was there for a moment.
+- **Now:** F283's change already closes it: signing up names him in the same answer too. The page's own line that named him afterwards is gone. It did nothing more, and could write his name back if he logged out in another tab in between.
+GUARD: `tests/e2e/log-out-two-men.spec.ts`
+
 ### F284, second part — the whole of it in this batch (26 Dec 2026)
 **Limits first:** the first entry's, less two: with F281 his mark no longer comes back in this case either, so the test checks that here; with F283 a new man is named in the same answer as his session.
 - F281 alone did not close it: on a second look at Messages the inbox was still kept.
@@ -8272,3 +8278,11 @@ GUARD: `tests/tier1/recovery-one-step.test.ts`
 - FINDING: `today-card.spec.ts` ("no signal: Home shows the posts this phone last saw") failed once in Firefox in the full run of `4b681bb8`. It waited until the page was quiet, looked in the store and left. On a busy machine the phone had not made the store yet in 4 of 20 looks. Leaving on purpose before that failed 9 of 10, at the same line.
 - The test now waits until something is kept, and looks without making the store itself. Its check that nobody can read the store was empty in those cases; now there is always something in it. 10 of 10 in Firefox, side by side with the ones above.
 GUARD: `tests/e2e/today-card.spec.ts`
+
+### F299 — On a slow line a man's block and report failed as the last man's, and with no signal he saw the last man's inbox (27 Dec 2026)
+**Limits first:** where the phone names nobody it can't tell, and then it does as before. With no signal, and MCSA not having answered this page before, his block can't be kept: he is told that MCSA didn't answer and to try again. A line that hangs can keep him waiting up to 12 seconds then, where it was 1.5 with the wrong name.
+- FINDING (helper 1): the last man's sign-in ran out, another man signed in. If MCSA took more than 1.5 seconds to say who is here, the phone guessed from the messages it kept: the last man. The block was refused, he was told "Someone else is signed in on this phone", and pressing again did not help until the page was opened again. It needs only a poor connection. The same on main.
+- FINDING (while fixing it): the same guess decided whose inbox is shown with no signal. **He saw the last man's conversations:** names and last lines. Unfinished posts came by the same way, by reading.
+- **Now:** what the phone kept counts only if the phone does not say that another man is here (`notHim()`, asked in `onPhone()`, the one place all of it goes through). So a report, a mute, a block, a draft and the inbox are covered together.
+- The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
+GUARD: `tests/e2e/who-is-here.spec.ts`

@@ -210,3 +210,23 @@ test('F283: a man signs in and the signal drops before the next page: straight t
   await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); await expect(page.locator('body')).not.toContainText('Words of the last man');
   await context.clearCookies(); await signIn(page, a); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the last man');
 });
+
+/** the last man's sign-in ran out and his journal and a Plan are still here; the phone names people slowly */
+const slowNaming = (page: Page) => page.addInitScript(() => { const s = SubtleCrypto.prototype, real = s.digest; s.digest = async function (this: SubtleCrypto, ...x: Parameters<typeof real>) { await new Promise((ok) => setTimeout(ok, 6000)); return real.apply(this, x); }; });
+for (const from of ['a reload', 'a second tab']) test(`F283: a man joins through the real screens on the last man's phone, and before the phone has named him ${from} opens the journal and the goals: nothing of the last man's, and what he writes is his own`, async ({ page, context }) => {
+  const a = name(), b = name(), plan = 'A plan of the last man'; await join(page, a); await write(page, 'Words of the last man');
+  await page.goto('/better-man/plans/new'); await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled(); await page.getByLabel('Body & fitness').check(); await page.locator('#pn-title').fill(plan); await page.locator('#pn-when').fill('after supper'); await page.locator('#pn-will').fill('walk for ten minutes'); await page.getByRole('button', { name: 'Start', exact: true }).click(); await page.waitForURL(/plans\/\d+/);
+  await page.goto('/works-offline.html'); await context.clearCookies();
+  const seen: string[] = []; context.on('console', (m) => { if (m.text().startsWith('SEEN')) seen.push(m.text()); }); // also for a moment: a page that shows it and then loads again
+  await context.addInitScript(([w, g]) => { const look = () => { const t = document.body?.innerText ?? ''; for (const x of [w, g]) if (t.includes(x!)) console.log('SEEN ' + x); }; new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true }); }, ['Words of the last man', plan]);
+  await slowNaming(page); await page.goto('/?screen=popia'); const ticks = page.locator('[data-action="pc.toggle"]'); await expect(ticks).toHaveCount(3); for (let i = 0; i < 3; i++) await ticks.nth(i).click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', b); await page.fill('input[name="passphrase"]', PASS);
+  const joined = page.waitForResponse((r) => r.url().endsWith('/api/auth/signup')); await page.locator('[data-host-screen="join"] button.primary').click(); expect((await joined).status()).toBe(200);
+  const at = from === 'a reload' ? page : await context.newPage(); if (at !== page) await slowNaming(at);
+  await at.goto('/journal'); await expect(main(at)).toContainText('Nothing written yet', { timeout: 30_000 }); await expect(at.locator('body')).not.toContainText('Words of the last man');
+  await at.getByLabel('Write what you want').fill('Words of the new man'); await at.getByRole('button', { name: 'Save to this phone' }).click(); await expect(at.getByRole('status')).toHaveText('Saved on this phone.', { timeout: 20_000 });
+  await at.goto('/goals'); await expect(main(at)).toBeVisible(); await at.waitForTimeout(1500); await expect(at.locator('body')).not.toContainText(plan);
+  expect(seen, 'nothing of the last man, not even for a moment').toEqual([]);
+  await page.close(); const back = await context.newPage(); await back.goto('/works-offline.html'); await context.clearCookies(); await signIn(back, a);
+  await back.goto('/journal'); await expect(main(back)).toContainText('Words of the last man'); await expect(main(back)).not.toContainText('Words of the new man'); await back.goto('/goals'); await expect(main(back)).toContainText(plan);
+});

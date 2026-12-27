@@ -8210,3 +8210,11 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 - **A test was changed:** `dm.spec.ts` F20 ("goes only as the man who wrote it") failed 4 of 40 in Firefox at its look into the store ("Execution context was destroyed"). There the phone still has the last man written down when another man opens Messages, so the page starts again as the new man's, on purpose, and the look fell in the middle of that. It now waits until the phone has the new man written down and the page is done loading, and it checks that the page really opens again once at most (40 of 40 in Firefox, once each time). Every other line is as it was.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### L1092 — WIP, paused: a log-out in another Firefox tab can wait on a page left too early (27 Dec 2026)
+**Limits first:** nothing on this branch has been run: not the repair, not its tests, not the next-man test. Not merged.
+- FINDING, on main (`cba102d6`), Firefox: a store still being opened when its page goes stays open to that dead page. The note of it was kept for that tab only, so a log-out in another tab waited: the queue 5 s, 9 s and over 80 s (3 of 3 that hit the moment; the last ended when the other tab was closed), the goals about 10 s (6 of 6, by a cruder way). The moment was forced, so how often it happens by itself is not known.
+- Not tried yet: a kept request in the queue during the wait, what he sees on the screen, and the next man signing in meanwhile. `next-man-while-clearing.spec.ts` is written for that and goes on main first.
+- Repair (operator, 27 Dec: allowed, no merge): the store's name is also written down for the whole phone (`mcsa.half.<store>`, one key each), kept through the clearing, and removed when it is over. A full or blocked phone works as before.
+- Known limit: once removed, a page Firefox still holds can slow a second log-out from another tab.
+GUARD: `tests/e2e/two-tab-log-out.spec.ts`, `tests/e2e/next-man-while-clearing.spec.ts`

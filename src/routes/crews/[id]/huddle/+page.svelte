@@ -7,6 +7,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { page } from '$app/state';
+  import Hearth from '$lib/look/Hearth.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
   import { goto } from '$app/navigation';
@@ -78,23 +79,24 @@
 <HelpLink/>
 <LookPage>
   <main class="huddle lk-open" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
+    {#if h}<Hearth level={h.state === 'live' ? 1 : 0.72}/>{/if}
     <h1>Crew huddle</h1>
     {#if h}
       <p class="lede">{h.crew.name} · {whenSA(h.startsAt)}</p>
       <section class="panel" aria-labelledby="n90-o">
         <h2 id="n90-o">{h.state === 'ended' ? 'Whose turn it was' : 'Who opens'}</h2>
         <p data-opener>{!h.opener ? 'Nobody yet. Whoever is there first can start.' : h.opener.me ? (h.state === 'ended' ? 'Yours.' : 'You open this one. Start with one of the questions below.') : h.opener.handle ?? 'One of the men in your crew. A man can choose not to be named.'}</p>
-        {#if h.opener?.me && h.state !== 'ended'}<button type="button" class="lk-btn ghost wide" data-action="n90.pass" disabled={busy === 'cant_open'} onclick={() => act('cant_open')}>I can't open this one</button>{/if}
+        {#if h.opener?.me && h.state !== 'ended'}<button type="button" class="go" data-action="n90.pass" disabled={busy === 'cant_open'} onclick={() => act('cant_open')}>I can't open this one</button>{/if}
         {#if h.state === 'upcoming'}
-          <button type="button" class="lk-btn ghost wide" data-action="n90.calendar" onclick={calendar}>Add to my calendar</button>
+          <button type="button" class="go" data-action="n90.calendar" onclick={calendar}>Add to my calendar</button>
           <p class="small">The calendar entry says only "MCSA appointment".</p>
         {/if}
       </section>
       {#if h.state !== 'ended'}
         <section class="panel" aria-labelledby="n90-q">
           <h2 id="n90-q">Three opening questions</h2>
-          <ol class="rules">{#each H.questions as q (q)}<li>{q}</li>{/each}</ol>
-          <a class="lk-btn ghost wide" href="/crews/{id}/goal">This week's goal</a>
+          <ol class="asks">{#each H.questions as q (q)}<li>{q}</li>{/each}</ol>
+          <a class="go" href="/crews/{id}/goal">This week's goal</a>
         </section>
       {/if}
       {#if h.state !== 'upcoming'}
@@ -105,7 +107,7 @@
             {:else}<li>{h.state === 'live' ? 'Nobody has said anything yet.' : 'Nobody wrote anything this time.'}</li>{/each}
           </ol>
           {#if h.state === 'live'}
-            <button type="button" class="lk-btn ghost wide" disabled={busy === 'new'} onclick={refresh}>{busy === 'new' ? 'Getting them…' : 'See new messages'}</button>
+            <button type="button" class="go" disabled={busy === 'new'} onclick={refresh}>{busy === 'new' ? 'Getting them…' : 'See new messages'}</button>
             <form class="lk-form" onsubmit={send} novalidate>
               <Field name="huddleMessage" label="Say something" hint="It also shows in your crew chat." multiline maxlength={1000} error={error || undefined} bind:value/>
               <button type="submit" class="lk-btn wide" disabled={busy === 'send'}>{busy === 'send' ? 'Sending…' : 'Send to the huddle'}</button>
@@ -125,7 +127,7 @@
           {:else if helped === 'Not really'}<a class="lk-btn wide" href="/help" data-sveltekit-reload>Help</a>{/if}
         </section>
       {/if}
-      <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
+      <a class="go" href="/crews/{id}/awards">Monthly awards</a>
     {:else}<PageState state={got?.state ?? 'loading'} what="the huddle" retry={load} gone="You are not in this crew."/>{/if}
     <p class="small"><a href="/crews/{id}">Back to the crew</a></p>
   </main>
@@ -136,9 +138,16 @@
   .huddle { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
-  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  /* L1505: the questions are what the men sit down with, so they are the large words here */
+  .asks { margin: 0; padding: 0; list-style: none; counter-reset: q; }
+  .asks li { counter-increment: q; display: grid; grid-template-columns: calc(1.3em) minmax(0, 1fr); padding: 14px 0; font: 500 min(calc(27px * var(--lk-a)), 11vw) / 1.16 var(--lk-display); font-synthesis: none; }
+  .asks li + li { border-top: 1px solid var(--lk-hair); }
+  .asks li::before { content: counter(q); color: var(--w-ember-text); }
+  .huddle h1:not(:first-child) { margin-top: 0; }
+  .row .lk-btn { width: auto; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }

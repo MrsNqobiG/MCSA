@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Hearth from '$lib/look/Hearth.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { page } from '$app/state';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
@@ -31,6 +32,7 @@
 <HelpLink/>
 <LookPage>
   <main class="crew-goal lk-open" data-screen-code="MJ-33" data-state={got?.state ?? 'loading'}>
+    {#if crew}<Hearth level={crew.goal?.mine ? 1 : 0.72}/>{/if}
     <h1>This week's goal</h1>
     {#if crew}
       <p class="lede">One small goal for the whole crew, Monday to Sunday. Nobody wins and nobody loses.</p>
@@ -44,7 +46,7 @@
         <section class="panel" aria-labelledby="mj33-p">
           <h2 id="mj33-p">Pick one for your crew</h2>
           <p>The first pick is the goal for this week.</p>
-          {#each CREWS_COMMUNITY.crews.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => act({ goal: g })}>{g}</button>{/each}
+          <div class="picks">{#each CREWS_COMMUNITY.crews.goals as g (g)}<button type="button" class="pick" disabled={busy} onclick={() => act({ goal: g })}>{g}</button>{/each}</div>
         </section>
       {/if}
       {#if error}<p class="err" role="alert">{error}</p>{/if}
@@ -57,7 +59,11 @@
   .crew-goal { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(38px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .crew-goal h1:not(:first-child) { margin-top: 0; }
+  .panel h2 { margin: 0; text-wrap: balance; font: 500 min(calc(38px * var(--lk-a)), 13vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  /* L1506: each goal is a line he can pick, not another bar */
+  .pick { width: 100%; min-height: 60px; padding: 12px 0; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.18 var(--lk-display); font-synthesis: none; text-align: left; }
+  .picks { border-bottom: 1px solid var(--lk-hair); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

@@ -54,6 +54,23 @@ test('arrows, the arrow keys, a tap on a man and dragging all turn it; he is tol
   expect(page.url()).toContain('screen=home');
 });
 
+test('while his finger turns the ring the words hold still, and change once when he lifts it (G129)', async ({ page }) => {
+  await home(page);
+  const list = await ids(page, `${HOME} .post`, 'post');
+  const box = (await page.locator('[data-action="ring.man"][aria-current="true"]').boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.locator('.say').evaluate((el) => { const w = window as unknown as { said: string[] }; w.said = []; new MutationObserver(() => w.said.push((el as HTMLElement).dataset.ringPost!)).observe(el, { attributes: true, attributeFilter: ['data-ring-post'], childList: true, subtree: true, characterData: true }); });
+  const said = () => page.evaluate(() => [...new Set((window as unknown as { said: string[] }).said)]);
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 100, y, { steps: 6 });
+  await expect(page.locator('[data-action="ring.man"][aria-current="true"]')).toHaveAttribute('data-seat', '1'); // the ring itself does turn
+  await page.mouse.move(x - 192, y, { steps: 6 });
+  await expect(page.locator('[data-action="ring.man"][aria-current="true"]')).toHaveAttribute('data-seat', '2');
+  expect(await said()).toEqual([]);
+  await expect(front(page)).toHaveAttribute('data-ring-post', list[0]!);
+  await page.mouse.up();
+  await expect(front(page)).toHaveAttribute('data-ring-post', list[2]!);
+  expect(await said()).toEqual([list[2]]);
+});
+
 test('Help is still the first thing the keyboard reaches, and everything Home had is there in the order it had', async ({ browser }) => {
   const a = await man(browser); expect(await send(a.page, '/api/posts', { roomId: 'father', body: 'By the fire ' + a.handle })).toBe(200);
   await home(a.page); await expect(a.page.locator('#today-h')).toBeVisible();

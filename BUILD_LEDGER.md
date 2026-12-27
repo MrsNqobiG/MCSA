@@ -8673,3 +8673,9 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
 - **TEST CHANGED ON PURPOSE:** "logged out in another tab while Home is still asking" now lets the server say "nobody" the second time, as it would. Home then shows nothing of his and keeps nothing.
 - **FOUND BY THE FULL RUN:** `waiting.spec.ts` failed once in 1,618. Since G63 the help card is ready first and the other pages are saved after it: about 3.6 s here, every time, and this test gave it 5. Five tests now wait up to 30 s, as `appSaved` does. The app itself is not slower: before G63 the page simply was not "ready" until all of it was saved.
 GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/shared-phone.spec.ts`, `tests/unit/safety-kept-early.test.ts`
+### G129 — Home's ring: the words hold still while his finger turns it (26 Dec 2026)
+- **Limits first:** measured in Chromium on a computer slowed 6 times, 360 px wide, not on a real phone. The words no longer change as each man passes under his thumb; they change once, when he lifts it. The ring, and the man in front, still turn live.
+- **WHY:** each change of words laid the page out again in the middle of the drag. The supervisor asked for it (26 Dec), under the operator's rule that everything must run on the phones this is built for.
+- **WHAT:** the post is held from the moment the drag begins and shown a little lighter (opacity only). Arrows, keys, a tap on a man and what is read out are as they were.
+- **Measured, a drag across several men (Best experience / Battery saver):** layouts 9 / 10 before, 3 / 3 after; time in them 24 / 28 ms before, 2 / 3 ms after; frames a second 58 / 57 before, 60 / 60 after; longest frame 83 / 100 ms before, 33 / 17 ms after.
+GUARD: `tests/e2e/fire-home.spec.ts` (G129; failed before)

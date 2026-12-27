@@ -158,3 +158,6 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 - **His private pages after his sign-in ends (27 Dec, typed to the supervisor session)**, asked "When a man's 12-hour sign-in runs out, when should the app hide his journal and other private pages?", answer, word for word: "Only with signal". Hidden once MCSA has really answered that nobody is signed in; with no signal they still open, and so they do for somebody who switches data off (the operator was told). Nothing deleted, back when he signs in, help always works, hidden not locked. The Crisis builder builds it after F315 to F317. Not a merge yes.
 - **Who may pause a moderator (27 Dec, answered in Helper 2's session, reported by it):** as built (MD-25): one admin may pause, only a different admin gives the access back.
 - **Still to ask when their checks are read:** F315 with F316 (together), F317 (a kept request for a person is tried once more when signal comes back), F306, `2da01ff8` with the full build's stack.
+
+- **27 Dec 2026, 19:54 UTC, typed to the supervisor: "Yes, merge batch 1"** (PR 162 at c6e3ab72, while the rest stays paused). Done: main 62171293.
+- **27 Dec 2026, typed to the Crisis builder and passed on by it: "yep"**, to "Does your yes also cover the corrected repair?" F315 as corrected (50b938da) only; not F316 or F317.

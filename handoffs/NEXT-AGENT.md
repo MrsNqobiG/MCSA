@@ -5,7 +5,8 @@ Kept current by the supervisor at every decision or state change, so whoever com
 ## 000000000000000000000. PAUSED AGAIN, 27 Dec 2026, about 18:50 UTC; two builders restarted by the operator (wins over everything below)
 **The operator, passed on by the parent session: "pause".** Nothing restarts until the operator says so; the new week at 22:00 UTC is not a go-ahead. No merges while paused, even if green.
 - **Restarted, by their own account of what the operator typed in their own chats (19:45 UTC):** the CI builder ("Carry on": batches 2, 3 and 4 only) and the full build. **Still paused:** Helper 1, Helper 2, both Crisis sessions, Screens, the generator. The parent tells the look fork itself.
-- **Batch 1 (PR 162) c6e3ab72 IS GREEN, 19 of 19, NOT merged, main still `cba102d6`.** Its one red (`expert-live-banner.spec.ts:34`, mobile Safari) was L965's fault in the test; the supervisor's one re-run started at 18:46 UTC, before the pause, and passed. Read in full. It waits for the operator to lift the merge hold.
+- **MERGED, 19:54 UTC: batch 1 (PR 162) at c6e3ab72, on the operator's own "Yes, merge batch 1".** Main is now `62171293`, tree as predicted. The pause and the merge hold stand for everything else.
+- **F315:** the Crisis builder reports that the operator typed "yep" in its chat, to "Does your yes also cover the corrected repair?" (50b938da). It counts that for F315 only. F316 and F317 each still need their own yes; F315 waits for F316 and the full checks.
 
 ### Stop notes (builders' own results)
 - **CI builder.** Batch 2 `0ed02da1` (add7b68d plus f83be384 and 59d8f7aa): Tier 1 966 passed; Chromium 841, then 661 of 812, none failed; the rest, Lighthouse and help speed not run. Batch 3 now `bcec8082`: `reported()` is back, its browser proof not run. Small batch 4 1aa897c7: 2,646 unit; no Tier 1 or browser run.

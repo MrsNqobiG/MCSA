@@ -2,6 +2,21 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 000000000000000000000. PAUSED AGAIN, 27 Dec 2026, about 18:50 UTC; two builders restarted by the operator (wins over everything below)
+**The operator, passed on by the parent session: "pause".** Nothing restarts until the operator says so; the new week at 22:00 UTC is not a go-ahead. No merges while paused, even if green.
+- **Restarted, by their own account of what the operator typed in their own chats (19:45 UTC):** the CI builder ("Carry on": batches 2, 3 and 4 only) and the full build. **Still paused:** Helper 1, Helper 2, both Crisis sessions, Screens, the generator. The parent tells the look fork itself.
+- **Batch 1 (PR 162) c6e3ab72 IS GREEN, 19 of 19, NOT merged, main still `cba102d6`.** Its one red (`expert-live-banner.spec.ts:34`, mobile Safari) was L965's fault in the test; the supervisor's one re-run started at 18:46 UTC, before the pause, and passed. Read in full. It waits for the operator to lift the merge hold.
+
+### Stop notes (builders' own results)
+- **CI builder.** Batch 2 `0ed02da1` (add7b68d plus f83be384 and 59d8f7aa): Tier 1 966 passed; Chromium 841, then 661 of 812, none failed; the rest, Lighthouse and help speed not run. Batch 3 now `bcec8082`: `reported()` is back, its browser proof not run. Small batch 4 1aa897c7: 2,646 unit; no Tier 1 or browser run.
+- **Helper 1.** Notes-off-phones e3b0729a: ITS CHECKS ARE FINISHED, 0 failed (browsers: Chromium only), so batch 3 can stop waiting for it. The CI builder may not know: Helper 1's message to it was refused. Two-tab repair e522f25a NOT proven: 15 passed, 1 failed (Firefox, the mcsa-queue test; perhaps the test is too strict). Next-man test on main 2 of 6, stopped.
+- **Helper 2.** `helper/moderator-area` ad49ad78, WIP. 4759dddd: 1,621 of 1,622 in Chromium; the one failure was the test's fault, fix 25716d0a not run. Red on newer commits: the pause-a-moderator browser test finds two "Why" boxes; one loose type too many. Migration 0234 goes in before the code.
+- **Crisis builder.** `gemini/kept-request-alone` 9f9c1a19: full run stopped early (2,409 unit; WebKit x10 183 of 190 and 136 of 290, none failed), all of it to run again, so F315 with F316, and F317, are NOT ready for the operator. `gemini/request-outlives-tap` efa7571b (F318, keepalive) NOT proven: in WebKit the app's own test still fails with and without it. "Only with signal" is not yet in the operator's decisions file.
+- **Older Crisis. ITS THREE BRANCHES ARE STILL ONLY ON ITS MACHINE:** 96a10378 (key change; 3,469 passed, 1 failed: the staff "Contact us" page counts 104 notes, not 103), 86bb18e4, e0181343. It won't push without the operator's own yes typed in ITS chat; the yes given to the supervisor isn't enough for it. Scan found no keys, addresses or numbers. Don't close it.
+- **Full build.** `build/pro-screens` 36cd0ece (F356, F357), WIP, now running again.
+- **Screens** (PR 74, comment 8127965501). S1 e4db82a1 tested, S3 84cc13d7 green, S2 c2d2c50e and S4 1bbb806b not finished. `--lk-body` 8efebd0f built, full run to do. `gemini/area-first-visit` 9a0307e1; `gemini/area-profile-settings` 5c5767ae (backup). Only on its machine: c2d2c50e, test changes the later steps already carry. S1 to S4 have about 0.5 kB between them on Home.
+- **Generator.** `claude/smaller-pages` 8ac2ea24 (font test repaired, L899). Its four branches joined on c6e3ab72: 2,474 unit, 951 Tier 1, 27 of 27 audits, 1,556 Chromium passed, 0 failed. Font test still to run in Firefox and WebKit. type-ratchet: 186 (baseline 207); the 854 was its own setup. smaller-pages waits for the operator's own yes to join a batch.
+
 ## 00000000000000000000. THE PAUSE HAS ENDED FOR EVERY BUILDER, 27 Dec 2026 (wins over everything below)
 **The operator, typed to the parent session and passed on by it: "continue all the sessions".** Weekly usage 86%; at 92% save and finish up, no long run after 91%, stop at 94%; the week resets at 22:00 UTC.
 - **Sent a restart message (each one's own answer still to be seen):** Helper 2, the Crisis builder, older Crisis, the generator. The parent tells the look-polish fork itself.

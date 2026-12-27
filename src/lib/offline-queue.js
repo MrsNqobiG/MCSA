@@ -213,6 +213,22 @@ export function secondsSince(at) {
 }
 
 /**
+ * What a kept item says when it is sent at last. A check-in (G1) and a consent answer (SG2) say how long they waited; a help
+ * request says how long since he tapped (L93), without its raw time. L94: each says whose it was; the server refuses one that is
+ * not the session's (409). Rounded DOWN (SG2): rounding up could date a "yes" just before the "no" it followed.
+ * @param {{ path: string, queuedAt: number, owner: string, body?: Record<string, unknown> }} msg @returns {Record<string, unknown>}
+ */
+export function bodyToSend(msg) {
+  const { tappedAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
+  if (msg.path !== '/api/crisis/tickets') {
+    const waited = secondsSince(msg.queuedAt);
+    return { ...mine, ...(waited === undefined ? { ageUnknown: true } : { queuedSeconds: waited }) };
+  }
+  const since = secondsSince(tappedAt || msg.queuedAt);
+  return { ...mine, ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
+}
+
+/**
  * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
@@ -272,17 +288,7 @@ export async function flush(send, owner) {
     for (const { id, msg } of orderForFlush(readable)) {
       if (later.length && msg.path !== '/api/crisis/tickets' && msg.path !== '/api/consent' && !(await reask())) { stopped = true; break; }
       const it = { id };
-      // rounded DOWN (SG2): rounding up could date a "yes" just before the "no" it followed, and the server would drop it
-      const queuedSeconds = secondsSince(msg.queuedAt);
-      // check-ins (G1) and consent answers (SG2) say how long they waited; a help request says how long since he tapped (L93), without its raw time
-      // L94: every queued write says whose it was; the server refuses one that is not the session's (409)
-      let body = { ...msg.body, queuedBy: msg.owner };
-      if (msg.path === '/api/checkin' || msg.path === '/api/consent') body = { ...body, ...(queuedSeconds === undefined ? { ageUnknown: true } : { queuedSeconds }) };
-      else if (msg.path === '/api/crisis/tickets') {
-        const { tappedAt, ...rest } = body;
-        const attemptedSeconds = secondsSince(tappedAt || msg.queuedAt);
-        body = { ...rest, ...(attemptedSeconds === undefined ? { ageUnknown: true } : { attemptedSeconds }) };
-      }
+      const body = bodyToSend(msg);
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on

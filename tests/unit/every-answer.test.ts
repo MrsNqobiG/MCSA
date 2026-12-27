@@ -197,6 +197,15 @@ describe('inside the app, a page and a form ask in their own way, and are answer
     const { res } = await ask('/goals', { method: 'POST', enhanced: true, answer: to('/signin') });
     expect([res.status, await res.json()]).toEqual([503, { type: 'error', status: 503, error: { message: 'The app is busy right now. Try again in a few seconds.' } }]);
   });
+  it('an answer that is not JSON is not read as one, however it was asked for; "busy" is marked only on our own busy answer', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    for (const headers of [{ 'content-type': 'text/plain' }, {}] as Record<string, string>[]) expect((await ask('/x', { data: true, answer: () => new Response(new TextEncoder().encode('{"type":"redirect","location":"/signin"}'), { headers }) })).res.status).toBe(200);
+    expect((await ask('/tools')).res.headers.get('x-mcsa-busy')).toBeNull();
+    expect((await ask('/tools', { answer: () => new Response('x', { status: 503 }) })).res.headers.get('x-mcsa-busy')).toBe('1');
+    auth.getSession.mockResolvedValue(null);
+    expect((await ask('/tools', { answer: () => new Response('x', { status: 503 }) })).res.headers.get('x-mcsa-busy')).toBeNull();
+    expect((await ask('/x', { data: true, answer: () => Response.json({ type: 'data', location: '/signin' }) })).res.status).toBe(200);
+  });
   it('any other answer goes out as it is; and when he really is signed out, he is led to sign in', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     for (const answer of [to('/goodbye'), to('/signin-help'), () => Response.json({ type: 'data', nodes: [] }), () => new Response('not json', { headers: { 'content-type': 'application/json' } })]) expect((await ask('/x', { data: true, answer })).res.status).toBe(200);
@@ -232,12 +241,73 @@ describe('the people running this hear of it, and the numbers never wait', () =>
   });
   it('any other page does ask, also one that only starts like it', async () => {
     auth.getSession.mockResolvedValue(null);
-    for (const path of ['/helpers', '/help/numbers/x', '/']) await ask(path);
-    expect(auth.getSession).toHaveBeenCalledTimes(3);
+    for (const path of ['/helpers', '/help/numbers/x', '/x/help', '/']) await ask(path);
+    expect(auth.getSession).toHaveBeenCalledTimes(4);
   });
   it('"not changed" carries no policy: the browser would write it over the help card\'s own strict one', async () => {
     const { res } = await ask('/help', { answer: () => new Response(null, { status: 304 }) });
     expect(res.headers.get('content-security-policy')).toBeNull();
-    expect((await ask('/help', { answer: () => new Response('x') })).res.headers.get('content-security-policy')).not.toBeNull();
+    expect((await ask('/help', { answer: () => new Response('x') })).res.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
   });
 });
+
+describe('the front door, exactly', () => {
+  const json = (body: unknown, status = 200) => () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  it('from another site: what it says, and that it may load nothing', async () => {
+    const { res } = await ask('/api/consent', { method: 'POST', origin: 'https://other.test' });
+    expect([res.status, await res.json(), res.headers.get('content-type')]).toEqual([403, { ok: false, reason: 'cross_origin', helpUrl: '/help' }, 'application/json']);
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  });
+  it('the numbers never ask who he is; any other page does', async () => {
+    auth.getSession.mockResolvedValue(null);
+    for (const path of ['/help', '/help/', '/help/numbers', '/help/numbers/']) expect((await ask(path)).locals).toEqual({ session: null });
+    expect(auth.getSession).not.toHaveBeenCalled();
+    for (const path of ['/xhelp', '/x/help', '/helpful', '/help/numbersx', '/help/numbers/x']) await ask(path);
+    expect(auth.getSession).toHaveBeenCalledTimes(5);
+  });
+  it('a staff word further along an address is no staff page', async () => {
+    const answer = () => new Response('', { headers: { 'cache-control': 'public, max-age=60' } });
+    expect((await ask('/x/expert', { answer })).res.headers.get('cache-control')).toBe('public, max-age=60');
+  });
+  it('the lookup failed: one line in the log a minute, and only our own "busy" is marked so', async () => {
+    const say = vi.spyOn(console, 'error').mockImplementation(() => {}), at = Date.now() + 24 * 3600_000; // later than any test above
+    vi.useFakeTimers({ now: at, toFake: ['Date'] });
+    try {
+      auth.getSession.mockRejectedValue(new Error('down'));
+      const lines = () => say.mock.calls.flat().filter((l) => String(l).includes('session_lookup_failed')).length;
+      const { res, locals } = await ask('/tools', { answer: () => new Response('page') });
+      expect([locals, res.status, res.headers.get('x-mcsa-busy'), lines()]).toEqual([{ session: null, sessionUnknown: true }, 200, null, 1]);
+      vi.setSystemTime(at + 60_000); await ask('/tools'); expect(lines(), 'at sixty seconds: not yet').toBe(1);
+      vi.setSystemTime(at + 60_001); await ask('/tools'); expect(lines()).toBe(2);
+      expect((await ask('/tools', { answer: () => new Response('', { status: 503 }) })).res.headers.get('x-mcsa-busy')).toBe('1');
+      auth.getSession.mockReset().mockResolvedValue(null);
+      expect((await ask('/tools', { answer: () => new Response('', { status: 503 }) })).res.headers.get('x-mcsa-busy'), 'he is known to be signed out: not ours').toBeNull();
+    } finally { vi.useRealTimers(); say.mockRestore(); }
+  });
+  it('a body the route did not read is read, one it did read is left alone', async () => {
+    await ask('/api/x', { method: 'POST', origin: 'https://mcsa.test', body: 'x' });
+    expect(last!.bodyUsed).toBe(true);
+    const spy = vi.spyOn(Request.prototype, 'arrayBuffer');
+    try {
+      await ask('/api/x', { method: 'POST', origin: 'https://mcsa.test', body: 'x', answer: (async (e: { request: Request }) => { await e.request.text(); return new Response('{}'); }) as never });
+      await ask('/tools');
+      expect(spy).not.toHaveBeenCalled();
+    } finally { spy.mockRestore(); }
+  });
+  it('the lookup failed inside the app: only a way to the sign-in page is turned into "busy"', async () => {
+    auth.getSession.mockRejectedValue(new Error('down')); vi.spyOn(console, 'error').mockImplementation(() => {});
+    const busy = 'The app is busy right now. Try again in a few seconds.';
+    const go = async (o: Parameters<typeof ask>[1]) => { const { res } = await ask('/goals', { sid: 's', method: o?.enhanced ? 'POST' : 'GET', origin: 'https://mcsa.test', ...o }); return [res.status, await res.text()]; };
+    const away = { type: 'redirect', location: '/signin?x' };
+    expect(await go({ data: true, answer: json(away) })).toEqual([503, JSON.stringify({ message: busy })]);
+    expect(await go({ enhanced: true, answer: json(away) })).toEqual([503, JSON.stringify({ type: 'error', status: 503, error: { message: busy } })]);
+    for (const other of [{ type: 'redirect', location: '/signing' }, { type: 'redirect', location: '/x/signin' }, { type: 'success', location: '/signin' }, null]) expect(await go({ data: true, answer: json(other) })).toEqual([200, JSON.stringify(other)]);
+    // the same words, but not JSON, or not from inside the app: the page's own answer
+    expect(await go({ data: true, answer: () => new Response(JSON.stringify(away)) })).toEqual([200, JSON.stringify(away)]);
+    expect(await go({ data: true, answer: () => { const r = new Response(JSON.stringify(away)); r.headers.delete('content-type'); return r; } })).toEqual([200, JSON.stringify(away)]);
+    expect(await go({ answer: json(away) })).toEqual([200, JSON.stringify(away)]);
+    expect(await go({ answer: () => new Response('there', { status: 303 }) }), 'a redirect to nowhere').toEqual([303, 'there']);
+    vi.restoreAllMocks();
+  });
+});
+

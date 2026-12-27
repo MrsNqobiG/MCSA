@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import triageCfg from '../../config/triage.v0.json';
 import { withoutIds } from '../helpers/without-ids';
@@ -49,6 +49,24 @@ describe.skipIf(!HAVE_DB)('offline queue — server contract (Tier 1)', () => {
     const acct = await join();
     expect(await checkin.storeCheckin(acct, 'okay')).toEqual({ ok: true });
     expect(await checkinsOf(acct)).toEqual([{ source: 'app', derived_from: null }]);
+  });
+
+  it('what is refused stores nothing; the same check-in sent twice is stored, routed and logged once', async () => {
+    const acct = await join(), ref = randomUUID(), { default: cfg } = await import('../../config/triage.v0.json'), heavy = (cfg.checkinEscalates as string[])[0];
+    expect(await checkin.storeCheckin(acct, 'nonsense')).toEqual({ ok: false, reason: 'bad_mood' });
+    await id.recordConsent(acct, 'special_info_feelings', false);
+    expect(await checkin.storeCheckin(acct, heavy)).toEqual({ ok: false, reason: 'consent_required' });
+    expect([await checkinsOf(acct), await ticketsOf(acct)]).toEqual([[], []]);
+    await id.recordConsent(acct, 'special_info_feelings', true);
+    const map = vi.spyOn(await import('../../src/lib/server/majita-map'), 'countOnMap');
+    expect([await checkin.storeCheckin(acct, heavy, undefined, ref), await checkin.storeCheckin(acct, heavy, undefined, ref)]).toEqual([{ ok: true }, { ok: true }]);
+    expect([(await checkinsOf(acct)).length, (await ticketsOf(acct)).map((t) => [t.meta.source, t.meta.hint, 'ageUnknown' in t.meta, 'queuedSeconds' in t.meta])]).toEqual([1, [['checkin', heavy, false, false]]]);
+    const row = (await cl.query('SELECT id FROM clinical.checkins WHERE account_ref = $1', [acct])).rows[0].id;
+    expect(map.mock.calls.filter((c) => c[0] === acct), 'counted once, under its own id').toEqual([[acct, row]]);
+    map.mockRestore();
+    expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'checkin.recorded'`, [acct])).rows).toEqual([{ meta: {} }]);
+    expect(await checkin.storeCheckin(acct, 'okay')).toEqual({ ok: true });
+    expect((await ticketsOf(acct)).length, 'an ordinary one raises nothing').toBe(1);
   });
 
   it('a queued check-in is stored with provenance saying it waited, and for how long', async () => {

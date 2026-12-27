@@ -149,3 +149,66 @@ describe('nothing could be kept on his phone: the line says only what is known',
     const p = r.goNow().then(() => { ended = true; }); expect(ended).toBe(false); await p; expect(ended).toBe(true); r.cancel();
   });
 });
+
+describe('what goes out, and when', () => {
+  const NOW = Date.UTC(2026, 11, 27, 6), online: (() => void)[] = [];
+  async function app(answer: () => Response | Promise<Response>, over: object = {}) {
+    vi.useFakeTimers({ now: NOW });
+    const before = g.window; g.window = { addEventListener: (n: string, f: () => void) => { if (n === 'online') online.push(f); }, removeEventListener: (n: string, f: () => void) => { if (n === 'online') online.splice(online.indexOf(f), 1); } };
+    const sent: { url: string; method: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [], states: string[] = [], kept: unknown[] = [];
+    const fetchImpl = (async (url: string, o: { method: string; headers: Record<string, string>; body: string }) => { sent.push({ url, method: o.method, headers: o.headers, body: JSON.parse(o.body) }); return answer(); }) as unknown as typeof fetch;
+    vi.stubGlobal('fetch', fetchImpl); // the app passes none: it must find the browser's own
+    const r = createHelpRequester({ enqueue: async (path: string, body: unknown) => { kept.push([path, body]); }, removeQueued: async () => {}, setState: (s: string) => { states.push(s); }, ...over });
+    return { r, sent, states, kept, end: () => { r.cancel(); g.window = before; online.length = 0; vi.unstubAllGlobals(); vi.useRealTimers(); } };
+  }
+  it('the whole request, exactly, and the same one is what the phone keeps', async () => {
+    const a = await app(() => html(502), { pageHandle: () => 'his_page' });
+    try {
+      await a.r.start();
+      const clientRef = a.sent[0].body.clientRef;
+      expect(clientRef).toMatch(/^[0-9a-f-]{36}$/);
+      expect(a.sent).toEqual([{ url: '/api/crisis/tickets', method: 'POST', headers: { 'content-type': 'application/json' }, body: { source: 'help', hint: 'not_safe', clientRef, consented: true, attemptedSeconds: 0, pageHandle: 'his_page' } }]);
+      expect(a.kept).toEqual([['/api/crisis/tickets', { source: 'help', hint: 'not_safe', clientRef, consented: true, tappedAt: NOW }]]);
+      await a.r.start(); expect(a.sent, 'a second tap is the same request').toHaveLength(1);
+      vi.setSystemTime(NOW + 95_000); await a.r.goNow();
+      expect(a.sent[1].body).toMatchObject({ clientRef, attemptedSeconds: 95 });
+      expect(a.sent[1].body).not.toHaveProperty('ageUnknown');
+      vi.setSystemTime(NOW - 3600_000); await a.r.goNow();
+      expect(a.sent[2].body).toMatchObject({ clientRef, ageUnknown: true }); expect(a.sent[2].body).not.toHaveProperty('attemptedSeconds');
+    } finally { a.end(); }
+  });
+  it('he said yes in the moment: that goes with it, live and kept', async () => {
+    const a = await app(() => json(403, { ok: false, reason: 'consent_required' }), { askNow: () => { throw new Error('asked twice'); } });
+    try {
+      await a.r.start({ askedNow: true });
+      expect([a.sent[0].body.askedNow, (a.kept[0] as [string, object])[1]]).toEqual([true, expect.objectContaining({ askedNow: true })]);
+      expect(a.states).toEqual(['sending', '']);
+    } finally { a.end(); }
+  });
+  it('signal comes back: the next try is brought forward, not added; once it is sent nothing more goes', async () => {
+    let up = false;
+    const a = await app(() => (up ? json(200, { ok: true, ticketId: 't' }) : html(502)));
+    try {
+      await a.r.start();
+      const back = online[0];
+      back(); await vi.advanceTimersByTimeAsync(0); expect(a.sent).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(7_000); // the try first planned at 5 s was replaced by one 10 s on
+      expect(a.sent).toHaveLength(2);
+      up = true; back(); await vi.advanceTimersByTimeAsync(0);
+      expect([a.sent.length, a.states.at(-1), online.length]).toEqual([3, 'sent', 0]);
+      back(); await vi.advanceTimersByTimeAsync(3600_000); expect(a.sent).toHaveLength(3);
+    } finally { a.end(); }
+  });
+  it('"go now" while one is on its way adds none; with nothing to send it says nothing; and it says "sending"', async () => {
+    let go = () => {};
+    const a = await app(() => new Promise<Response>((ok) => { go = () => ok(html(502)); }));
+    try {
+      await a.r.goNow(); expect([a.sent.length, a.states]).toEqual([0, []]);
+      const first = a.r.start(); await vi.advanceTimersByTimeAsync(0);
+      await a.r.goNow(); expect([a.sent.length, a.states]).toEqual([1, ['sending']]);
+      go(); await first;
+      const second = a.r.goNow(); expect(a.states.at(-1)).toBe('sending'); await vi.advanceTimersByTimeAsync(0); go(); await second;
+      expect([a.sent.length, a.states.at(-1)]).toEqual([2, 'queued']);
+    } finally { a.end(); }
+  });
+});

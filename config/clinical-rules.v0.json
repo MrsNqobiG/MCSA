@@ -140,6 +140,12 @@
       "group": "staff"
     },
     {
+      "file": "moderator-training",
+      "name": "The training for new moderators",
+      "what": "What a moderator does when a man is not okay, and if he may start before the outside course.",
+      "group": "staff"
+    },
+    {
       "file": "staff-huddles",
       "name": "The questions in the staff huddle",
       "what": "How the team asks each other how they are.",

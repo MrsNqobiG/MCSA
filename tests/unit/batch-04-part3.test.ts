@@ -5,7 +5,6 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
   buildSignInReturnHref,
-  resolveFirstVisitOfflineState,
   resolveSessionExpiredReason
 } from '../../src/lib/welcome-recovery.js';
 
@@ -45,10 +44,6 @@ describe('welcome-recovery.js', () => {
     expect(buildSignInReturnHref('/goals')).toBe('/signin?next=%2Fgoals');
     expect(buildSignInReturnHref('//evil.example')).toBe('/signin?next=%2F%3Fscreen%3Dhome');
     expect(buildSignInReturnHref(undefined)).toBe('/signin?next=%2F%3Fscreen%3Dhome');
-  });
-  it('reads the ON-26 card state', () => {
-    expect(resolveFirstVisitOfflineState('missing')).toBe('card_not_saved');
-    expect(resolveFirstVisitOfflineState(null)).toBe('card_saved');
   });
 });
 

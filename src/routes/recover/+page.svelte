@@ -58,6 +58,7 @@
       <button class="primary">Change my passphrase</button>
     </form>
     <a class="quiet" href="/signin">I remember it — sign in</a>
+    <a class="quiet" href="/recover/cant-get-in">I have no passphrase and no code</a>
   {/if}
 </main>
 </LookPage>

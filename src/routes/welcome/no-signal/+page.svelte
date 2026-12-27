@@ -1,14 +1,15 @@
 <!-- ON-26 First visit, no signal (Gemini batch 04 part 3, reviewed 19 Dec 2026). A plain screen (data-plain, no look
      kit): HelpLink first and outside main, then the plain link to the numbers before anything else. The numbers are
-     only on /help (nothing typed here). Works with JavaScript off; stores nothing. ?card=missing shows the other note. -->
+     only on /help (nothing typed here). Works with JavaScript off; stores nothing. Whether the card is saved is read from the phone (L1106). -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
-  import { resolveFirstVisitOfflineState } from '$lib/welcome-recovery.js';
 
   const copy = ONBOARDING_P2.on26;
-  const cardState = $derived(resolveFirstVisitOfflineState(page.url.searchParams.get('card')));
+  // read from the phone itself (L1106); until then, and with JavaScript off, it promises nothing
+  let cardState = $state<'card_saved' | 'card_not_saved'>('card_not_saved');
+  onMount(() => { caches?.match('/help').then((c) => { if (c) cardState = 'card_saved'; }).catch(() => {}); });
 
   function retryLoad() {
     if (typeof window !== 'undefined') window.location.reload();

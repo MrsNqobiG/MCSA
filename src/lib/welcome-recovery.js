@@ -4,7 +4,6 @@ import { validateReturnTarget } from './onboarding.js';
 
 /**
  * @typedef {'expired' | 'elsewhere'} SessionExpiredReason
- * @typedef {'card_saved' | 'card_not_saved'} FirstVisitOfflineState
  */
 
 /**
@@ -27,13 +26,4 @@ export function resolveSessionExpiredReason(raw) {
 export function buildSignInReturnHref(rawNext) {
   const safe = validateReturnTarget(rawNext, '/?screen=home');
   return `/signin?next=${encodeURIComponent(safe)}`;
-}
-
-/**
- * Resolve ON-26 first-visit offline card availability state.
- * @param {string | null | undefined} raw
- * @returns {FirstVisitOfflineState}
- */
-export function resolveFirstVisitOfflineState(raw) {
-  return raw === 'missing' ? 'card_not_saved' : 'card_saved';
 }

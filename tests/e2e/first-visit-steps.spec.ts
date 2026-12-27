@@ -77,3 +77,31 @@ test('ON-12: the picture he picks is really his: on Home and on his next phone',
   await expect(p2.locator(`.phone img[src="${src}"]`).first()).toBeVisible();
   await other.close();
 });
+
+test('ON-25: a man with no passphrase and no code is never at a dead end, and nothing looks him up', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(r.url()); });
+  await page.goto('/signin');
+  await page.getByRole('link', { name: /Forgot your passphrase/ }).click();
+  await page.getByRole('link', { name: 'I have no passphrase and no code' }).click();
+  await expect(page.locator('main[data-screen-code="ON-25"]')).toContainText("We don't know who you are, so we can't look you up.");
+  await expect(page.locator('main input')).toHaveCount(0);
+  await clean(page);
+  await expect(page.locator('main a[href="/help"]')).toBeVisible();
+  await page.getByRole('link', { name: 'I found one of my spare keys' }).click(); await expect(page).toHaveURL(/\/recover$/);
+  await page.goBack(); await page.getByRole('link', { name: 'Start fresh' }).click(); await expect(page).toHaveURL(/\/welcome\/age$/);
+  expect(writes).toEqual([]);
+});
+
+test.describe('with the phone\'s own store', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('ON-26: whether the help card is saved is read from the phone, never from the address', async ({ page }) => {
+    await page.route('**/service-worker.js', (r) => r.abort());
+    await page.goto('/welcome/no-signal?card=saved');
+    await expect(page.locator('main')).toHaveAttribute('data-card-state', 'card_not_saved');
+    await expect(page.locator('main')).toContainText('If the help card did not finish saving yet');
+    await page.evaluate(async () => { const c = await caches.open('mcsa-help-v1'); await c.put('/help', await fetch('/help')); });
+    await page.reload();
+    await expect(page.locator('main')).toHaveAttribute('data-card-state', 'card_saved');
+  });
+});

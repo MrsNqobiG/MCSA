@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 161,
-    "partly": 84,
+    "works": 162,
+    "partly": 83,
     "demo": 231,
     "listed-built": 8,
     "code+test": 14,
@@ -528,10 +528,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/recover/cant-get-in — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "L1106: linked from Get back in; no field and no look-up"
     },
     {
       "code": "N6",
@@ -552,8 +552,8 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/welcome/no-signal — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "L1106: the card's state is read from the phone. Nothing leads here: with no signal the phone's own numbers page opens instead, and that is the Crisis builder's"
     },
     {
       "code": "A4",

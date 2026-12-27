@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, notCleared, tagOf } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, notCleared, tagOf, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -696,11 +696,22 @@
     for (let again = true; ; again = false) {
       await settleOut();
       if (owes('o')) throw new Error('log-out owed');
-      const life = cookieMan() ? makeMark() : markNow(), me = await api('/api/me'); // made only where somebody has just signed in: a visitor's phone gets none
-      if (!life || markNow() === life) return me;
+      const w = whose(), life = cookieMan() || w.men[w.now] ? makeMark() : markNow(), me = await api('/api/me'); // made only where somebody has signed in: a visitor's phone gets none
+      if (markNow() === life) {
+        if (life && me && typeof me === 'object') me.at = life; // G94: his name comes with the life it was asked in
+        else if (me?.signedIn) void knowHim();
+        return me;
+      }
       if (!again) throw new Error('logged out meanwhile');
     }
   }
+  /** G94: he is signed in and this phone had no note of it. The answer is used at once; it is asked once more under a marker, so what he does next can be kept as his */
+  async function knowHim() {
+    const at = makeMark(), me = at && (await api('/api/me').catch(() => null));
+    if (me?.signedIn && me.handle === myHandle && markNow() === at) keepFor(at);
+  }
+  /** G94: the server named him: from this moment the phone may keep what he does, whatever the signal does next @param {string | null} at */
+  const keepFor = (at) => { import('./message-store').then((m) => m.onlyFor(myHandle, at)).catch(() => {}); };
   function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
 
   /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
@@ -1019,6 +1030,7 @@
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
+      if (myHandle && 'at' in me) keepFor(me.at);
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
@@ -1062,13 +1074,16 @@
     try {
       await settleOut(); // F42: never ends the sign-in made here
       beginClearing(); // L795: a log-out in another tab clears what was there before he is here, never after
-      const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
+      const at = makeMark(); // G94: taken before the request, so a log-out meanwhile shows
+      const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, .../** @type {any} */ (join).payload });
       if (res?.ok) {
         signedIn = true; sessionFailed = signedOutHere = hinted = half = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         await tagOf(myHandle).then((t) => { document.cookie = `mcsa_named=${t}; path=/; max-age=2592000; secure; samesite=strict`; }).catch(() => {}); // L795: named at once, as /signin/next does: no page may still show the last man's journal
+        const same = markNow() === at;
         beginClearing(); // a log-out that was stopped is another man's now
+        keepFor(same ? makeMark() : at); // G94: that clearing may have taken the marker with it
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
         owe(owes('w') ? 'w' : ''); // F42: this sign-in is new; no log-out is owed. Stores the last man left are still being deleted, by name (L795)

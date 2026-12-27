@@ -200,6 +200,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
+  { name: '/expert/hours (signed in)', url: '/expert/hours', group: 'staff' }, // F340, N45
   { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
   { name: '/expert/lessons (signed in)', url: '/expert/lessons', group: 'staff' }, // F245, PR-36
   { name: '/expert/handover (signed in)', url: '/expert/handover', group: 'staff' }, // F182, PR-46

@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { bookable, openToMen } from './expert-pause';
+import { closedTimes, openThen } from './expert-hours';
 import timeCfg from '../../../config/bookings.v0.json';
 
 /**
@@ -52,12 +53,13 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   let rows: { id: string }[];
   try {
     ({ rows } = await op.query(
-      `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) SELECT $1, $2, $3, $4, $5, $6 WHERE ${openThen('$2', '$6::timestamptz')} RETURNING id`,
       [memberId, ex.id, slot.mode, slot.day.slice(0, 12), slot.time.slice(0, 8), startsAt]));
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
     throw e;
   }
+  if (!rows.length) return { ok: false, reason: 'not_open' }; // F340: he closed that hour while the man was choosing
   await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
   const who = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [memberId])).rows[0];
   void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id, 'booking_for_you');
@@ -176,7 +178,7 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
          FROM operational.accounts a
         WHERE b.id = $1 AND b.member_account_id = $2 AND b.status IN ('requested', 'confirmed') AND b.starts_at IS DISTINCT FROM $5::timestamptz
           AND (b.starts_at IS NULL OR b.starts_at > now() + make_interval(mins => $6))
-          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')}
+          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} AND ${openThen('a.id', '$5::timestamptz')}
        RETURNING b.expert_account_id AS expert`, [bookingId, memberId, to.day.slice(0, 12), to.time.slice(0, 8), startsAt, timeCfg.leadMinutes]);
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
@@ -186,7 +188,9 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
     const b = (await op.query(`SELECT status, starts_at AS at FROM operational.bookings WHERE id = $1 AND member_account_id = $2`, [bookingId, memberId])).rows[0];
     if (!b || !['requested', 'confirmed'].includes(b.status)) return { ok: false, reason: 'not_yours_or_done' };
     if (b.at?.getTime() === startsAt.getTime()) return { ok: false, reason: 'same_time' };
-    return { ok: false, reason: b.at && b.at.getTime() <= Date.now() + timeCfg.leadMinutes * 60_000 ? 'too_late' : 'no_such_expert' };
+    if (b.at && b.at.getTime() <= Date.now() + timeCfg.leadMinutes * 60_000) return { ok: false, reason: 'too_late' };
+    const shut = (await op.query(`SELECT NOT ${openThen('b.expert_account_id', '$2::timestamptz')} AS shut FROM operational.bookings b WHERE b.id = $1 AND ${bookable('b.expert_account_id')}`, [bookingId, startsAt])).rows[0]?.shut;
+    return { ok: false, reason: shut ? 'not_open' : 'no_such_expert' };
   }
   await auditEvent(memberId, 'booking.moved', { bookingId });
   void notify(r.rows[0].expert, 'Mentions', lines.bookingMoved(await handleOf(memberId), to.day, to.time), bookingId, 'booking_for_you');
@@ -217,7 +221,7 @@ export type AvailDay = { dow: string; d: string; date: string; times: { time: st
 /**
  * L610 (A24 "real availability"): the next five real days in South African time, the design's six times each. A time is
  * off when this expert already holds an active session then, or when it is inside the lead time (nextSlot would roll it
- * to next week, so the screen must not offer it). Expert-set hours are not modelled yet (Pro spec P23): every other time
+ * to next week, so the screen must not offer it), or when he doesn't hold sessions at that hour (F340). Every other time
  * is offered. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
  */
 export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
@@ -232,6 +236,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
   const taken = new Set((await op.query(
     `SELECT starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND starts_at >= $2 AND starts_at < $3`,
     [ex.id, from, until])).rows.map((r) => (r.starts_at as Date).getTime()));
+  const closed = new Set(await closedTimes(ex.id));
   const days: AvailDay[] = [];
   for (let i = 0; i < 5; i++) {
     const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i));
@@ -241,7 +246,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
       times: BOOK_TIMES.map((time) => {
         const [h, m] = time.split(':').map(Number);
         const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m) - off;
-        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) };
+        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) || closed.has(`${dow} ${time}`) };
       })
     });
   }

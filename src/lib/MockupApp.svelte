@@ -366,7 +366,7 @@
       if (!signedIn) { del = 'signin'; return; }
       try {
         const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : r?.reason === 'not_open' ? copyOverrides.additions.bookingNotOpen.value : copyOverrides.additions.bookingFailed.value;
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
         api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
       }
@@ -409,7 +409,7 @@
       else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
-    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); if (r?.ok && logic.state.screen === 'book' && r.days.every((/** @type {{ times: { off: boolean }[] }} */ d) => d.times.every((t) => t.off))) bookNotice = copyOverrides.additions.bookingNoTimes.value; }).catch(() => {}); },
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {

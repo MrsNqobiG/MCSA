@@ -375,6 +375,7 @@
     "expert/check",
     "expert/notice",
     "expert/pause",
+    "expert/hours",
     "expert/profile",
     "expert/reports",
     "expert/welcome",

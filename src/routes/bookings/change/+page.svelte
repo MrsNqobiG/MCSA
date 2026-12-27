@@ -22,7 +22,7 @@
     await tick(); document.getElementById('times-h')?.focus();
   }
   async function done(r: { ok: true } | { ok: false; reason: string }, yes: string) {
-    const again = !r.ok && (r.reason === 'slot_taken' || r.reason === 'bad_slot');
+    const again = !r.ok && (r.reason === 'slot_taken' || r.reason === 'not_open' || r.reason === 'bad_slot');
     if (again && booking) { picked = ''; times = await openTimes(fetch, booking.expertHandle); } else { await one?.load(); if (r.ok) times = null; }
     busy = false;
     await tick(); document.getElementById(again ? 'times-h' : 'one-h')?.focus();

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 165,
-    "partly": 82,
+    "works": 164,
+    "partly": 83,
     "demo": 232,
     "listed-built": 8,
     "code+test": 12,
@@ -198,10 +198,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "works",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/tour + src/lib/TourStrip.svelte on the real screens — tests/e2e/tour.spec.ts (chromium pass 27 Dec 2026)",
-      "note": "L1110: five stops on the real screens, or just one; ends when he goes for help; his place is kept in the tab only; no counts of starts and finishes"
+      "evidence": "/welcome/tour + src/lib/TourStrip.svelte on the real screens — tests/e2e/tour.spec.ts (3 of 5 pass, 27 Dec 2026)",
+      "note": "L1110: five stops on the real screens, or just one; ends when he goes for help; his place is kept in the tab only; no counts of starts and finishes; two of its five checks still fail (paused 27 Dec)"
     },
     {
       "code": "ON-07",

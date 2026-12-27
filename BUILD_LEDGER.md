@@ -8169,6 +8169,13 @@ GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
 On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
 GUARD: `tests/e2e/claim-repeat.spec.ts`
 
+### F303 — A session answer that could not be saved now says so on the desk (27 Dec 2026)
+
+**Limits first.** If the whole store is down, the desk itself cannot load, and the professional still gets the general error page. Whether a half-finished answer is undone belongs to `decideBooking()` (its fix is on `helper/notices-in-one-step`); this entry changes only the page. The words are ⟦COPY-UNREVIEWED⟧.
+
+DEFECT: when a professional confirmed or declined a session request on `/expert` and saving failed, they got the general error page. Now the desk opens with: "We can't tell if your answer was saved. Look at the session requests below before you try again." It says neither saved nor not saved, because the answer can be lost after the save.
+GUARD: `tests/tier1/desk-booking-error.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

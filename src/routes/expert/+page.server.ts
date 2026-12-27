@@ -7,6 +7,7 @@ import { myClaimedWorries, waitingWorries } from '$lib/server/worried';
 import { CUT_SQL, THREAD_SQL } from '$lib/server/care';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
+import { log } from '$lib/server/log';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
@@ -136,7 +137,9 @@ export const actions: Actions = {
     if (!/^[0-9a-f-]{36}$/i.test(id) || !['confirmed', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
     const seen = String(form.get('startsAt') ?? '');
     if (seen && Number.isNaN(Date.parse(seen))) return fail(400, { message: 'Bad request.' });
-    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined', seen || null);
+    // F303: saving failed, or it was saved and the answer was lost: the page can't know which, so it says so ⟦COPY-UNREVIEWED⟧
+    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined', seen || null).catch(() => null);
+    if (!res) { log.error('booking_answer_failed', {}); return fail(503, { message: "We can't tell if your answer was saved. Look at the session requests below before you try again." }); }
     if (!res.ok && res.reason === 'moved') return fail(409, { message: 'He has changed the time since you opened this page. Look at the new time, then decide.' });
     return res.ok ? { booked: decision } : fail(400, { message: 'That request is not yours or was already decided.' });
   },

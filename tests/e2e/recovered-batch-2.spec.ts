@@ -100,7 +100,7 @@ test('N32: a kind he switches off stays off, a failed save says so, and what alw
   await expect(sw).toBeChecked();
   await page.route('**/api/notifications/kinds', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
   await sw.click();
-  await expect(page.getByRole('alert')).toContainText("Couldn't save that for Shoutouts and welcomes."); await expect(sw).toBeChecked();
+  await expect(page.getByRole('alert')).toContainText("we can't say if that went through"); await expect(sw).toBeChecked();
   await page.unroute('**/api/notifications/kinds');
   await sw.click(); await expect(sw).not.toBeChecked();
   await shell(page, 'N32');

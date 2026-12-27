@@ -8150,7 +8150,7 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`
 - The same on `main` (f873c290), by reading, not run. The older crisis session has its own fix, local (caf2a623); this one was made separately and the two must not both go in.
 
 **DEFECT (found by another session, by reading; confirmed here in a browser):** a request kept from an earlier visit was sent just after his session ended, with the page still open. The server answered 409, "someone else's", which the phone takes as final: it deleted the request, no person had seen it, and he was told nothing. The same happened when the server could not look his session up at that moment. A Tier 1 test held that 409 in place.
-**FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged.
+**FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged. The app's own text size setting did not reach these notices or their buttons (fixed sizes); now it does, checked at 320 px and 200%.
 GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
 
 ### F301 — "Held, and no answer yet" on the crisis desk (27 Dec 2026)

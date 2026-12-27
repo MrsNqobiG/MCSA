@@ -1290,14 +1290,15 @@ import { createRequestWatch } from './request-watch.js';
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .head h1 {
-    font-size: 30px;
+    font-size: calc(30px * min(var(--access-text, 1), 1.5)); /* F300: his own text size reaches these notices */
+    overflow-wrap: anywhere;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
     margin: 0 0 8px;
   }
   .head p {
-    font-size: 16px;
+    font-size: calc(16px * var(--access-text, 1));
     color: var(--muted);
     margin: 0;
     text-wrap: pretty;
@@ -1372,6 +1373,8 @@ import { createRequestWatch } from './request-watch.js';
     font-family: inherit;
     cursor: pointer;
   }
+  .foot .primary, .foot .ghost { height: auto; min-height: 48px; padding: 8px 12px; font-size: calc(16px * var(--access-text, 1)); } /* F300 */
+  .foot .primary { min-height: 54px; font-size: calc(17px * var(--access-text, 1)); }
   .link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .quiet {
     min-height: 48px;

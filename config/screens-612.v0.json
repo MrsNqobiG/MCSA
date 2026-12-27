@@ -1203,13 +1203,13 @@
     },
     "PR-42": {
       "status": "partly",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built"
     },
     "MD-22": {
-      "status": "partly",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "status": "works",
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built"
     },
     "MD-21": {
       "status": "partly",
@@ -1272,9 +1272,9 @@
       "note": "F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you"
     },
     "MD-18": {
-      "status": "partly",
-      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
-      "note": "F168: the note, on the same page. L839: what he had taken goes back when he ends his shift. An offline note is not queued"
+      "status": "works",
+      "evidence": "/staff/shift — tests/e2e/moderator-shift-parts.spec.ts, tests/e2e/staff-shift.spec.ts, tests/tier1/moderator-shift-parts.test.ts",
+      "note": "F168, L839, L971: the note, what he had taken goes back, how many rallies wait on their author, and with no signal the note waits in the open page and goes by itself (never kept on the phone)"
     },
     "MD-08": {
       "status": "partly",
@@ -1292,9 +1292,9 @@
       "note": "F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician"
     },
     "MD-20": {
-      "status": "partly",
-      "evidence": "/staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
-      "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
+      "status": "works",
+      "evidence": "/staff/practice — tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/moderator-shift-parts.test.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170, L971: he takes each made-up report, decides, reads why, and may keep the run in a log only he sees. The suggested answers are for the moderation lead to confirm"
     },
     "AD-03": {
       "status": "partly",

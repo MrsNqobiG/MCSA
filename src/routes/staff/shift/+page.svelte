@@ -36,13 +36,15 @@
     <p>{s.others.length ? `With you: ${s.others.join(', ')}.` : 'No other moderator is on shift.'}</p>
     <p>{s.proOnCall ? 'A professional is on call.' : 'No professional is on call right now. The help page and its numbers work as always.'}</p>
 
+    {#if s.onAuthors}<p>{s.onAuthors === 1 ? 'One rally waits' : `${s.onAuthors} rallies wait`} for the author's own yes or no. There is nothing for you to do on {s.onAuthors === 1 ? 'it' : 'them'} yet.</p>{/if}
+
     <h2>From earlier shifts</h2>
     {#each s.notes as n (n.at)}<div class="note"><p class="words">{n.text}</p><p class="by">{n.by}, <time datetime={n.at}>{when(n.at)}</time></p></div>
     {:else}<p>No notes yet.</p>{/each}
 
     {#if s.since || (form && 'note' in form)}
       <h2>End your shift</h2>
-      <form method="POST" action="?/end" class="fields">
+      <form method="POST" action="?/end" class="fields" data-later>
         <label>A note for the next moderator (if there is something to say)<textarea name="note" rows="4" maxlength={data.most}>{form && 'note' in form ? form.note : ''}</textarea></label>
         <p>What needs an eye, and where. Never a man's name or what he wrote.</p>
         {#if s.holding}<p>You have {s.holding === 1 ? 'one report or post' : `${s.holding} reports or posts`} open. {s.holding === 1 ? 'It goes' : 'They go'} back to the others when you end your shift.</p>{/if}

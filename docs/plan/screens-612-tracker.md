@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 223 |
-| partly works | 181 |
+| works (checked) | 226 |
+| partly works | 178 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
-| §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 9 | 20 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
@@ -516,7 +516,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N48 | Supervision | [P] keep | works (checked) | set by hand | /expert/supervision, /expert/supervision/lead, /admin/supervision — tests/tier1/supervision.test.ts, tests/e2e/supervision.spec.ts — F267: two admins give one checked professional the job; only a flagged conversation opens, after writing why; times to book; a support offer. Nobody holds the job yet. Not built: flagging a question or a booked session, and an outside support line (no number yet) |
 | PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
-| PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
+| PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts — F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built |
 | PR-43 | Exposure and breaks | [D] keep | partly works | set by hand | /expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts — F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead) |
 | PR-44 | Awards and ratings (professional view) | [P] changed | partly works | set by hand | /expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts — F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided) |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
@@ -560,12 +560,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N55 | Statutory report | [D] changed | not found in code | text search |  |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
-| MD-18 | Shift handover | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: the note, on the same page. L839: what he had taken goes back when he ends his shift. An offline note is not queued |
+| MD-18 | Shift handover | [P] changed | works (checked) | set by hand | /staff/shift — tests/e2e/moderator-shift-parts.spec.ts, tests/e2e/staff-shift.spec.ts, tests/tier1/moderator-shift-parts.test.ts — F168, L839, L971: the note, what he had taken goes back, how many rallies wait on their author, and with no signal the note waits in the open page and goes by itself (never kept on the phone) |
 | N59 | Moderators' room (private peer space) | [D] changed | partly works | set by hand | /moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | MD-19 | Policy library and runbook | [P] keep | partly works | set by hand | /staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician |
-| MD-20 | Practice shift | [P] keep | partly works | set by hand | /staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built |
+| MD-20 | Practice shift | [P] keep | works (checked) | set by hand | /staff/practice — tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/moderator-shift-parts.test.ts, tests/unit/moderator-guide.test.ts — F170, L971: he takes each made-up report, decides, reads why, and may keep the run in a log only he sees. The suggested answers are for the moderation lead to confirm |
 | MD-21 | What the system watches you for | [P] changed | partly works | set by hand | /staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts — F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31) |
-| MD-22 | My record | [P] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
+| MD-22 | My record | [P] changed | works (checked) | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts — F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built |
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/tier1/notices.test.ts, tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts — F179: every decided report by room: what, who, when, the note, the pause and the second look. Read from the reports themselves, not the hash-chained log the spec names, because that log never holds a note. Rally words have their own page |
 | MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
 | MD-25 | Access paused or removed | [P] keep | partly works | set by hand | /staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open) |

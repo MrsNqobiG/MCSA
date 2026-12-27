@@ -5,14 +5,15 @@
 (function () {
   if (window.mcsaPlainForms) return; // the app can add this file again when he comes back to a page: one listener only
   window.mcsaPlainForms = true;
-  var alive = false, asking = false;
+  var alive = false, asking = false, later = null; // later: L971, a form he sent with no signal that goes by itself when the signal is back
+  addEventListener('online', function () { var f = later; later = null; if (f && f.form.isConnected) f.form.requestSubmit(f.by); });
   document.addEventListener('submit', function (e) {
     var form = e.target, by = e.submitter, was = form.querySelector('[data-no-answer]');
     // only while a page that asked for this is open (PlainForms.svelte): a help form is never held up
     if (alive || e.defaultPrevented || !document.querySelector('meta[name="plain-forms"]') || (form.getAttribute('method') || '').toLowerCase() !== 'post' || !form.requestSubmit || !window.AbortSignal || !AbortSignal.timeout) return;
     e.preventDefault();
     if (asking) return;
-    asking = true;
+    asking = true; later = null;
     if (was) was.remove();
     // "Saved." from the press before says nothing about this one
     document.querySelectorAll('main [role="status"]').forEach(function (s) { if (/^\s*(Saved|Sent|Done)\b/.test(s.textContent)) { s.textContent = ''; s.hidden = true; } });
@@ -24,7 +25,8 @@
       over();
       var p = document.createElement('p');
       p.className = 'box'; p.setAttribute('role', 'alert'); p.setAttribute('data-no-answer', '');
-      p.textContent = 'This needs signal. Nothing was sent. What you filled in is still here. Press it again when you have signal.';
+      if (form.hasAttribute('data-later')) later = { form: form, by: by }; // kept in this open page only, never on the phone
+      p.textContent = later ? 'Not sent yet. Leave this page open and it goes by itself when your signal is back. Or press it again.' : 'This needs signal. Nothing was sent. What you filled in is still here. Press it again when you have signal.';
       form.append(p);
     });
   });

@@ -34,17 +34,18 @@ export async function endShift(me: string, note: string): Promise<{ ok: true } |
   return { ok: true };
 }
 
-export interface ShiftPage { since: string | null; others: string[]; proOnCall: boolean; holding: number; notes: { by: string; at: string; text: string }[] }
+export interface ShiftPage { since: string | null; others: string[]; proOnCall: boolean; holding: number; onAuthors: number; notes: { by: string; at: string; text: string }[] }
 export async function shiftNow(me: string): Promise<ShiftPage> {
   const op = getPool('operational');
-  const [mine, others, pro, notes, mineNow] = await Promise.all([
+  const [mine, others, pro, notes, mineNow, authors] = await Promise.all([
     op.query(`SELECT s.started_at FROM operational.staff_shifts s WHERE s.account_id = $1 AND ${ON}`, [me]),
     op.query(`SELECT a.handle FROM operational.staff_shifts s JOIN operational.accounts a ON a.id = s.account_id WHERE s.account_id <> $1 AND a.role IN ('moderator', 'admin') AND a.deletion_requested_at IS NULL AND ${ON} ORDER BY a.handle LIMIT 50`, [me]),
     op.query(`SELECT 1 FROM operational.on_call o JOIN operational.accounts a ON a.id = o.account_id WHERE o.active AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL LIMIT 1`),
     op.query(`SELECT a.handle, s.ended_at, s.note_enc FROM operational.staff_shifts s JOIN operational.accounts a ON a.id = s.account_id WHERE s.note_enc IS NOT NULL ORDER BY s.ended_at DESC LIMIT 3`),
-    holding(me)
+    holding(me),
+    op.query(`SELECT count(*)::int AS n FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id WHERE p.rally_asked_at IS NOT NULL AND p.rally_answer IS NULL AND p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL`) // L971: how many, never whose
   ]);
-  return { since: mine.rows[0]?.started_at.toISOString() ?? null, others: others.rows.map((r) => r.handle), proOnCall: !!pro.rowCount, holding: mineNow,
+  return { since: mine.rows[0]?.started_at.toISOString() ?? null, others: others.rows.map((r) => r.handle), proOnCall: !!pro.rowCount, holding: mineNow, onAuthors: authors.rows[0].n,
     notes: notes.rows.map((r) => ({ by: r.handle, at: r.ended_at.toISOString(), text: decryptField(r.note_enc) })) };
 }
 /** s23: his own shifts, with his own notes */

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 223,
-    "partly": 181,
+    "works": 226,
+    "partly": 178,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -4831,8 +4831,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built"
     },
     {
       "code": "PR-43",
@@ -5258,10 +5258,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
-      "note": "F168: the note, on the same page. L839: what he had taken goes back when he ends his shift. An offline note is not queued"
+      "evidence": "/staff/shift — tests/e2e/moderator-shift-parts.spec.ts, tests/e2e/staff-shift.spec.ts, tests/tier1/moderator-shift-parts.test.ts",
+      "note": "F168, L839, L971: the note, what he had taken goes back, how many rallies wait on their author, and with no signal the note waits in the open page and goes by itself (never kept on the phone)"
     },
     {
       "code": "N59",
@@ -5291,10 +5291,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
-      "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
+      "evidence": "/staff/practice — tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/moderator-shift-parts.test.ts, tests/unit/moderator-guide.test.ts",
+      "note": "F170, L971: he takes each made-up report, decides, reads why, and may keep the run in a log only he sees. The suggested answers are for the moderation lead to confirm"
     },
     {
       "code": "MD-21",
@@ -5313,10 +5313,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built"
     },
     {
       "code": "MD-23",

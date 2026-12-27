@@ -15,7 +15,7 @@
   <p>Saying no changes nothing about your work. Nobody is shown that you said no. You can change this at any time.</p>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.saved && data.choices}<p class="box" role="status">Saved.</p>{/if}
   {#if data.choices}
-    <form method="POST" action="/staff/choices">
+    <form method="POST" action="/staff/choices" data-later>
       {#each data.choices as c (c.id)}
         <input type="hidden" name="words_{c.id}" value={c.wording} />
         <label class="tick"><input type="checkbox" name={c.id} value="yes" checked={c.yes} aria-describedby="w-{c.id}" /> {c.title}</label>

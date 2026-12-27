@@ -26,6 +26,10 @@
     {:else}<p>{data.paged ? 'Nothing earlier than this.' : 'Nothing yet.'}</p>{/if}
     {#if data.older}<a class="back" href="/staff/record?before={data.older}">Earlier</a>{/if}
     {#if data.paged}<a class="back" href="/staff/record">Back to the newest</a>{/if}
+    {#if data.notices.length}
+      <h2>What you read</h2>
+      <ul class="plain">{#each data.notices as n (n.at)}<li><b>{n.which === 'pro' ? 'The notice for professionals' : 'What is written down about you'}, version {n.version}</b><time datetime={n.at}>{when(n.at)}</time></li>{/each}</ul>
+    {/if}
     <a class="back" href="/staff/choices">Your choices</a>
     <a class="back" href="/staff/comfort">Make it work for you</a>
     <a class="back" href="/staff/notice">All that is written down about you, and who sees it</a>

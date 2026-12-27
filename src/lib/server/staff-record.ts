@@ -61,6 +61,11 @@ export async function myStaffRecord(me: string, before: string | null = null): P
     older: rows.length > PAGE ? lines[PAGE - 1].place : null
   };
 }
+/** L971 (MD-22): each time he read the words about what is written down, and which version. AUDIT store, his own only. */
+export async function noticesRead(me: string): Promise<{ which: 'staff' | 'pro'; version: number; at: string }[]> {
+  const { rows } = await getPool('audit').query(`SELECT event_type, at, (meta->>'version')::int AS version FROM audit.log WHERE actor = $1 AND event_type IN ('staff.notice_read', 'pro.notice_read') ORDER BY id DESC LIMIT 20`, [me]);
+  return rows.map((r) => ({ which: r.event_type === 'pro.notice_read' ? 'pro' as const : 'staff' as const, version: r.version, at: r.at.toISOString() }));
+}
 /** The times his reading was stopped, and when it started again. OPERATIONAL store. Who let it start again is not said: he can ask. */
 export async function myHolds(me: string): Promise<{ from: string; until: string | null; note: string | null }[]> {
   const { rows } = await getPool('operational').query('SELECT held_at, released_at, release_note FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at DESC LIMIT 20', [me]);

@@ -33,7 +33,7 @@ test('F170: he looks a rule up, then practises on made-up reports to the end', a
   await page.getByLabel('Look for a word').fill('scam'); await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByRole('status')).toContainText('What holds "scam"'); await expect(page.getByRole('heading', { name: 'What you never do' })).toHaveCount(0); await clean(page);
   await page.getByRole('link', { name: 'Practise on made-up reports' }).click(); await expect(page.locator('main')).toContainText('PRACTICE. Not a real person.');
-  await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.locator('[data-last]')).toContainText('The guidance says: Remove it.'); await clean(page);
-  while (await page.getByRole('button', { name: 'Keep it' }).isVisible()) { const h = await page.getByRole('heading', { name: /^Report \d/ }).innerText(); await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('heading', { name: h })).toHaveCount(0); }
+  await page.getByRole('button', { name: 'Take it' }).click(); await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.locator('[data-last]')).toContainText('The guidance says: Remove it.'); await clean(page);
+  while (await page.getByRole('button', { name: 'Take it' }).isVisible()) { await page.getByRole('button', { name: 'Take it' }).click(); const h = await page.getByRole('heading', { name: /^Report \d/ }).innerText(); await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('heading', { name: h })).toHaveCount(0); }
   await expect(page.getByRole('heading', { name: /^Done/ })).toBeVisible(); await clean(page);
 });

@@ -17,7 +17,7 @@ export function owe(what) {
   try {
     if (!what) { localStorage.removeItem(OUT); return; }
     localStorage.setItem(OUT, what);
-    if (what.includes('o')) document.cookie = `${NAMED}; path=/; max-age=0; secure; samesite=strict`; // one from the sign-in he is ending now
+    if (what.includes('o')) for (const c of [NAMED, 'mcsa_here=']) document.cookie = `${c}; path=/; max-age=0; secure; samesite=strict`; // one from the sign-in he is ending now
   } catch { /* storage is blocked */ }
 }
 

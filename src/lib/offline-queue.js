@@ -144,6 +144,10 @@ const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
  * everything on arrival: the session cookie, queuedBy and consent checks are unchanged.
  */
 const HINT = 'hint';
+/** F310: the short hash of the man who has just come in, from the server's own sign-in answer (server/named.ts), until this phone has written its hint for
+ *  him. Closed before that and opened with no signal, this is all the phone knows, and it is newer than any hint. */
+const justIn = () => { try { return /(?:^|; )mcsa_here=([0-9a-f]{16})(?:;|$)/.exec(document.cookie)?.[1] ?? ''; } catch { return ''; } };
+const hereNoMore = () => { try { document.cookie = 'mcsa_here=; path=/; max-age=0; secure; samesite=strict'; } catch { /* no cookies here */ } };
 const EARLY = 'n'; // F63: the encrypted note static/early-help.js leaves
 const TAG_KEY = 'h';
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
@@ -173,11 +177,13 @@ export async function rememberSignedIn(handle) {
     const tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
     await unchanged(tx, was);
     await done(tx.objectStore(KEYS).put({ tag }, HINT));
+    if (justIn() && justIn() === await manTag(ownerOf(handle))) hereNoMore(); // the hint says it from now on; another man's, just come in, stays
   } finally { db.close(); }
 }
 
 /** The session check said nobody is signed in (a real answer, not a failure): forget the hint. */
 export async function forgetSignedIn() {
+  hereNoMore();
   let db;
   try { db = await openExisting(); } catch { return; } // no queue on this phone: no hint to forget
   try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).delete(HINT)); } finally { db.close(); }
@@ -185,6 +191,7 @@ export async function forgetSignedIn() {
 
 /** Was someone signed in on this phone when the session check last answered? false if storage is unavailable. */
 export async function signedInHint() {
+  if (justIn()) return true;
   try {
     const db = await openExisting();
     try { const h = await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)); return typeof h?.tag === 'string' && h.tag.length > 0; } finally { db.close(); }
@@ -205,9 +212,11 @@ export async function enqueue(path, body, owner, opts = {}) {
   const db = await open();
   try {
     const was = await openedAt(db);
-    /** @type {{ owner?: string, ownerTag?: string }} */
+    /** @type {{ owner?: string, ownerTag?: string, ownerMan?: string }} */
     let who = { owner: ownerOf(owner) };
-    if (byHint) {
+    const newest = byHint ? justIn() : '';
+    if (newest) who = { ownerMan: newest }; // F310: never the hint then, it may be the last man's
+    else if (byHint) {
       const h = await done(db.transaction(KEYS).objectStore(KEYS).get(HINT));
       if (typeof h?.tag !== 'string' || !h.tag) throw new Error('not queueable without an owner');
       who = { ownerTag: h.tag };
@@ -266,6 +275,7 @@ export async function flush(send, owner) {
         if (myTag === null) myTag = await tagOf(db, me);
         if (msg.ownerTag === myTag) msg.owner = me;
       }
+      if (msg.owner === undefined && typeof msg.ownerMan === 'string' && msg.path === '/api/crisis/tickets' && msg.ownerMan === await manTag(me)) msg.owner = me; // F310
       if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
@@ -418,7 +428,7 @@ async function takeKeptTap(owner, hinted, minutes) {
     try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
     const age = Date.now() - Number(msg?.at);
     const fresh = age >= 0 && age <= minutes * 60_000;
-    if (fresh && !ownerOf(owner) && !hinted) return false;
+    if (fresh && !ownerOf(owner) && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
     const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
     const still = await done(box.get(EARLY)); // two open pages: only one of them asks

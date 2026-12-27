@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 231,
-    "partly": 173,
+    "works": 232,
+    "partly": 172,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -4521,10 +4521,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN)"
+      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/e2e/booking-not-met.spec.ts, tests/tier1/booking-expert.test.ts, tests/tier1/booking-not-met.test.ts",
+      "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator)"
     },
     {
       "code": "PR-24",

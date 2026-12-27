@@ -7,7 +7,7 @@ import after from '../../config/booking-followups.v0.json';
 
 /**
  * @typedef {'requested' | 'confirmed' | 'declined' | 'cancelled'} BookingStatus
- * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus, remindDay: boolean, remindHour: boolean, offered?: boolean, suggests?: string, passOn?: string, rating: 'good' | 'okay' | 'not_good' | null, chips: string[], askFirst: boolean }} Booking
+ * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus, remindDay: boolean, remindHour: boolean, offered?: boolean, notMet?: boolean, suggests?: string, passOn?: string, rating: 'good' | 'okay' | 'not_good' | null, chips: string[], askFirst: boolean }} Booking
  * @typedef {{ state: 'ok', bookings: Booking[] } | { state: 'signed_out' } | { state: 'error' }} LoadResult
  * @typedef {(input: string, init?: RequestInit) => Promise<Response>} FetchFn
  */
@@ -72,6 +72,7 @@ export function cleanBookings(rows) {
       chips: Array.isArray(r.chips) ? r.chips.filter((/** @type {unknown} */ c) => typeof c === 'string' && c in after.chips) : [],
       askFirst: r.askFirst === true,
       offered: r.status === 'requested' && r.offered === true,
+      notMet: r.status === 'confirmed' && r.notMet === true,
       suggests: r.status === 'declined' ? str(r.suggests) : '',
       passOn: str(r.passOn)
     }];
@@ -119,6 +120,7 @@ export const canRate = (b, now) => b.status === 'confirmed' && isPast(b, now);
 
 /** The line for a booking at this moment: a time that passed never reads as still to come. @param {Booking} b @param {number} now */
 export function bookingLine(b, now) {
+  if (b.notMet) return cfg.past.notMet;
   if (b.offered) return isPast(b, now) ? cfg.past.offered : cfg.statusLabels.offered;
   if (!isPast(b, now)) return statusLabel(b.status);
   return b.status === 'requested' ? cfg.past.requested : b.status === 'confirmed' ? cfg.past.confirmed : statusLabel(b.status);

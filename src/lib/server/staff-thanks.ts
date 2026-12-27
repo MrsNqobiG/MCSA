@@ -15,7 +15,7 @@ export async function myThanks(me: Me): Promise<{ thanks: Thanks[]; months: Mont
   const [t, m] = await Promise.all([
     op().query(`SELECT t.id, t.words, t.award, a.handle AS by, t.captured_at AS at FROM operational.staff_thanks t LEFT JOIN operational.accounts a ON a.id = t.from_id WHERE t.to_id = $1 ORDER BY t.captured_at DESC LIMIT 100`, [me.accountId]),
     // the same count as his goodbye page (whatIDid), by month in South African time; the newest of two equal months
-    op().query(`SELECT to_char(starts_at AT TIME ZONE 'Africa/Johannesburg', 'YYYY-MM') AS month, count(*)::int AS n, to_char(now() AT TIME ZONE 'Africa/Johannesburg', 'YYYY-MM') AS this FROM operational.bookings WHERE expert_account_id = $1 AND status = 'confirmed' AND starts_at < now() GROUP BY 1 ORDER BY n DESC, 1 DESC`, [me.accountId])]);
+    op().query(`SELECT to_char(starts_at AT TIME ZONE 'Africa/Johannesburg', 'YYYY-MM') AS month, count(*)::int AS n, to_char(now() AT TIME ZONE 'Africa/Johannesburg', 'YYYY-MM') AS this FROM operational.bookings WHERE expert_account_id = $1 AND status = 'confirmed' AND not_met_at IS NULL AND starts_at < now() GROUP BY 1 ORDER BY n DESC, 1 DESC`, [me.accountId])]);
   return { thanks: t.rows.map((r) => ({ ...r, at: r.at.toISOString() })), months: { now: m.rows.find((r) => r.month === r.this)?.n ?? 0, most: m.rows[0]?.n ?? 0, when: m.rows[0]?.month ?? null } };
 }
 export async function toThank(me: Me): Promise<{ who: string[]; sent: (Thanks & { to: string })[] }> {

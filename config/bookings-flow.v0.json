@@ -53,7 +53,8 @@
   "past": {
     "offered": "The time they offered has passed. You can pick another.",
     "requested": "The time passed before the professional answered. You can pick another.",
-    "confirmed": "This time has passed."
+    "confirmed": "This time has passed.",
+    "notMet": "You did not meet. Nothing is held against you. If you did meet, tell the team."
   },
   "why": {
     "offline": "MCSA didn't answer, so we can't say if that was saved. Check your signal and look at your bookings before you try again.",

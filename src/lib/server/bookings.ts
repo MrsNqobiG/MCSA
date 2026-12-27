@@ -73,7 +73,7 @@ export async function myBookings(memberId: string) {
     `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt",
             b.remind_day AS "remindDay", b.remind_hour AS "remindHour", r.rating, COALESCE(r.chips, '{}') AS chips,
             (SELECT s.handle FROM operational.accounts s WHERE s.id = b.suggests_id AND ${bookable('s.id')}) AS suggests, -- F182: only while men can book him
-            (b.status = 'requested' AND b.offered_at IS NOT NULL) AS offered, -- L841: a time the professional put forward; it waits for his yes
+            (b.not_met_at IS NOT NULL) AS "notMet", (b.status = 'requested' AND b.offered_at IS NOT NULL) AS offered, -- L841: a time the professional put forward; it waits for his yes
             (SELECT p.id FROM operational.referrals p WHERE p.booking_id = b.id AND p.status IN ('waiting', 'agreed') LIMIT 1) AS "passOn", -- F222: a question he can answer, or a yes he can take back
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
@@ -87,7 +87,7 @@ export async function expertBookings(expertId: string) {
 }
 
 /** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API. */
-export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date; offered?: boolean }
+export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date; offered?: boolean; notMet?: boolean; canSay?: boolean }
 export async function expertBookingsWithMembers(expertId: string): Promise<DeskBooking[]> {
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
@@ -180,10 +180,23 @@ export async function acceptOffer(memberId: string, bookingId: string, at: strin
   return { ok: true };
 }
 
+/** PR-23 (F350): they did not meet, or it was said by mistake. From a quarter of an hour after the start, for 30 days (stand-ins). The man is told once, without blame; no count of it is kept about him. */
+export const NOT_MET = { afterMinutes: 15, days: 30 };
+export async function sayNotMet(expertId: string, bookingId: string, notMet: boolean): Promise<{ ok: true } | { ok: false; reason: 'not_now' }> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.bookings SET not_met_at = CASE WHEN $3 THEN now() END WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed' AND (not_met_at IS NULL) = $3
+        AND starts_at <= now() - make_interval(mins => $4) AND starts_at > now() - make_interval(days => $5) RETURNING member_account_id AS member, day, time`, [bookingId, expertId, notMet, NOT_MET.afterMinutes, NOT_MET.days]);
+  if (!r.rowCount) return { ok: false, reason: 'not_now' };
+  await auditEvent(expertId, notMet ? 'booking.not_met' : 'booking.met_after_all', { bookingId });
+  if (notMet) void notify(r.rows[0].member, 'Mentions', lines.bookingNotMet(await handleOf(expertId), r.rows[0].day, r.rows[0].time), bookingId, 'booking');
+  return { ok: true };
+}
+
 /** N46: his own sessions. Handles and times only; `memberId` is for each man's own access log and never leaves the server. */
 export async function expertCalendar(expertId: string, mode: Mode | null): Promise<{ requests: DeskBooking[]; upcoming: DeskBooking[]; past: DeskBooking[] }> {
   const pick = (when: string, order: string, most: number) => getPool('operational').query(
-    `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt", (b.offered_at IS NOT NULL) AS offered
+    `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt", (b.offered_at IS NOT NULL) AS offered, (b.not_met_at IS NOT NULL) AS "notMet",
+            (b.status = 'confirmed' AND b.starts_at <= now() - interval '${NOT_MET.afterMinutes} minutes' AND b.starts_at > now() - interval '${NOT_MET.days} days') AS "canSay"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
       WHERE b.expert_account_id = $1 AND ($2::text IS NULL OR b.mode = $2) AND ${when} ORDER BY ${order} LIMIT ${most}`, [expertId, mode]).then((r) => r.rows as DeskBooking[]);
   const [requests, upcoming, past] = await Promise.all([

@@ -1197,9 +1197,9 @@
       "note": "F163: confirm, or say he can't make it and the man is asked to pick another; L841: or offer another of his open times, booked only when the man says yes. No SMS reminders"
     },
     "PR-23": {
-      "status": "partly",
-      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN)"
+      "status": "works",
+      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/e2e/booking-not-met.spec.ts, tests/tier1/booking-expert.test.ts, tests/tier1/booking-not-met.test.ts",
+      "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator)"
     },
     "PR-42": {
       "status": "partly",

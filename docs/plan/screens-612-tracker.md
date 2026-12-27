@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 231 |
-| partly works | 173 |
+| works (checked) | 232 |
+| partly works | 172 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 23 | 19 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 24 | 18 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -488,7 +488,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-21 | Answer a question | [D] keep | works (checked) | set by hand | /expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician) |
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap |
 | PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: confirm, or say he can't make it and the man is asked to pick another; L841: or offer another of his open times, booked only when the man says yes. No SMS reminders |
-| PR-23 | Reschedule, cancel or no-show | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN) |
+| PR-23 | Reschedule, cancel or no-show | [P] keep | works (checked) | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/e2e/booking-not-met.spec.ts, tests/tier1/booking-expert.test.ts, tests/tier1/booking-not-met.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator) |
 | PR-24 | Details he shared with you | [D] changed | partly works | set by hand | /expert/bookings/[id] — see N28 — F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built) |
 | PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
 | PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |

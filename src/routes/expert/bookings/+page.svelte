@@ -7,7 +7,7 @@
   type B = (typeof data.requests)[number];
   const at = (b: B) => (b.startsAt ? WHEN.format(new Date(b.startsAt)) : `${b.day} ${b.time}`);
   // a past time does not prove the session happened, so it never says so
-  const was = (b: B) => (b.status === 'confirmed' ? 'It was confirmed.' : b.status === 'requested' ? (b.offered ? 'He did not answer your offer in time.' : 'It was not answered in time.') : b.status === 'cancelled' ? 'He cancelled it.' : 'You could not make it.');
+  const was = (b: B) => (b.notMet ? 'You did not meet.' : b.status === 'confirmed' ? 'It was confirmed.' : b.status === 'requested' ? (b.offered ? 'He did not answer your offer in time.' : 'It was not answered in time.') : b.status === 'cancelled' ? 'He cancelled it.' : 'You could not make it.');
 </script>
 
 <!-- N46 Bookings list, PR-22, PR-23 in part (F163; L841 offers another time). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
@@ -82,7 +82,10 @@
 
     <h2>Past</h2>
     {#if data.past.length}
-      <ul>{#each data.past as b (b.id)}<li data-booking={b.id}><h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}. {was(b)}</p></li>{/each}</ul>
+      <ul>{#each data.past as b (b.id)}<li data-booking={b.id}><h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}. {was(b)}</p>
+        {#if b.canSay}<form method="POST"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt ?? ''} />
+          <button name="what" value={b.notMet ? 'met' : 'not_met'} class="ghost" aria-label="{b.notMet ? 'We did meet' : 'We did not meet'}: {b.memberHandle}, {at(b)}">{b.notMet ? 'We did meet' : 'We did not meet'}</button></form>{/if}</li>{/each}</ul>
+      <p>If you did not meet, he is told kindly, once. Nobody counts it, and he can book again.</p>
       {#if data.past.length === 50}<p>The latest 50 are shown.</p>{/if}
     {:else}<p>Nothing yet{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}
   {/if}

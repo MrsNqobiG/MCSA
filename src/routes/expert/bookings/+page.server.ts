@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { MODES, availability, callOffBooking, decideBooking, expertCalendar, offerTime, type DeskBooking, type Mode } from '$lib/server/bookings';
+import { MODES, availability, callOffBooking, decideBooking, expertCalendar, offerTime, sayNotMet, type DeskBooking, type Mode } from '$lib/server/bookings';
 import { openableBookings } from '$lib/server/share-details';
 import { recordStaffRead } from '$lib/server/staff-read';
 
@@ -31,7 +31,7 @@ const OFFER: Record<string, string> = {
   moved: 'The time changed since you opened this page. Look at the new time below, then decide.', not_yours_or_decided: 'That was already answered or cancelled. The list below is up to date.'
 };
 const Offer = z.object({ id: z.uuid(), at: z.iso.datetime().or(z.literal('')), offer: z.iso.datetime() });
-const Act = z.object({ id: z.uuid(), at: z.iso.datetime().or(z.literal('')), what: z.enum(['confirmed', 'declined', 'off']) });
+const Act = z.object({ id: z.uuid(), at: z.iso.datetime().or(z.literal('')), what: z.enum(['confirmed', 'declined', 'off', 'not_met', 'met']) });
 export const actions: Actions = {
   default: async ({ locals, request }) => {
     const me = expert(locals), f = await request.formData();
@@ -47,6 +47,10 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { message: 'That did not work. Nothing changed. Try again.', ok: false });
     const { id, at, what } = p.data;
     try {
+      if (what === 'not_met' || what === 'met') {
+        const s = await sayNotMet(me.accountId, id, what === 'not_met');
+        return s.ok ? { ok: true, message: what === 'not_met' ? 'Written down. He is told, and that nothing is held against him.' : 'Changed. It counts as a session again.' } : fail(409, { ok: false, message: 'That can\'t be changed now. The list below is up to date.' });
+      }
       const r = what === 'off' ? await callOffBooking(me.accountId, id, at || new Date(0).toISOString()) : await decideBooking(me.accountId, id, what, at || null);
       if (r.ok) return { ok: true, message: what === 'confirmed' ? 'Confirmed. He is told.' : 'He is told that this time can\'t happen, and that he can pick another.' };
       return fail(409, { ok: false, message: r.reason === 'moved' ? 'The time changed since you opened this page. Look at the new time below, then decide.' : r.reason === 'started' ? 'That session has started, so it can\'t be called off here.' : 'That was already decided or cancelled. The list below is up to date.' });

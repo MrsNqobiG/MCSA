@@ -71,8 +71,8 @@ export interface Done { label: string; n: number }
 /** N105, N106: what he did here, in whole numbers, for him alone. Never set beside anybody else's; nothing about one man. */
 export async function whatIDid(me: string): Promise<Done[]> {
   const r = (await getPool('operational').query(
-    `SELECT (SELECT count(*) FROM operational.bookings b WHERE b.expert_account_id = $1 AND b.status = 'confirmed' AND b.starts_at < now())::int AS sessions,
-            (SELECT count(DISTINCT member_account_id) FROM operational.bookings b WHERE b.expert_account_id = $1 AND b.status = 'confirmed' AND b.starts_at < now())::int AS men,
+    `SELECT (SELECT count(*) FROM operational.bookings b WHERE b.expert_account_id = $1 AND b.status = 'confirmed' AND b.not_met_at IS NULL AND b.starts_at < now())::int AS sessions,
+            (SELECT count(DISTINCT member_account_id) FROM operational.bookings b WHERE b.expert_account_id = $1 AND b.status = 'confirmed' AND b.not_met_at IS NULL AND b.starts_at < now())::int AS men,
             (SELECT count(*) FROM operational.reports r WHERE r.decided_by = $1)::int AS reports,
             (SELECT count(*) FROM operational.staff_shifts s WHERE s.account_id = $1 AND s.ended_at IS NOT NULL)::int AS shifts`, [me])).rows[0];
   return ([['Sessions you held', r.sessions], ['Men you held them with', r.men], ['Reports you decided', r.reports], ['Shifts you worked', r.shifts]] as [string, number][]).filter(([, n]) => n > 0).map(([label, n]) => ({ label, n }));

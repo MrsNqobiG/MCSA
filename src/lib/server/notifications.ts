@@ -139,6 +139,7 @@ export const lines = {
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string, colleague?: string) => `${expert} could not make that time. ${colleague ? `They suggest ${colleague}. Pick any professional you want.` : 'Pick another.'}`,
   bookingCalledOff: (expert: string, day: string, time: string, colleague?: string) => `${expert} can't make ${day}, ${time} after all. It is not about you. ${colleague ? `They suggest ${colleague}. Pick any professional you want.` : 'You can pick another time.'}`,
+  bookingNotMet: (expert: string, day: string, time: string) => `You and ${expert} did not meet on ${day}, ${time}. That is all right, and nothing is held against you. You can pick another time.`,
   bookingOffered: (expert: string, old: string, to: string) => `${expert} can't make ${old}, but can do ${to}. It is not booked until you say yes.`,
   bookingOfferTaken: (member: string, day: string, time: string) => `${member} said yes to your time: ${day}, ${time}.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,

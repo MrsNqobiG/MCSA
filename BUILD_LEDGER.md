@@ -8128,3 +8128,8 @@ On top of L831 (`2061f0c8`). Operator, 16 Dec 2026, no. 5: "A post (any communit
 - **DEFECT (on main):** Home showed a reaction as done whatever the server said. For this refusal it now comes off again and he is told why.
 - New wording, ⟦COPY-UNREVIEWED⟧: "If you need help now, it is open to you as always. That was not sent: you asked us to delete your account. To take part again, cancel that under Privacy."
 GUARD: `tests/tier1/no-community-writes-while-leaving.test.ts`, `tests/unit/wire-screens.test.ts` (L834)
+
+## L815 — a guard: a deleted account is gone from every table, also new ones (26 Dec 2026)
+**Limits first:** a test and this entry only; the app is unchanged. It reads id columns, not free text: a handle inside another man's words is not found by it.
+- **New:** `tests/tier1/deletion-covers.test.ts` — every id column in the database must go with the account, be emptied, be removed by the deletion job, or be listed with the reason it may stay. Nothing is missing today. Two made-up tables, one with no link and one whose link would stop the deletion, both made it fail.
+- **OPEN, for the operator, a clinician and a lawyer (not changed):** an account with an open help request is held, never deleted, and that is on purpose (`config/retention.v0.json`). But nothing can close a request on main, and on `gemini/crisis-review-fixes` closing is switched off until a clinician signs it. So a man who once asked for help and later deletes his account is held for good. The goodbye page says "or later if a help request is still open"; the Delete button and its panel say only "Gone in 30 days".

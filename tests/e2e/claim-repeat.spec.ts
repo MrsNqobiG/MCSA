@@ -68,12 +68,16 @@ test('a double claim: the button waits with words, and the repeat says the ticke
 });
 
 /** F76: pressed before the page's own code has arrived, the claim is sent by the form itself. It must look sent, and be sent once. */
-test('pressed before the page has its code: the button says Claiming…, a second press sends nothing, and it stays so when the code arrives', async ({ page, browser }) => {
-  const handle = await signInAsSyntheticExpert(page, { enrolCode: true });
+test('pressed before the page has its code: the button says Claiming…, a second press sends nothing, and it stays so when the code arrives', async ({ page: signedIn, browser }) => {
+  const handle = await signInAsSyntheticExpert(signedIn, { enrolCode: true });
   test.skip(!handle, 'NO DATABASE / no staff sign-in — DID NOT RUN');
   const anon = await browser.newContext({ serviceWorkers: 'block' });
-  expect((await anon.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(page.url()).origin } })).status()).toBeLessThan(300);
+  expect((await anon.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(signedIn.url()).origin } })).status()).toBeLessThan(300);
   await anon.close();
+  // signing in opened this page once, and WebKit then takes its code from memory, past the route below (6 of 16 runs): a clean window, same sign-in
+  const clean = await browser.newContext({ serviceWorkers: 'block' });
+  await clean.addCookies(await signedIn.context().cookies());
+  const page = await clean.newPage();
 
   let letCodeIn!: () => void;
   const code = new Promise<void>((r) => { letCodeIn = r; });
@@ -112,6 +116,7 @@ test('pressed before the page has its code: the button says Claiming…, a secon
   await page.evaluate(() => { (window as unknown as { hold: boolean }).hold = false; });
   await submitForm(page, button);
   await expect(page.getByRole('status').filter({ hasText: 'Claimed. The ticket is yours' })).toBeVisible();
+  await clean.close();
 });
 
 test('the claim script running twice in one visit does not block the claim', async ({ page }) => {

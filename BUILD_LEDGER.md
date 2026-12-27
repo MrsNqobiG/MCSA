@@ -8166,6 +8166,9 @@ Operator, 27 Dec, word for word: "Yes, build it". That covers the list only: not
 **Also checked:** "your claimed tickets" has no limit on this line (L812); `main` (f873c290) still shows only the 20 oldest.
 GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
 
+On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
+GUARD: `tests/e2e/claim-repeat.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

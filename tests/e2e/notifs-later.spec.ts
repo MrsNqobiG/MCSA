@@ -1,9 +1,11 @@
 import { test, expect, openFresh } from './signal';
+import { appSaved } from './offline';
 
 /**
  * L891 (G102): Notifications is fetched after Home. His first tap on the bell must bring it, on a slow phone and with no
  * signal, and while it comes, or if it never comes, Back and Help are there.
  */
+test.use({ serviceWorkers: 'block' }); // L1125: a file the worker fetches is not seen by page.route, so nothing would be held back
 const NOTIFS = '[data-screen-label="A26 Notifications"]';
 const join = async (page: import('@playwright/test').Page) => {
   await page.goto('/help');
@@ -42,6 +44,7 @@ test.describe('with the offline worker', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await appSaved(page); // G63: the card comes first, the app after it
     await signal.cut(page);
     await openFresh(page, '/?screen=home');
     await bell(page).click();

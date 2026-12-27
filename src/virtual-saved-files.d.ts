@@ -4,4 +4,6 @@ declare module 'virtual:saved-files' {
   export default files;
   /** G63: the ones Home needs, with what it loads later */
   export const first: string[];
+  /** L1125: then the ones the page for writing instead of calling needs */
+  export const write: string[];
 }

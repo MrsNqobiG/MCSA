@@ -221,12 +221,12 @@ test('refused while he writes the next one: both are kept, also after the app is
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'no to this ' + name(''), next = 'the next ' + name('');
   await signup(page, name('py_')); await toHome(page);
-  let answer = () => {};
+  let answer: (() => void) | undefined;
   await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
   await write(page, words);
   await composer(page).locator('[data-action="share"]').click();
   await write(page, next);
-  answer();
+  await expect.poll(() => !!answer, { message: 'his post has reached MCSA' }).toBe(true); answer!(); // on a slow phone it is still being kept first: answered before it asks, it never gets one
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('a moderator paused your posting');
   await page.locator('[data-host-screen="queued"]').getByRole('button', { name: 'Sharp', exact: true }).click();
   await page.waitForTimeout(900);

@@ -8270,6 +8270,7 @@ GUARD: `tests/e2e/offline-queue.spec.ts`
 **Limits first:** a phone that kills the page at once can still lose the last half second; a page can ask for that write, not force it. No real phone was tried. NOT changed: a "did not go through" notice can show once more if he leaves within moments of closing it. Told twice is safer than not told, and stopping it means keeping one more thing on the phone.
 - FINDING (helper 1, L850, by reading): what he writes is kept half a second after his last change, and nothing kept it when the page was put away or closed before that.
 - **Now:** putting the page away or leaving it writes the last change there and then. After a log-out nothing is written: the messages store refuses it by the phone's marker (F279), and a sign-out here drops the change.
+- The test "refused while he writes the next one" failed once in Firefox. It gave the server's answer without knowing that the post had been sent, so on a slow phone the answer went to nobody. With the sending held back on purpose the old test always failed at that line, the new one never did (Chromium, Firefox). It now waits for the post first. The app is not changed for it.
 GUARD: `tests/e2e/post-offline.spec.ts`
 
 ### F297 — A recovery code could be used up without letting him back in (26 Dec 2026)

@@ -8270,7 +8270,7 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answe
 
 **Not changed, for the operator:** a sign-in that simply ends also leaves the journal readable on that phone (F37's design, still "OPERATOR TO CONFIRM").
 
-GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 in Chromium and Firefox)
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 2 of 2 in Firefox and 1 of 2 in Chromium)
 
 ### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
 

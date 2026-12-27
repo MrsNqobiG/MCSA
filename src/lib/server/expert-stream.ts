@@ -2,12 +2,12 @@
  * L313 — the expert's live stream (server-sent events) behind /expert/stream (operator 20 Nov, "Both": server push
  * while his queue is open, plus one re-check when he comes back).
  *
- * Events, and nothing else: 'hello' {open, latest} (the queue's mark when the stream opened, server clock),
+ * Events, and nothing else: 'hello' {open, latest, entered} (the queue's mark when the stream opened, server clock),
  * 'ticket' {} (a request has started waiting since), 'ping' {} (the queue was checked and nothing new is waiting).
  * Never a ticket id, a source, a tier or a word; nothing is decrypted.
  *
  * No timer per stream: the process's one queue-watch tick (queue-watch.ts) drives every event. Each stream keeps its
- * OWN mark, updated on every tick (also when the count falls), so a claim followed by an arrival is still seen. Before
+ * OWN set of who waited, updated on every tick, so an arrival is seen whoever left meanwhile (L970). Before
  * any 'ticket' event, and otherwise every SESSION_CHECK_EVERY ticks, the session is re-checked; a session that is no
  * longer a verified expert ends the stream and gets no event. A 'ping' goes out only after a successful check, so the
  * page's watchdog covers a dead socket, store or server with one rule. At MAX_STREAMS_PER_SESSION, opening another
@@ -16,7 +16,7 @@
 import { getSession } from './auth';
 import { isStaff, needsMfaEnrolment } from './authz';
 import { whenStopping } from './shutdown';
-import { queueMark, watchQueue, arrived, type QueueMark } from './queue-watch';
+import { queueStart, watchQueue, someoneNew, type Waiting } from './queue-watch';
 
 export const MAX_STREAMS_PER_SESSION = 3;
 export const SESSION_CHECK_EVERY = 5; // ticks (about 25 s at WATCH_MS = 5 s)
@@ -41,7 +41,7 @@ export async function openExpertStream(opts: {
   let closed = false;
   let stopWatching: (() => void) | null = null;
   let controllerRef: ReadableStreamDefaultController<Uint8Array> | null = null;
-  let mark: QueueMark | null = null;
+  let seen: Waiting | null = null;
   let ticks = 0;
   let checking = false;
 
@@ -64,10 +64,10 @@ export async function openExpertStream(opts: {
   list.push(stop);
   perSession.set(opts.sessionId, list);
 
-  const onMark = (now: QueueMark) => {
-    if (closed || !mark || checking) return;
-    const isNew = arrived(mark, now);
-    mark = now; // always: a fall in the count is remembered too
+  const onWaiting = (now: Waiting) => {
+    if (closed || !seen || checking) return;
+    const isNew = someoneNew(seen, now);
+    seen = now; // always: one who left is forgotten, so he is new when he comes back
     ticks++;
     const recheck = isNew || ticks % SESSION_CHECK_EVERY === 0;
     if (!recheck) { send('ping', {}); return; }
@@ -82,11 +82,11 @@ export async function openExpertStream(opts: {
     async start(controller) {
       controllerRef = controller;
       try {
-        const first = await queueMark();
+        const first = await queueStart();
         if (closed) return;
-        mark = first;
-        send('hello', first);
-        stopWatching = watchQueue(onMark);
+        seen = first.waiting;
+        send('hello', first.mark);
+        stopWatching = watchQueue(onWaiting);
       } catch {
         stop(); // the store did not answer: the page shows "paused" and keeps its button
       }

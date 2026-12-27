@@ -8286,3 +8286,11 @@ GUARD: `tests/e2e/today-card.spec.ts`
 - **Now:** what the phone kept counts only if the phone does not say that another man is here (`notHim()`, asked in `onPhone()`, the one place all of it goes through). So a report, a mute, a block, a draft and the inbox are covered together.
 - The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
 GUARD: `tests/e2e/who-is-here.spec.ts`
+
+### F299, third part — "Sending…" stayed on the screen after his post was kept (27 Dec 2026)
+**Limits first:** shown with the phone's own hashing slowed to 6 and 12 seconds; on a real phone it is probably milliseconds, but nobody has measured one. Everything else that needs to know whose the phone's things are still waits for that hash the first time.
+- FINDING (the CI builder): with no signal and a slow phone, a post was on the phone within a second, but the page said "Sending…" for about 6 seconds more. F299 made it so: `notHim()` worked out his hash again at every look, and the words came only after a look. The CI builder's version of G81 (6 seconds) failed 6 of 6 on `e03e0078`; the one in this branch slows it by 2.5 seconds and could not see it.
+- **Now, 1:** a page works out the hash of a handle once and shares it, also while it is still being worked out. In memory only. Only the hash is reused: who is here now is read from the phone at every look, after the hash is known, as before. So `notHim()` is as strict as it was, also when another man comes in while the hash is still being worked out.
+- **Now, 2:** "Saved on this phone" is said from the save itself. It changes the line under the post he has just written and that is on his screen already; nothing else the phone keeps is shown before the check. The check still runs right after it, and what it finds is what stays.
+- The CI builder's version passed 10 of 10 in Chromium, Firefox and WebKit, unchanged.
+GUARD: `tests/e2e/post-offline.spec.ts`, `tests/unit/private-store-place.test.ts`

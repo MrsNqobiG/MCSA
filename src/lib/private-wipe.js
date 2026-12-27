@@ -176,8 +176,19 @@ export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$
 export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
-/** a short hash per man, never his handle @param {string} handle */
-export const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+/** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.
+ *  Who is here now is never kept with it; that is read from the phone each time (private-store.js notHim). @type {Map<string, Promise<string>>} */
+const tags = new Map();
+/** @param {string} handle */
+const makeTag = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+/** a short hash per man, never his handle @param {string} handle @returns {Promise<string>} */
+export function tagOf(handle) {
+  const h = handle.toLowerCase(), had = tags.get(h);
+  if (had) return had;
+  const now = makeTag(h);
+  tags.set(h, now); now.catch(() => tags.delete(h)); // one that failed is tried again
+  return now;
+}
 /** this tab's own notes go; which stores a page left open stays, it names nobody */
 const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); };
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is

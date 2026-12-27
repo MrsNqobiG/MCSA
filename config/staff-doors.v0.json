@@ -216,13 +216,14 @@
     },
     {
       "name": "A professional's papers and registration number",
-      "men": "Men see only his page in the list.",
+      "men": "Men see his page in the list. His name, council and number only after he said yes and a person checked them.",
       "expert": "no",
       "moderator": "reason",
       "admin": "reason",
-      "note": "He can see his own.",
+      "note": "He can see his own. On the page with names to check, opening it is logged without a typed reason.",
       "doors": [
         "verify",
+        "verify/names",
         "api/verify/credentials/[id]"
       ],
       "reasonLater": [

@@ -63,6 +63,8 @@
       "rotaNo": "You see this because you planned the shift.",
       "rotaSwapDone": "You see this because you work here.",
       "rotaSwapNo": "You see this because you work here.",
+      "nameShown": "You see this because you work here.",
+      "nameBack": "You see this because you work here.",
       "rotaSwapOver": "You see this because you work here.",
       "incidentOpened": "You see this because you are an admin.",
       "approvalAsked": "You see this because you are an admin.",

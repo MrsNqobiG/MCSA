@@ -274,7 +274,7 @@ export function wire(logic, host) {
       }
     }
     // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
-    // members may see: handle, profession, languages, the outlined badge — never a name or registration.
+    // members may see: handle, profession, languages, the outlined badge; name, council and number after his yes and a check (F346).
     // L829: the list is fetched when he opens this page or Search. Until it is here nobody is shown, the design's sample people least of all.
     // Nor when the list came and is empty: it says so ("none"), beside a way to the help numbers.
     if (host && (s.screen === 'experts' || s.screen === 'search') && !(s.x_expertsAt === 'ok' && s.x_experts?.length)) {
@@ -285,10 +285,10 @@ export function wire(logic, host) {
     if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
       const demo = v.expertList[0] ?? {};
       const real = s.x_experts.map((e) => ({
-        id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
-        isNew: e.isNew === true, bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'], topics: e.topics ?? [],
+        ...e, id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
+        bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'],
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
-        how: e.how || copyOverrides.additions.expertRealHow.value, real: true
+        how: e.how || copyOverrides.additions.expertRealHow.value
       }));
       const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((e) => 'real:' + e.handle));
       v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));

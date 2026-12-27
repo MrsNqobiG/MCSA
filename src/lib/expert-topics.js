@@ -4,7 +4,8 @@ import { topics } from '../../config/expert-topics.v0.json';
 export const TOPICS = topics.map((t) => t.label);
 /**
  * Only what the expert ticked himself: a profession is not a topic.
- * @template {{ topics?: string[] }} E
- * @param {E[]} list @param {string} topic '' is anything
+ * `man`: only those who ticked it themselves (F346); who left it open is never guessed.
+ * @template {{ topics?: string[], man?: boolean }} E
+ * @param {E[]} list @param {string} topic '' is anything @param {boolean} [man]
  */
-export const withTopic = (list, topic) => (topic ? list.filter((e) => e.topics?.includes(topic)) : list);
+export const withTopic = (list, topic, man = false) => (topic || man ? list.filter((e) => (!topic || e.topics?.includes(topic)) && (!man || e.man === true)) : list);

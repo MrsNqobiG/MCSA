@@ -1262,9 +1262,9 @@
       "note": "F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's)"
     },
     "N49": {
-      "status": "partly",
-      "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/tier1/experts.test.ts, tests/tier1/expert-topics.test.ts",
-      "note": "F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with, which men see and can look for: waits for the clinician's signature. Not built: real name and council shown to men, in-person area, gender (lawyer)"
+      "status": "works",
+      "evidence": "/expert/profile, /expert/profile/name, /verify/names — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/e2e/pro-name.spec.ts, tests/tier1/experts.test.ts, tests/tier1/pro-name.test.ts",
+      "note": "F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with: waits for the clinician's signature. F346: real name, council and number after his yes and a person's check, and \"I am a man\" if he says so: waits for the lawyer's signature. No in-person area, because no session is in person"
     },
     "MD-03": {
       "status": "partly",

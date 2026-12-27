@@ -200,6 +200,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
+  { name: '/expert/profile/name (signed in)', url: '/expert/profile/name', group: 'staff' }, // F346, N49
   { name: '/expert/hours (signed in)', url: '/expert/hours', group: 'staff' }, // F340, N45
   { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
   { name: '/expert/lessons (signed in)', url: '/expert/lessons', group: 'staff' }, // F245, PR-36
@@ -265,6 +266,7 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate/burst (signed in)', url: '/moderate/burst?why=accessibility%20audit', group: 'staff' }, // F207, MD-27
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
+  { name: '/verify/names (signed in)', url: '/verify/names', group: 'staff' }, // F346, N49
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];

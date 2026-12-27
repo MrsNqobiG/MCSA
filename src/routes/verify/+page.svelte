@@ -21,6 +21,7 @@
   <h1>Verify experts</h1>
   <p class="demo">Prototype. A person checks the documents and phones the council. Your decision and your note are logged. Documents are kept for accountability; how long is pending sign-off.</p>
 
+  {#if data.names}<p class="body"><a class="names" href="/verify/names">{data.names === 1 ? 'One professional wants' : `${data.names} professionals want`} men to see a real name. Check it</a></p>{/if}
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.decided}<p class="ok" role="status">{form.decided === 'more_info' ? 'Asked. He leaves this list until he sends it in again.' : `Recorded: ${form.decided}. The expert's sessions were signed out; they sign in again to continue.`}</p>{/if}
 
@@ -96,6 +97,7 @@
   input, textarea, select { width: 100%; box-sizing: border-box; min-width: 0; }
   .items, .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   .docs { gap: 6px; }
+  .names { display: inline-flex; align-items: center; min-height: 48px; }
   .docs a { min-height: 48px; display: inline-flex; align-items: center; }
   .item h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); overflow-wrap: break-word; }
   .reg { font-variant-numeric: tabular-nums; }

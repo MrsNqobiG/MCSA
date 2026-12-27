@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { EXPERT_LANGUAGES, MOST_TOPICS, OWN_WORDS, TOPICS, ownProfile, saveOwnProfile } from '$lib/server/experts';
+import { myName } from '$lib/server/pro-name';
 import { limited } from '$lib/server/ratelimit';
 
 // plain page: the app's own code is not loaded here
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = expert(locals);
-  try { return { ...base, down: false, handle: me.handle, now: await ownProfile(me.accountId) }; } catch { return { ...base, down: true, handle: me.handle, now: null }; }
+  try { return { ...base, down: false, handle: me.handle, now: await ownProfile(me.accountId), name: await myName(me.accountId) }; } catch { return { ...base, down: true, handle: me.handle, now: null, name: null }; }
 };
 const text = z.string().max(5000).catch(''), picks = z.array(z.string().max(20)).max(20).catch([]); // the real limits are in saveOwnProfile, so his words come back to him
 const Form = z.object({ bio: text, how: text, languages: picks, modes: picks, topics: picks });

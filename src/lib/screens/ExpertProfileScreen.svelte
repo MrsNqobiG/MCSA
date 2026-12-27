@@ -12,11 +12,11 @@
   <div class="lk-scroll" tabindex="0">
     <div class="me">
       <img class="big" src={v.expert.av} alt="" width="104" height="104" />
-      <div class="nm"><span class="lk-title" role="heading" aria-level="1">{v.expert.name}</span><span class="verified">VERIFIED</span></div>
-      <p class="role">{v.expert.role}</p>
+      <div class="nm"><span class="lk-title" role="heading" aria-level="1">{v.expert.real?.name ?? v.expert.name}</span><span class="verified">VERIFIED{v.expert.real ? ` · ${v.expert.real.council}` : ''}</span></div>
+      <p class="role">{v.expert.role}{v.expert.real ? ` · here as ${v.expert.name}` : ''}</p>
       <p class="bio">{v.expert.bio}</p>
     </div>
-    <div class="lk-card facts">{#each v.expert.facts as fc}<div><span class="lk-meta">{fc.label}</span><b>{fc.value}</b></div>{/each}</div>
+    <div class="lk-card facts">{#each v.expert.facts as fc}<div><span class="lk-meta">{fc.label}</span><b>{fc.value}</b></div>{/each}{#if v.expert.real}<div data-host="number"><span class="lk-meta">{v.expert.real.council} number</span><b>{v.expert.real.number}</b></div>{/if}</div>
     <div class="lk-card lk-pad how"><span class="lk-label">How he works</span><p>{v.expert.how}</p></div>
     {#if v.expert.topics?.length}<div class="lk-card lk-pad how" data-host="topics"><span class="lk-label">Can help with</span><p>{v.expert.topics.join(', ')}</p></div>{/if}
     <div class="btns">

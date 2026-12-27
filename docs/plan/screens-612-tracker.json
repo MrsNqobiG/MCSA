@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 224,
-    "partly": 180,
+    "works": 225,
+    "partly": 179,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -4213,10 +4213,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/tier1/experts.test.ts, tests/tier1/expert-topics.test.ts",
-      "note": "F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with, which men see and can look for: waits for the clinician's signature. Not built: real name and council shown to men, in-person area, gender (lawyer)"
+      "evidence": "/expert/profile, /expert/profile/name, /verify/names — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/e2e/pro-name.spec.ts, tests/tier1/experts.test.ts, tests/tier1/pro-name.test.ts",
+      "note": "F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with: waits for the clinician's signature. F346: real name, council and number after his yes and a person's check, and \"I am a man\" if he says so: waits for the lawyer's signature. No in-person area, because no session is in person"
     },
     {
       "code": "N45",

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { pendingExperts, waitingExperts, decideVerification, revealRegistration, type VerifyDecision } from '$lib/server/experts';
+import { namesWaiting } from '$lib/server/pro-name';
 import { recordQueueView } from '$lib/server/verify-log';
 
 /**
@@ -18,13 +19,14 @@ const Reveal = z.object({ accountId: z.string().uuid(), why: z.string().max(200)
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, STAFF, 'verification staff role');
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
-  if (!why) return { needsWhy: true, why: '', more: 0, items: [] as Awaited<ReturnType<typeof pendingExperts>> };
+  const names = await namesWaiting().catch(() => 0);
+  if (!why) return { needsWhy: true, names, why: '', more: 0, items: [] as Awaited<ReturnType<typeof pendingExperts>> };
   const [items, all] = await Promise.all([pendingExperts(me.accountId), waitingExperts()]);
   // L362 review, L363, L365 (security review F3): every render of the queue is a read of each expert on it, always
   // logged; the opening entry is skipped only after a successful reveal (marked server-side by the action) by a verifier
   // who opened the queue in the last ten minutes. Never decided by the address or the method.
   await recordQueueView(me, why, items.map((i) => i.accountId as string), { afterReveal: locals.verifyRevealed === true });
-  return { needsWhy: false, why, more: Math.max(0, all - items.length), items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
+  return { needsWhy: false, names, why, more: Math.max(0, all - items.length), items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
 };
 
 export const actions: Actions = {

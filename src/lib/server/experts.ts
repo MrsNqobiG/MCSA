@@ -10,6 +10,7 @@ import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { beforeDecrypt } from './decrypt-guard';
+import { NAME_WAITS } from './pro-name';
 
 /**
  * M3 — experts (E1–E3 + human verification). OPERATIONAL store only.
@@ -188,16 +189,16 @@ export async function pendingExperts(me: string | null = null, most = 50) {
  * L362 — the verifier reveals ONE expert's registration number (to phone the council), through the decryption guard:
  * logged before the answer with the queue's reason, counted in the same per-account rate as help-request reads (a hold
  * stops it), refused during a lockdown (no break-glass: this is not the care path). Only verification staff, only an
- * expert waiting for review; or, for an admin, one whose six-month check is due (F171, `recheck`).
+ * expert waiting for review; for an admin, one whose six-month check is due (F171, `recheck`); or one who asked to have his name shown (F346, `name`).
  */
-export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string, when: 'review' | 'recheck' = 'review'): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
+export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string, when: 'review' | 'recheck' | 'name' = 'review'): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
   if (staff.role !== 'admin' && (staff.role !== 'moderator' || when === 'recheck')) return { ok: false, reason: 'forbidden' };
   const reason = (why ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
   if (!/^[0-9a-f-]{36}$/i.test(accountId)) return { ok: false, reason: 'not_found' };
   const row = (await getPool('operational').query(
     `SELECT p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.id = $1 AND ${when === 'recheck' ? RECHECK_DUE : `a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`}`, [accountId])).rows[0];
+      WHERE a.id = $1 AND ${when === 'recheck' ? RECHECK_DUE : when === 'name' ? NAME_WAITS : `a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`}`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
   const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
   if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
@@ -252,13 +253,13 @@ export async function decideVerification(staff: { accountId: string; role: strin
   return { ok: true };
 }
 
-/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration.
+/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. His real name, council and number only after his yes and a person's check (F346, pro-name.ts).
  *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, p.topics, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, p.topics, p.says_man, CASE WHEN p.name_checked_at IS NOT NULL THEN json_build_object('name', p.real_name, 'council', p.council, 'number', p.registration_shown) END AS real, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY lower(a.handle), a.handle`); // L829: small and capital letters together
-  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], topics: topicWords(r.topics), isNew: r.is_new === true, verified: true }));
+  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], topics: topicWords(r.topics), isNew: r.is_new === true, verified: true, real: r.real as { name: string; council: string; number: string } | null, man: r.says_man as boolean }));
 }
 
 /** N107 (F176): "New here" beside his name for this long, if he said yes. Stand-in, for the operator */

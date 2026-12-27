@@ -19,13 +19,14 @@
   {:else}
     <h2>As a man sees it</h2>
     <section class="box" aria-label="As a man sees it" data-preview>
-      <h3>{data.handle}</h3>
+      <h3>{data.name?.state === 'shown' ? data.name.name : data.handle}</h3>
       <p>{data.now?.profession}, checked by a person</p>
       <p>{data.now?.bio || 'You have not written anything about yourself yet.'}</p>
       {#if data.now?.how}<p><b>How he works:</b> {data.now.how}</p>{/if}
       <p>Speaks {data.now?.languages.join(', ') || 'no language picked'}. Sessions by {data.now?.modes.join(', ').toLowerCase()}.</p>
       {#if data.now?.topics.length}<p data-topics><b>Can help with:</b> {data.topics.filter((t) => data.now?.topics.includes(t.id)).map((t) => t.label).join(', ')}</p>{/if}
     </section>
+    {#if data.name}<p><a href="/expert/profile/name">Your name and council</a>: {{ shown: 'men see them.', waiting: 'a person checks them now.', back: 'a person wrote you a note.', none: 'men see only your handle.' }[data.name.state]}</p>{/if}
     <p>Your profession and registration number can't be changed here: a person checked them. If one is wrong, <a href="/settings/contact">write to the team</a>.</p>
     <form method="POST" class="fields">
       <label>About you<textarea name="bio" rows="5" maxlength={data.most}>{p.bio}</textarea></label>

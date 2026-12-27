@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G97 (operator, 25 Dec): the first page opens with the website's logo moment. It plays by itself, Help never waits for it,

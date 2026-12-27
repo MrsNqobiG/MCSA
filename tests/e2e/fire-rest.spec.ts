@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G91: a room, Learn and You in open rows (docs/design/fire-2026-12-25). Only the look changed. */

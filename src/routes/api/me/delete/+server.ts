@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
   const refused = await refuseUnlessHim(locals.session, parsed.data.passphrase); // SG3: his passphrase first; cancelling needs only the session
   if (refused) return refused;
   await requestDeletion(locals.session.accountId, parsed.data.ref); // also revokes every session
-  cookies.delete('mcsa_session', { path: '/' });
+  cookies.delete('mcsa_session', { path: '/' }); cookies.delete('mcsa_here', { path: '/' }); // F310
   // F34 (N104): for his goodbye page only, after the deletion is recorded, and never more than a second of his time
   const made = Promise.all([goodbyeTicket(), whatHeGave(locals.session.accountId)]).then(([ticket, gave]) => ({ ticket, gave }), () => { log.error('goodbye_failed', {}); return null; });
   let late: ReturnType<typeof setTimeout> | undefined;

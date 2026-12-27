@@ -1,6 +1,7 @@
 import cfg from '../../../config/walls.v0.json';
 import notifCfg from '../../../config/notifications.v0.json';
 import { getPool } from './db';
+import { strivingOf } from './striving';
 import { knownRoom } from './posts';
 import { neverOnProfile, profileRooms } from './room-prefs';
 import { profileShoutouts } from './shoutouts';
@@ -58,6 +59,8 @@ export async function progress(accountId: string): Promise<Progress> {
 
 export interface PublicFace {
   handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[]; province: string | null; languages: string[]; scene: string | null;
+  /** N98: the line any man reads, and the one only men in his crews read */
+  towards: string; towardsCrew: string;
   /** his crews: only the men in one see his name there, and not when he hid it */
   crews: { id: string; name: string; hidden: boolean }[];
   shoutouts: { from: string; line: string; reason: string | null }[];
@@ -78,10 +81,12 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
       `SELECT p.id, p.room_id, r.name AS room, p.body, p.created_at FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
         WHERE p.account_id = $1 AND p.parent_id IS NULL AND p.visibility = 'public' AND r.tier = 'open' AND NOT r.sensitive AND NOT r.wall
           AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo ORDER BY p.created_at DESC LIMIT 20`, [accountId])]);
+  const striving = await strivingOf(accountId);
   return {
     handle: me.handle, avatarRecipe: me.avatar_recipe ?? {}, joinedAt: me.created_at.toISOString(),
     rooms: rooms.ok ? (await Promise.all(rooms.rooms.map(knownRoom))).flatMap((r) => (r ? [r.name] : [])) : [],
     province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], scene: rooms.ok ? rooms.scene : null, crews: crews.rows,
+    towards: striving.seen === 'everyone' && rooms.ok ? rooms.towards : '', towardsCrew: rooms.ok ? rooms.towards : '',
     shoutouts,
     posts: posts.rows.filter((r) => !neverOnProfile(r.room_id)).slice(0, 5).map((r) => ({ id: r.id, room: r.room, body: r.body, at: r.created_at.toISOString() }))
   };

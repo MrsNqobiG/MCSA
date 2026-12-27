@@ -2204,6 +2204,11 @@
       "status": "partly",
       "evidence": "/welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026)",
       "note": "L1103: the PIN half works; quick exit is the Crisis builder's and not built"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "/welcome/working-towards — tests/e2e/working-towards.spec.ts, tests/tier1/striving.test.ts (pass 27 Dec 2026, Postgres 16)",
+      "note": "L1108: saved, shown on his profile to whom he says, health and faith picks and his own words kept encrypted on the phone only. Not on the walk-out or his welcome card yet; needs signal to save"
     }
   }
 }

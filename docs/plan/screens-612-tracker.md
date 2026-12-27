@@ -9,12 +9,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 163 |
-| partly works | 82 |
+| partly works | 83 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 17 |
-| named in a test only | 4 |
+| named in a test only | 3 |
 | not found in code | 57 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 4 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 21 | 11 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 21 | 12 | 5 | 0 | 3 | 2 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -71,7 +71,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N2 | Pick your handle and passphrase | [B] changed | partly works | set by hand | the join panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16) — L1107: free or taken as he types, show and hide, strength hint. Still asked when he joins, not at his first post, booking or crew; heavy words in a handle offer no help (words come from the clinician’s list, on the server) |
 | N3 | Your spare keys (recovery codes) | [B] keep | works (checked) | set by hand | the codes panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16) — L1107: Copy all, read-aloud; if the answer is lost, the same handle and passphrase within 10 minutes give five new codes (the first five are only kept as hashes, so they cannot be shown twice) |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
+| N98 | What are you working towards? | [D] changed | partly works | set by hand | /welcome/working-towards — tests/e2e/working-towards.spec.ts, tests/tier1/striving.test.ts (pass 27 Dec 2026, Postgres 16) — L1108: saved, shown on his profile to whom he says, health and faith picks and his own words kept encrypted on the phone only. Not on the walk-out or his welcome card yet; needs signal to save |
 | ON-15 | Your first crew | [D] changed | works (checked) | set by hand | /crews/first — tests/e2e/crews.spec.ts (22 Dec 2026) |
 | N99 | The walk-out | [D] changed | works (checked) | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save |
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |

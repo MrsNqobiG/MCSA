@@ -49,6 +49,11 @@
         <p>{f.languages.length ? 'Speaks ' + f.languages.join(', ') : 'Languages not shown.'}</p>
         <a class="quiet" href="/profile/edit">Change these</a>
       </section>
+      <section class="panel" data-part="towards">
+        <h2>What you're working towards</h2>
+        <p>{(as === 'crew' ? f.towardsCrew : f.towards) || 'Not shown.'}</p>
+        <a class="quiet" href="/welcome/working-towards">Change this</a>
+      </section>
       <section class="panel" data-part="rooms">
         <h2>Rooms</h2>
         <p>{f.rooms.length ? f.rooms.join(', ') : 'None shown.'}</p>

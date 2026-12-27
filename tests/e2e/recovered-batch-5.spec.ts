@@ -29,7 +29,7 @@ test('ON-29: each choice applies at once, survives a reload, and nothing is sent
   await shell(page, 'ON-29');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Battery saver/ }).click();
-  await expect(page.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '/welcome/tour');
+  await expect(page.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '/welcome/working-towards?from=joining');
   await page.reload();
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-access-text', '2');

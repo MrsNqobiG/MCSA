@@ -2,12 +2,12 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 163,
-    "partly": 82,
+    "partly": 83,
     "demo": 231,
     "listed-built": 8,
     "code+test": 14,
     "code-only": 17,
-    "test-only": 4,
+    "test-only": 3,
     "not-found": 57,
     "stub": 5,
     "not-started": 0,
@@ -341,10 +341,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/working-towards — tests/e2e/working-towards.spec.ts, tests/tier1/striving.test.ts (pass 27 Dec 2026, Postgres 16)",
+      "note": "L1108: saved, shown on his profile to whom he says, health and faith picks and his own words kept encrypted on the phone only. Not on the walk-out or his welcome card yet; needs signal to save"
     },
     {
       "code": "ON-15",

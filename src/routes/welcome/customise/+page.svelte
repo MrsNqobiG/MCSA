@@ -55,7 +55,7 @@
     </div>
     <p role="status">{said}</p>
     {#if step < STEPS.length - 1}<button type="button" class="lk-btn wide" disabled={!ready} onclick={() => go(step + 1)}>Next</button>
-    {:else}<a class="lk-btn wide" href="/welcome/privacy">Done</a>{/if}
+    {:else}<a class="lk-btn wide" href="/welcome/working-towards?from=joining">Done</a>{/if}
     {#if step > 0}<button type="button" class="lk-btn ghost wide" onclick={() => go(step - 1)}>Back</button>{/if}
     <p><a class="back" href="/welcome/access?back=/welcome/customise">More ways to read and hear</a></p>
   </main>

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const INJECTED = '<svelte:options css="injected" />';
 const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
 const later = [...phone.matchAll(/<LaterScreen load=\{\(\) => import\('\.\.\/screens\/([A-Za-z]+\.svelte)'\)\}/g)].map((m) => `src/lib/screens/${m[1]}`);
-const panels = ['src/lib/ReportPanel.svelte', 'src/lib/LeavePanel.svelte', 'src/lib/LogOutPanel.svelte', 'src/lib/AppNotice.svelte'];
+const panels = ['src/lib/ReportPanel.svelte', 'src/lib/LeavePanel.svelte', 'src/lib/LogOutPanel.svelte', 'src/lib/AppNotice.svelte', 'src/lib/JoinSteps.svelte'];
 
 describe('styles of what loads later', () => {
   it('finds the screens the phone loads later', () => { expect(later.length).toBeGreaterThanOrEqual(20); });

@@ -8818,3 +8818,8 @@ GUARD: `tests/unit/clock-jump.test.ts`, `tests/tier1/offline-queue.test.ts`, `te
 **Limits first:** pages whose own HTML holds something of his are still never kept, so Back loads them again and typed words there are lost. The browsers used for testing never keep a page for Back; the test sends the browser's signal itself. It reads the marker the log-out fix keeps (L795), so nothing new is stored. On the first page, a log-out in another tab while it is open is that page's own work (L795).
 **DEFECT:** keeping nothing (L941) also threw away half-written goals and messages on Back; letting the browser keep them would have shown the next person on a shared phone what was open. Eight more pages may be kept, and after any log-out on that phone they open afresh.
 GUARD: `tests/e2e/back-after-log-out.spec.ts`, `tests/unit/every-answer.test.ts`.
+
+### L945, L946 and L949, addition — what main's newer log-out rules brought out (27 Dec, security builder)
+**Limits first:** found by the browser tests after batch 2 came in, not in use. That a try "may have arrived" is all the phone can know; it says so also when it did not.
+**DEFECTS:** (1) Looking for a stuck help request made a new key in a store that a log-out had emptied; now whoever only looks makes none. (2) On Back after a log-out two parts of the page each told it to leave, and the second order could undo the first; now one does it, once, to the first page as elsewhere. (3) A try that got no answer in time, followed by one that surely failed, said "Not sent" although the first may have arrived.
+GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/back-after-log-out.spec.ts`, `tests/unit/help-request-answers.test.ts`

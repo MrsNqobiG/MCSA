@@ -153,6 +153,24 @@ describe('nothing could be kept on his phone: the line says only what is known',
       expect(await words('ticketNotSure')).toMatch(/^We can't tell if it was sent/);
     } finally { vi.useRealTimers(); }
   });
+  it('one try got no answer in time, the next surely failed: the first may still have arrived, so it never says "not sent"', async () => {
+    vi.useFakeTimers();
+    try {
+      let n = 0, keeps = true;
+      const states: string[] = [], late = (o: RequestInit) => new Promise<Response>((_ok, no) => { o.signal!.addEventListener('abort', () => no(new DOMException('late', 'AbortError'))); });
+      const fetchImpl = (async (_u: string, o: RequestInit) => { if (++n === 1) return late(o); throw new TypeError('no signal'); }) as unknown as typeof fetch;
+      const make = () => createHelpRequester({ enqueue: async () => { if (!keeps) throw new Error('storage is full'); }, removeQueued: async () => {}, setState: (s) => { states.push(s); }, fetchImpl });
+      keeps = false;
+      const r = make(), run = r.start();
+      await vi.advanceTimersByTimeAsync(12_000); await run; await vi.advanceTimersByTimeAsync(60_000);
+      expect([n > 1, states.at(-1)]).toEqual([true, 'notSure']); r.cancel();
+      // kept on the phone, and then a log-out in another tab takes the copy: the same
+      n = 0; keeps = true; states.length = 0;
+      const k = make(), kept = k.start();
+      await vi.advanceTimersByTimeAsync(12_000); await kept; expect(states.at(-1)).toBe('queued');
+      k.keptIsGone(); expect(states.at(-1)).toBe('notSure'); k.cancel();
+    } finally { vi.useRealTimers(); }
+  });
   it('each line sends him to a number, and each state has its line on the screen', async () => {
     const wire = (await import('node:fs')).readFileSync('src/lib/mockup-runtime/wire.js', 'utf8');
     for (const [state, key] of [['notSaved', 'ticketNotSaved'], ['notTaken', 'ticketNotTaken'], ['notSure', 'ticketNotSure']]) {

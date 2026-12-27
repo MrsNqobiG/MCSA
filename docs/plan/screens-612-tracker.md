@@ -8,35 +8,37 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 167 |
-| partly works | 81 |
+| works (checked) | 170 |
+| partly works | 92 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
 | named in a test only | 3 |
-| not found in code | 57 |
+| not found in code | 3 |
 | skeleton only: hidden, not built (still to do) | 5 |
+| not started (set by hand) | 34 |
+| blocked on a decision | 6 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 25 | 10 | 5 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
-| §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 15 | 16 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 4 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 12 | 13 | 17 | 4 | 0 | 1 | 0 | 2 | 1 | 0 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 25 | 10 | 5 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
+| §2 Majita: the brotherhood | 48 | 5 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 6 |
+| §4 Help: the human safety net | 10 | 11 | 4 | 0 | 8 | 3 | 1 | 0 | 0 | 13 | 3 | 0 | 2 |
+| §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
+| §6 Profile and Settings | 25 | 15 | 16 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
+| §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 4 | 8 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
+| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 13 | 13 | 17 | 4 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
@@ -106,7 +108,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | partly works | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026) — F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty |
 | MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
 | MJ-24 | Your week in check-ins (opt-in) | [D] NEW | works (checked) | set by hand | /majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026) — F46: opt-in, on this phone only, encrypted, with his health consent |
-| MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
+| MJ-03 | Heavy-day help card (heaviest face) | [D] changed | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — numbers, breathing, the honest line about his check-in, a person, Not now; no Net (N17), safety plan (N24) or encouragement line; words unsigned |
 | A13 | Majita map | [B] changed | demo only | mock-up inventory, set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | works (checked) | set by hand | /firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts — F10. The language list is the app's five |
@@ -135,7 +137,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-12 | Edit post | [D] keep | works (checked) | set by hand | /posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — 15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only |
 | MJ-13 | Delete post | [D] keep | works (checked) | set by hand | /posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — gone for everyone at once; words are wiped after any open report or safety item on it ends |
 | N9 | Report a post [B text; flow P] | [-] keep | works (checked) | set by hand | /posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026) — F30: the report is in the database once; with no signal it is kept on the phone and goes by itself |
-| MJ-14 | "I'm worried about him" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — plain page; sending a worry is NOT connected |
+| MJ-14 | "I'm worried about him" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — plain page; sending a worry is NOT connected. The server part is built and tested on branch gemini/crisis-worried, not merged |
 | MJ-15 | Ask for a rally | [D] changed | works (checked) | set by hand | /rally/request — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026) — three asks a day is a stand-in |
 | MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | works (checked) | set by hand | /rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026) — after his yes a moderator opens the words; a moderator's own offer waits for MD-12 |
 | A12 | Rally moment | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -229,32 +231,32 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-01 | All numbers (the verified numbers list) | [P] changed | named in code and tests (unchecked) | text search | src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts |
 | HP-02 | Tap-to-call confirmation | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | A7 | Crisis routing: "What do you need right now?" | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N20 | "Is this you?" (merged with the counsellor ask) | [D] changed | not found in code | text search |  |
-| N21 | Request status | [D] changed | not found in code | text search |  |
+| N20 | "Is this you?" (merged with the counsellor ask) | [D] changed | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — switch off: one screen, three answers, one with his handle; switch on: it goes at once and "I'm not <handle>" takes the name off the same request. The append-only audit log keeps the account id on a request that went first. Clinician and lawyer to confirm |
+| N21 | Request status | [D] changed | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — sent, alerted, taken, nobody yet, closed, kept, failed: each only when the server says it, with the time; no call-back (HP-07 needs the operator) |
 | HP-03 | No counsellor free | [D] changed | named in a test only | text search | tests/unit/screen-stubs.test.ts |
-| HP-04 | Saved on this phone (offline request) | [D] changed | not found in code | text search |  |
-| HP-05 | Care thread | [D] changed | not found in code | text search |  |
-| HP-06 | Ask-first notice: "Someone from MCSA would like to check in" | [D] changed | not found in code | text search |  |
-| HP-07 | Call-back number for this request | [D] changed | not found in code | text search |  |
-| HP-08 | One-time location share request | [D] changed | not found in code | text search |  |
-| HP-09 | Location shared / not shared | [P] keep | not found in code | text search |  |
-| HP-10 | Next-morning follow-up | [D] keep | not found in code | text search |  |
-| HP-11 | Gentle follow-up, then "door open" | [D] keep | not found in code | text search |  |
-| HP-12 | Close this conversation | [P] keep | not found in code | text search |  |
+| HP-04 | Saved on this phone (offline request) | [D] changed | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — kept encrypted, never shown as sent, sent first when signal returns; the way to write a message himself opens with no signal; words unsigned |
+| HP-05 | Care thread | [D] changed | partly works | set by hand | tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026) — /care: numbers first, messages both ways, stop and start again; no voice input, call-back, or message kept with no signal |
+| HP-06 | Ask-first notice: "Someone from MCSA would like to check in" | [D] changed | not started (set by hand) | set by hand | server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page |
+| HP-07 | Call-back number for this request | [D] changed | blocked on a decision | set by hand | not built: keeps a man's phone number, so the operator decides first |
+| HP-08 | One-time location share request | [D] changed | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
+| HP-09 | Location shared / not shared | [P] keep | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
+| HP-10 | Next-morning follow-up | [D] keep | not started (set by hand) | set by hand | not built |
+| HP-11 | Gentle follow-up, then "door open" | [D] keep | not started (set by hand) | set by hand | not built |
+| HP-12 | Close this conversation | [P] keep | partly works | set by hand | tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026) — "Stop messages" works; no question first, no note of what stays, and no outcome on the professional's side |
 | N22 | Someone else is in danger [B as option; flow P] | [-] changed | named in code and tests (unchecked) | text search | src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts |
-| N23 | Text instead of calling [B as option] | [-] keep | not found in code | text search |  |
-| HP-13 | Heavy check-in help card [D card; B escalation] | [-] changed | not found in code | text search |  |
-| HP-14 | GBV help-first card | [D] keep | not found in code | text search |  |
-| HP-15 | "Your post is waiting for a person" | [D] changed | not found in code | text search |  |
-| N15 | His Net: manage | [D] changed | not found in code | text search |  |
-| HP-16 | Invite to my Net | [D] changed | not found in code | text search |  |
-| N16 | Net invite received | [D] changed | not found in code | text search |  |
-| N17 | Call my net | [D] keep | not found in code | text search |  |
-| HP-17 | Net call: sent / not sent yet | [D] changed | not found in code | text search |  |
-| N18 | Incoming Net call (member side) | [D] changed | not found in code | text search |  |
-| HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
-| N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
-| HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
+| N23 | Text instead of calling [B as option] | [-] keep | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — /help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧ |
+| HP-13 | Heavy check-in help card [D card; B escalation] | [-] changed | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — same card as MJ-03; same parts missing |
+| HP-14 | GBV help-first card | [D] keep | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer |
+| HP-15 | "Your post is waiting for a person" | [D] changed | not started (set by hand) | set by hand | not built: a post goes up at once today. Holding posts needs the operator: CLAUDE.md §2 says the word list never blocks a post |
+| N15 | His Net: manage | [D] changed | not started (set by hand) | set by hand | not built |
+| HP-16 | Invite to my Net | [D] changed | not started (set by hand) | set by hand | not built |
+| N16 | Net invite received | [D] changed | not started (set by hand) | set by hand | not built |
+| N17 | Call my net | [D] keep | not started (set by hand) | set by hand | not built |
+| HP-17 | Net call: sent / not sent yet | [D] changed | not started (set by hand) | set by hand | not built |
+| N18 | Incoming Net call (member side) | [D] changed | not started (set by hand) | set by hand | not built |
+| HP-18 | Remove from Net / leave a Net | [D] keep | not started (set by hand) | set by hand | not built |
+| N24 | My safety plan (view) | [D] keep | not started (set by hand) | set by hand | not built; keeping a safety plan on the phone needs the operator (device storage policy) |
+| HP-19 | Safety plan: create or edit a step | [D] keep | not started (set by hand) | set by hand | not built; see N24 |
 | HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts |
 | HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
@@ -306,8 +308,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-14 | Unblock confirm | [P] changed | works (checked) | set by hand | /settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen') |
 | N9 | Report sheet [B text; flow P] | [-] keep | works (checked) | set by hand | /posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026) — F30: the report is in the database once; with no signal it is kept on the phone and goes by itself |
 | MS-15 | Report sent | [D] keep | works (checked) | set by hand | the report sheet and /posts/report — tests/e2e/own-post.spec.ts, tests/e2e/protect-offline.spec.ts (chromium, 22 Dec 2026) — sent, or kept with no signal; Also block |
-| MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
-| MS-17 | Worried: sent | [D] keep | not found in code | text search |  |
+| MS-16 | "I'm worried about him" | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
+| MS-17 | Worried: sent | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
 | MS-18 | Staff notices | [D] keep | works (checked) | set by hand | /messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) |
 | MS-19 | Decision notice (removal or timeout) | [D] keep | works (checked) | set by hand | /messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) |
 | MS-20 | "Ask for a second look" | [D] keep | works (checked) | set by hand | /appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — once per decision |
@@ -416,10 +418,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-20 | Suggest a tweak | [D] keep | demo only | set by hand | /grootman/demo/tweak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | GM-21 | I can't co-sign this one | [P] keep | demo only | set by hand | /grootman/demo/cant-cosign — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | GM-22 | Co-signed goal progress | [P] keep | demo only | set by hand | /grootman/demo/progress — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| GM-23 | "I'm worried about him" (grootman) | [D] keep | not found in code | text search |  |
-| GM-24 | Worried flag sent | [D] keep | not found in code | text search |  |
-| GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |
-| GM-26 | After a hand-off: support offer | [P] changed | not found in code | text search |  |
+| GM-23 | "I'm worried about him" (grootman) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
+| GM-24 | Worried flag sent | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
+| GM-25 | If he's in danger: hand-off card | [P] changed | not started (set by hand) | set by hand | not built; the grootman page only points to the help options |
+| GM-26 | After a hand-off: support offer | [P] changed | not started (set by hand) | set by hand | not built |
 | GM-27 | Grootman rules | [P] changed | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the decided rules (612 list); nothing to sign yet |
 | GM-28 | Grootman awards ("most likely to") | [P] changed | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one example award; suggestions cannot be sent |
 | GM-29 | My pay | [P] keep | demo only | set by hand | /grootman/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
@@ -465,23 +467,23 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-05 | Registration re-check | [D] keep | demo only | set by hand | /expert/demo/recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-06 | Status strip and status page | [D] keep | demo only | set by hand | /expert/demo/system-status — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
-| PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
+| PR-07 | Incoming on-call alert | [D] changed | partly works | set by hand | tests/tier1/alert-outbox.test.ts, tests/tier1/staff-push.test.ts; tests/e2e/staff-alerts.spec.ts (chromium, 25 Dec 2026) — neutral push, reminders and escalation; SMS is off (needs a provider), no clinical lead is named, and no alert page of its own; never tried on a real phone |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |
 | PR-08 | Why are you opening this? | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N43 | Ticket detail | [D] keep | not found in code | text search |  |
-| PR-09 | Lease reminder and "returned to the queue" | [D] changed | not found in code | text search |  |
+| N43 | Ticket detail | [D] keep | partly works | set by hand | tests/e2e/expert-view-claimed.spec.ts (chromium, 25 Dec 2026) — claim, reason, his words; "First contact made" in demo-rehearsal.spec.ts; no outcome, closing or handover |
+| PR-09 | Lease reminder and "returned to the queue" | [D] changed | partly works | set by hand | tests/tier1/claim-lease.test.ts (25 Dec 2026) — renewing, lapsing and returning are tested in the database; the page shows "Renew by" but no browser test covers it, and there is no countdown |
 | /review | Distress queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/review/+page.svelte |
-| PR-10 | Distress item outcome | [D] changed | not found in code | text search |  |
-| PR-11 | Worried flag check-in | [D] changed | not found in code | text search |  |
-| PR-12 | Ask-first notice status | [D] changed | not found in code | text search |  |
-| PR-13 | Care thread (professional side) | [D] changed | not found in code | text search |  |
-| PR-14 | Ask him to share his location | [D] keep | not found in code | text search |  |
-| PR-15 | Location received | [D] changed | not found in code | text search |  |
-| PR-16 | Quiet after a reply | [D] keep | not found in code | text search |  |
-| PR-17 | Next-morning follow-ups | [D] keep | not found in code | text search |  |
-| PR-18 | Close or hand over | [D] changed | not found in code | text search |  |
+| PR-10 | Distress item outcome | [D] changed | not started (set by hand) | set by hand | not built: /review has one button, "Mark reviewed", and records no outcome |
+| PR-11 | Worried flag check-in | [D] changed | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
+| PR-12 | Ask-first notice status | [D] changed | not started (set by hand) | set by hand | server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page |
+| PR-13 | Care thread (professional side) | [D] changed | partly works | set by hand | tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026) — /expert/care/[id]: read with a logged reason, write, stopped by him; no handle, call-back or location tools |
+| PR-14 | Ask him to share his location | [D] keep | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
+| PR-15 | Location received | [D] changed | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
+| PR-16 | Quiet after a reply | [D] keep | not started (set by hand) | set by hand | not built |
+| PR-17 | Next-morning follow-ups | [D] keep | not started (set by hand) | set by hand | not built |
+| PR-18 | Close or hand over | [D] changed | not started (set by hand) | set by hand | not built |
 | PR-51 | Shift summary | [D] NEW | demo only | set by hand | /expert/demo/shift-summary — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
-| PR-19 | Practice shift | [D] keep | not found in code | text search |  |
+| PR-19 | Practice shift | [D] keep | not started (set by hand) | set by hand | not built |
 | PR-20 | Ask an expert inbox | [D] changed | demo only | set by hand | /expert/questions — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up questions; no question can be sent, so no Answer button |
 | PR-21 | Answer a question | [D] keep | demo only | set by hand | /expert/demo/answer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar |
@@ -549,7 +551,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-12 | Rally requests | [D] changed | demo only | set by hand | /moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-28 | Live talk moderation | [P] NEW | demo only | set by hand | /moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | demo only | set by hand | /moderate/demo/auto-opened — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
+| MD-14 | Worried-flag marker (staff view) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
 | MD-15 | Edit history (staff only) | [D] keep | demo only | set by hand | /moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-16 | Send edit history to a professional | [D] changed | demo only | set by hand | /moderate/demo/send-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
@@ -590,8 +592,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N64 | Breach flow | [D] keep | demo only | set by hand | /admin/demos/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | N65 | Rights requests | [D] changed | demo only | set by hand | /admin/demos/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | N69 | Transparency report builder | [D] changed | demo only | set by hand | /admin/demos/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
-| AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
+| AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not started (set by hand) | set by hand | no staff page; men see every number, labelled where it is not checked |
+| AD-09 | Record a dial check | [P] changed | not started (set by hand) | set by hand | not built |
 | AD-19 | Dial-check audit sample | [P] NEW | demo only | set by hand | /admin/demos/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | N71 | Clinical rules status [B banner; P screen] | [-] keep | demo only | set by hand | /admin/demos/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | N70 | Content management | [P] changed | demo only | set by hand | /admin/demos/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
@@ -680,7 +682,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-26 | "Not an emergency service" notice [P app; D website] | [-] changed | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts — the line is on the About page; beside the help numbers it belongs to the Crisis builder |
 | X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts — company name and number left out until known |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
+| X-29 | Demo crisis ticket label | [D] keep | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — shown with every request on a site that runs on demo rules and sends no real alerts; words unsigned |
 | X-30 | Practice marker (staff) | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts — the marker shows on the practice page only; not on every practice item |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-24 | Staff status strip | [P] keep | demo only | set by hand | /expert/demo/system-status, /admin/demos/health — tests/e2e/demo-pages.spec.ts — made-up answers; no live strip |
@@ -694,14 +696,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | CH-W1 | WhatsApp menu (front door) [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-W2 | WhatsApp: what is MCSA + install link [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| CH-W3 | WhatsApp: distress message in → fixed help block only [D surface; P screen] | [-] NEW | not found in code | text search |  |
+| CH-W3 | WhatsApp: distress message in → fixed help block only [D surface; P screen] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
 | CH-W4 | WhatsApp: event notice and opt-out [D surface; P screen] | [-] NEW | demo only | set by hand | /admin/demos/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U00 | USSD start [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| CH-U01 | USSD 1 Help now [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U02 | USSD 1.1 Show help numbers [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U03 | USSD 1.2 A counsellor calls me (+ done) [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U04 | USSD 1.3 Someone else is in danger [D draft; R build] | [-] NEW | not found in code | text search |  |
-| CH-U05 | USSD 1.4 Things are hard at home [D draft; R build] | [-] NEW | not found in code | text search |  |
+| CH-U01 | USSD 1 Help now [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
+| CH-U02 | USSD 1.1 Show help numbers [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
+| CH-U03 | USSD 1.2 A counsellor calls me (+ done) [D draft; R build] | [-] NEW | blocked on a decision | set by hand | not built: keeps a man's phone number, so the operator decides first |
+| CH-U04 | USSD 1.3 Someone else is in danger [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
+| CH-U05 | USSD 1.4 Things are hard at home [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
 | CH-U06 | USSD 2 Meet-ups: pick province [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U07 | USSD 2 Meet-ups: town and events + SMS reminder [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U08 | USSD 3 A small step today [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |

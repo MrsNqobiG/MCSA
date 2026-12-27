@@ -143,16 +143,19 @@
 
 <style>
   .wins, .wins section { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .wins h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-shoutout] .body { font: 500 min(calc(24px * var(--lk-a)), 11vw) / 1.18 var(--lk-display); font-synthesis: none; }
+  .wins h2 { margin: 0; font: 500 min(calc(26px * var(--lk-a)), 12vw) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* L1511: the themes are words, as in the sticker picker, so the wins are the only things with weight */
+  .chips { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .chip { min-height: 48px; min-width: 48px; padding: 0; border: 0; background: none; color: var(--t-muted); font: 600 calc(15px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  .chip[aria-pressed='true'] { color: var(--t-text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--w-ember-text); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   .row { justify-content: space-between; }
-  .chip { min-height: 48px; min-width: 48px; justify-content: center; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
   .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lk-hair); }
   .item { padding: 20px 0 8px; border-bottom: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
   section .item:last-child { border-bottom: 0; }
   .first { padding-top: 28px; }
-  .first .body { font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); text-wrap: balance; }
+  .first .body { font: 500 min(calc(40px * var(--lk-a)), 13vw) / 1.06 var(--lk-display); text-wrap: balance; }
   .acts { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
   .body { margin: 0; font-size: calc(17.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }

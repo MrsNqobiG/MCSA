@@ -99,6 +99,10 @@ test('no signal: Home shows the posts this phone last saw, says so, and lets him
   await expect(post.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
   await expect(home.locator('.post', { hasText: hush })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  // the phone has written them down: on a busy machine that can come after the page is quiet, and a page he leaves before it keeps nothing
+  await expect.poll(() => page.evaluate(async () => { if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) return 0; // a look must not make it
+    const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); r.onerror = no; });
+    const n = d.objectStoreNames.contains('entries') ? await new Promise<number>((ok) => { const r = d.transaction('entries').objectStore('entries').count(); r.onsuccess = () => ok(r.result); }) : 0; d.close(); return n; })).toBeGreaterThan(0);
   // the store is closed to anyone who looks at the phone
   expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); r.onerror = no; });
     let all = ''; for (const s of Array.from(d.objectStoreNames)) all += JSON.stringify(await new Promise((ok) => { const r = d.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }), (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder().decode(v as ArrayBuffer) : v)); d.close(); return all; })).not.toContain(words);

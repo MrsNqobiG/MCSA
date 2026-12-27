@@ -8266,3 +8266,9 @@ GUARD: `tests/e2e/offline-queue.spec.ts`
 - **Now:** all three are saved together or not at all. Nothing else changes: a wrong code, a used code and the same code pressed twice at once are answered as before.
 - Red on the old code at the second step, the third and the end; the same code works on the next try now.
 GUARD: `tests/tier1/recovery-one-step.test.ts`
+
+### F298 — A test left Home before the phone had written the posts down (27 Dec 2026)
+**Limits first:** the app is not changed. A man who opens Home and leaves it at once has no copy of those posts for when his signal goes; the next time he is on Home it is made. How long that takes on a real phone was not measured.
+- FINDING: `today-card.spec.ts` ("no signal: Home shows the posts this phone last saw") failed once in Firefox in the full run of `4b681bb8`. It waited until the page was quiet, looked in the store and left. On a busy machine the phone had not made the store yet in 4 of 20 looks. Leaving on purpose before that failed 9 of 10, at the same line.
+- The test now waits until something is kept, and looks without making the store itself. Its check that nobody can read the store was empty in those cases; now there is always something in it. 10 of 10 in Firefox, side by side with the ones above.
+GUARD: `tests/e2e/today-card.spec.ts`

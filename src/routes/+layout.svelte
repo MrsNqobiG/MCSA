@@ -68,6 +68,17 @@
 
   // L401: his accessibility settings (N31) take effect on every page, from this phone's storage only (addendum D4).
   // Another tab changing them updates this one; the settings screen dispatches 'mcsa:access' for this tab.
+  // N6: a "Sign in" on a page brings him back to that page (without JavaScript it still goes to /signin)
+  onMount(() => addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('main a[href="/signin"]');
+    if (a && !/^\/($|signin|recover|mfa|goodbye|lock)/.test(location.pathname)) a.href = '/signin?next=' + encodeURIComponent(location.pathname + location.search);
+  }, true));
+
+  // ON-20: back from another app for the first time: offer the PIN, once (app-notice.ts sees to whether he may be asked)
+  onMount(() => document.addEventListener('visibilitychange', () => {
+    try { if (document.visibilityState === 'visible' && !localStorage['mcsa.pin.v1'] && !localStorage['mcsa.pin.offered.v1']) void ready().then((m) => m.offerPin()).catch(() => { bar = undefined; }); } catch { /* storage blocked: a PIN could not be kept */ }
+  }));
+
   // F27: the page's code runs now, so the last button he tapped before it did is tapped for him (static/theme-boot.js)
   const EARLY_MS = 10_000; // older than this, he has given up on it
   onMount(() => {

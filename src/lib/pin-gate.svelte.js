@@ -8,7 +8,7 @@ import { cookieMan, whose } from './private-wipe.js';
 
 const OPEN = 'mcsa.open.v1', LEFT = 'mcsa.left.v1', WAIT = ONBOARDING_P2.n4.relockAfterSeconds * 1000;
 /** the same list as in static/theme-boot.js (tests/unit/pin-gate.test.ts holds them together) */
-const NEVER = /^\/(help|worried|signin|recover|mfa|session-expired|goodbye)(\/|$)/;
+const NEVER = /^\/(help|worried|signin|recover|mfa|goodbye)(\/|$)/;
 const doc = () => document.documentElement;
 export const isLocked = () => doc().hasAttribute('data-locked');
 

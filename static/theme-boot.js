@@ -17,7 +17,7 @@ try { var a = JSON.parse(localStorage.getItem('mcsa.access.v1') || 'null'); if (
    nothing he typed is lost; "I need help now" is on the cover from the first moment, without the app's code. /help never loads
    this file, and the pages in OPEN and the app's own two help screens are never covered. src/lib/pin-gate.svelte.js does the rest. */
 try { (function () {
-  var d = document.documentElement, T = sessionStorage, OPEN = /^\/(help|worried|signin|recover|mfa|session-expired|goodbye)(\/|$)/;
+  var d = document.documentElement, T = sessionStorage, OPEN = /^\/(help|worried|signin|recover|mfa|goodbye)(\/|$)/;
   if (!localStorage.getItem('mcsa.pin.v1')) return;
   if (/(^|; )mcsa_in=1/.test(document.cookie)) { document.cookie = 'mcsa_in=; path=/; max-age=0; secure; samesite=strict'; T.setItem('mcsa.open.v1', '1'); T.removeItem('mcsa.left.v1'); } /* he has just signed in with his passphrase or a code */
   if (OPEN.test(location.pathname)) d.setAttribute('data-open', '');

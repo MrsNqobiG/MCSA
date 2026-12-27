@@ -1,13 +1,13 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 155,
-    "partly": 88,
+    "works": 158,
+    "partly": 87,
     "demo": 231,
     "listed-built": 8,
     "code+test": 14,
     "code-only": 17,
-    "test-only": 6,
+    "test-only": 4,
     "not-found": 57,
     "stub": 5,
     "not-started": 0,
@@ -242,10 +242,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "L1103: the PIN half works; quick exit is the Crisis builder's and not built"
     },
     {
       "code": "A3",
@@ -429,10 +429,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-04-part2.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "Home, on coming back — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1103: once, never with a PIN on"
     },
     {
       "code": "N4",
@@ -443,7 +443,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
-      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced"
+      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are the operator's (27 Dec). No second PIN for when he is forced"
     },
     {
       "code": "N101",
@@ -539,10 +539,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "nothing links to it yet"
+      "evidence": "/session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1104: from any page that needs him, and back to it after; what waits is counted, never named"
     },
     {
       "code": "ON-26",
@@ -6193,10 +6193,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "nothing links to it yet"
+      "evidence": "/session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1104: from any page that needs him, and back to it after; what waits is counted, never named"
     },
     {
       "code": "X-12",

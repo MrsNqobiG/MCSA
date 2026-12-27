@@ -73,6 +73,7 @@
     "/help/someone-else",
     "/worried",
     "/for-family",
+    "/welcome/privacy",
     "/lock/pin",
     "/lock/unlock",
     "/settings/shared-phone",
@@ -94,7 +95,6 @@
     "/welcome/tour",
     "/welcome/install",
     "/welcome/install/iphone",
-    "/session-expired",
     "/welcome/customise",
     "/settings/dead-zone",
     "/avatar/do-over/vote"

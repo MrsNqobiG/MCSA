@@ -140,6 +140,7 @@ export const TARGETS: Target[] = [
   { name: '/avatar/pick', url: '/avatar/pick', group: 'native' }, // G44
   { name: '/messages/notifications-ask', url: '/messages/notifications-ask', group: 'native' }, // G44
   { name: '/welcome/customise', url: '/welcome/customise', group: 'native' }, // G45
+  { name: '/welcome/privacy', url: '/welcome/privacy', group: 'native' }, // L1103, ON-09
   { name: '/avatar/making', url: '/avatar/making', group: 'native' }, // G49
   { name: '/avatar/do-over', url: '/avatar/do-over', group: 'native' }, // G49
   { name: '/avatar/do-over/vote', url: '/avatar/do-over/vote', group: 'native' }, // G49

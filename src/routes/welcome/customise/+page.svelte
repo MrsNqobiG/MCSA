@@ -45,7 +45,7 @@
 <HelpLink />
 <LookPage>
   <main class="custom" data-screen-code="ON-29" data-step={step + 1}>
-    <p class="top"><span>Step {step + 1} of {STEPS.length}</span><a class="back" href="/welcome/tour">Skip</a></p>
+    <p class="top"><span>Step {step + 1} of {STEPS.length}</span><a class="back" href="/welcome/privacy">Skip</a></p>
     <h1 tabindex="-1" bind:this={title}>{now.ask}</h1>
     <p class="lede">Your choice stays on this phone. You can change it any time in Settings.</p>
     <div class="picks" role="group" aria-label={now.ask}>
@@ -55,7 +55,7 @@
     </div>
     <p role="status">{said}</p>
     {#if step < STEPS.length - 1}<button type="button" class="lk-btn wide" disabled={!ready} onclick={() => go(step + 1)}>Next</button>
-    {:else}<a class="lk-btn wide" href="/welcome/tour">Done</a>{/if}
+    {:else}<a class="lk-btn wide" href="/welcome/privacy">Done</a>{/if}
     {#if step > 0}<button type="button" class="lk-btn ghost wide" onclick={() => go(step - 1)}>Back</button>{/if}
     <p><a class="back" href="/access">More ways to read and hear</a></p>
   </main>

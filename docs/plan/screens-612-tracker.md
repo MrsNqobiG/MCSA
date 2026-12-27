@@ -8,13 +8,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 155 |
-| partly works | 88 |
+| works (checked) | 158 |
+| partly works | 87 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 17 |
-| named in a test only | 6 |
+| named in a test only | 4 |
 | not found in code | 57 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 4 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 14 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 16 | 16 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 11 | 14 | 17 | 4 | 0 | 1 | 0 | 2 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 12 | 13 | 17 | 4 | 0 | 1 | 0 | 2 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -62,7 +62,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
 | ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
-| ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
+| ON-09 | Privacy and safety on this phone | [D] changed | partly works | set by hand | /welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026) — L1103: the PIN half works; quick exit is the Crisis builder's and not built |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-10 | Making your avatar | [P] keep | demo only | set by hand | /avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — says plainly that nothing is drawn; no picture maker exists (section 12.3) |
 | ON-11 | Pick your avatar | [D] keep | partly works | set by hand | /avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more' |
@@ -79,8 +79,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |
 | ON-18 | You're one of N majita (first map reveal) | [D] changed | named in a test only | text search | tests/unit/batch-04-part1.test.ts |
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
-| ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
-| N4 | PIN set / PIN unlock | [D] changed | works (checked) | set by hand | every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced |
+| ON-20 | Lock MCSA with a PIN? | [P] changed | works (checked) | set by hand | Home, on coming back — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1103: once, never with a PIN on |
+| N4 | PIN set / PIN unlock | [D] changed | works (checked) | set by hand | every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are the operator's (27 Dec). No second PIN for when he is forced |
 | N101 | First milestone | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
 | ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; three yes votes in 7 days, no vote on the server |
 | ON-22 | Do-over vote card | [D] changed | demo only | set by hand | /avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — made-up man; a yes is never counted |
@@ -89,7 +89,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
 | ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N6 | Signed out (session expired or elsewhere) | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
+| N6 | Signed out (session expired or elsewhere) | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1104: from any page that needs him, and back to it after; what waits is counted, never named |
 | ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 
 ## §2 Majita: the brotherhood
@@ -653,7 +653,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
 | X-11 | Edited on two phones | [R] keep | demo only | set by hand | /demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026 |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
-| N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
+| N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1104: from any page that needs him, and back to it after; what waits is counted, never named |
 | X-12 | Staff idle sign-out | [D] keep | demo only | set by hand | /moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | demo only | set by hand | /demo/message-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |

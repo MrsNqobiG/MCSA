@@ -109,7 +109,7 @@
     "N4": {
       "status": "works",
       "evidence": "every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
-      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced"
+      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are the operator's (27 Dec). No second PIN for when he is forced"
     },
     "ON-25": {
       "status": "partly",
@@ -117,9 +117,9 @@
       "note": ""
     },
     "N6": {
-      "status": "partly",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "nothing links to it yet"
+      "status": "works",
+      "evidence": "/session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1104: from any page that needs him, and back to it after; what waits is counted, never named"
     },
     "ON-26": {
       "status": "partly",
@@ -2194,6 +2194,16 @@
       "status": "demo",
       "evidence": "/admin/demos/research-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
       "note": "made-up content, behind the admin check; no research IDs exist, and a separate custodian role does not either"
+    },
+    "ON-20": {
+      "status": "works",
+      "evidence": "Home, on coming back — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1103: once, never with a PIN on"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "/welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "L1103: the PIN half works; quick exit is the Crisis builder's and not built"
     }
   }
 }

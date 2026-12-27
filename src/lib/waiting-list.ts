@@ -39,3 +39,17 @@ export async function sendNow(f: typeof fetch, who: string): Promise<string> {
   await sendAll(f).catch(() => false);
   return (await sendWaiting(f, who)).why;
 }
+
+/** N6: what the last man here has not sent, for a page that opens with nobody signed in: how many of what. Never a name, never a word of it.
+ *  `home`: Home itself sends some of it, so that is where he goes after signing in. */
+export async function countKept(): Promise<{ lines: string[]; home: boolean }> {
+  const [kinds, all] = await Promise.all([soon(keptByPath()), soon(rows())]), q = kinds ?? {}, lines: string[] = [];
+  const say = (k: number, one: string, more: string) => { if (k) lines.push(k === 1 ? `1 ${one}` : `${k} ${more}`); };
+  const n = (kind: string) => (all ?? []).filter(({ value: v }) => v.kind === kind && !('no' in v && v.no)).length;
+  if (q['/api/crisis/tickets']) lines.push('Your request for a person'); // his to know first: it has not gone
+  say(q['/api/checkin'] ?? 0, 'check-in', 'check-ins');
+  say(q['/api/consent'] ?? 0, 'change to what you agreed to', 'changes to what you agreed to');
+  say(n('send'), 'message', 'messages'); say(n('post'), 'post', 'posts'); say(n('note'), 'note to the team', 'notes to the team'); say(n('report'), 'report', 'reports');
+  say(n('block') + n('mute') + n('delete') + n('receipts'), 'other change', 'other changes');
+  return { lines, home: Object.values(q).some(Boolean) };
+}

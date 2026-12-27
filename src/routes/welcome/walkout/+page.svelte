@@ -52,6 +52,7 @@
         <h1 bind:this={head} tabindex="-1">{copy.cheerLine.replace('{handle}', handle)}</h1>
         <p class="body">{copy.subLine}</p>
         <a class="lk-btn wide" href="/welcome/card" data-action="n99.firstStep">{copy.firstStepLabel}</a>
+        <a class="lk-btn ghost wide" href="/welcome/customise" data-action="n99.customise">Make it work better for me</a>
         <a class="lk-btn ghost wide" href="/welcome/tour" data-action="n99.tour">Show me around</a>
       </section>
     {:else}

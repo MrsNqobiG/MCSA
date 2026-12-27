@@ -12,7 +12,7 @@ import { setSessionCookie } from '$lib/server/http';
  */
 
 export const actions: Actions = {
-  default: async ({ request, cookies }) => {
+  default: async ({ request, cookies, url }) => {
     if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
     const form = await request.formData();
     const handle = String(form.get('handle') ?? '').slice(0, 64);
@@ -30,6 +30,6 @@ export const actions: Actions = {
     await auditEvent(who.accountId, 'auth.signin', {});
     setSessionCookie(cookies, sessionId);
     // a pending expert lands on the design's E3 wall (M3.0); verified staff go to their surface (or to MFA enrolment first, via authz)
-    throw redirect(303, '/signin/next');
+    throw redirect(303, '/signin/next' + (url.searchParams.has('next') ? '?to=' + encodeURIComponent(url.searchParams.get('next')!.slice(0, 200)) : ''));
   }
 };

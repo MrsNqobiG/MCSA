@@ -1,0 +1,13 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ON-09 Privacy on this phone (L1103). A file of its own, so the page loads only its own words.",
+  "on09": {
+    "title": "Privacy on this phone",
+    "lead": "Does anyone else use this phone? A PIN keeps MCSA closed to them. Help never needs your PIN.",
+    "setLabel": "Set a PIN",
+    "nextLabel": "Continue",
+    "laterNote": "You can also do this later: Settings, Shared phone check-up. We won't ask again.",
+    "onTitle": "Your PIN is on",
+    "onNote": "MCSA asks for it on this phone. Help never needs it. To change it, go to Settings, Shared phone check-up."
+  }
+}

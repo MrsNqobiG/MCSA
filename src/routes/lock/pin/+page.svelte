@@ -8,9 +8,11 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { validateReturnTarget } from '$lib/onboarding.js';
   import { readStoredPin, removeStoredPin, savePinOnDevice, validatePinPair } from '$lib/pin-lock.js';
 
   const copy = ONBOARDING_P2.n4;
+  let next = $state('');
   const icon18 = { size: 18 };
 
   let pin = $state('');
@@ -24,6 +26,7 @@
 
   onMount(() => {
     mounted = true;
+    next = validateReturnTarget(new URLSearchParams(location.search).get('next'), ''); // ON-09: back to joining
     hasExisting = Boolean(readStoredPin());
   });
 
@@ -80,7 +83,7 @@
       <section class="panel" role="status" aria-live="polite">
         <p><strong>{copy.savedNotice}</strong></p>
         <div class="acts">
-          <a class="lk-btn wide" href="/?screen=home">Go to MCSA</a>
+          <a class="lk-btn wide" href={next || '/?screen=home'}>{next ? 'Continue' : 'Go to MCSA'}</a>
           <a class="lk-btn ghost wide" href="/lock/unlock">Lock it now and try it</a>
         </div>
       </section>

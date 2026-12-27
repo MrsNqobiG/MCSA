@@ -7,6 +7,9 @@
 import cfg from '../../config/onboarding-part2.v0.json';
 
 export const PIN_STORAGE_KEY = 'mcsa.pin.v1';
+/** ON-09, ON-20: the PIN is offered once. Kept as a yes and nothing else. */
+export const PIN_OFFERED_KEY = 'mcsa.pin.offered.v1';
+export function pinOffered() { try { localStorage.setItem(PIN_OFFERED_KEY, '1'); return true; } catch { return false; } }
 const TRIES = 'mcsa.pin.tries.v1';
 const PBKDF2_ITERATIONS = 100_000;
 
@@ -153,7 +156,7 @@ export function readStoredPin() {
  */
 export async function savePinOnDevice(pin, who = '') {
   const record = { ...(await hashPinOnDevice(pin)), ...(who ? { who } : {}) };
-  noTries();
+  noTries(); pinOffered();
   localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(record));
   return record;
 }

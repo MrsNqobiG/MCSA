@@ -2,13 +2,14 @@ import { mount, unmount } from 'svelte';
 import AppNotice from './AppNotice.svelte';
 import { checkThisPhone } from './offline-ready';
 import { mayOffer, notNow } from './install-offer';
+import { pinOffered } from './pin-lock.js';
 import { SYSTEM_RESILIENCE } from './system-resilience.js';
 
 let bar: Record<string, unknown> | null = null;
 const clear = () => { if (bar) void unmount(bar); bar = null; };
 /** F24 (N82, N83): one bar at a time; the newest thing to say wins. */
-export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery') {
-  if (kind === 'battery' && bar) return; // the one that is there matters more
+export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'pin') {
+  if ((kind === 'battery' || kind === 'pin') && bar) return; // the one that is there matters more
   if (kind === 'install') {
     // F29 (ON-01): on Home, once a visit, never over something that matters more, never again for a while after a no
     const phone = document.querySelector('.phone'), home = () => phone?.getAttribute('data-screen') === 'home';
@@ -25,6 +26,13 @@ export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leavi
     const main = document.querySelector('main'); // the button he pressed is gone: keep his place on the page
     if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
   } } });
+}
+
+/** ON-20: "Lock MCSA with a PIN?", once in his life on this phone: on Home, signed in, never over something else, never with a PIN set. */
+export async function offerPin() {
+  const free = () => !bar && document.querySelector('.phone[data-screen="home"]:not([data-host="codes"], [data-host="join"])') && !document.querySelector('.phone :is([aria-modal="true"], [data-host-screen]), .mode-sheet') && !document.documentElement.hasAttribute('data-locked');
+  if (!free() || !(await import('./offline-queue.js').then((q) => q.signedInHint())) || !free()) return;
+  if (pinOffered()) tell('pin'); // it could not be written down: never ask, or he is asked every time
 }
 
 /** F29 (ON-03): a first visit says on the landing what is being saved on the phone, and then what really was. */

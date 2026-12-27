@@ -5,7 +5,7 @@
     "n4": "⟦COPY-UNREVIEWED⟧"
   },
   "version": "v0",
-  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (asked for since L1101), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (asked for since L1101), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. ON-09 and ON-20 were built with L1103. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-21..23. No helpline numbers live here.",
   "n4": {
     "setTitle": "Set an app PIN",
     "setLead": "Choose 4 to 6 digits. MCSA asks for them when it opens, and when you come back after a minute away. Help never needs your PIN.",
@@ -143,7 +143,9 @@
     "title": "You're signed out",
     "expiredReason": "Your session timed out to keep your account safe on this phone.",
     "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
-    "safeDataNote": "Sign in again to pick up right where you were. Help stays open without signing in.",
+    "safeDataNote": "Sign in again and you go back to where you were. Help stays open without signing in.",
+    "waitsTitle": "Kept on this phone, not sent yet",
+    "waitsNote": "They go when you sign in here again, and only as you.",
     "signInLabel": "Sign in again",
     "recoverLabel": "Use a recovery code",
     "helpLabel": "Open the help numbers"

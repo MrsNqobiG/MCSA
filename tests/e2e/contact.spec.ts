@@ -134,7 +134,7 @@ test('with no signal the page opens, what he writes waits encrypted, can be take
   await page.goto('/messages');
   await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'A21');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/settings/contact')))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/settings/contact'))), { timeout: 30_000 }).toBe(true); // G63: saved after the help card
   gate.cut(); if (chromium) await ctx.setOffline(true);
   await page.goto('/settings/contact');
   await expect(page.locator('main')).toContainText("We can't show what you sent before without signal.");

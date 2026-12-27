@@ -152,7 +152,7 @@ test('F22: with no signal the story opens and leads on to the notice', async ({ 
   // a connection the test can really cut: no engine's worker can get round it (gate.ts)
   const gate = await openGate(); const ctx = await browser.newContext({ baseURL: gate.url, serviceWorkers: 'allow' }); const page = await ctx.newPage();
   await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
-  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/welcome/story')))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/welcome/story'))), { timeout: 30_000 }).toBe(true); // G63: saved after the help card
   await page.goto('/welcome/about'); gate.cut();
   // from the page, as his browser does (Playwright's own goto fails on WebKit while offline)
   await page.evaluate(() => { setTimeout(() => { location.href = '/welcome/story'; }, 0); });

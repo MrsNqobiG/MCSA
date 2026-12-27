@@ -116,7 +116,7 @@ test('no signal: the tap goes into the picture, and the page opens', async ({ br
   test.setTimeout(120_000);
   const gate = await openGate(), ctx = await browser.newContext({ baseURL: gate.url, viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'allow' }), page = await ctx.newPage();
   await join(page); await on(page); await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => page.evaluate(async (u) => !!(await caches.match(u)), URL_)).toBe(true);
+  await expect.poll(() => page.evaluate(async (u) => !!(await caches.match(u)), URL_), { timeout: 30_000 }).toBe(true); // G63: saved after the help card
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
   gate.cut(); if (browserName === 'chromium') await ctx.setOffline(true);
   const was = await sealed(page);

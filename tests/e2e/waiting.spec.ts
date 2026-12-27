@@ -22,7 +22,7 @@ test('no signal: a note, a block and a consent change are listed with when; with
   await page.goto('/settings/waiting');
   await expect(page.locator('main')).toContainText('Nothing is waiting on this phone.');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/settings/waiting')) && !!(await caches.match('/settings/contact')) && !!(await caches.match('/safety/block')))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/settings/waiting')) && !!(await caches.match('/settings/contact')) && !!(await caches.match('/safety/block'))), { timeout: 30_000 }).toBe(true); // G63: saved after the help card
   await page.goto('/?screen=privacy'); await expect(page.locator('[data-action="c.toggle"]').nth(2)).toBeVisible();
   await page.waitForLoadState('networkidle');
   gate.cut(); if (chromium) await ctx.setOffline(true);

@@ -48,7 +48,7 @@ test('he blocks, mutes and reports with no signal; it all goes by itself, once, 
   await page.goto('/messages');
   await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => page.evaluate(async () => Boolean(navigator.serviceWorker.controller) && Boolean(await caches.match('/safety/block')) && Boolean(await caches.match('/settings/blocked/unblock')))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => Boolean(navigator.serviceWorker.controller) && Boolean(await caches.match('/safety/block')) && Boolean(await caches.match('/settings/blocked/unblock'))), { timeout: 30_000 }).toBe(true); // G63: saved after the help card
   // a page opened with a man's name is never kept: the phone would then say who
   await page.goto('/safety/block?handle=' + bro); await expect(page.getByRole('heading', { name: `Block @${bro}?` })).toBeVisible();
   expect(await page.evaluate(async () => (await (await caches.match('/safety/block'))!.text()))).not.toContain(bro);

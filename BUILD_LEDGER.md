@@ -8229,25 +8229,9 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.te
 **FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged. The app's own text size setting did not reach these notices or their buttons (fixed sizes); now it does, checked at 320 px and 200%.
 GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
 
-### F301 — "Held, and no answer yet" on the crisis desk (27 Dec 2026)
-Operator, 27 Dec, word for word: "Yes, build it". That covers the list only: not the return after a time, and not a merge.
-**Limits first:**
-- It shows, and that is all: it takes nothing back and alerts nobody. A return after a time waits for the clinical lead's number.
-- The desk has no dark look yet, so the list has none either; with dark chosen it stays light and readable.
-- A man who deleted his account, or ended the conversation himself, can stay on the list: the request is still held, and nobody has recorded contact. A request with no messages leaves it only when first contact is recorded, handed back or closed.
-- It is as new as the page: it does not update by itself.
-- The words are ⟦COPY-UNREVIEWED⟧. Nobody has read it with a screen reader.
-
-**What it does:** every request a professional holds, with a tier or without one, whose man still waits for an answer; the longest wait first. Urgency and times only: nothing is decrypted, and no name, number, words or professional leaves the server. He waits from his first message since the last answer (a second message never makes his wait look shorter), or from the taking if he wrote nothing. An answer is a professional's message, or first contact recorded; it answers only what came before it. "Still with him" is not an answer and shows as a time. If the list can't be read the page says so, and the queue still opens. It is part of `/expert`, so the server gives it to verified professionals only.
-**Also checked:** "your claimed tickets" has no limit on this line (L812); `main` (f873c290) still shows only the 20 oldest.
-GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
-
-On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
-GUARD: `tests/e2e/claim-repeat.spec.ts`
-
 ### F304 — A help request kept under his name could outlive a log-out on a phone that keeps no marker (27 Dec 2026)
 
-**This is a join branch, for reading and for taking the F304 commit from. It is not to be merged as it is.** It holds batch 1 (e79da95f), F289, F290 and `gemini/second-step-faults` (e7915c1f), which never goes in after the log-out work without F304.
+F300 and F304 on their own, on F307 and the log-out work, without the rest of `gemini/second-step-faults`: they need no database change. F300 never goes in after the log-out work without F304.
 
 **Limits first.** A phone that can keep neither the marker nor the list of who is here (its storage is full or blocked) can't tell a log-out from a session that ended: there the kept copy goes, as it did before F300. A request still open on the page goes on without his name; one left from an earlier visit is then lost.
 

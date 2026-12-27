@@ -8395,3 +8395,9 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.te
 - **What:** the log-out fix, with the twelve approved commits of batch 1 (L827) at the same hashes and the help-request repair (L883).
 - Four files clashed. This log, entry by entry. The recovery address keeps both the log-out fix's note of whose phone it is and the passphrase limit. The message and check-in week tests ask `leftOf()`; the week test also waits, as before, until the page he left is gone. `tests/e2e/store-gone.ts` was the weaker second rule and nothing uses it any more, so it is removed.
 - One clash git did not show: the help card now has two buttons that begin with "Yes" (PR 102's "Yes, but this isn't my account"), so `hint-after-log-out.spec.ts` presses "Yes, send it" by its action, not by its first word.
+
+## L887 — the "not him" browser test turned the signal back on too early (27 Dec 2026)
+**Limits first:** test only, no app code. These lines ran here in Chromium and mobile Chrome; the Crisis builder ran them in WebKit. Firefox and mobile Safari not yet.
+- **DEFECT (test):** "Not sent" shows before the swap of his copy is over, and the end of the swap sends the marked request at once. The test could turn the signal back on before that try, or start listening after the answer, so in WebKit it failed 3 times in 40.
+- **FIX (written by the Crisis builder):** it waits until the page's own marked tries have failed before the signal is back. It also now checks that the server answers once and keeps the request with no name on it.
+GUARD: `tests/e2e/not-him-log-out.spec.ts`

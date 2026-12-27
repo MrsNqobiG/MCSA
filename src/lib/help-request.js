@@ -28,7 +28,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -86,6 +86,10 @@ export function createHelpRequester(deps) {
     ref: () => cur?.ref,
     /** still going: another press is this same request */
     open: () => Boolean(cur && !cur.done),
+    /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
+    unanswered: () => Boolean(cur && !cur.over),
+    /** F305: it was kept on the phone, and a log-out in another tab took that copy (keptIsGone) */
+    taken: () => Boolean(cur?.taken),
     /**
      * N20: "I'm not <handle>", said after it went, or was kept, under that name. The same request (same reference), marked.
      * The copy on the phone is swapped for a marked one first, so it can never go later under that name.
@@ -163,6 +167,7 @@ export function createHelpRequester(deps) {
       const was = run.kept;
       run.kept = false;
       if (!was) return; // not kept yet: start() sees it
+      run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
       if (!run.busy) deps.setState('notSaved');
     },

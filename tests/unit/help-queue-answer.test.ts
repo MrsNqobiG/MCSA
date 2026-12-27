@@ -53,3 +53,18 @@ it('the check: nobody said "it isn\'t me": the queue\'s answer ends it, as befor
   const { p, r, says } = page(); await r.start(); r.settledByQueue(p.kept[0].clientRef, true, undefined, p.kept[0]); expect(says()).toBe('sent');
   p.signal = true; await backOnline(); expect(p.sent).toEqual([]); r.cancel();
 });
+
+it('F305: unanswered until MCSA answers: with no request, with every kind of "not yet", and after a yes, a no and a log-out', async () => {
+  const { p, r } = page(); expect(r.unanswered(), 'no request').toBe(false);
+  await r.start(); expect(r.unanswered()).toBe(true); expect(r.taken()).toBe(false);
+  r.keptIsGone(); expect(r.unanswered(), 'its copy is gone, the page still sends it').toBe(true); expect(r.taken()).toBe(true);
+  p.signal = true; await backOnline(); expect(p.sent).toHaveLength(1); expect(r.unanswered(), 'answered').toBe(false);
+  p.signal = false; await r.start(); expect(r.unanswered(), 'a new one').toBe(true); expect(r.taken(), 'of its own').toBe(false);
+  r.settledByQueue(r.ref(), false); expect(r.unanswered(), 'refused').toBe(false);
+  await r.start(); r.cancel(); expect(r.unanswered(), 'called off').toBe(false);
+});
+
+it('F305: a phone that never kept it: unanswered, and no log-out took it', async () => {
+  const x = createHelpRequester({ enqueue: async () => { throw new Error('logged out'); }, removeQueued: async () => {}, setState: () => {}, fetchImpl: (async () => { throw new Error('no signal'); }) as unknown as typeof fetch });
+  await x.start(); x.keptIsGone(); expect(x.unanswered()).toBe(true); expect(x.taken()).toBe(false); x.cancel();
+});

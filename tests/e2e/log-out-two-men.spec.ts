@@ -106,6 +106,29 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
   expect(await owed(page)).toBe('o');
 });
 
+test('F305: the same, and every try is spent before he goes back from HELP: he is still told it has not gone, the page stays, and it goes when signal is back', async ({ page, context }) => {
+  const a = name(); await join(page, a); await write(page, 'Words of the man who leaves'); await consent(page); await open(page, 'settings', a); await page.waitForLoadState('networkidle');
+  await context.route('**/api/crisis/tickets', (r) => r.abort()); await none(context);
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
+  await logOut(page); await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); go();
+  const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); await expect.poll(() => leftOf(other, /^mcsa-journal/)).toEqual([]); await page.waitForTimeout(500);
+  await page.clock.install();
+  // counted where they are made: Firefox does not report a try that the page itself gave up on, as it does when its clock runs ahead of the refusal
+  await page.evaluate(() => { const w = window as unknown as { tries: number }, real = window.fetch; w.tries = 0; window.fetch = (...a) => { if (String(a[0]).endsWith('/api/crisis/tickets')) w.tries++; return real(...a); }; });
+  const tries = () => page.evaluate(() => (window as unknown as { tries: number }).tries);
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText('Not sent: no connection');
+  // the page's clock is in the test's hands, the refusal of each try is not: the next one is set only once the last has really failed
+  for (let i = 0; i < 80 && (await tries()) < 6; i++) { await page.clock.runFor(15_000); await page.waitForTimeout(100); }
+  for (let i = 0; i < 40; i++) await page.clock.runFor(15_000);
+  expect(await tries(), 'every try in config/crisis-retry.v0.json').toBe(6);
+  await goHome(page); const notice = page.getByText('This phone is cleared. Your request for a person has not gone yet. Please use a number now.');
+  await expect(notice).toBeVisible(); await page.waitForTimeout(1500); await expect(notice, 'the page does not leave under it').toBeVisible();
+  await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true);
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('.phone')).toContainText(/Sent to the on-call team/); await expect(notice).toHaveCount(0);
+});
+
 /** he confirmed the log-out, MCSA ended his sign-in but the reply was lost, he pressed "I'm not safe" on HELP, and he closed the app there */
 async function closedOnHelp(page: Page, context: BrowserContext, a: string) {
   await consent(page); await open(page, 'settings', a); await page.waitForLoadState('networkidle');

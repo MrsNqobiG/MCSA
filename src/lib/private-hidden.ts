@@ -17,7 +17,7 @@ export function watch(set: (hidden: boolean) => void): () => void {
     if (asking || !man || performance.now() - last < 2000) return;
     asking = true; last = performance.now();
     try {
-      const r = await fetch('/api/me', { signal: AbortSignal.timeout(8000) });
+      const r = await fetch('/api/me', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const me = r.ok ? ((await r.json()) as { signedIn?: unknown; handle?: unknown }) : null;
       if (over) return;
       if (me?.signedIn === false) { if (his() === man) { hiddenFor = man; set(true); } }

@@ -50,6 +50,11 @@
     "requested": "The time passed before the professional answered. You can pick another.",
     "confirmed": "This time has passed."
   },
+  "ask": {
+    "found": "No answer came back in time, but when we looked, your request is there. The professional still has to confirm it.",
+    "earlier": "Your request from before did arrive: {when}. So we sent nothing new.",
+    "still": "No answer came back in time. When we looked again, it wasn't booked. Try again."
+  },
   "why": {
     "offline": "MCSA didn't answer, so we can't say if that was saved. Check your signal and look at your bookings before you try again.",
     "error": "Nothing changed. Try again in a moment.",

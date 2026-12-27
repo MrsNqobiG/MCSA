@@ -1,4 +1,5 @@
 // What the app does only when a man presses for it, kept out of the first load (F39). Each says how it ended; the app shows it.
+import { BOOKINGS_FLOW, changeBooking, loadMyBookings, when } from './bookings-flow.js';
 
 /** One paper of a professional who applies. '' when it is attached, else what to tell him. */
 export async function attachPaper(kind: string, file: File): Promise<string> {
@@ -19,4 +20,31 @@ export async function nextSession(api: (path: string) => Promise<{ ok?: boolean;
   const box = await api('/api/dm');
   const thread = (box?.ok ? box.threads ?? [] : []).find((t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
   return thread ? { thread: thread.id } : { notYet: next.memberHandle };
+}
+
+export type Ask = { expertHandle: string; mode: string; day: string; time: string; at: string };
+/**
+ * L968: a request for a session. No clear answer may mean it was saved, so his bookings are read before anything is said, and
+ * before another is sent. `unsure`: the request to this professional that never got a clear answer.
+ * `reason` is the server's own refusal; `say` the words when there was none; `see` shows the way to his bookings.
+ */
+export async function askToBook(fetchFn: typeof fetch, b: Ask, unsure: Ask | null): Promise<{ ok?: true; reason?: string; say?: string; see?: true; unsure?: Ask }> {
+  const words = BOOKINGS_FLOW.ask;
+  const find = async (x: Ask) => {
+    const r = await loadMyBookings(fetchFn);
+    if (r.state !== 'ok') return null; // not known
+    return r.bookings.find((k) => (k.status === 'requested' || k.status === 'confirmed') && k.expertHandle.toLowerCase() === x.expertHandle.toLowerCase() && Date.parse(k.startsAt ?? '') === Date.parse(x.at)) ?? false;
+  };
+  if (unsure) {
+    const was = await find(unsure);
+    if (was === null) return { say: BOOKINGS_FLOW.why.offline, see: true, unsure };
+    if (was) return Date.parse(unsure.at) === Date.parse(b.at) ? { say: words.found, see: true } : { say: words.earlier.replace('{when}', when(was)), see: true };
+  }
+  const r = await changeBooking(fetchFn, { ...b });
+  if (r.ok) return { ok: true };
+  if (r.reason !== 'offline' && r.reason !== 'slot_taken') return { reason: r.reason };
+  const is = await find(b);
+  if (is) return { say: words.found, see: true };
+  if (r.reason === 'slot_taken') return { reason: r.reason };
+  return is === null ? { say: BOOKINGS_FLOW.why.offline, see: true, unsure: b } : { say: words.still, unsure: b }; // it may still be on its way: looked up again before the next one
 }

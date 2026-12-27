@@ -9166,3 +9166,21 @@ GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/e2e/expert-queue.ts`
 - **Cost, one query per check for the whole process, as before:** at 1,000 waiting 3.2 ms (0.7 before). With 100,000 closed ones beside them it is the same. The page's mark then takes 14 ms and a stream's start 17, once each, because they count every request there has been.
 - **RED first:** the late-save, same-millisecond and page-to-"hello" tests failed on `8de74a1e`. "Comes back" and "only a claim stays silent" held before and still do.
 GUARD: `tests/tier1/expert-live.test.ts`, `tests/e2e/expert-live-gap.spec.ts`
+
+## L967 — booking a real professional: no made-up days, and never another date than the one he saw (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. The new wording is ⟦COPY-UNREVIEWED⟧. A calendar left open on the screen is not refreshed by itself; the server refuses instead. A page open from before this change shows its old general line ("Could not send that"), then the right days. If no answer comes back after he presses Confirm, the screen still says "Could not send that", though it may have been saved: seen, not changed here.
+- **DEFECT (found by the CI builder):** until his calendar came, A24 offered the design's made-up days (Mon 15 to Fri 19) for a real, verified professional. When it came, his choice stayed on the same place in the row, so another day. When it never came nothing was said, and "Thu 18" was sent; the server ignores the number and booked the next Thursday.
+- **FIX, the screen:** no day, time or Confirm for a real professional until the real calendar is there. It says it is loading; after a failure or 12 seconds without an answer it says so and offers "Try again"; a man who isn't signed in is asked to sign in. His choice is kept by its date and exact moment, and belongs to that one professional. If it is no longer open it is cleared and the screen says so. After a booking or a refusal the calendar is read again in the same way.
+- **FIX, the server:** the page sends the exact moment he saw. If that isn't the one it would book, it answers `other_date` and saves nothing. Without a moment (an older page) the number in "Thu 18" must be that day's date. A weekday alone names no date and still works. Moving a booking already sent the exact moment and was already refused; it is unchanged.
+- The sample professionals keep their labelled sample days, and `logic.js` is untouched. Older database tests that sent the made-up numbers now send the weekday alone.
+- **RED first:** the 6 new browser tests all failed on `f0496a3d` and pass here.
+GUARD: `tests/e2e/booking-own-days.spec.ts`, `tests/tier1/booking-times.test.ts`, `tests/unit/wire-screens.test.ts`
+
+## L968 — no answer after Confirm: his bookings are read before anything is said (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. The new wording is ⟦COPY-UNREVIEWED⟧. That a request got no answer is kept in memory only: after closing or reloading the app it is not looked up first, though the same time still can't be booked twice (0026). A request can, rarely, still arrive after his bookings were read; that is why it is looked up again before the next one is sent.
+- **DEFECT (seen in L967):** when no answer came back after he pressed Confirm, or the server broke off half-way, A24 said "Could not send that", though it may have been saved. He could then pick another time and hold two bookings without knowing.
+- **FIX, as HP-28 does for a cancel:** his bookings are read first. If the request is there, it says so. If not, it says it wasn't booked. If they can't be read either, it says we can't say, in HP-28's own words, with a link to his bookings.
+- **Pressing again:** a request that never got a clear answer is looked up before another goes to that professional. If it did arrive, or that can't be known, nothing is sent. The button says "Asking…" while one is on its way, and a second press then does nothing.
+- "That time was just taken" is no longer said when it was his own request that took it.
+- **RED first:** both browser tests failed on `90a41e6e` and pass here.
+GUARD: `tests/unit/ask-to-book.test.ts`, `tests/e2e/booking-own-days.spec.ts`, `tests/unit/wire-screens.test.ts`

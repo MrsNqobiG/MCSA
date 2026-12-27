@@ -323,8 +323,8 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
 
 describe('A24 Book a session: real days and times for a real expert', () => {
   const avail = { days: [
-    { dow: 'Wed', d: '11', date: '2026-11-11', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i < 2 })) },
-    { dow: 'Thu', d: '12', date: '2026-11-12', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i === 3 })) }
+    { dow: 'Wed', d: '11', date: '2026-11-11', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: `2026-11-11T${time}:00+02:00`, off: i < 2 })) },
+    { dow: 'Thu', d: '12', date: '2026-11-12', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: `2026-11-12T${time}:00+02:00`, off: i === 3 })) }
   ] };
   it('asks for the expert\'s calendar once, then shows its days and which times are off', async () => {
     const { logic, calls, v } = harness({ start: 'book' });
@@ -335,18 +335,66 @@ describe('A24 Book a session: real days and times for a real expert', () => {
     logic.setState({ x_avail: { Counsel_Z: avail } });
     expect(v().bookDays.map((d: { dow: string; d: string }) => d.dow + ' ' + d.d)).toEqual(['Wed 11', 'Thu 12']);
     expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['08:00', '10:00']);
-    logic.setState({ bookDay: 1 });
+    v().bookDays[1].pick();
     expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['14:00']);
   });
   it('an off time cannot be picked; Confirm sends the day and time the screen showed', () => {
     const { logic, calls, v } = harness({ start: 'book' });
-    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 1, bookTime: null, x_avail: { Counsel_Z: avail } });
+    logic.setState({ expertId: 'real:Counsel_Z', x_avail: { Counsel_Z: avail } });
+    v().bookDays[1].pick();
     v().bookTimes[3].pick();
-    expect(logic.state.bookTime).toBeNull();
+    expect(v().bookLabel).toBe('Pick a time');
     v().bookTimes[4].pick();
     calls.length = 0;
     v().confirmBooking();
-    expect(calls).toEqual([['requestBooking', { expertHandle: 'Counsel_Z', mode: 'Call', day: 'Thu 12', time: '16:00' }]]);
+    expect(calls).toEqual([['requestBooking', { expertHandle: 'Counsel_Z', mode: 'Call', day: 'Thu 12', time: '16:00', at: '2026-11-12T16:00:00+02:00' }]]);
+  });
+  const on = (xs: { border: string }[]) => xs.filter((x) => x.border === 'var(--t-text)');
+  it('L967: until his calendar is there, no day or time is offered and nothing can be sent; each state says so', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 3, bookTime: 1 }); // a time picked on a sample professional before
+    for (const [state, says, label] of [[undefined, /Getting the days/, undefined], ['loading', /Getting the days/, undefined], ['error', /couldn't get/, 'Try again'], ['gone', /isn't taking bookings/, undefined], ['signin', /Sign in to see/, 'Sign in']] as const) {
+      logic.setState({ x_avail: state ? { Counsel_Z: { state } } : {} });
+      expect(v().bookDays).toEqual([]);
+      expect(v().bookTimes).toEqual([]);
+      expect(v().bookWait.text).toMatch(says);
+      expect(v().bookWait.label).toBe(label);
+      calls.length = 0;
+      v().confirmBooking();
+      expect(calls).toEqual([]);
+    }
+    logic.setState({ x_avail: { Counsel_Z: { state: 'error' } } });
+    v().bookWait.go();
+    expect(calls).toEqual([['loadAvailability', 'Counsel_Z']]);
+  });
+  it('L967: a later calendar never moves his choice: kept by its date, or cleared and said', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', x_avail: { Counsel_Z: avail } });
+    v().bookDays[1].pick(); v().bookTimes[4].pick();
+    logic.setState({ x_avail: { Counsel_Z: { days: [avail.days[1], { ...avail.days[0], dow: 'Fri', d: '13', date: '2026-11-13', times: avail.days[0].times.map((t) => ({ ...t, at: t.at.replace('-11T', '-13T') })) }] } } });
+    expect(on(v().bookDays).map((d: any) => d.d)).toEqual(['12']); // first in the row now, still his day
+    calls.length = 0;
+    v().confirmBooking();
+    expect(calls[0]).toEqual(['requestBooking', { expertHandle: 'Counsel_Z', mode: 'Call', day: 'Thu 12', time: '16:00', at: '2026-11-12T16:00:00+02:00' }]);
+    calls.length = 0;
+    logic.setState({ x_avail: { Counsel_Z: { days: [avail.days[0]] } } }); // his day is gone
+    expect(v().bookNote).toMatch(/isn't open any more/);
+    expect(v().bookLabel).toBe('Pick a time');
+    v().confirmBooking();
+    expect(calls).toEqual([]);
+    logic.setState({ expertId: 'real:Other_1', x_avail: { Other_1: avail } }); // another professional starts clean
+    expect(v().bookNote).toBeUndefined();
+    expect(v().bookLabel).toBe('Pick a time');
+  });
+  it('L968: while a request is on its way the button says so, and a second press sends nothing', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', x_avail: { Counsel_Z: avail } });
+    v().bookDays[1].pick(); v().bookTimes[4].pick();
+    logic.setState({ x_booking: true });
+    calls.length = 0;
+    expect(v().bookLabel).toBe('Asking…');
+    v().confirmBooking();
+    expect(calls).toEqual([]);
   });
   it('a demo expert keeps the design\'s sample days, and Confirm books nothing', () => {
     const { logic, calls, v } = harness({ start: 'book' });

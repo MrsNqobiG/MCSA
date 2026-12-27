@@ -117,6 +117,14 @@ import { createRequestWatch } from './request-watch.js';
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
   }
+  /** L967: a real professional's open days. It always ends in days or in a state the screen says out loud. @param {string} h */
+  async function loadAvailability(h) {
+    const put = (/** @type {object} */ x) => logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: x } });
+    if (!signedIn && !hinted) { put({ state: 'signin' }); return; } // no signal at the start: it is tried, and says so if it fails
+    put({ state: 'loading' });
+    const r = await api('/api/experts/' + encodeURIComponent(h) + '/availability').catch(() => null);
+    put(r?.ok && r.days?.length ? { days: r.days } : { state: r?.reason === 'signed_out' ? 'signin' : r?.reason === 'no_such_expert' ? 'gone' : 'error' });
+  }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
     const ctrl = new AbortController();
@@ -379,13 +387,22 @@ import { createRequestWatch } from './request-watch.js';
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
+      if (logic.state.x_booking) return; // one at a time
+      logic.setState({ x_booking: true });
+      const ex = b.expertHandle.toLowerCase(), c = copyOverrides.additions;
       try {
-        const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        // L968: only the server's own answer is an answer; without one his bookings are read before anything is said
+        const { askToBook } = await import('./phone-errands');
+        const r = await askToBook(fetch, b, unsureAsk.get(ex) ?? null);
+        if (r.unsure) unsureAsk.set(ex, r.unsure); else unsureAsk.delete(ex);
+        bookSee = !!r.see;
+        bookNotice = r.say ?? (r.ok ? c.bookingRequested.value : r.reason === 'slot_taken' ? c.bookingSlotTaken.value : r.reason === 'other_date' ? c.bookingDaysChanged.value : c.bookingFailed.value);
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
-        api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
+        logic.setState({ x_pick: { ...logic.state.x_pick, at: null } }); // the day stays, the time is asked again
+        loadAvailability(b.expertHandle);
       }
-      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+      catch { bookSee = false; bookNotice = c.bookingFailed.value; } // that part of the app could not be fetched, so nothing was sent
+      finally { logic.setState({ x_booking: false }); }
     },
     // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
     loadRoomPrefs: (/** @type {string} */ roomId) => {
@@ -424,7 +441,7 @@ import { createRequestWatch } from './request-watch.js';
       else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
-    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    loadAvailability: (/** @type {string} */ h) => loadAvailability(h),
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
@@ -851,7 +868,9 @@ import { createRequestWatch } from './request-watch.js';
     } catch { if (n === roomReads[roomId] && !Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
-  let bookNotice = $state('');
+  let bookNotice = $state(''), bookSee = $state(false);
+  /** L968: the request to each professional that never got a clear answer; in memory only @type {Map<string, any>} */
+  const unsureAsk = new Map();
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
   // U9: A17's list, with its state shown on screen (never a silent blank)
@@ -1208,7 +1227,7 @@ import { createRequestWatch } from './request-watch.js';
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button>{#if bookSee}<a class="secondary" href="/bookings" data-sveltekit-reload>See my bookings</a>{/if}</div>
     </div>
   {/if}
 

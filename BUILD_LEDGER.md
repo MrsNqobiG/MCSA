@@ -8739,3 +8739,10 @@ GUARD: `tests/unit/hero-first.test.ts`, `tests/e2e/hero-first.spec.ts`, and `lig
 - **Now, 2:** "Saved on this phone" is said from the save itself. It changes the line under the post he has just written and that is on his screen already; nothing else the phone keeps is shown before the check. The check still runs right after it, and what it finds is what stays.
 - The CI builder's version passed 10 of 10 in Chromium, Firefox and WebKit, unchanged.
 GUARD: `tests/e2e/post-offline.spec.ts`, `tests/unit/private-store-place.test.ts`
+
+### L894 — Batch 2 on the new batch 1, with F299's fix and a stricter G81 (27 Dec 2026)
+**Limits first.** Tested here in Chromium first; the other browsers run on its pull request. Home's first download is 139.39 kB, limit 140: 0.61 left.
+- Joined: batch 1 `9361554e`, then `build/one-hash` `6aebfbde` (F299). No clash but this log.
+- F299 was measured with the G81 test as it stood, its 5 seconds unchanged: `post-offline.spec.ts` five times over, 70 of 70.
+- **Then G81 asks for more:** the post must be on the phone while the phone is still working out whose it is. No wait changed.
+GUARD: `tests/e2e/post-offline.spec.ts`

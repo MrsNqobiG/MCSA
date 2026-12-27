@@ -296,7 +296,9 @@ test('G81: posted with no signal while a slow phone is still finding out whose i
   await slowNaming(page, 6000);
   await homeStillNaming(page); await expect(home(page)).toBeVisible();
   await page.route('**/api/**', (r) => r.abort());
-  await write(page, words); await share(page);
+  await write(page, words);
+  // on the phone at once, while it is still working out whose it is; the message has its 5 seconds from his tap all the same
+  await Promise.all([share(page), expect.poll(async () => (await phoneHas(page)).some((r) => r.kind === 'post' && r.who === me) && await naming(page) > 0).toBe(true)]);
   await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet.');
   expect(await naming(page), 'the phone was still finding out whose it is when it kept the post').toBeGreaterThan(0);
   await expect.poll(() => naming(page), { timeout: 30_000 }).toBe(0);

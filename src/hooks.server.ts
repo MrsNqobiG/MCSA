@@ -145,6 +145,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const response = await resolve(event);
+  // F320: a browser going Back may use its own old copy of an answer (seen in Firefox): "signed in", after the log-out. An answer about a man is never kept
+  if (event.url.pathname.startsWith('/api/') && !response.headers.has('cache-control')) response.headers.set('cache-control', 'no-store');
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

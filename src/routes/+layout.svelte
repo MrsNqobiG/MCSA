@@ -6,6 +6,7 @@
   import { readParts } from '$lib/phone-mode.js';
   import { owes, settleOut } from '$lib/log-out-owed.js';
   import { beginClearing, finishClearing, seenHere } from '$lib/private-wipe.js';
+  import { emptyForTheNext } from '$lib/typed-by.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   import { page } from '$app/state';
   import { PRIVATE_PAGE } from '$lib/private-pages.js';
@@ -42,6 +43,8 @@
       void fetch('/api/me', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((me) => { if (me?.signedIn === false) location.replace('/'); }).catch(() => {});
     }
   }
+
+  if (typeof window !== 'undefined') emptyForTheNext(); // F320: a page brought back never holds what another man typed in it
 
   // F280: whose page this is, from the moment it opens. Not on the app's own page: he can sign up there, and it sees to a log-out by itself
   // (+page.svelte does the same as he leaves it for another page without a reload).

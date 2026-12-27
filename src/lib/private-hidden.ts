@@ -4,7 +4,7 @@
  * It hides, it doesn't lock: nothing is deleted, and everything is there again when he signs in. Messages and Home see to themselves
  * (message-store.ts, TodayCard.svelte). Help is not one of these pages and never waits for this.
  */
-import { cookieMan, tagOf, whose } from './private-wipe.js';
+import { cookieMan, startAgain, tagOf, whose } from './private-wipe.js';
 
 /** whose private pages this phone would show now; '' when nobody has signed in since the last log-out: what is written signed out stays open */
 const his = () => cookieMan() ?? whose().men[whose().now] ?? '';
@@ -22,7 +22,7 @@ export function watch(set: (hidden: boolean) => void): () => void {
       if (over) return;
       if (me?.signedIn === false) { if (his() === man) { hiddenFor = man; set(true); } }
       else if (me?.signedIn === true && hiddenFor) { // back: he, with what he was typing still in the page; or another man, who never sees it
-        if (typeof me.handle === 'string' && (await tagOf(me.handle)) === hiddenFor) { hiddenFor = ''; if (!over) set(false); } else location.reload();
+        if (typeof me.handle === 'string' && (await tagOf(me.handle)) === hiddenFor) { hiddenFor = ''; if (!over) set(false); } else startAgain();
       }
     } catch { /* no answer, or not MCSA's: nothing is hidden for that */ }
     finally { asking = false; }

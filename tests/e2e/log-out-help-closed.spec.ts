@@ -31,8 +31,8 @@ const reopen = async (page: Page, context: BrowserContext) => { const next = awa
 
 test.use({ actionTimeout: 8000 });
 /** HELP during a log-out nothing answers, "I'm not safe" pressed there and kept */
-async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string } = {}) {
-  await join(page, how.handle ?? name());
+async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string; first?: () => Promise<unknown> } = {}) {
+  await join(page, how.handle ?? name()); await how.first?.();
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   await open(page, 'settings'); await page.waitForLoadState('networkidle');
   await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.route('**/api/auth/signout', (r) => r.abort());
@@ -127,6 +127,45 @@ for (const late of [700, 2500]) test(`a slow phone (${late} ms): somebody who is
   await expect(next.locator('[data-action="on28.skip"]')).toBeVisible();
   await next.waitForTimeout(late + 1500); // longer than the late answer takes
   expect(new URL(next.url()).pathname).toBe('/welcome/story'); await expect(next.locator('[data-action="on28.skip"]')).toBeVisible();
+});
+
+/** the first page is open, MCSA has not yet said that his sign-in is over, and go() lets it say so. The clearing has begun once this phone's list of men is gone */
+async function beforeTheAnswer(page: Page, context: BrowserContext, first: () => Promise<unknown>, at: string) {
+  await askedDuring(page, { first }); await context.clearCookies(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await context.route('**/api/me', async (r) => { await held; await r.continue().catch(() => {}); });
+  const next = await context.newPage(); await page.close();
+  await next.goto(at); await next.waitForTimeout(1500);
+  return { next, answer: async () => { go(); await expect.poll(() => next.evaluate(() => localStorage.getItem('mcsa.out.v1'))).not.toBe('s'); } };
+}
+const kept = (page: Page, store: string) => page.evaluate(async (name) => {
+  let n = 0;
+  for (const d of (await indexedDB.databases()).filter((x) => x.name?.startsWith(name))) n += await new Promise<number>((ok) => {
+    const r = indexedDB.open(d.name!); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('entries')) { db.close(); ok(0); return; } const c = db.transaction('entries').objectStore('entries').count(); c.onsuccess = () => { db.close(); ok(c.result); }; };
+  });
+  return n;
+}, store);
+
+test('F315: what is written before the answer is never kept, so nothing of it can be left for the next man', async ({ page, context }) => {
+  const week = async () => { await page.goto('/majita/week/check-ins'); await page.locator('[data-action="mj24.on"]').click(); await expect(page.locator('main[data-screen-code="MJ-24"]')).toHaveAttribute('data-state', 'on'); };
+  const { next, answer } = await beforeTheAnswer(page, context, week, '/?screen=composer');
+  const had = await kept(next, 'mcsa-messages');
+  await next.locator('textarea').first().fill('Written before MCSA said that nobody is signed in'); await next.waitForTimeout(1200); // a draft is kept half a second after the last letter
+  expect(await kept(next, 'mcsa-messages')).toBe(had);
+  await next.goto('/?screen=home'); await next.waitForTimeout(1500); expect(await kept(next, 'mcsa-week'), 'he had turned it on').toBe(1);
+  await next.locator('[data-action="openCheckin"]').first().click(); await next.locator('[data-action="m.pickAndClose"]', { hasText: 'Okay' }).click(); await next.waitForTimeout(800);
+  expect(await kept(next, 'mcsa-week')).toBe(1);
+  await answer(); await next.waitForTimeout(2000);
+  expect([await kept(next, 'mcsa-week'), await kept(next, 'mcsa-messages')]).toEqual([0, 0]);
+});
+
+test('F315: his journal, opened from the first page before the answer, is still taken away from whoever is at the phone', async ({ page, context }) => {
+  const words = 'Words of the man who left';
+  const { next, answer } = await beforeTheAnswer(page, context, async () => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.locator('main')).toContainText(words); }, '/');
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/journal'; a.id = 'to-journal'; a.textContent = 'journal'; a.style.cssText = 'position:fixed;top:0;left:0;z-index:99999'; document.querySelector('main')!.append(a); });
+  await next.locator('#to-journal').click(); await expect(next.locator('main')).toContainText(words); // no reload: it is still the page that asked
+  await answer();
+  await expect(next).toHaveURL(/\/$/); await expect(next.locator('body')).not.toContainText(words);
 });
 
 test('somebody else is next on this phone: the request is never sent by him or shown to him', async ({ page, context }) => {

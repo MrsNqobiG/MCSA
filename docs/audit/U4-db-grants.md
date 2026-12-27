@@ -5,7 +5,7 @@
 ## Flags (6; 0 not on the expected list)
 
 - cross-store: mcsa_mon (monitor) has SELECT(id,at,event,props) on analytics.events  
-  *Expected:* Block M5 (0011_monitor.sql:42); L951 (0191): the running number, so a new report of a stuck request can be told from one already told: the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture
+  *Expected:* Block M5 (0011_monitor.sql:42); L951 (0197): the running number, so a new report of a stuck request can be told from one already told: the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture
 - cross-store: mcsa_mon (monitor) has SELECT(step,status,created_at) on clinical.alert_outbox  
   *Expected:* L101 (0027_alert_outbox.sql), SG4 (0051): the monitor counts undelivered Tier-1 alerts — step, status and age only, never the recipient or the ticket
 - cross-store: mcsa_mon (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets  

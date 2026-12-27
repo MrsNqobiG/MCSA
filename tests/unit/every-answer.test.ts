@@ -14,7 +14,7 @@ beforeAll(async () => { handle = (await import('../../src/hooks.server')).handle
 afterEach(() => { auth.getSession.mockReset(); auth.signOut.mockReset(); });
 
 let last: Request | undefined;
-const jar = (sid?: string) => ({ gone: false, get: (n: string) => (n === 'mcsa_session' ? sid : undefined), delete(n: string, o: { path: string }) { this.gone = n === 'mcsa_session' && o.path === '/'; } }); // any other path would leave the cookie there
+const jar = (sid?: string) => ({ gone: false, cleared: [] as string[], get: (n: string) => (n === 'mcsa_session' ? sid : undefined), delete(n: string, o: { path: string }) { if (o.path === '/') this.cleared.push(n); this.gone = this.cleared.includes('mcsa_session'); } }); // any other path would leave the cookie there
 function ask(path: string, o: { data?: boolean; enhanced?: boolean; method?: string; origin?: string; sid?: string; body?: string; answer?: (e: never) => Response | Promise<Response> } = {}) {
   const url = new URL('https://mcsa.test' + path), cookies = jar(o.sid), resolve = vi.fn(async (e: unknown) => (o.answer ?? (() => new Response('{}')))(e as never));
   const event = { url, cookies, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', body: o.body, headers: { ...(o.origin ? { origin: o.origin } : {}), ...(o.enhanced ? { 'x-sveltekit-action': 'true' } : {}) } }), isDataRequest: o.data === true };
@@ -165,13 +165,13 @@ describe('the session lookup failed: that is not "signed out"', () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
     expect(auth.getSession).toHaveBeenCalledWith('s1');
-    expect([auth.signOut.mock.calls, res.status, await res.json(), cookies.gone]).toEqual([[['s1']], 200, { ok: true }, true]);
+    expect([auth.signOut.mock.calls, res.status, await res.json(), cookies.cleared]).toEqual([[['s1']], 200, { ok: true }, ['mcsa_session', 'mcsa_here']]); // F310: the cookie that names him goes too
   });
   it('and if that fails too, it says so and leaves the cookie, so the phone asks again', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     auth.signOut.mockRejectedValue(new Error('down'));
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
-    expect([res.status, await res.json(), cookies.gone]).toEqual([503, { ok: false, reason: 'unavailable' }, false]);
+    expect([res.status, await res.json(), cookies.cleared]).toEqual([503, { ok: false, reason: 'unavailable' }, []]);
   });
   it('signed in: his session is ended; signed out, or no cookie: nothing to end', async () => {
     auth.getSession.mockResolvedValueOnce({ id: 's2' });

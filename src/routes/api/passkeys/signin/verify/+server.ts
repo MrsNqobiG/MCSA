@@ -20,6 +20,6 @@ export const POST: RequestHandler = async ({ cookies, url, request }) => {
   const res = g.result;
   if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
   cookies.delete('mcsa_mfa', { path: '/' });
-  setSessionCookie(cookies, res.sessionId);
+  setSessionCookie(cookies, res.sessionId, p.handle);
   return json({ ok: true, next: '/signin/next' });
 };

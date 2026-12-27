@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   if (await limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const res = await signUp(parsed.data);
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
-  setSessionCookie(cookies, res.sessionId);
+  setSessionCookie(cookies, res.sessionId, res.handle);
   // recovery codes leave the server exactly once — here
   return json({ ok: true, handle: res.handle, recoveryCodes: res.recoveryCodes });
 };

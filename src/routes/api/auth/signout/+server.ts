@@ -9,6 +9,6 @@ export const POST: RequestHandler = async ({ locals, cookies }) => {
   // cookie: his phone asks again (log-out-owed.js) and never says he is logged out while the server still holds the session.
   try { if (sid) await signOut(sid); }
   catch { recordFailOpen('sign_out_failed'); return json({ ok: false, reason: 'unavailable' }, { status: 503 }); }
-  cookies.delete('mcsa_session', { path: '/' });
+  cookies.delete('mcsa_session', { path: '/' }); cookies.delete('mcsa_here', { path: '/' }); // F310
   return json({ ok: true });
 };

@@ -1,4 +1,3 @@
-import { nameOnPhone } from '$lib/server/named';
 import { fail } from '@sveltejs/kit';
 import { notKnown } from '$lib/server/authz';
 import type { Actions } from './$types';
@@ -6,6 +5,7 @@ import { recoverWithCode, regenerateRecoveryCodes } from '$lib/server/identity';
 import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
 import { MAX_PASSPHRASE } from '$lib/server/auth';
+import { log } from '$lib/server/log';
 import { limited } from '$lib/server/ratelimit';
 import { canonicalHandle } from '$lib/server/handle';
 import { whyNotHim } from '$lib/server/confirm';
@@ -34,11 +34,14 @@ export const actions: Actions = {
     const canon = canonicalHandle(handle); // L112: a handle that cannot exist gets the same one message, before any limiter key
     if (!canon) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
     if (await limited(`recover:${canon}`, 3, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries for this handle. Wait an hour and try again.', handle });
-    const res = await recoverWithCode({ handle, code, newPassphrase });
+    const res = await recoverWithCode({ handle, code, newPassphrase }).catch(() => null);
+    if (!res) { // F297: a fault on our side, and it may have been after his new passphrase was saved
+      log.error('recovery_failed', {});
+      return fail(503, { message: 'Something went wrong on our side. Your passphrase may be changed already. Try signing in with your new passphrase. If that does not work, use this code again.', handle }); // ⟦COPY-UNREVIEWED⟧
+    }
     // one message for every failure — never reveal whether the handle exists
     if (!res.ok) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
-    setSessionCookie(cookies, res.sessionId);
-    nameOnPhone(cookies, canon); // L795: a log-out another man left stopped here is finished, his own stays stopped (private-wipe.js beginClearing)
+    setSessionCookie(cookies, res.sessionId, canon); // L795: a log-out another man left stopped here is finished, his own stays stopped (private-wipe.js beginClearing)
     return { recovered: true, remaining: res.remaining };
   },
 

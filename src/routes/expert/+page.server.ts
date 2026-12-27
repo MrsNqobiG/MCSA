@@ -82,12 +82,13 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const miss = (name: 'sweep_failed' | 'expert_queue_failed' | 'expert_page_part_failed') => () => { log.error(name, {}); recordFailOpen(name); return null; };
   const part = <T>(p: Promise<T>) => p.then((value) => ({ value }), miss('expert_page_part_failed'));
   await sweepTimeouts().catch(miss('sweep_failed'));
-  // together, so several slow reads never add up. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  // together, so several slow reads never add up. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const [held, list, booked, onCallRead, returnedRead, devices] = await Promise.all([
     part(getPool('clinical').query(
       `SELECT id, created_at, severity_tier, lease_until, source, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care, ${LATE} FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId]).then((r) => r.rows)),
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows)),
     waitingList(url).catch(miss('expert_queue_failed')),
     // M3.6: his session requests. L350, N33: the men's ids stay on the server, and nothing is shown that was not recorded as read
     part((async () => {

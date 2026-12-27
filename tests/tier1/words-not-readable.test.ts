@@ -6,6 +6,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
  * L942: a stored value that does not open (its key is missing, or it is damaged). The expert got a bare error and "decrypted"
  * went on record; one bad care message hid the rest; one bad value cost a man his whole file. Real database, synthetic words.
  */
+const guard = vi.hoisted(() => ({ says: null as object | null, back: null as 'yes' | 'no' | 'fails' | null, given: [] as unknown[] }));
+vi.mock('$lib/server/decrypt-guard', async (real) => { const m = await real<typeof import('../../src/lib/server/decrypt-guard')>(); return { ...m, beforeDecrypt: (...a: Parameters<typeof m.beforeDecrypt>) => (guard.says ? Promise.resolve(guard.says) : m.beforeDecrypt(...a)) }; });
+vi.mock('$lib/server/triage', async (real) => { const m = await real<typeof import('../../src/lib/server/triage')>(); return { ...m, handBackHeld: (...a: Parameters<typeof m.handBackHeld>) => (guard.given = a, guard.back ? (guard.back === 'fails' ? Promise.reject(new Error('down')) : Promise.resolve(guard.back === 'yes')) : m.handBackHeld(...a)) }; });
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
 if (!HAVE_DB) console.error('TIER-1 words-not-readable SKIPPED: database not configured. Not closable on a skip.');
 
@@ -38,7 +41,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
   const view = async (id = ticket, why = 'synthetic check', who = expert) => {
     const { actions } = await import('../../src/routes/expert/+page.server');
     const form = new FormData(); form.set('ticketId', id); form.set('why', why);
-    return (actions.view as unknown as (e: unknown) => Promise<{ content?: string; status?: number; data?: { message: string } }>)({
+    return (actions.view as unknown as (e: unknown) => Promise<{ content?: string; message?: string; status?: number; data?: { message: string } }>)({
       locals: { session: { id: 's', accountId: who, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } }, request: new Request('http://x/expert', { method: 'POST', body: form }) });
   };
 
@@ -52,15 +55,33 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     try { expect(await triage.claimTicket(bare, expert)).toBe(true); expect((await view(bare)).content).toBe('(no text content)'); }
     finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [bare]); }
   });
+  it('his reads are held or paused: he is told which, and whether the request went back; a read allowed in a lockdown says so', async () => {
+    const said = async () => { const r = await view(); return [r.status, (r.data as { held?: boolean } | undefined)?.held, r.data?.message]; };
+    try {
+      guard.says = { ok: false, held: true };
+      guard.back = 'yes'; expect(await said()).toEqual([403, true, expect.stringContaining('has gone back to the queue so another professional can read it')]);
+      expect(guard.given, 'this request, from him').toEqual([ticket, expert]);
+      for (guard.back of ['no', 'fails'] as const) expect(await said()).toEqual([403, true, expect.stringContaining('Ask another on-call professional to read this one')]);
+      guard.says = { ok: false, lockdown: true }; expect(await said()).toEqual([403, true, expect.stringContaining('a security lockdown')]);
+      const before = await events();
+      guard.says = { ok: true, breakGlass: true };
+      const glass = await view(); guard.says = { ok: true }; const plain = await view();
+      expect([glass.content, plain.content, await events()]).toEqual(['SYNTH words', 'SYNTH words', Number(before) + 2]);
+      expect(glass.message, 'a lockdown read says so').toContain('Logged as break-glass');
+      expect(plain).not.toHaveProperty('message');
+    } finally { guard.says = null; guard.back = null; }
+  });
   it('the expert: he is told, told to carry on, "decrypted" is not on record, and the monitor hears of it', async () => {
+    const before = Number(await events());
     expect((await view()).content).toBe('SYNTH words');
-    expect(await events()).toBe(1);
+    expect(await events()).toBe(before + 1);
     expect((await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'decrypted'`, [ticket])).rows[0].meta, 'who read it').toEqual({ by: expert });
     await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [ticket, randomBytes(60)]);
     metrics.snapshotAndReset();
     const r = await view();
     expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*he still needs someone/)]);
-    expect(await events(), 'he did not get the words').toBe(1);
+    expect(await events(), 'he did not get the words').toBe(before + 1);
+    expect(vi.mocked(console.error).mock.calls.flat().join(), 'and it is in the log').toContain('"ticket_words_unreadable"');
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: metrics.snapshotAndReset(), only: ['background_failures'] } as never);
     expect(alerts[0]?.summary).toMatchObject({ valuesNotReadable: 1, fieldKeysMissing: 0 });

@@ -2,7 +2,7 @@
 // the deterministic heavy-words check (the clinician-unsigned lexicon, no AI; it only offers help, never blocks or
 // decides anything), and the handle format check used to show a handle passed in a link.
 import cfg from '../../config/onboarding-part2.v0.json';
-import lexiconCfg from '../../config/lexicon.v2.json';
+import { categories } from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 export const ONBOARDING_P2 = cfg;
@@ -16,7 +16,7 @@ export const ONBOARDING_P2 = cfg;
  */
 export function hasHeavyWordsInText(text) {
   if (typeof text !== 'string' || !text.trim()) return false;
-  return presortWith(lexiconCfg, text).categories.length > 0;
+  return presortWith({ categories }, text).categories.length > 0;
 }
 
 /**

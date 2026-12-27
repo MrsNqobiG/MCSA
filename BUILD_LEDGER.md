@@ -8210,3 +8210,54 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 - **A test was changed:** `dm.spec.ts` F20 ("goes only as the man who wrote it") failed 4 of 40 in Firefox at its look into the store ("Execution context was destroyed"). There the phone still has the last man written down when another man opens Messages, so the page starts again as the new man's, on purpose, and the look fell in the middle of that. It now waits until the phone has the new man written down and the page is done loading, and it checks that the page really opens again once at most (40 of 40 in Firefox, once each time). Every other line is as it was.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### L1090 — Builders' notes no longer travel to his phone inside the settings files (27 Dec 2026)
+**Limits first:**
+- It touches the crisis path's imports (`help-request.js`, `wire.js`, `MockupApp.svelte`: which values they take, not what they do) and is not merged. The operator allowed this one change by name.
+- The gain on Home's first visit is small, about 1 kB, because L727, F40 and G39 had already taken most notes out. The rest of what a config file weighs there is words he reads, or word lists.
+- `help-safety` still comes to Home whole: the page for an error shows some of its words, and they are all words he reads. Splitting the config file would be needed, and config files were not to change.
+- Two lines whose key says "status" are read by men and stay on the phone: `better-man-more` `manPowerTerms.legalStatus` and `onboarding` `on07.youthStatus`.
+- Bare marks shorter than 20 characters are not looked for by the new test: the same mark stands in many files, so finding one proves nothing.
+- How it was checked that nobody reads the others: every note was taken out in a throwaway copy and the type checker run with and without. It named three reads: the two lines above and one unit test, which reads the whole file. A read through an untyped object would not show there; the browser tests are the second check.
+- **Now:** the files in Home's first visit are imported by the names used (`gbv`, `lexicon.v2`, `triage`, `crisis-retry`), as `roomsNeverNamed` already was. Notes that sit inside a value he needs, and notes in the files other pages use, are named one by one in the two lists that already did this (`tools/vite/client-copy.mjs`, `tools/vite/client-notes.mjs`). No new dependency or plugin; no config file changed, so no signature hash moved. The server, the unit tests and the audits still read the whole files.
+- size-limit, gzip: Home's first visit 136.78 to 135.76 kB (limit 140); everything saved on his phone 481.73 to 475.08 kB (limit 520); styles and the help card unchanged.
+- Per config file, as the phone gets it, gzip kB, measured by itself (the whole build shrinks by less, since files are packed together):
+
+| File | Before | After |
+|---|---|---|
+| `triage.v0` | 0.29 | 0.05 |
+| `crisis-retry.v0` | 0.25 | 0.12 |
+| `lexicon.v2` | 0.81 | 0.55 |
+| `gbv.v0` | 1.06 | 0.69 |
+| `better-man-tools.v0` | 4.02 | 3.45 |
+| `better-man-more.v0` | 2.01 | 1.64 |
+| `crews-community.v0` | 2.30 | 2.20 |
+| `firesides-challenges.v0` | 0.85 | 0.62 |
+| `majita-part2.v0` | 0.78 | 0.59 |
+| `majita.v0` | 0.70 | 0.52 |
+| `onboarding-part2.v0` | 2.50 | 2.25 |
+| `onboarding.v0` | 3.66 | 3.40 |
+| `posts-rally-wins.v0` | 1.73 | 1.54 |
+| `profile-settings.v0` | 0.86 | 0.51 |
+| `settings-account.v0` | 0.95 | 0.80 |
+| `ask-expert-screens.v0` | 1.43 | 1.13 |
+| `avatar-flow.v0` | 1.22 | 1.02 |
+| `better-man-core.v0` | 1.51 | 1.21 |
+| `booking-followups.v0` | 0.79 | 0.58 |
+| `bookings-flow.v0` | 1.54 | 1.24 |
+| `brotherhood-map.v0` | 0.70 | 0.38 |
+| `firesides.v0` | 1.94 | 1.56 |
+| `goals.v0` | 1.18 | 1.00 |
+| `grootman.v0` | 0.79 | 0.49 |
+| `i18n.v0` | 0.75 | 0.24 |
+| `journal.v0` | 0.60 | 0.43 |
+| `man-power.v0` | 1.42 | 1.12 |
+| `messages-safety.v0` | 1.26 | 0.99 |
+| `moderation.v0` | 0.58 | 0.41 |
+| `partners.v0` | 1.13 | 0.80 |
+| `plans.v0` | 1.23 | 0.94 |
+| `system-resilience.v0` | 1.40 | 1.16 |
+| `tools.v0` | 1.53 | 1.06 |
+| `walls.v0` | 0.43 | 0.31 |
+| `week-checkins.v0` | 0.73 | 0.64 |
+GUARD: `tests/unit/first-visit-notes.test.ts` (reads the built files of the first visit, and of every page, and names the config file, the note and the script), `tests/unit/client-copy.test.ts`, `tests/unit/client-notes.test.ts`

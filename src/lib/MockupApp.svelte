@@ -14,7 +14,7 @@
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
-  import retryCfg from '../../config/crisis-retry.v0.json';
+  import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, notCleared, tagOf } from './private-wipe.js';
@@ -157,7 +157,7 @@
   const sessionWaiters = [];
   // F63: he pressed "I'm not safe" before the app was running. The numbers first, then the question; nothing goes unasked.
   function askAboutEarlyTap() {
-    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, retryCfg.earlyTapMinutes).then((yes) => {
+    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, earlyTapMinutes).then((yes) => {
       if (!yes) return;
       if (logic.state.screen !== 'help') v.goHelp();
       logic.setState({ x_askNow: 'early' });
@@ -760,7 +760,7 @@
   // L795: he logged out in another tab, so what is his goes from this one too: as soon as his recovery codes are put away, he is off the numbers, and
   // a request for a person has settled. What became of that request stands under the numbers, so he is taken there first. A phone that never gets
   // through stops trying after the last attempt (config/crisis-retry.v0.json); he is told then that it did not go.
-  const LAST_TRY_MS = (/** @type {number} */ (retryCfg.attemptsAtSeconds.at(-1)) * (1 + retryCfg.jitterFraction)) * 1000 + retryCfg.attemptTimeoutMs;
+  const LAST_TRY_MS = (/** @type {number} */ (attemptsAtSeconds.at(-1)) * (1 + jitterFraction)) * 1000 + attemptTimeoutMs;
   let outElsewhere = $state(false), askedThen = false, tellBy = 0;
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;

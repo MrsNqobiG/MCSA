@@ -17,18 +17,23 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 /** F40: notes for people in four more files the phone downloads. Named one by one: nothing else is ever left out. */
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
-  'lexicon.v2.json': ['note'],
-  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
+  'crisis-retry.v0.json': ['_note', 'status', 'earlyTapStatus', 'lateTicketMaxAgeStatus'],
+  // L1090: where each word list came from and what it is for; its words stay
+  'lexicon.v2.json': ['note', 'categories.distress.source',
+    'categories.gbv_experiencing.source', 'categories.gbv_experiencing.meaning',
+    'categories.gbv_witness.source', 'categories.gbv_witness.meaning',
+    'categories.gbv_own_behaviour.source', 'categories.gbv_own_behaviour.meaning'],
+  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'room.pinnedResources', 'routingCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {
   const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    const [key, inner] = k.split('.');
-    const at = inner ? out[key] : out;
-    if (typeof at?.[inner ?? key] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
-    delete at[inner ?? key];
+    const keys = k.split('.');
+    const last = /** @type {string} */ (keys.pop());
+    const at = keys.reduce((o, key) => o?.[key], out);
+    if (typeof at?.[last] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
+    delete at[last];
   }
   return out;
 }

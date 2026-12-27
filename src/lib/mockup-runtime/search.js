@@ -7,10 +7,10 @@
  * posts (Better Man Journey) and a private Fireside's posts are never searched, and a man is listed only from posts in
  * open rooms. DMs are never searched.
  */
-import gbv from '../../../config/gbv.v0.json';
+import { room as gbvRoom } from '../../../config/gbv.v0.json';
 
 /** @param {string} roomId */
-export const SEARCH_HIDDEN_ROOMS = (roomId) => roomId === gbv.room.id || String(roomId).startsWith('fs-');
+export const SEARCH_HIDDEN_ROOMS = (roomId) => roomId === gbvRoom.id || String(roomId).startsWith('fs-');
 
 const MAX = 30;
 

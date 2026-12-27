@@ -7,7 +7,7 @@
 <!-- L409 (post-demo workstream 5 item 5). A plain page, no JavaScript, precached by the service worker with the other
      static files, so it opens with no signal after one visit. It lists ONLY what a test has proven, each with where and
      how, and says plainly what needs signal. Source: the claims table in docs/submission/DEMO_SCRIPT.md and the ledger
-     (L88, L131, L185–L187, L401). Update it only from a passing test, never from intent. -->
+     (L88, L131, L185–L187, L401; G101: posts, messages, block/mute/report and the journal, proven by the tests named in tests/unit/offline-page-true.test.ts). Update it only from a passing test, never from intent. -->
 </head>
 <body>
 <p><a href="/help">I need help now</a></p>
@@ -21,13 +21,17 @@
 <li><strong>The app opens</strong> on the screen you ask for, from your phone.</li>
 <li><strong>"I'm not safe right now"</strong>, if the app had finished loading with signal first: the numbers come at once, and the request is kept on your phone, locked with a key that stays on the phone, and sent when the signal is back. It never says "sent" before it is.</li>
 <li><strong>A check-in</strong> is kept on your phone and sent when the signal is back.</li>
+<li><strong>A post</strong> is kept on your phone and goes by itself when the signal is back. In Battery saver it goes when you next open the app.</li>
+<li><strong>A private message</strong> to a man you already talk to waits the same way, and you can take it back before it goes. Your inbox shows as your phone last saw it.</li>
+<li><strong>Blocking, muting and reporting</strong> someone is kept on your phone and goes when the signal is back.</li>
+<li><strong>Your journal</strong>: you can open it, write and save. It stays on your phone.</li>
 <li><strong>Your reading and seeing settings</strong> (text size, contrast, calm screen) still apply.</li>
 </ul>
 
 <h2>Needs signal</h2>
 <ul>
 <li>Signing in, joining and getting back into your account.</li>
-<li>Seeing new posts and messages, and sending a post or a message.</li>
+<li>Seeing new posts and messages, and writing in a Fireside or crew chat. If those words can't go, you are told and can try again.</li>
 <li>Staff pages (experts and moderators).</li>
 <li>Opening the app for the very first time.</li>
 <li>Any page that needs news from the server. It says it didn't load, or opens the help numbers instead.</li>

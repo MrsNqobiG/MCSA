@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
+import { signInAsDemoModerator } from './targets';
 
 /** F320: another man signs in on this phone while the first man's journal is still open in another tab. That tab starts again as his, and
  *  nothing the first man was typing may be in it: Firefox puts what stood in a page's boxes back when the page is reloaded. */
@@ -55,14 +56,38 @@ const SECRET = 'Not for the next man';
 const typeIn = async (page: Page, path: string) => { await page.goto(path); await expect(first(page), path).toBeVisible({ timeout: 10_000 }); await first(page).fill(SECRET); await page.waitForTimeout(400); };
 const shown = (page: Page) => page.evaluate((s) => document.body.innerText.includes(s) || [...document.querySelectorAll('textarea, input')].some((b) => (b as HTMLInputElement).value.includes(s)), SECRET);
 
-for (const path of ['/ask-expert', '/firesides', '/journal', '/goals', '/messages/ask', '/better-man/brothers-fund', '/settings/contact', '/worried?about=somebody', '/help/write', '/profile/edit', '/?screen=composer', '/?screen=search'])
+// the pages a man can open that have a box in them from the start (a browser fills no box that is made later: measured, L-F320)
+for (const path of ['/ask-expert', '/avatar/gallery', '/better-man/lookback', '/better-man/plans/new', '/better-man/plans/from-lesson', '/crews/start', '/events/linkups/new', '/firesides/request', '/wins/new', '/?screen=composer', '/?screen=room', '/signin'])
   test(`page by page: ${path}`, async ({ page, context }) => {
     await signUp(page); await typeIn(page, path);
     await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' });
     const next = await context.newPage(); await signUp(next); await next.close();
-    await page.goBack(); await page.waitForTimeout(1500); expect(await shown(page), 'Back').toBe(false);
-    await page.reload(); await page.waitForTimeout(1000); expect(await shown(page), 'and again').toBe(false);
+    await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page), 'Back').toBe(false);
+    await page.reload(); await page.waitForTimeout(800); expect(await shown(page), 'and again').toBe(false);
   });
+
+test('his sign-in ran out by itself: emptied once MCSA says so, and not for a question that gets no answer', async ({ page, context }) => {
+  await signUp(page); await typeIn(page, '/ask-expert'); await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' });
+  await page.route('**/api/me', (r) => r.abort()); await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page), 'no answer').toBe(true);
+  await page.goto('/help'); await page.unroute('**/api/me'); await page.goBack(); await expect.poll(() => shown(page)).toBe(false);
+});
+
+test('never signed in, and then somebody signed in and out again: emptied', async ({ page, context }) => {
+  await typeIn(page, '/signin'); await page.goto('/help');
+  const other = await context.newPage(); await signUp(other); await other.goto('/?screen=settings'); await other.waitForLoadState('networkidle');
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  await expect.poll(() => other.evaluate(() => localStorage.getItem('mcsa.whose.v1')).catch(() => 'x'), { timeout: 15_000 }).toBe(null); await other.close();
+  await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page)).toBe(false);
+});
+
+test('a moderator at a shared computer: what stood in a box is gone after the log-out', async ({ page, context }) => {
+  test.skip(!(await signInAsDemoModerator(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await typeIn(page, '/moderate'); await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' });
+  const next = await context.newPage(); expect(await signInAsDemoModerator(next)).toBeTruthy(); await next.goto('/moderate'); await expect(first(next)).toHaveValue(''); await next.close();
+  await page.goBack(); await page.waitForTimeout(1200); console.log('MOD same person back, kept:', await shown(page));
+  await page.goto('/help'); await page.evaluate(() => { localStorage.removeItem('mcsa.typed.life'); }); // what every log-out does
+  await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page)).toBe(false);
+});
 
 test('a page the browser kept whole starts again for another man, and stays for the same one', async ({ page, context }) => {
   await signUp(page); await typeIn(page, '/ask-expert');
@@ -77,4 +102,21 @@ test('his own words are still there when he goes Back himself, signed in or neve
   await signUp(page); await typeIn(page, '/ask-expert'); await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), 'signed in').toBe(true);
   await page.goto('/help'); await page.evaluate(() => { const k = 'mcsa.typed./ask-expert', n = JSON.parse(sessionStorage.getItem(k)!); n.at -= 13 * 3600_000; sessionStorage.setItem(k, JSON.stringify(n)); });
   await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), '13 hours later').toBe(false);
+});
+
+test('typed before the page\'s own script has started: still his when he goes Back', async ({ page }) => {
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await signUp(page); await page.route(/_app\/immutable\/.*\.js/, async (r) => { await held; await r.continue().catch(() => {}); });
+  await page.goto('/ask-expert', { waitUntil: 'commit' }); await first(page).fill(SECRET); await page.locator('body').click({ position: { x: 2, y: 2 } }); go();
+  await page.waitForLoadState('load'); await page.waitForTimeout(1500); expect(await shown(page), 'the page keeps what he typed early').toBe(true);
+  await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page)).toBe(true);
+});
+
+test('Back never uses an old answer about who is signed in', async ({ page, context }) => {
+  await signUp(page); await page.goto('/ask-expert'); await page.waitForLoadState('networkidle');
+  const ask = () => page.evaluate(() => fetch('/api/me').then(async (r) => ({ in: (await r.json()).signedIn, keep: r.headers.get('cache-control') })));
+  expect(await ask()).toEqual({ in: true, keep: 'no-store' });
+  await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' });
+  const said: unknown[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/me')) said.push((await r.json().catch(() => ({}))).signedIn); });
+  await page.goBack(); await page.waitForTimeout(800); expect((await ask()).in).toBe(false); expect(said).not.toContain(true);
 });

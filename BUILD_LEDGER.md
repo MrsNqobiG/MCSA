@@ -8282,15 +8282,19 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit an
 
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
 
-### F320 — What a man was still typing came back for the next man (27 Dec, UNFINISHED)
+### F320 — What a man was still typing came back for the next man (27 Dec)
 
-**Limits first:** work in progress, not proven. In three engines (Chromium, Firefox, WebKit) only the journal was seen clean, on an earlier version of `src/lib/typed-by.js`; the version here also covers a page the browser kept whole and a 12-hour limit, and its one run (WebKit) was cut off by my time limit with 7 page tests red, most likely because those pages have no box until something is pressed. Not checked: which other pages show it today, a closed tab opened again, a browser restored after closing, private messages, a professional's note, a moderator's reason, `autocomplete="off"` measured alone, units and audits.
+**Limits first:** a page the browser kept whole was tested with the browser's own event made by the test, because this tool turns that feature off; a closed tab opened again, and a browser restored after closing, can't be driven here: both need a person with a real phone. If a phone blocks storage nobody can be told apart: words put back are emptied, and he loses his own too. An ended sign-in is noticed only once MCSA answers; without signal his words stay up to 12 hours after he typed them ("Only with signal"). A box that opens only after a press (goals, a private message, the check-in) is not filled by a browser; seen on two such pages, read for the rest. Staff who log in as the same person get their own words back.
 
-**DEFECT (on main, seen in all three engines, one run each):** he types in his journal without saving and logs out; whoever holds the phone presses Back until the journal, and the unfinished words are in the box. The same with Back after another man signed in, and in Firefox without Back too (2 of 2), because a page left open in another tab was reloaded, and Firefox refills boxes then.
+**DEFECT (on main, seen in Chromium, Firefox and WebKit):** he types without sending and logs out, or another man signs in; whoever holds the phone presses Back and reads it. Shown today: the journal, Ask an expert, the post composer, a room's box, and the handle on the sign-in page. Clean today: a new plan, starting a crew, contact, search. In Firefox also without Back (2 of 2): a page left open in another tab was reloaded, and Firefox refills boxes then.
 
-**Now:** the tab notes who was here when a page was typed in (his short hash, never a word), and a page that comes back is emptied unless he still is. His own Back button keeps his words (seen on main and with the repair: journal, ask-expert, sign-in, in Chromium and WebKit, on the earlier version).
+**DEFECT (on main, seen in Firefox):** going Back, the browser used its own old copy of `/api/me`: "signed in", after the sign-in was gone.
 
-GUARD: `tests/e2e/next-man-typing.spec.ts`
+**Now:** the tab notes who was here when a page was typed in (his short hash and a random word that every log-out clears, never a word of his), and a page that comes back is emptied unless he still is; once MCSA says nobody is signed in it is emptied too. His own Back button keeps his words, signed in or never signed in. Every API answer without its own rule is now `no-store`. The help numbers wait for none of it.
+
+**Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
+
+GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

@@ -100,7 +100,7 @@ test('a page the browser kept whole starts again for another man, and stays for 
 test('his own words are still there when he goes Back himself, signed in or never signed in; not half a day later', async ({ page }) => {
   await typeIn(page, '/signin'); await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), 'never signed in').toBe(true);
   await signUp(page); await typeIn(page, '/ask-expert'); await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), 'signed in').toBe(true);
-  await page.goto('/help'); await page.evaluate(() => { const k = 'mcsa.typed./ask-expert', n = JSON.parse(sessionStorage.getItem(k)!); n.at -= 13 * 3600_000; sessionStorage.setItem(k, JSON.stringify(n)); });
+  await page.goto('/help'); await page.evaluate(() => { const k = 'mcsa.typed./ask-expert', [at, by] = sessionStorage.getItem(k)!.split(' '); sessionStorage.setItem(k, (+at - 13 * 3600_000) + ' ' + by); });
   await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), '13 hours later').toBe(false);
 });
 

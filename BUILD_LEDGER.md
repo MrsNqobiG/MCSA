@@ -8180,6 +8180,8 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 
 **Now:** the tab notes who was here when a page was typed in (his short hash and a random word that every log-out clears, never a word of his), and a page that comes back is emptied unless he still is; once MCSA says nobody is signed in it is emptied too. His own Back button keeps his words, signed in or never signed in. Every API answer without its own rule is now `no-store`. The help numbers wait for none of it.
 
+**Weight:** Home's first visit had 610 bytes left under its 140 kB limit, and this needs about 600. Builder notes about the word list (`source`) and two wordings (`status`) were still sent to every phone; they are left out of the download now, the files themselves are unchanged and every word in the list still arrives (`tests/unit/client-copy.test.ts`). 139.59 kB with this in.
+
 **Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
 
 GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`

@@ -32,7 +32,7 @@ const tidy = (t: unknown) => String(t ?? '').replace(/\r\n/g, '\n').trim();
 
 const verified = async (pro: string) => Boolean((await op().query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [pro])).rowCount);
 /** Per man: may a professional open what was written at that time? His yes stands, he is still here, and he has not said no since. */
-async function agreed(men: string[]): Promise<(man: string, writtenAt: Date | null) => boolean> {
+export async function agreed(men: string[]): Promise<(man: string, writtenAt: Date | null) => boolean> {
   const { rows } = await op().query(
     `SELECT a.id, (SELECT max(c.captured_at) FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'session_notes' AND NOT c.granted) AS no
        FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND a.deletion_requested_at IS NULL

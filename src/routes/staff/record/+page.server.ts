@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { noticeRead } from '$lib/server/staff-notice';
 import { myHolds, myStaffRecord } from '$lib/server/staff-record';
 
 // plain page: the app's own code is not loaded here
@@ -11,7 +12,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const me = requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role'), b = url.searchParams.get('before'), before = b && /^\d{1,18}$/.test(b) ? b : null;
   const desk = me.role === 'expert' ? '/expert' : me.role === 'moderator' ? '/moderate' : '/admin';
   try {
-    const [log, holds] = await Promise.all([myStaffRecord(me.accountId, before), before ? [] : myHolds(me.accountId)]);
-    return { down: false, desk, paged: !!before, ...log, holds };
-  } catch { return { down: true, desk, paged: !!before, lines: [], older: null, holds: [] }; }
+    const [log, holds, staff, pro] = await Promise.all([myStaffRecord(me.accountId, before), before ? [] : myHolds(me.accountId), before ? null : noticeRead(me.accountId), before || me.role !== 'expert' ? null : noticeRead(me.accountId, 'pro')]);
+    // F356: what he was told, and when he read it. Every member of staff has the first; a professional also has his own
+    const notices = before ? [] : [{ name: 'What is written down about you', href: '/staff/notice', read: staff }, ...(me.role === 'expert' ? [{ name: 'The notice for professionals', href: '/expert/notice', read: pro }] : [])];
+    return { down: false, desk, paged: !!before, ...log, holds, notices };
+  } catch { return { down: true, desk, paged: !!before, lines: [], older: null, holds: [], notices: [] }; }
 };

@@ -25,7 +25,7 @@ describe.skipIf(!HAVE_DB)("a professional's side of a report (Tier 1)", () => {
       expect(await sides.askHisSide(who, id, words), reason).toEqual({ ok: false, reason });
     expect(await Promise.all([sides.askHisSide(mod, id, 'Did you write to a man outside MCSA?'), sides.askHisSide(mod, id, 'Did you write to a man outside MCSA?')])).toEqual(expect.arrayContaining([{ ok: true }, { ok: false, reason: 'already' }]));
     await expect.poll(() => told(pro.accountId)).toEqual([{ text: 'The team wants to hear your side of something. Open this to read it and to answer.', why: 'side_asked' }]);
-    const [mine] = await sides.mySides(pro.accountId); expect(mine).toMatchObject({ what: 'Did you write to a man outside MCSA?', state: 'waiting', answer: null });
+    const [mine] = await sides.mySides(pro.accountId); expect(mine).toMatchObject({ what: 'Did you write to a man outside MCSA?', state: 'waiting', answer: null, changed: null });
     const his = JSON.stringify([mine, (await rights.exportData(pro.accountId)).reportsYouWereAskedAbout]); for (const s of [man.handle, man.accountId, id, 'secret reason', mod.handle]) expect(his).not.toContain(s);
     expect(await sides.mySides(other.accountId)).toEqual([]); expect(await sides.giveMySide(other.accountId, mine.id, 'not mine')).toEqual({ ok: false, reason: 'closed' });
     expect(await sides.giveMySide(pro.accountId, mine.id, ' ')).toEqual({ ok: false, reason: 'bad_request' });
@@ -50,16 +50,25 @@ describe.skipIf(!HAVE_DB)("a professional's side of a report (Tier 1)", () => {
   it('decided first: he can answer no more and is told it is over; a man who is not a professional is never asked; nobody asks about himself', async () => {
     const { pro, mod, id } = await setUp(); expect(await sides.askHisSide(mod, id, 'Tell us what happened.')).toEqual({ ok: true });
     expect(await rep.decideReport(mod, id, 'kept', 'nothing in it')).toEqual({ ok: true });
-    const [mine] = await sides.mySides(pro.accountId); expect(mine.state).toBe('closed'); expect(await sides.giveMySide(pro.accountId, mine.id, 'too late')).toEqual({ ok: false, reason: 'closed' });
+    const [mine] = await sides.mySides(pro.accountId); expect(mine).toMatchObject({ state: 'closed', changed: false }); expect(await sides.giveMySide(pro.accountId, mine.id, 'too late')).toEqual({ ok: false, reason: 'closed' });
     await expect.poll(async () => (await told(pro.accountId)).at(-1)?.text).toBe('The team has finished with what they asked you about. Open this to read it.');
     const plain = await setUp('member'); expect(await sides.askHisSide(plain.mod, plain.id, 'Tell us.')).toEqual({ ok: false, reason: 'not_a_professional' });
     const self = await setUp('admin'); expect(await sides.askHisSide(self.pro, self.id, 'Tell us.')).toEqual({ ok: false, reason: 'own' });
   });
 
+  it('F356: his post is taken down over it: he is told that something changed, on the page where he can ask somebody else to look again', async () => {
+    const [man, pro, mod] = [await account(), await account('expert'), await account('moderator')], posts = await import('../../src/lib/server/posts'), notices = await import('../../src/lib/server/notices');
+    const p = await posts.createPost({ accountId: pro.accountId, roomId: 'father', body: 'synthetic: a post by a professional' }); const ref = (p as { postId: string }).postId;
+    expect((await rep.fileReport(man.accountId, { kind: 'post', ref, reason: 'synthetic' })).ok).toBe(true); const id = (await owner.query('SELECT id FROM operational.reports WHERE reporter_account_id = $1', [man.accountId])).rows[0].id as string;
+    expect(await sides.askHisSide(mod, id, 'Why did you write this?')).toEqual({ ok: true });
+    expect(await rep.decideReport(mod, id, 'removed', 'synthetic note', { rule: 'other', toHim: 'synthetic: why' })).toEqual({ ok: true });
+    expect((await sides.mySides(pro.accountId))[0]).toMatchObject({ state: 'closed', changed: true }); expect((await notices.myNotices(pro.accountId)).length).toBe(1);
+  });
+
   it('the man who reported it deletes his account: his report goes, and what the professional was asked stays with him, closed', async () => {
     const { man, pro, mod, id } = await setUp(); await sides.askHisSide(mod, id, 'Tell us what happened.');
     await owner.query('DELETE FROM operational.accounts WHERE id = $1', [man.accountId]);
-    expect(await sides.mySides(pro.accountId)).toEqual([expect.objectContaining({ what: 'Tell us what happened.', state: 'closed' })]);
+    expect(await sides.mySides(pro.accountId)).toEqual([expect.objectContaining({ what: 'Tell us what happened.', state: 'closed', changed: null })]);
     await owner.query('DELETE FROM operational.accounts WHERE id = $1', [pro.accountId]); expect((await owner.query('SELECT 1 FROM operational.report_accounts WHERE account_id = $1', [pro.accountId])).rowCount).toBe(0);
   });
 });

@@ -258,10 +258,13 @@ export const actions = {
       const f = src.match(new RegExp(`export async function ${fn}\\([\\s\\S]*?\\n\\}`))?.[0] ?? '', turn = ['await counted(pro,', 'if (!c.ok) return c', again, 'await whole('].map((x) => f.indexOf(x));
       expect(turn.every((x, i) => x > (i ? turn[i - 1] : -1)), `the order in ${fn}: ${turn}`).toBe(true);
     }
+    // A handover note (F357, PR-46): the colleague's one way to the words. The note stands open to him, the guard, it still does, then the read.
+    const over = 'src/lib/server/handover-note.ts', fnOver = strip(fs.readFileSync(over, 'utf8')).match(/export async function openHandover\([\s\S]*?\n\}/)?.[0] ?? '';
+    const orderOver = ['first = await mine()', 'await beforeDecrypt(', 'if (!d.ok) return', 'const r = await mine()', 'open(BODY,'].map((x) => fnOver.indexOf(x)); expect(orderOver.every((x, i) => x > (i ? orderOver[i - 1] : -1)), `the order in openHandover: ${orderOver}`).toBe(true);
     const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${d}/${e.name}`) : [`${d}/${e.name}`]));
     expect(all('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && /readSupervised\(/.test(strip(fs.readFileSync(f, 'utf8')))).sort()).toEqual(['src/lib/server/care.ts', lead]);
     for (const p of importers) {
-      if (p === care || p === ask || p === details || p === lead || p === notes) continue;
+      if (p === care || p === ask || p === details || p === lead || p === notes || p === over) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

@@ -20,6 +20,10 @@
       <p>This happens by itself when many private things are opened in a short time. It is a check, not a judgement: an admin looks and lets it start again.</p>
       <ul>{#each data.holds as h (h.from)}<li><p>From {when(h.from)}{h.until ? ` to ${when(h.until)}` : '. Still stopped'}.</p>{#if h.note}<p>What the admin wrote: {h.note}</p>{/if}</li>{/each}</ul>
     {/if}
+    {#if data.notices.length}
+      <h2>What you were told</h2>
+      <ul class="plain" data-notices>{#each data.notices as n (n.href)}<li><a class="back" href={n.href}>{n.name}</a><span>{!n.read ? "You haven't read it yet." : n.read.current ? `You read it on ${when(n.read.at)}.` : `You read it on ${when(n.read.at)}. The words have changed since then.`}</span></li>{/each}</ul>
+    {/if}
     <h2>What you did{data.paged ? ', earlier' : ''}</h2>
     {#if data.lines.length}
       <ul class="plain">{#each data.lines as l, i (i)}<li><b>{l.did}</b><time datetime={l.at}>{when(l.at)}</time>{#if l.reason}<span>Your reason: {l.reason}</span>{/if}</li>{/each}</ul>

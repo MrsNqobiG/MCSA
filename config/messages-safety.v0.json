@@ -99,6 +99,8 @@
       "booking_for_you": "You see this because you opened times for sessions.",
       "held_post": "You see this because you posted something that a room rule holds for a person to read.",
       "pass_on": "You see this because you had something booked with them.",
+      "handover_note": "You see this because you had something booked with them.",
+      "handover_passed": "You see this because you work here as a professional.",
       "passed_to_you": "You see this because you work here as a professional.",
       "edits_answered": "You see this because you asked for it.",
       "looked_again": "You see this because you decided about a report.",

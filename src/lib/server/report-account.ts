@@ -31,14 +31,16 @@ export async function askHisSide(me: Staff, reportId: string, words: string): Pr
   return { ok: true };
 }
 
-export interface MySide { id: string; what: string; askedAt: string; answer: string | null; answeredAt: string | null; state: 'waiting' | 'given' | 'closed' }
+export interface MySide { id: string; what: string; askedAt: string; answer: string | null; answeredAt: string | null; state: 'waiting' | 'given' | 'closed'; /** F356: once it is decided: did it change something of his? null: not decided, or not known any more */ changed: boolean | null }
 /** his own only; no report id, no date of the report, nothing about who */
 export async function mySides(me: string): Promise<MySide[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT s.id, s.what_enc, s.asked_at, s.answer_enc, s.answered_at, COALESCE(r.status, 'gone') AS status FROM operational.report_accounts s LEFT JOIN operational.reports r ON r.id = s.report_id
+    `SELECT s.id, s.what_enc, s.asked_at, s.answer_enc, s.answered_at, COALESCE(r.status, 'gone') AS status,
+            EXISTS (SELECT 1 FROM operational.staff_notices n WHERE n.derived_from = s.report_id::text AND n.account_id = s.account_id) AS changed FROM operational.report_accounts s LEFT JOIN operational.reports r ON r.id = s.report_id
       WHERE s.account_id = $1 ORDER BY s.asked_at DESC LIMIT 50`, [me]);
   return rows.map((r) => ({ id: r.id, what: decryptField(r.what_enc), askedAt: r.asked_at.toISOString(), answer: r.answer_enc ? decryptField(r.answer_enc) : null, answeredAt: r.answered_at?.toISOString() ?? null,
-    state: r.status !== 'open' ? 'closed' : r.answered_at ? 'given' : 'waiting' }));
+    state: r.status !== 'open' ? 'closed' : r.answered_at ? 'given' : 'waiting',
+    changed: r.status === 'open' || r.status === 'gone' ? null : r.changed }));
 }
 
 /** Once, while it is open. The same words again (a lost answer) are the same yes. */

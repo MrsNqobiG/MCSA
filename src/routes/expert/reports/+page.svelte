@@ -30,6 +30,8 @@
         <p class="words">{s.what}</p>
         <p class="by">The team asked you on <time datetime={s.askedAt}>{when(s.askedAt)}</time></p>
         <p><b>{LINE[s.state]}</b></p>
+        {#if s.changed}<p>They changed something of yours. You can read what and why, and ask somebody else to look again, under <a href="/messages/notices">notices from the team</a>.</p>
+        {:else if s.changed === false}<p>Closing it changed nothing of yours.</p>{/if}
         {#if s.answer}<h2>What you said</h2><p class="words">{s.answer}</p><p class="by"><time datetime={s.answeredAt}>{when(s.answeredAt ?? s.askedAt)}</time></p>
         {:else if s.state === 'waiting'}
           <form method="POST" class="fields">

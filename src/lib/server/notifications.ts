@@ -147,6 +147,8 @@ export const lines = {
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
   bookingSoon: () => 'You have something booked soon. Open it for the time.',
   notesAsked: () => 'A man asked about the notes you keep.', // F352: never which man, nor what about
+  handoverNote: () => 'A professional wrote a note you can read and pass on. Nobody else has it.', // F357: never who, nor what about
+  handoverPassed: () => 'A man passed a note on to you.',
   notesAnswered: () => 'There is an answer to what you asked for. Look under your bookings.',
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
@@ -236,6 +238,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';
     case 'expert_file': return '/expert/check';
     case 'pass_on': return ref ? `/bookings/pass-on/${ref}` : '/bookings';
+    case 'handover_note': return '/bookings/handover';
+    case 'handover_passed': return '/expert/handover';
     case 'passed_to_you': return '/expert/referrals';
     case 'looked_again': return '/staff/look-again';
     case 'edits_answered': return '/expert/edits';

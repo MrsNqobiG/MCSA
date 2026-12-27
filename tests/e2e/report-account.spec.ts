@@ -36,6 +36,6 @@ test('both sides are read by a person, and the professional never learns who rep
 
     await s.goto(href!); await expect(s.locator('main')).toContainText('I did not mean it that way.'); await clean(s); await s.getByRole('link', { name: 'Keep or remove it, on the reports page' }).click();
     const card = s.locator('article').filter({ hasText: secret }); await card.getByLabel(/^Your note/).fill('talked to him'); await card.getByRole('button', { name: 'Close this report' }).click(); await expect(s.locator('article').filter({ hasText: secret })).toHaveCount(0);
-    await p.goto('/expert/reports'); await expect(p.locator('[data-side="closed"]')).toContainText('The team has finished with this.');
+    await p.goto('/expert/reports'); await expect(p.locator('[data-side="closed"]')).toContainText('The team has finished with this.'); await expect(p.locator('[data-side="closed"]')).toContainText('Closing it changed nothing of yours.'); await clean(p);
   } finally { await Promise.all(all.map((x) => x.close())); }
 });

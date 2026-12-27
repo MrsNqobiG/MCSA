@@ -4,9 +4,10 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
+  const NOTE = { none: '', no_yes: 'He hasn\'t said yes to notes', written: 'He has your note', passed: 'He passed your note on' };
 </script>
 
-<!-- PR-46 Hand over open work, sessions only (F182). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
+<!-- PR-46 Hand over open work, sessions (F182) and the note that goes with one (F357). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Sessions you can't make</title></svelte:head>
 <HelpLink />
 <PlainForms />
@@ -26,6 +27,15 @@
       <p>Ask your colleague first. Each man chooses for himself: nothing is booked, and your colleague is told nothing about him.</p>
       <button>Tell these men</button>
     </form>
+  {/if}
+  {#if data.called.length}
+    <h2>A note for your colleague</h2>
+    <p>For sessions you handed over in the last 30 days. The man reads your note first and decides if your colleague gets it.</p>
+    <ul class="plain" data-called>{#each data.called as c (c.booking)}<li>{#if c.state === 'none'}<a class="back" href="/expert/handover/note/{c.booking}">Write a note about {c.man} for {c.colleague}</a>{:else}<span>{c.man}, for {c.colleague}: {NOTE[c.state]}.</span>{/if}</li>{/each}</ul>
+  {/if}
+  {#if data.passed.length}
+    <h2>Notes men passed on to you</h2>
+    <ul class="plain" data-passed>{#each data.passed as p (p.id)}<li><a class="back" href="/expert/handover/passed/{p.id}">About {p.man}, from {p.from}</a></li>{/each}</ul>
   {/if}
   <h2>Other work</h2>
   <p>A ticket you don't renew goes back to the queue by itself. A question a man asked you stays with you: he asked you, and nobody else can open it.</p>

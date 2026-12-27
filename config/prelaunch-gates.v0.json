@@ -172,7 +172,7 @@
     },
     {
       "id": "session-notes-lawyer",
-      "title": "Notes a professional keeps about a session: the consent wording, how long they are kept, when an answer to a man who asks for them is due, and what may be held back",
+      "title": "Notes a professional keeps about a session, and the handover note a man passes on: the consent wording, how long they are kept, when an answer to a man who asks for them is due, and what may be held back",
       "owner": "Lawyer",
       "blockingForProduction": true,
       "signedOff": false,

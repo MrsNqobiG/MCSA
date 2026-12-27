@@ -188,6 +188,12 @@
       "group": "staff"
     },
     {
+      "file": "handover-note",
+      "name": "What a professional writes for a colleague who takes over",
+      "what": "What he is asked to write, and the words a man reads before he passes it on.",
+      "group": "staff"
+    },
+    {
       "file": "expert-breaks",
       "name": "When a professional is offered a break",
       "what": "The hours on call and the number of posts after which a break is offered.",

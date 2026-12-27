@@ -175,12 +175,14 @@
       "expert": "own",
       "moderator": "no",
       "admin": "no",
-      "note": "Only the professional who wrote them, and only while the man's yes stands.",
+      "note": "Only the professional who wrote them, and only while the man's yes stands. A handover note: the colleague he named, once the man has read it and passed it on.",
       "doors": [
         "expert/notes",
         "expert/notes/[id]",
         "expert/notes/asked/[id]",
-        "expert/notes/copy"
+        "expert/notes/copy",
+        "expert/handover/note/[id]",
+        "expert/handover/passed/[id]"
       ]
     },
     {

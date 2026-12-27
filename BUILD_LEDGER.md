@@ -8833,7 +8833,7 @@ GUARD: `tests/tier1/triage-edges.test.ts`
 - **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed. Joined with L793 (26 Dec): its own one-store helper gave way to this one, and the messages log-out check uses it too.
 - **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
 - **26 Dec, from L842:** in Firefox a store that a page left still opening is emptied, not deleted. The check lets a store off only with the app's own "emptied" mark and nothing else in any table. Until F276 is in, the queue alone may also have an unused key beside the mark. One shared helper should then replace this one and the one in `slow-log-out.spec.ts`.
-GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L884), `tests/e2e/week-checkins.spec.ts`
+GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L896), `tests/e2e/week-checkins.spec.ts`
 
 ## L881 — a "nothing is left on this phone" check says what stayed (26 Dec 2026)
 **Limits first:** run in Chromium only; Firefox and Safari run it in CI. Tests only, no app code.
@@ -8843,7 +8843,7 @@ GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet 
 - With the journal's delete switched off both tests fail, and name what stayed ("mcsa-journal: entries 1, keys 2 (k, mark)").
 GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/shared-phone.spec.ts`
 
-## L884 — one check for "nothing is left after a log-out", not two (27 Dec 2026)
+## L896 — one check for "nothing is left after a log-out", not two (27 Dec 2026; was numbered L884, which another entry has)
 **Limits first:** tests only; the app is not changed. Run in Chromium only: Firefox, where the difference between the two mattered, and WebKit still have to be run.
 - L792's `tests/e2e/store-gone.ts` and the log-out fix's `tests/e2e/left.ts` asked the same question with two rules. `store-gone.ts` is gone. Its tests for messages, the shared phone and the check-in week now ask `leftOf()`.
 - Its own cases moved to `tests/e2e/left.spec.ts`: a record beside the "emptied" mark, a key without the mark, another key beside it, and a delete that has not finished. Two men's weeks on one phone stay tested.
@@ -9128,3 +9128,11 @@ GUARD: `tests/tier1/share-ended.test.ts`, `tests/tier1/deletion-covers.test.ts`
 - **Now:** "Next" carries the last ticket he saw (its tier then, when it came to the microsecond, and its id), looks nothing up, and goes on from there. The page number and "tickets 46 to 95" are worked out from what is really ahead. A link to a ticket that is gone, or nonsense, still gives a real page.
 - Tests: with 60 requests raised and those he had seen closed before each "Next", the old build missed 7 men who had waited the whole time; the new one misses none. The same with the last man he saw deleted (8 missed by the first version), and with all 60 in one millisecond.
 - GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/unit/queue-page.test.ts`
+
+## L884 — a professional's paper over 1 MB was refused by the live server, while the app told him 5 MB is fine (26 Dec 2026)
+**Limits first:** tried on the built server with the image's own limit, on this machine, not in the container and not behind the host's proxy. No real slow phone line: the time is worked out, not measured. On main the app still shows him nothing when a paper fails; that is fixed on another builder's branch (`sayPro`) and left to it.
+- **DEFECT 1:** `BODY_SIZE_LIMIT` in the Dockerfile was 1 MB. A photo or scan between 1 and 5 MB got `400 bad_request`, however often he tried. The browser tests could not see it: their server has another limit. Listed in the ASVS map (5.1.1) and worklist #72.
+- **DEFECT 2:** the phone gave up after 30 seconds. 5 MB in 30 s needs about 1.4 Mbit/s up; on a slower line he could never finish. Now 4 minutes, enough at 200 kbit/s.
+- **FIX:** the image takes 6 MB; `src/lib/server/body-cap.ts` holds every other request at 1 MB, before anything reads it, and answers `413 too_big` with the way to help. A request that does not say its size is read up to 1 MB and goes on whole. The papers route is as strict as it was: signed in, an expert, 12 an hour, 5 MB, checked by its first bytes.
+- **To check at the first deployment:** a 5 MB paper on a slow line through Render.
+GUARD: `tests/tier1/upload-size-real.test.ts` (reads the limit from the Dockerfile; 4 of 5 failed before) and `tests/unit/paper-time.test.ts`

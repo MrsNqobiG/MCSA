@@ -105,8 +105,8 @@ export async function openAgain(ref: string, q: Q, by: 'id' | 'client_ref' = 'id
               timeout_at = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $2) END, alert_round = alert_round + 1, round_started_at = now()
         WHERE ${by} = $1 AND status = 'closed' RETURNING id, severity_tier
      ), ev AS (
-       INSERT INTO clinical.ticket_events (ticket_id, kind)
-       SELECT b.id, v.kind FROM back b CROSS JOIN (VALUES (1, 'reopened'), (2, 'broadcast')) AS v(o, kind) WHERE v.kind = 'reopened' OR b.severity_tier = 1 ORDER BY v.o RETURNING 1
+       INSERT INTO clinical.ticket_events (ticket_id, kind, at) -- timed as they are written: this may have waited behind the closing
+       SELECT b.id, v.kind, clock_timestamp() FROM back b CROSS JOIN (VALUES (1, 'reopened'), (2, 'broadcast')) AS v(o, kind) WHERE v.kind = 'reopened' OR b.severity_tier = 1 ORDER BY v.o RETURNING 1
      ) SELECT id, severity_tier FROM back`, [ref, triageCfg.tier1TimeoutSeconds]);
   return (rows[0] as Back) ?? null;
 }

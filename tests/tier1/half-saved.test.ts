@@ -70,6 +70,17 @@ describe.skipIf(!HAVE_DB)('one tap, saved whole or not at all', () => {
     expect(await count(`SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = $1 AND m.created_at >= (SELECT max(at) FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'thread_closed')`, [c.t]), 'newer than the ending').toBe(1);
   });
 
+  it('his message waits behind the team closing his request: the log says closed, then opened again', async () => {
+    const c = await ended(), hold = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await hold.connect();
+    try {
+      await hold.query('BEGIN'); await hold.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [c.t]);
+      const going = c.say(); await new Promise((ok) => setTimeout(ok, 300));
+      await hold.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, at) VALUES ($1, 'closed', clock_timestamp())`, [c.t]); await hold.query('COMMIT');
+      expect(await going).toMatchObject({ ok: true });
+    } finally { await hold.end(); }
+    expect((await kinds(c.t)).slice(-4)).toEqual(['closed', 'reopened', 'broadcast', 'thread_reopened']);
+  });
+
   it('a claim whose line in the log can not be written is no claim: the request is still free, and the second press takes it', async () => {
     const pro = randomUUID(), { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     expect(await refusing('claimed', ticketId, () => triage.claimResult(ticketId, pro))).toBe('error');

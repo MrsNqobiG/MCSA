@@ -8108,7 +8108,7 @@ GUARD: `tests/unit/triage-routing.test.ts`
 - His message now waits its turn on his request, as a gentle message already did: moments, not measured under load.
 
 **DEFECT (found by the helper session, L847; the same on `main`):** a message in a conversation he had ended, or on a request the team had closed, was saved in one step and the reopening in the next. If the second step failed he saw an error; his second press found the message there and said it went. The conversation stayed closed and the professional was never told. **Where the team had closed the request, nobody on call was alerted at all.**
-**FIX (`care.ts`, `triage.ts`):** the message, the request and the conversation are saved together or not at all, under the lock on his request. A failure is an error and nothing is kept, so his second press does all of it. Two presses at once are still one message and one notice.
+**FIX (`care.ts`, `triage.ts`):** the message, the request and the conversation are saved together or not at all, under the lock on his request. A failure is an error and nothing is kept, so his second press does all of it. Two presses at once are still one message and one notice. The log's lines are timed as they are written, so a message that waited behind the team's closing reads "closed", then "reopened".
 GUARD: `tests/tier1/half-saved.test.ts`
 
 ### F292 — A request could be claimed with no line in the log saying who took it (26 Dec 2026)

@@ -8755,3 +8755,12 @@ GUARD: `tests/e2e/post-offline.spec.ts`
 - **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
 - No assertion changed. Both files as they stand, ten times over: 80 of 80.
 GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`
+
+### L1091 — a test wrote over the app's own note, so a log-out sometimes looked unfinished (27 Dec 2026)
+**Limits first:** Chromium was not run for this change (the note is written in Firefox only). Test only; no app change, no longer wait, no check loosened.
+- Run at `85e14595`: the same moment forced fails 3 of 3 with the old helper and passes 3 of 3 with this one (Firefox); the test itself 40 of 40 (Firefox); the whole file 53 of 53 in Firefox 53 of 53 in WebKit and 53 of 53 in mobile Safari.
+- The test at line 354 ("the first thing he ever keeps") fails for the same cause: GitHub's Firefox once at `9361554e`; here 1 of 60 at `cba102d6` and 1 of 60 at `9361554e` with the old helper, 0 of 60 and 0 of 60 with this one. Forced at `9361554e`: old helper 2 of 2 fail, this one 3 of 3 pass (runs where Home was left before the store existed are not counted: 1 and 3).
+- FINDING: `slow-log-out.spec.ts` (F279, "he saves in one tab") failed in PR 162's Firefox run, still owed after 15 s. Here: `cba102d6` 1 of 80 failed, `3cb269b9` 0 of 80; a longer-looking copy on `cba102d6` 2 of 120.
+- Cause: the test left Home while Firefox was still opening `mcsa-queue`. The app noted that for the tab; the test's `leftOpen()` then replaced the note with its own. The queue was deleted instead of emptied, and the delete waited for the dead page (not over after 62 s, nor 20 s after the app was opened again).
+- Now `leftOpen()` adds to the note, as the app does.
+GUARD: `tests/e2e/slow-log-out.spec.ts`

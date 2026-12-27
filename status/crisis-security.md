@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026 (cloud session) — gate 2 = BLOCK on both branches; fixes written, checks before gate 3
+- **Limits first:** nothing of mine is gated clean, pushed or merged. Gate 2 said **BLOCK** on both: `wip/field-key-rotation-main` (L942) 63 findings, `claude/session-lookup-honest` (L941, L943, L945, L946, L948, L949) 70. Fixes are committed locally only. Firefox cannot run here.
+- Sign-in branch after the fixes: 3,497 tests passed; audits 27 of 27; type check passes; scanner finds nothing new; Chromium 27 of 28 (the one was the test's own page, rewritten, rerun pending). Mutation, coverage, phone Chrome and WebKit still to run.
+- Key branch: 3,327 tests passed before the last test edits; mutation running (parts so far: 100, 95.2, 91.8, and one 90.7 with a test added since).
+- **Operator, open:** may the key-change tool skip the staff reading limit, always logged and alerting (I recommend yes)? Do you accept the four stuck-request steps (5 min, 30 min, 2 h, 1 day), and who watches the monitor at night, since that incident calls nobody? May the phone keep one small mark that somebody logged out here (`mcsa.outmark.v1`)?
+- **Clinician, open:** what the on-call professional is told when a kept request's age is not known; the lines `ticketNotTaken`, `ticketNotSure`, `ticketNotSaved`; how long a request may wait under his name while our server can't check who he is, before it goes to the team without it (today: no limit).
+- **Lawyer, open:** is the nameless "a help request has waited 5 minutes" line personal or health information, and must the notice mention it?
+
 # Crisis and security: 27 Dec 2026, 05:05 UTC (cloud session) — gate 2 running on both branches
 - **Limits first:** nothing of mine is gated clean, pushed or merged. Both first gates said BLOCK (67 and 87); fixes written. Firefox was not run (it cannot run here).
 - `claude/session-lookup-honest` (L941, L943, L945, L946, L948) and `wip/field-key-rotation-main` (L942), both on main `f873c290`. Full tests 3,386 and 3,312 passed, 0 failed; audits 27 of 27 on each; type check passes; three browser projects passed earlier.

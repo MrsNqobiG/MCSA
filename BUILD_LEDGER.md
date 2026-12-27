@@ -8069,6 +8069,18 @@ GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 **ALSO (a test only):** `slow-log-out.spec.ts`, "named him nowhere", failed once in WebKit. Messages loads itself again once it knows whose phone it is, and that crossed the test's own step to the journal. It is the same without this change (2 of 40 there). The test now goes to the journal again; what it checks is unchanged. 20 of 20 with and without the change.
 GUARD: `tests/e2e/just-joined-hint.spec.ts`
 
+### F315 — A man who joined quickly on a shared phone was put back on the first screen (27 Dec)
+
+**Limits first:** checked with synthetic men in browsers, not on a real shared phone. The old request was still gone unsent and never shown to him: this was a lost step, not a leak.
+
+**DEFECT:** one run of 380 in Chromium put the next man back on the first screen while he was joining (`log-out-help-closed.spec.ts`). A log-out stopped for a request for a person is finished later by the app's own first page, once MCSA says nobody is signed in. That page kept its note of whose page it was. The note lives on when he goes to the story without a reload, so a store that answered late took him for the man who had left, and sent him to `/`. Made late on purpose it happened 6 times of 6 without F300 and F304 (31ee55c1), so it is older than they are; main has the same lines, by reading.
+
+**Now:** the page forgets the man who left in the same step that clears him, and so do the stores it has open (`mcsa:cleared`). Nothing else about a log-out changes: a log-out in another tab still takes a page away from whoever is reading it.
+
+**Checks:** red 4 of 4 without the fix, 16 of 16 with it (Chromium).
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answer 0.7 and 2.5 seconds late while he joins)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

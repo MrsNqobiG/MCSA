@@ -8464,3 +8464,9 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/not-him-log-out.te
 - **DEFECT (test):** "Not sent" shows before the swap of his copy is over, and the end of the swap sends the marked request at once. The test could turn the signal back on before that try, or start listening after the answer, so in WebKit it failed 3 times in 40.
 - **FIX (written by the Crisis builder):** it waits until the page's own marked tries have failed before the signal is back. It also now checks that the server answers once and keeps the request with no name on it.
 GUARD: `tests/e2e/not-him-log-out.spec.ts`
+
+## L885 — a call to a function that is gone always fails the type check (27 Dec 2026)
+**Limits first:** only what svelte-check can see: a name built at run time, or on a value typed `any`, still gets past.
+- NEAR-MISS, found before it happened: the log-out work is to replace `phoneMark()` in `private-store.js`, and later branches add new calls to it on other lines. Git can join those without a clash. Taking the function away on purpose, with one call left, passed the type check and all 2,403 unit tests on the batch 3 rework: that branch has 16 errors fewer than its baseline, so one new one is let off.
+- **Fix:** a name, file or export that isn't there fails `type-ratchet` whatever the totals are. There are none today.
+GUARD: `scripts/audit/type-ratchet.mjs`, `tests/unit/unknown-names.test.ts`

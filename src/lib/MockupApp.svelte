@@ -341,7 +341,7 @@ import { createRequestWatch } from './request-watch.js';
     // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
     whenSessionKnown: whenKnown,
     // L309: the check failed (no signal) and the hint says someone was signed in on this phone
-    hintedOffline: () => !signedIn && hinted, loadOlder, loadFeed: async () => {
+    hintedOffline: () => !signedIn && hinted, noAnswer: () => !signedIn && sessionFailed, loadOlder, loadFeed: async () => {
       if (logic.state.x_feed === 'again') return;
       logic.setState({ x_feed: 'again' });
       if (!signedIn) { again(); return; }

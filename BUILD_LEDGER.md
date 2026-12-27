@@ -8179,6 +8179,20 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 **FIX:** the queue says which copy was answered. If he has said it isn't him and that copy had no mark, its answer changes nothing: the marked request still goes, with the same reference, so there is still one request.
 GUARD: `tests/unit/help-queue-answer.test.ts`, `tests/e2e/not-him-log-out.spec.ts`
 
+### F290 — A page left open kept his things after a log-out in another tab, or said "Saved" when nothing was (26 Dec 2026)
+**Limits first:**
+- **⟦CLINICIAN-UNSIGNED⟧ A new place for existing words, for the clinician's list:** with no signal, on a phone where nobody is known, "I'm not safe" now shows the numbers and also "Not sent: no connection, and this phone could not keep it. Please use a number above now." No line stood there before.
+- A request made after a log-out this page did not hear, with no signal, is kept nowhere: if he closes the page before signal is back, it is gone. He is told so. (On the operator's and clinician's list.)
+- A phone that can't keep a marker (full, or storage is blocked) can't tell a log-out: there it behaves as before.
+- The slow phone is made on purpose in the tests. No real phone was tried.
+
+**DEFECT:** `enqueue()` did not know about a log-out in another tab that this page had not heard. With no signal he was told "Saved on this phone" where nothing was kept, or a copy stayed on the cleared phone. His request for a person, a check-in and a consent alike.
+**FIX (`src/lib/offline-queue.js`):** the phone's marker is asked before the queue opens, after, and once more after the write; a copy written as the log-out came is taken out again. Nothing kept is never called "saved": the lines that say so were there already.
+- **Refusing his own copy by mistake is the worse fault.** A marker that is gone means a log-out. Another one means it only if somebody else, or nobody, is now the man on this phone: two tabs of his can each have made the first marker, or he is back himself. My first version took that for a log-out; its test failed in Chromium and Firefox.
+- The first version also left the copy in the queue when the log-out came during the write (19 of 20 in WebKit, `not-him-log-out.spec.ts`). Now 20 of 20 pass there.
+- His live request is never delayed or refused: with signal it goes at once, without a name. No wait before the numbers, no marker made here, no migration, no dependency.
+GUARD: `tests/e2e/kept-after-log-out.spec.ts`, `tests/e2e/not-him-log-out.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

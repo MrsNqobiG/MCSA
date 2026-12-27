@@ -21,7 +21,7 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-import { QUEUE as DB, SPARE, makeMark, markNow, openedAt, opening, settled, tagOf as manTag, unchanged, wipeDb } from './private-wipe.js';
+import { QUEUE as DB, SPARE, cookieMan, makeMark, markNow, openedAt, opening, settled, tagOf as manTag, unchanged, whose, wipeDb } from './private-wipe.js';
 
 const ITEMS = 'items';
 const KEYS = 'keys';
@@ -152,7 +152,8 @@ async function tagOf(db, handle) {
  */
 export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
-  const life = makeMark(), db = await open();
+  const life = makeMark(); pageOf = { man: ownerOf(handle), life };
+  const db = await open();
   try {
     const was = await openedAt(db);
     if (markNow() !== life) throw new Error('logged out meanwhile'); // before the tag: its key would be written too
@@ -177,6 +178,17 @@ export async function signedInHint() {
   } catch { return false; }
 }
 
+/** the man this page last heard is signed in, and the phone's marker then. @type {{ man: string, life: string | null }} */
+let pageOf = { man: '', life: null };
+/** He has logged out in another tab since the marker was `life`. Gone: yes. Another one: two tabs of his may each have made the first, or he is back
+ *  himself; refusing his own copy is the worse fault, so then it counts who is here now. @param {string | null} life @param {string} man */
+async function loggedOut(life, man) {
+  const now = markNow();
+  if (!life || now === life) return false;
+  if (!now || !man) return true;
+  const w = whose(); return (cookieMan() ?? w.men[w.now]) !== await manTag(man);
+}
+
 /**
  * Keep one write on the phone, encrypted. Refuses any path not in QUEUEABLE, and any write with no owner.
  * L309: with no owner known (no signal at start-up), ONLY his help request may be kept, and only under the hint's tag;
@@ -188,9 +200,14 @@ export async function enqueue(path, body, owner, opts = {}) {
   if (!QUEUEABLE.includes(path)) throw new Error('not queueable: ' + path);
   const byHint = !ownerOf(owner) && opts.hinted === true && path === '/api/crisis/tickets';
   if (!ownerOf(owner) && !byHint) throw new Error('not queueable without an owner');
+  // he logged out in another tab: the phone was told to be cleared, and nothing of his is kept on it. The marker goes at every log-out before any store
+  // does. None seen before proves nothing, so then only a man this page knows can be checked (pageOf)
+  const life = markNow(), man = ownerOf(owner);
+  if (await loggedOut(man && man === pageOf.man ? pageOf.life : null, man)) throw new Error('logged out meanwhile');
   const db = await open();
   try {
     const was = await openedAt(db);
+    if (await loggedOut(life, man)) throw new Error('logged out meanwhile');
     /** @type {{ owner?: string, ownerTag?: string }} */
     let who = { owner: ownerOf(owner) };
     if (byHint) {
@@ -201,9 +218,14 @@ export async function enqueue(path, body, owner, opts = {}) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now() }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
+    if (await loggedOut(life, man)) throw new Error('logged out meanwhile'); // asked last thing before the write
     const tx = db.transaction([ITEMS, KEYS], 'readwrite');
     await unchanged(tx, was); // he logged out in another tab: this one's words are not kept after it
-    await done(tx.objectStore(ITEMS).add({ iv, ct }));
+    const id = await done(tx.objectStore(ITEMS).add({ iv, ct }));
+    if (await loggedOut(life, man)) { // it came as this was written: the copy is taken out again, and never called "saved"
+      await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
+      throw new Error('logged out meanwhile');
+    }
   } finally {
     db.close();
   }

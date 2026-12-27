@@ -861,7 +861,7 @@ export function wire(logic, host) {
         host.whenSessionKnown(() => {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
-          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notSaved' }); return; } // no signal, and nobody known here: nothing goes, so he is told
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) raise(undefined, true);
           else logic.setState({ x_askNow: 'asking' });

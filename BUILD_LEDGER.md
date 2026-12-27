@@ -8069,7 +8069,7 @@ GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tool
 GUARD: `tests/unit/every-answer.test.ts`, `tests/e2e/session-lookup.spec.ts`.
 
 ## L943 — An expert keeps sight of the man he holds; a corrected help card arrives at the next open (27 Dec, crisis builder)
-**Limits first:** the old card is shown once more before the corrected one; each open of `/help` costs one short "not changed" answer.
+**Limits first:** the old card is shown once more before the corrected one; each open of `/help` costs one short "not changed" answer. Below 91 on one part: the top of the expert page scores 85.7; what is left is the text BEGIN and ROLLBACK of a transaction and a default of 1.
 **DEFECTS:** (1) one failed read took the whole expert page down, with the request he held. Each part now fails alone, says so, never guesses, and is counted on the monitor. (2) The phone checked the help card through the browser's day-old copy, and could stop before the new one was stored. (3) The card, shown for another page, could be kept there by the browser.
 GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/tier1/sw-stall.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.
 

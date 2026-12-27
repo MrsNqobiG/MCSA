@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openGate } from './gate';
 import pg from 'pg';
+import { homeStillNaming, homeThatKnowsHim, naming, phoneHas, slowNaming } from './phone-has';
 
 /**
  * F30 (N9, N10, N37, MS-12, MS-14): with no signal a man can still block, mute and report. It is kept on his phone, says it
@@ -13,13 +14,6 @@ test.afterAll(async () => { await sql.end(); });
 const db = async (page: Page) => (await (await page.request.get('/api/health')).json()).accounts;
 const name = (p: string) => p + Math.random().toString(36).slice(2, 10);
 const send = (page: Page, url: string, body: unknown) => page.evaluate(async ([u, b]) => { const r = await fetch(u as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json() }; }, [url, body] as const);
-/** F80: the first Home on a phone asks the server who he is, and only after that answer can the phone keep things for him. "Network
- *  quiet" came before that question was even sent on a slow machine (CI's Firefox), so these tests wait for the answer itself. */
-async function homeThatKnowsHim(page: Page) {
-  const named = page.waitForResponse((r) => r.url().includes('/api/dm/receipts') && r.ok());
-  await page.goto('/?screen=home');
-  await named;
-}
 async function signup(page: Page, handle: string) {
   await page.goto('/help');
   expect((await send(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] })).status).toBe(200);
@@ -158,25 +152,35 @@ test('the first time on this phone, he reports a post from Home with no signal: 
   await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
 });
 
-test('G81: the same on a slow phone that is still finding out whose it is: it is kept, and goes', async ({ page, browser }) => {
+for (const before of ['nobody else', 'another man'] as const) test(`G81: the same on a slow phone that is still finding out whose it is, with ${before} on it before: it is kept as his, and goes as his`, async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
-  const me = name('pf_'), bro = name('pg_'), words = 'to report ' + name('');
+  const me = name('pf_'), bro = name('pg_'), last = name('pl_'), words = 'to report ' + name('');
   const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
   const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
+  // his own copy of Home is still here, and he never logged out. (With a report of his waiting, Home shows nothing until the phone knows who is here.)
+  if (before === 'another man') { await signup(page, last); await homeThatKnowsHim(page); await page.goto('about:blank'); await page.context().clearCookies(); }
   await signup(page, me);
-  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 1500)); return real(...a); }; });
-  await homeThatKnowsHim(page); // L776: that answer first; the slow part of his phone comes after it
+  await slowNaming(page, 6000);
+  await homeStillNaming(page);
   const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
   await expect(post).toBeVisible();
-  await page.waitForLoadState('networkidle');
   await page.route('**/api/**', (r) => r.abort());
   await post.getByRole('button', { name: 'Report', exact: true }).click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  expect(await naming(page), 'the phone was still finding out whose it is when it kept the report').toBeGreaterThan(0);
+  const then = await phoneHas(page);
+  expect(then.filter((r) => r.kind === 'report')).toEqual([{ kind: 'report', who: me }]);
+  expect(then.some((r) => r.who === last), 'what the other man left is still here at that moment').toBe(before === 'another man');
   expect(await reports(me)).toHaveLength(0);
+  // once it knows, his is still there and the other man's things are not
+  await expect.poll(() => naming(page), { timeout: 30_000 }).toBe(0);
+  await expect.poll(async () => (await phoneHas(page)).filter((r) => r.who !== me)).toEqual([]);
+  expect((await phoneHas(page)).filter((r) => r.kind === 'report')).toEqual([{ kind: 'report', who: me }]);
   await page.unroute('**/api/**');
   await page.goto('/goals');
-  await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
+  await expect.poll(async () => (await reports(me)).map((r) => r.target_ref), { timeout: 30_000 }).toEqual([id]);
+  expect(await reports(last), 'nothing goes as the man before him').toHaveLength(0);
 });
 
 test('the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts', async ({ page, browser }) => {

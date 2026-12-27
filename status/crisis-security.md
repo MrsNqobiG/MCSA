@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026, about 20:25 UTC: carried on; gate 5 on L942 running
+- **Limits first:** nothing of mine is gated clean yet; no pull request, no merge. Firefox can't run here.
+- **The backup was already pushed** (the operator typed "Push as WIP" in my session) and is kept up to date. Main `62171293` is merged into all three branches.
+- **104 against 103 notes:** a test fault, not the page. With the "already told" record unavailable the page counts every lost note, and another test file had left one that was told. Fixed.
+- **L942:** full run on the merged state 3,577 passed, 0 failed; audits 27 of 27; type check passes; browsers running; gate 5 started.
+- **Sign-in branch:** joining it with N20 ("I'm not him") showed one gap: while the server couldn't check who is signed in, a request he says is not his was held back for a name. It now goes at once without one. 263 touched tests passed; full run, browsers and gate 3 to come.
+- **L951:** merged on top, its 29 tests pass; the rest to come.
+
 # Crisis and security: 27 Dec 2026, evening: backup PUSHED, still paused (older cloud session)
 - **Limits first:** a backup only. None of the three is gated clean; no pull request, no merge. L942's full run has one failing test (`tests/tier1/contact.test.ts`).
 - The operator answered in my own session: "Push as WIP". Secret-scan OK on each just before its push; no force-push.

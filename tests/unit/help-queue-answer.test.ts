@@ -68,3 +68,15 @@ it('F305: a phone that never kept it: unanswered, and no log-out took it', async
   const x = createHelpRequester({ enqueue: async () => { throw new Error('logged out'); }, removeQueued: async () => {}, setState: () => {}, fetchImpl: (async () => { throw new Error('no signal'); }) as unknown as typeof fetch });
   await x.start(); x.keptIsGone(); expect(x.unanswered()).toBe(true); expect(x.taken()).toBe(false); x.cancel();
 });
+
+it.each([
+  ['the same man is still here', 'a', 'a', '', undefined], ['the phone has not named anybody again yet', 'a', '', '', undefined], ['another man is here', 'a', 'b', '', true],
+  ['nobody was named, and now somebody is', '', 'b', '', true], ['the page knows his name: MCSA compares it itself', 'a', 'b', 'a_man', undefined]
+])('F307: pressed with no signal, then it is sent: %s', async (_, before, after, handle, marked) => {
+  let here = before, signal = false; const sent: (Body & { pageHandle?: string; askedNow?: boolean })[] = [], kept: Body[] = [];
+  const r = createHelpRequester({ enqueue: async (_: string, b: Body) => { kept.push(b); }, removeQueued: async () => { kept.length = 0; }, setState: () => {}, pageHandle: () => handle, whoIsHere: () => here,
+    fetchImpl: (async (_: string, o: { body: string }) => { if (!signal) throw new Error('no signal'); sent.push(JSON.parse(o.body)); return new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }); }) as unknown as typeof fetch });
+  await r.start({ askedNow: true }); expect(kept).toHaveLength(1); const bodies = [...kept], ref = r.ref(); here = after; signal = true; await backOnline();
+  expect(sent).toHaveLength(1); expect(sent[0].clientRef).toBe(ref); expect(sent[0].notHim).toBe(marked); for (const x of [before, after]) if (x) expect(Object.values({ ...sent[0], ...bodies[0] }), 'the hash stays in this page').not.toContain(x); expect(sent[0].pageHandle).toBe(handle || undefined);
+  expect(sent[0].askedNow, 'a yes given for that man is not sent as the next one\'s').toBe(marked ? undefined : true); expect(kept).toEqual([]); r.cancel();
+});

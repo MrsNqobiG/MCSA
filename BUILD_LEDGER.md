@@ -8523,15 +8523,17 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answe
 
 ### F316 — A log-out he had asked for was called off, unread, when he went to another page (27 Dec)
 
-**Limits first:** checked with synthetic men in browser engines, not on a real phone. An iPhone doesn't say that a page will be left; there it is judged by time, so if the next page takes longer than two seconds to come, the log-out is still called off as before. Phones already in this state are not cleared: they can't be told apart from a man who read the message and chose not to log out again. For the operator.
+**Limits first:** checked with synthetic men in browser engines, not on a real phone. An iPhone doesn't say that a page will be left; there it is judged by time, so if the next page takes longer than two seconds to come, the log-out is still called off as before. The other way round: a man who sees "nothing was deleted from this phone" and leaves within two seconds has the log-out he asked for finished on the next page, so his records do go. For the operator to know. Phones already in this state are not cleared: they can't be told apart from a man who read the message and chose not to log out again. For the operator.
 
 **DEFECT (in main):** he confirmed a log-out and asked for a person on HELP meanwhile, so it waited; MCSA had ended his sign-in. The app was opened again and somebody went to another page before MCSA answered. Safari and Firefox cut that question off, the page took it for "no signal", and called the log-out off with a message on a page that was going. Nothing was ever cleared: his journal, check-ins and messages stayed on the phone, and his journal could be opened by whoever held it, without signing in. On main (cba102d6) 4 of 4 in WebKit, 4 of 4 in Firefox, 0 of 4 in Chromium.
 
 **Now:** on a page that is being left, that is not "no signal": the log-out stays owed and the next page finishes it, or tells him there. With no signal on a page he can read, nothing changes: he is told, and nothing is deleted. His request for a person stays on the phone for him alone, as before.
 
+**A tap on a number is not leaving.** Chromium and Firefox say "this page will be left" for a tel: or sms: link too, and then it stays; the first version (171f23ab) believed that for good, and a real "no signal" after it was never told. Found by the supervisor's question. It now counts for one second: when a page really is left, the question is cut off within 0.05 seconds (measured). Safari cuts the question off at such a tap without saying anything, and he is told, on a page he can read.
+
 **Not changed, for the operator:** a sign-in that simply ends also leaves the journal readable on that phone (F37's design, still "OPERATOR TO CONFIRM").
 
-GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true")
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 in Chromium and Firefox)
 
 ### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
 

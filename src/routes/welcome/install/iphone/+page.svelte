@@ -2,7 +2,7 @@
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReadAloud from '$lib/ReadAloud.svelte';
@@ -10,7 +10,13 @@
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on02;
-  const alreadyInstalled = $derived(page.url.searchParams.get('state') === 'installed');
+  let alreadyInstalled = $state(false);
+  onMount(() => { alreadyInstalled = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true; }); // opened from the icon itself
+  /** back to where he was; the link itself goes to the start, for a page opened by its address or with no JavaScript */
+  function gotIt(e: MouseEvent) {
+    if (!document.referrer.startsWith(location.origin + '/') || history.length < 2) return;
+    e.preventDefault(); history.back();
+  }
 
   const lines = [...copy.steps.map((s) => `Step ${s.number}: ${s.title}. ${s.detail}`), copy.whyLine];
 </script>
@@ -25,7 +31,7 @@
     {#if alreadyInstalled}
       <section class="panel" role="status">
         <p><strong>{copy.installedNotice}</strong></p>
-        <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload onclick={gotIt}>{copy.gotItLabel}</a>
       </section>
     {:else}
       <ol class="steps">
@@ -47,7 +53,7 @@
 
       <div class="acts">
         <ReadAloud {lines} label="Read steps aloud" action="on02.readAloud"/>
-        <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload onclick={gotIt}>{copy.gotItLabel}</a>
       </div>
     {/if}
   </main>

@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 158 |
-| partly works | 87 |
+| works (checked) | 161 |
+| partly works | 84 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 16 | 16 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 19 | 13 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -43,7 +43,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | ON-01 | Install prompt | [D] changed | works (checked) | set by hand | /welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026) — F29: offered on Home from the second visit, once a visit; "Not now" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone |
-| ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-02 | Add to home screen on iPhone | [P] changed | works (checked) | set by hand | /welcome/install/iphone — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105; not tried on a real iPhone |
 | ON-03 | Getting your phone ready | [P] keep | works (checked) | set by hand | /welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026) — F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part |
 | N1 | Splash / app start | [P] changed | partly works | set by hand | static/manifest.webmanifest — the phone shows its own start picture from the app name and icon; no splash page of ours, so nothing delays help |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -54,19 +54,19 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
 | N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; the guidance waits for a clinician |
-| ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
+| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page |
+| ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-29 | Make it work better for me | [D] NEW | partly works | set by hand | /welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them |
 | ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |
 | ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
-| ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
+| ON-08 | Make it easier to read and hear | [D] changed | works (checked) | set by hand | /welcome/access — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: the app’s one accessibility panel, reached from joining and back |
 | ON-09 | Privacy and safety on this phone | [D] changed | partly works | set by hand | /welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026) — L1103: the PIN half works; quick exit is the Crisis builder's and not built |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-10 | Making your avatar | [P] keep | demo only | set by hand | /avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — says plainly that nothing is drawn; no picture maker exists (section 12.3) |
 | ON-11 | Pick your avatar | [D] keep | partly works | set by hand | /avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more' |
-| ON-12 | Ready-made avatars | [D] keep | partly works | set by hand | /avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — real save via /api/profile/avatar (e2e mocks 401/500); placeholder art |
+| ON-12 | Ready-made avatars | [D] keep | works (checked) | set by hand | /avatar/gallery — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: saved and read back on a second phone; the ten pictures of the repo, as placeholder art |
 | ON-13 | Pick your scene | [D] keep | works (checked) | set by hand | /avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays |
 | N2 | Pick your handle and passphrase | [B] changed | partly works | set by hand | the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — asked when he joins, not at his first post, booking or crew |
 | N3 | Your spare keys (recovery codes) | [B] keep | partly works | set by hand | the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — the codes are shown once and can be confirmed; Copy all and read-aloud not checked |

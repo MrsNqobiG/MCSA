@@ -1,13 +1,13 @@
 <!-- ON-32 For the people who love him (public page; Batch 03, reviewed 19 Dec 2026). No account, nothing stored, no
      sign-up asked. ⟦COPY-UNREVIEWED⟧ — the copy lives here, not in config/onboarding.v0.json, because that file's on32
      block (another review group) carries claims we cannot source.
-     Removed from Gemini's version: the Crisis team's PlainNumbersBlock (replaced by the plain link to /help); the
-     "how to notice and how to talk" guidance (clinical advice marked ⟦CLINICIAN-UNSIGNED⟧ — not shown to the public
-     until a clinician signs it; listed for the operator); the read-aloud of that guidance; "free, sponsor-funded
+     How to notice and how to talk: ⟦CLINICIAN-UNSIGNED⟧, shown as a draft (L1105; the operator's order of 27 Dec).
+     Removed from Gemini's version: the Crisis team's PlainNumbersBlock (replaced by the plain link to /help); "free, sponsor-funded
      sessions" and "MCSA never reports on him" (not sourced); a "shared" message shown even when sharing failed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import FamilyGuidance from '$lib/look/FamilyGuidance.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
 
   let mounted = $state(false);
@@ -47,6 +47,8 @@
       <h2 id="on32-danger-h">If he might be in danger right now</h2>
       <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
     </section>
+
+    <FamilyGuidance parts={['notice', 'urgent', 'talk', 'you']} />
 
     <section class="panel" aria-labelledby="on32-what-h">
       <h2 id="on32-what-h">What Men's Conference SA is</h2>

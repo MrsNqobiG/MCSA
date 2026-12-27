@@ -1,0 +1,40 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ ON-06 and ON-32 (L1105). Shown as draft until a clinician signs docs/quality/signoff/items/clinician/ON-06.md and ON-32.md. No numbers live here.",
+  "draft": "Draft advice. A clinician has not checked it yet.",
+  "readLabel": "Read this aloud",
+  "talk": {
+    "heading": "How to talk to him",
+    "lines": [
+      "Pick a quiet moment. Side by side is easier for many men: driving, walking or cooking.",
+      "Say what you've seen, not what you think is wrong. \"You've been quiet lately, and I'm worried about you.\"",
+      "Then listen for longer than you talk. You don't have to fix it.",
+      "If he won't talk, leave the door open. \"I'm here when you want to.\" Ask again another day."
+    ]
+  },
+  "notice": {
+    "heading": "What you may notice",
+    "lines": [
+      "He has gone quiet, or stays away from people he used to see.",
+      "He sleeps, eats or drinks much more, or much less, than he used to.",
+      "He is angry or on edge more than is like him.",
+      "He has stopped doing things he used to enjoy."
+    ]
+  },
+  "urgent": {
+    "heading": "Don't wait on these",
+    "lines": [
+      "He talks about dying, says people would be better off without him, gives away things he cares about, or says goodbye.",
+      "Ask him straight: \"Are you thinking about ending your life?\" Asking shows him that you can hear the answer.",
+      "If he says yes, or you're not sure, stay with him if it's safe, and use the help numbers now.",
+      "Don't promise to keep it secret."
+    ]
+  },
+  "you": {
+    "heading": "You matter too",
+    "lines": [
+      "What he does is not your fault, and you don't have to carry it alone. Talk to someone you trust.",
+      "If he hurts you or frightens you, your safety comes first. The help numbers are for you too."
+    ]
+  }
+}

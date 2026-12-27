@@ -99,6 +99,6 @@ test('ON-32 For the people who love him: help link plain, share reports what rea
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
   });
   await page.locator('[data-action="on32.share"]').click();
-  await expect(page.getByRole('status')).toContainText("can't share from here");
+  await expect(page.getByRole('status').filter({ hasText: "can't share from here" })).toBeVisible(); // the read-aloud control has a status line of its own
   expect(writes).toEqual([]);
 });

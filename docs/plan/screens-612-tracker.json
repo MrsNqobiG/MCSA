@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 158,
-    "partly": 87,
+    "works": 161,
+    "partly": 84,
     "demo": 231,
     "listed-built": 8,
     "code+test": 14,
@@ -33,10 +33,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/welcome/install/iphone — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1105; not tried on a real iPhone"
     },
     {
       "code": "ON-03",
@@ -156,8 +156,8 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "linked from the landing; the guidance waits for a clinician"
+      "evidence": "/welcome/someone-else — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page"
     },
     {
       "code": "ON-32",
@@ -167,8 +167,8 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "family guidance removed until a clinician signs it"
+      "evidence": "/for-family — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page"
     },
     {
       "code": "A2",
@@ -231,10 +231,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reuses AccessSettings"
+      "evidence": "/welcome/access — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1105: the app’s one accessibility panel, reached from joining and back"
     },
     {
       "code": "ON-09",
@@ -286,10 +286,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
+      "evidence": "/avatar/gallery — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1105: saved and read back on a second phone; the ten pictures of the repo, as placeholder art"
     },
     {
       "code": "ON-13",

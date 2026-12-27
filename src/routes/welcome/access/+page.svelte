@@ -21,6 +21,7 @@
 <LookPage>
   <main class="on08" data-screen-code="ON-08">
     <AccessSettings onDone={done} first={true} />
+    <p class="skip"><a href="/settings/language">Choose a language</a></p>
     <p class="skip"><a href={backTarget}>Skip, I'm fine</a></p>
   </main>
 </LookPage>

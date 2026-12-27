@@ -8170,6 +8170,16 @@ Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse w
 **FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
 GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
 
+### F319 — His private pages are hidden once his sign-in has ended (27 Dec)
+
+**Limits first:** needs F320 beside it (what a browser puts back in a box). The operator chose "Only with signal", so with no signal, or with the phone's data switched off, whoever holds the phone can still open them. It hides, it does not lock: the key is on the phone. His page can show for the moment until MCSA answers. On a phone where a man's sign-in has ended and he did not log out, another man who isn't signed in can't use these pages either until somebody signs in. "Beside this page" is a new tab: in the app on an iPhone's home screen that may open in place, and then only the journal's own draft is kept (F13); not tried on a phone. Words COPY-UNREVIEWED.
+
+**Before:** a sign-in ends after 12 hours by itself, and nothing was hidden: on main his journal opened for whoever held the phone, with signal and without (seen, 27 Dec).
+
+**Now:** the journal, goals, plans, courses, challenges, look back, patterns and check-in week ask MCSA who is signed in, as they open, when signal returns and when he comes back to them. Only a real "nobody" hides them: "Sign in to see this page", with the help route first and never whose page it is. The page stays as it is behind it: he signs in and it is back, with what he was typing. Another man who signs in never gets it. A man who has never signed in is not asked about, and keeps what he writes. Messages and Home already did this (F31, F32). F310 was not needed.
+
+GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (every page that reads a private store must be on the list, or say why not)
+
 ### F320 — What a man was still typing came back for the next man (27 Dec)
 
 **Limits first:** a page the browser kept whole was tested with the browser's own event made by the test, because this tool turns that feature off; a closed tab opened again, and a browser restored after closing, can't be driven here: both need a person with a real phone. If a phone blocks storage nobody can be told apart: words put back are emptied, and he loses his own too. An ended sign-in is noticed only once MCSA answers; without signal his words stay up to 12 hours after he typed them ("Only with signal"). A box that opens only after a press (goals, a private message, the check-in) is not filled by a browser; seen on two such pages, read for the rest. Staff who log in as the same person get their own words back.

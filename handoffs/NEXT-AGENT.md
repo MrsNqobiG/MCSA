@@ -2,6 +2,13 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 0000000000000000000000. THE PAUSE HAS ENDED FOR EVERYONE, 27 Dec 2026, about 20:00 UTC (wins over everything below)
+**The operator, passed on by the parent session: "continue all sessions".** All eight builders are told to carry on (each one's own answer still to be seen); the parent restarts the look fork. Weekly usage 88%: no long run after 91%, save at 92%, stop at 94%, carry on after the reset at 22:00 UTC.
+- **Main is `62171293`** (batch 1 merged at 19:54 UTC on the operator's own yes).
+- **The standing merge yes applies again on its same terms:** batches 2 to 4 (4 with PR 142) and S1 to S4, each only when every check is green and the supervisor has read all of it; back to the operator if anything new touches help, consent or privacy, or a check would be loosened. Batch 4 goes in WITHOUT F306 (`gemini/parked-batch-4b` a3381d98; 2f712ac4 is the form with it) unless the operator says yes to F306.
+- **Each still its own yes:** F316, F317, "Only with signal", crisis batch 5, PRs 114, 117, 128, 153, smaller-pages, reports-leave-distress, moderator-area, D3, the two-tab repair, the full build, the fork's newer screens.
+- **Older Crisis's three branches are still only on its machine;** it waits for the operator's yes typed in its own chat.
+
 ## 000000000000000000000. PAUSED AGAIN, 27 Dec 2026, about 18:50 UTC; two builders restarted by the operator (wins over everything below)
 **The operator, passed on by the parent session: "pause".** Nothing restarts until the operator says so; the new week at 22:00 UTC is not a go-ahead. No merges while paused, even if green.
 - **Restarted, by their own account of what the operator typed in their own chats (19:45 UTC):** the CI builder ("Carry on": batches 2, 3 and 4 only) and the full build. **Still paused:** Helper 1, Helper 2, older Crisis, Screens, the generator. The parent tells the look fork itself.

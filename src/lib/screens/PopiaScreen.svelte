@@ -5,7 +5,7 @@
 <script>
   import { onMount } from 'svelte';
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
   // G68: a tick or Agree tapped before the app has started was lost, so they wait. The help button below never does.
   let ready = $state(false);

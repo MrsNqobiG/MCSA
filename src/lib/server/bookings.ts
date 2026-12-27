@@ -3,6 +3,7 @@ import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { bookable, openToMen } from './expert-pause';
 import { closedTimes, openThen } from './expert-hours';
+import { takesHim } from './case-cap';
 import timeCfg from '../../../config/bookings.v0.json';
 
 /**
@@ -49,6 +50,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   if ((await op.query('SELECT 1 FROM operational.expert_profiles WHERE account_id = $1 AND NOT ($2 = ANY(session_modes))', [ex.id, slot.mode])).rowCount) return { ok: false, reason: 'bad_mode' }; // F167: he doesn't hold sessions that way
   const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n; // F21: one nobody answered in time no longer blocks him
   if (open >= 3) return { ok: false, reason: 'too_many_open' };
+  if (!(await takesHim(ex.id, memberId))) return { ok: false, reason: 'not_open' }; // F343: he has as many men in hand as he may
   // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
   let rows: { id: string }[];
   try {
@@ -224,7 +226,7 @@ export type AvailDay = { dow: string; d: string; date: string; times: { time: st
  * to next week, so the screen must not offer it), or when he doesn't hold sessions at that hour (F340). Every other time
  * is offered. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
  */
-export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
+export async function availability(expertHandle: string, now: Date = new Date(), memberId?: string): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
   const op = getPool('operational');
   const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
@@ -236,7 +238,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
   const taken = new Set((await op.query(
     `SELECT starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND starts_at >= $2 AND starts_at < $3`,
     [ex.id, from, until])).rows.map((r) => (r.starts_at as Date).getTime()));
-  const closed = new Set(await closedTimes(ex.id));
+  const closed = new Set(await closedTimes(ex.id)), full = memberId !== undefined && !(await takesHim(ex.id, memberId)); // F343: no time for a new man; one he already sees keeps every time
   const days: AvailDay[] = [];
   for (let i = 0; i < 5; i++) {
     const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i));
@@ -246,7 +248,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
       times: BOOK_TIMES.map((time) => {
         const [h, m] = time.split(':').map(Number);
         const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m) - off;
-        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) || closed.has(`${dow} ${time}`) };
+        return { time, at: new Date(at).toISOString(), off: full || at < earliest || taken.has(at) || closed.has(`${dow} ${time}`) };
       })
     });
   }

@@ -6,7 +6,7 @@
   let { data, form } = $props();
   const at = (s: string | Date) => WHEN.format(new Date(s));
   const typed = $derived((form && 'typed' in form ? form.typed : {}) as Record<string, string>);
-  const DID: Record<string, string> = { time: 'Your time is up. Professionals can book it.', off: 'That time is gone. If somebody had booked it, he is told.', spoken: 'Taken off the list.' };
+  const DID: Record<string, string> = { time: 'Your time is up. Professionals can book it.', off: 'That time is gone. If somebody had booked it, he is told.', spoken: 'Taken off the list.', cap: 'Saved. It counts from now on.' };
 </script>
 
 <!-- N48, the clinical lead's side (F267). ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LEGAL-UNSIGNED⟧ Plain (a staff surface). Server-only (csr = false). -->
@@ -44,6 +44,11 @@
       <label>How many minutes<input type="number" name="minutes" inputmode="numeric" required min="15" max="180" value={typed.minutes ?? '45'} /></label>
       <label>How you meet (no numbers or links)<input name="how" required maxlength={data.howMost} value={typed.how ?? ''} /></label>
       <button>Add this time</button></form>
+
+    {#if data.cap}<h2>How many men one professional has in hand</h2>
+      <p>At most {data.cap.most}. {data.cap.set ? `Set ${at(data.cap.set)}.` : 'Nobody has set this yet: it is a stand-in number until you do.'} At that number, new men can’t ask him for a session. The men he already sees still can, and help requests always go out.</p>
+      <form method="POST" action="?/cap" class="fields"><label>At most<input type="number" name="most" inputmode="numeric" required min={data.capLeast} max={data.capMost} value={data.cap.most} /></label><button>Save this number</button></form>
+      {#if data.hands.length}<ul class="rows">{#each data.hands as h (h.handle)}<li data-hands={h.handle}><h3>{h.handle}: {h.men + (h.requests ?? 0)} of {h.most}{h.full ? ', full' : ''}</h3><p>{h.men === 1 ? '1 man' : `${h.men} men`} in sessions. {h.requests === null ? 'We could not count the help requests held.' : h.requests === 1 ? '1 help request held.' : `${h.requests} help requests held.`}</p></li>{/each}</ul>{/if}{/if}
   {/if}
   <a class="back" href="/expert/supervision">Supervision</a>
 </main>

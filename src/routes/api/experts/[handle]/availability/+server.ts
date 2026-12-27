@@ -6,6 +6,6 @@ import { availability } from '$lib/server/bookings';
 export const GET: RequestHandler = async ({ params, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   if (!/^[A-Za-z0-9_]{3,24}$/.test(params.handle ?? '')) return json({ ok: false, reason: 'no_such_expert' }, { status: 404 });
-  const r = await availability(params.handle ?? '');
+  const r = await availability(params.handle ?? '', new Date(), locals.session.accountId);
   return r.ok ? json(r) : json(r, { status: 404 });
 };

@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { BOOK_TIMES } from '$lib/server/bookings';
 import { WEEK, closedTimes, saveHours } from '$lib/server/expert-hours';
+import { KEPT_DAYS, inHand } from '$lib/server/case-cap';
 import { limited } from '$lib/server/ratelimit';
 
 // plain page: the app's own code is not loaded here
@@ -11,12 +12,12 @@ export const csr = false;
 
 /** N45, his week (F340). His own only. Planned on-call hours are /staff/rota. */
 const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verified expert role');
-const base = { week: WEEK, times: BOOK_TIMES };
+const base = { week: WEEK, times: BOOK_TIMES, keptDays: KEPT_DAYS };
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = expert(locals);
-  try { const closed = await closedTimes(me.accountId); return { ...base, down: false, none: closed === null, closed: closed ?? [] }; } catch { return { ...base, down: true, none: false, closed: [] }; }
+  try { const [closed, hand] = await Promise.all([closedTimes(me.accountId), inHand(me.accountId)]); return { ...base, hand, down: false, none: closed === null, closed: closed ?? [] }; } catch { return { ...base, hand: null, down: true, none: false, closed: [] }; }
 };
 const Form = z.array(z.string().max(9)).max(100);
 export const actions: Actions = {

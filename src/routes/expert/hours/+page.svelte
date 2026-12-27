@@ -5,7 +5,7 @@
   let { data, form } = $props();
   const DAY = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' } as const;
   const kept = $derived(form && 'kept' in form ? form.kept : null); // what he ticked is never lost to an error
-  const open = (cell: string) => (kept ? kept.includes(cell) : !data.closed.includes(cell));
+  const open = (cell: string) => (kept ? kept.includes(cell) : !(data.closed as string[]).includes(cell));
 </script>
 
 <!-- N45 Availability, his week (F340). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
@@ -30,6 +30,11 @@
       {/each}
       <button>Save</button>
     </form>
+    {#if data.hand}{@const h = data.hand}
+      <h2>How many men you have in hand</h2>
+      <p data-hand={h.full ? 'full' : 'room'}><b>{h.men + (h.requests ?? 0)} of {h.most} at most.</b> {h.full ? 'So no new man can ask you for a session now. The men you already see still can.' : 'New men can ask you for a session.'}</p>
+      <p>This counts {h.men === 1 ? '1 man' : `${h.men} men`} with a session, a request, or a session in the last {data.keptDays} days{h.requests === null ? '. We could not count the help requests you hold.' : ` and ${h.requests === 1 ? '1 help request' : `${h.requests} help requests`} you hold now.`} The clinical lead sets the number. It never stops a help request from going out.</p>
+    {/if}
   {/if}
   <a class="back" href="/expert/pause">Away for a while? Pause instead</a>
   <a class="back" href="/staff/rota">Your planned on-call shifts</a>

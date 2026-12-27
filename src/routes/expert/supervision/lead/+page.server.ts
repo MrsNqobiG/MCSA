@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import cfg from '../../../../../config/supervision.v0.json';
+import { LEAST, MOST, allInHand, cap, setCap } from '$lib/server/case-cap';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { HOW_MOST, WHY_MOST, flagged, letGo, offerTime, readFlagged, supervises, supportDone, supportList, times } from '$lib/server/supervision';
 
@@ -11,11 +12,11 @@ const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verifie
 /** N48 (F267), the clinical lead's side. Every other professional sees one line and no data. The words come only as the answer to a form, never on a load. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' }); if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
-  const me = expert(locals), base = { did: url.searchParams.get('did'), topics: cfg.topics as Record<string, string>, most: WHY_MOST, howMost: HOW_MOST };
+  const me = expert(locals), base = { did: url.searchParams.get('did'), topics: cfg.topics as Record<string, string>, most: WHY_MOST, howMost: HOW_MOST, capLeast: LEAST, capMost: MOST };
   try {
-    if (!(await supervises(me.accountId))) return { ...base, down: false, lead: false, flagged: [], times: [], support: [] };
-    return { ...base, down: false, lead: true, flagged: await flagged(me), times: await times(me), support: await supportList(me) };
-  } catch { return { ...base, down: true, lead: false, flagged: [], times: [], support: [] }; }
+    if (!(await supervises(me.accountId))) return { ...base, down: false, lead: false, flagged: [], times: [], support: [], cap: null, hands: [] };
+    return { ...base, down: false, lead: true, flagged: await flagged(me), times: await times(me), support: await supportList(me), cap: await cap(), hands: await allInHand(me) };
+  } catch { return { ...base, down: true, lead: false, flagged: [], times: [], support: [], cap: null, hands: [] }; }
 };
 const DOWN = 'MCSA could not do that. Open this page again in a moment.', GONE = 'That can’t be done any more: it changed since you opened this page.';
 const NO: Record<string, string> = {
@@ -37,6 +38,11 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { typed, message: 'Give the day and time, 15 to 180 minutes, and how you meet. Nothing was saved.' });
     let r; try { r = await offerTime(me, p.data.from, p.data.minutes, p.data.how); } catch { return fail(503, { typed, message: DOWN }); }
     if (r !== 'ok') return fail(400, { typed, message: `${SAY[r]} Nothing was saved.` }); throw back('time');
+  },
+  cap: async ({ locals, request }) => {
+    const me = expert(locals), p = z.object({ most: z.coerce.number().int().min(LEAST).max(MOST) }).safeParse(Object.fromEntries(await request.formData()));
+    if (!p.success) return fail(400, { message: `Give a whole number from ${LEAST} to ${MOST}. Nothing was saved.` });
+    let r; try { r = await setCap(me, p.data.most); } catch { return fail(503, { message: DOWN }); } if (r !== 'ok') return fail(403, { message: GONE }); throw back('cap');
   },
   off: async ({ locals, request }) => { const me = expert(locals), p = Id.safeParse(Object.fromEntries(await request.formData())); let ok = false; try { ok = p.success && (await letGo(me, p.data.id)); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: GONE }); throw back('off'); },
   spoken: async ({ locals, request }) => { const me = expert(locals), p = Id.safeParse(Object.fromEntries(await request.formData())); let ok = false; try { ok = p.success && (await supportDone(me, p.data.id)); } catch { return fail(503, { message: DOWN }); } if (!ok) return fail(409, { message: GONE }); throw back('spoken'); }

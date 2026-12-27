@@ -207,3 +207,6 @@ Both work (`tests/e2e/front-door.spec.ts`). Three small things on your page `/si
 - The line that says it did not match has no `role="alert"`, so a screen reader does not say it; on `/recover` it does.
 - With no signal, `/signin`, `/recover` and `/mfa` do not say "Sign-in needs signal", which the screens list asks for.
 **Correction to the F220 note above:** since F257 the staff status line shows on `/expert` by itself, right after the help link. Only `/review` is without it: copy `src/routes/admin/+layout.svelte` and `+layout.server.ts` there to add it.
+
+## How many cases a professional holds (F343, N45, 27 Dec 2026)
+The clinical lead can now set how many men one professional has in hand (`src/lib/server/case-cap.ts`, `inHand(expertId)`: `full` is true at the number). It works for sessions. **Claiming a ticket is yours and does not ask it.** The screens list says "above the case cap, new cases go to others or the backup". My advice, for you and the clinician: never refuse a tier-1 claim; for the other tiers show "You have N of M in hand" beside the claim button and let him claim all the same. Nothing breaks if you leave it.

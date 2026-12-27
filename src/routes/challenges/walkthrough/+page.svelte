@@ -22,8 +22,7 @@
     <section class="panel"><p>{stop.line}</p><a href={stop.href}>{stop.open}</a></section>
     {#if i < stops.length - 1}<button type="button" class="lk-btn wide" data-action="mj32.next" onclick={() => go(i + 1)}>Next</button>
     {:else}<a class="lk-btn wide" href="/challenges">Go to the challenges</a>{/if}
-    {#if i > 0}<button type="button" class="lk-btn ghost wide" data-action="mj32.back" onclick={() => go(i - 1)}>Back</button>{/if}
-    <a class="lk-btn ghost wide" href="/challenges">Skip</a>
+    <div class="links">{#if i > 0}<button type="button" class="go" data-action="mj32.back" onclick={() => go(i - 1)}>Back</button>{/if}<a class="go" href="/challenges">Skip</a></div>
   </main>
 </LookPage>
 
@@ -31,8 +30,10 @@
   .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(19px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
-  h1 { font-size: calc(50px * var(--lk-a)); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  h1 { font-size: min(calc(50px * var(--lk-a)), 13.5vw); }
   .panel a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .small { font-size: calc(14px * var(--lk-a)); }
+  .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 </style>

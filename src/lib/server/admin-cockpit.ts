@@ -14,6 +14,7 @@ import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
 import { rotaNos } from './rota';
+import { swapsWaiting } from './rota-swaps';
 import { cutsShort } from './power-cuts';
 import { lessonsWaiting } from './pro-lessons';
 import { partnersWaiting } from './partners';
@@ -34,6 +35,7 @@ const COUNTS = {
   rechecks: () => count(`FROM operational.accounts a WHERE ${RECHECK_DUE}`),
   looks: looksWaiting,
   rota: rotaNos,
+  swaps: swapsWaiting,
   cuts: cutsShort,
   lessons: lessonsWaiting,
   partners: partnersWaiting,

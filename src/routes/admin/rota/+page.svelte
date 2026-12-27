@@ -6,7 +6,7 @@
   let { data, form } = $props();
   const DUTY = { first: 'On call', backup: 'Backup', moderator: 'Moderator' } as const, IDS = ['first', 'backup', 'moderator'] as const;
   const at = (d: string) => FMT_DATE_TIME.format(new Date(d)), DAY = new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }), dayName = (d: string) => DAY.format(new Date(d + 'T00:00:00Z'));
-  const DID: Record<string, string> = { put: 'On the plan. They are asked to say yes or no.', off: 'Taken off the plan.' };
+  const DID: Record<string, string> = { put: 'On the plan. They are asked to say yes or no.', off: 'Taken off the plan.', swapped: 'The swap is on the plan. Both are told.', not_swapped: 'The shift stays as it was. Both are told.' };
   const unsaid = $derived(data.shifts.filter((s) => data.needs[s.duty] && s.answer === null).length), k = $derived((form?.kept ?? {}) as Record<string, string>);
 </script>
 
@@ -22,6 +22,10 @@
   <nav class="row" aria-label="Weeks"><a class="back" href="/admin/rota?week={data.before}">Week before</a><a class="back" href="/admin/rota?week={data.after}">Week after</a></nav>
   {#if data.down}<p class="box" role="alert">The plan could not be loaded. Open this page again in a moment.</p>
   {:else}
+    {#if data.swaps.length}<h2>Swaps waiting for you</h2>
+      <p>Two people agreed. Until you say yes, the shift stays with the first one.</p>
+      <ul class="rows">{#each data.swaps as w (w.id)}<li data-swap={w.by}><b>{w.taker} for {w.by}, {DUTY[w.duty].toLowerCase()}</b><span>{at(w.from)} to {at(w.to)}</span>
+        <div class="row">{#each ['yes', 'no'] as say (say)}<form method="POST" action="?week={data.week}&/swap"><input type="hidden" name="id" value={w.id} /><input type="hidden" name="week" value={data.week} /><input type="hidden" name="say" value={say} /><button class:ghost={say === 'no'} aria-label="{say === 'yes' ? 'Agree' : 'Do not agree'}: {w.taker} for {w.by}, {at(w.from)}">{say === 'yes' ? 'Agree' : 'Do not agree'}</button></form>{/each}</div></li>{/each}</ul>{/if}
     <h2>Hours nobody covers</h2>
     {#each IDS as d (d)}{#if data.needs[d]}
       <section aria-label={DUTY[d]} data-gaps={d}><p><b>{DUTY[d]}</b></p>

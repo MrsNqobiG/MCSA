@@ -21,7 +21,7 @@
       { href: '/admin/approvals', title: 'Things that need two admins', what: 'Ask for one, or look back at the answers.', waits: [['approvals', (n) => `${n} waiting for a yes or a no.`]] },
       { href: '/verify', title: 'Experts waiting for a check', what: 'A person checks every professional.', waits: [['checks', (n) => `${are(n, 'file is', 'files are')} waiting for a person.`]] },
       { href: '/admin/access', title: 'Who has access', what: 'Every staff role, when it was last used, and registrations.', waits: [['looks', (n) => `${are(n, 'person asks', 'people ask')} for a second look at a role that was taken away.`], ['rechecks', (n) => `${are(n, 'registration', 'registrations')} to look up again.`]] },
-      { href: '/admin/rota', title: 'Who is on duty', what: 'Plan the shifts, and see the hours nobody covers.', waits: [['rota', (n) => `${are(n, 'shift', 'shifts')} somebody can't do.`]] },
+      { href: '/admin/rota', title: 'Who is on duty', what: 'Plan the shifts, and see the hours nobody covers.', waits: [['rota', (n) => `${are(n, 'shift', 'shifts')} somebody can't do.`], ['swaps', (n) => `${are(n, 'swap', 'swaps')} two people agreed on.`]] },
       { href: '/admin/power-cuts', title: 'Power cuts', what: 'The cuts you heard of, and if enough people are on duty then.', waits: [['cuts', (n) => `${are(n, 'cut', 'cuts')} with too few people on duty.`]] },
       { href: '/admin/grootmen', title: 'Grootmen', what: 'Who walks with whom, breaks, and support talks.', waits: [['men', (n) => `${are(n, 'man is', 'men are')} waiting for a suggestion.`], ['resting', (n) => `${are(n, 'man has', 'men have')} a grootman on a break.`]] },
       { href: '/admin/pilot', title: 'Who to ask about the pilot', what: 'Staff who said yes to being asked.' },

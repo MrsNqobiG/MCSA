@@ -87,6 +87,9 @@ export const lines = {
   rotaAsked: () => 'You are on the plan for a shift. Say if you can do it.',
   rotaOff: () => 'A shift was taken off your plan.',
   rotaNo: () => "Somebody can't do a shift you planned.",
+  rotaSwapDone: () => 'A swap was agreed. Look at your planned shifts.',
+  rotaSwapNo: () => 'A swap was not agreed. The shift stays as it was.',
+  rotaSwapOver: () => 'A colleague keeps his shift after all. You need not take it.',
   incidentOpened: () => 'Something is wrong with the app. Another admin opened a record of it.',
   approvalAsked: () => 'Another admin asks for something that needs two people. Look at it.',
   inviteWrong: () => 'Somebody opened a link to join as a moderator and said it was not for them. The link is closed.',
@@ -242,7 +245,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'partner': return '/partner';
     case 'partnerLesson': return ref ? `/partner/lessons/${ref}` : '/partner';
     case 'lesson': return ref ? `/expert/lessons/${ref}` : '/expert/lessons';
-    case 'powerCut': case 'rotaAsked': case 'rotaOff': return '/staff/rota';
+    case 'powerCut': case 'rotaAsked': case 'rotaOff': case 'rotaSwapDone': case 'rotaSwapNo': case 'rotaSwapOver': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';
     case 'incidentOpened': return '/admin/incidents';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';

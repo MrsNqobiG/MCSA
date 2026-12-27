@@ -15,7 +15,7 @@ export interface Shift { id: string; who: string; duty: Duty; from: string; to: 
 export interface Gap { from: string; to: string; short: number }
 const admin = (me: Me) => { if (me.role !== 'admin') throw new Error('forbidden'); };
 /** may he do this duty today? */
-const FIT = `a.deletion_requested_at IS NULL AND CASE WHEN $2 = 'moderator' THEN a.role IN ('moderator', 'admin') ELSE a.role = 'expert' AND a.expert_status = 'verified' END`;
+export const FIT = `a.deletion_requested_at IS NULL AND CASE WHEN $2 = 'moderator' THEN a.role IN ('moderator', 'admin') ELSE a.role = 'expert' AND a.expert_status = 'verified' END`;
 const row = (r: Record<string, any>): Shift => ({ id: r.id, who: r.handle, duty: r.duty, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), answer: r.answer });
 
 /** the Monday (00:00 in South Africa) of the week `day` (YYYY-MM-DD) falls in; this week when it is not a day */

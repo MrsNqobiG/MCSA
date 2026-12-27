@@ -81,7 +81,7 @@
         {/if}
         {#if shows}
           <fieldset class="seen">
-            <legend>Who can see {secret.length || own.trim() ? 'the others' : 'them'} on your profile?</legend>
+            <legend>Who can see {secret.length || own.trim() ? 'the others' : 'them'} on your profile and your welcome card?</legend>
             {#each cfg.seen as s (s.id)}<label class="tick"><input type="radio" name="seen" value={s.id} bind:group={seen} /><span>{s.label}</span></label>{/each}
           </fieldset>
         {/if}

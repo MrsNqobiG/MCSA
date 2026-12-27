@@ -62,9 +62,11 @@
         <p class="handle">{card.handle}</p>
         <p class="meta">This is the picture other men see for now.</p>
         {#if rooms && card.rooms.length}<p class="meta">{card.rooms.join(' · ')}</p>{/if}
+        {#if card.towards}<p class="meta" data-towards>{card.towards}</p>{/if}
       </article>
       <p id="n100-said" class="note" role="status" tabindex="-1">{unsure ? copy.unsureNote : changed ? copy.notSavedNote : card.shared ? copy.sharedNote : card.standing === 'open' ? copy.notSharedNote : copy.cannotShare[card.standing]}</p>
       {#if card.rooms.length && card.standing === 'open'}<Toggle bind:checked={rooms} label="Show my Firesides on it" detail="Only the ones that show on your profile." disabled={busy} />{/if}
+      {#if card.standing === 'open'}<p class="meta">{card.towards ? (card.crewsOnly ? 'Only men in your crews see what you are working towards.' : 'Any man who sees your card sees what you are working towards.') : 'You can add what you are working towards.'} <a href="/welcome/working-towards">{card.towards ? 'Change it' : 'Add it'}</a></p>{/if}
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <div class="acts">
         {#if unsure}<button type="button" class="lk-btn wide" data-action="n100.check" onclick={load}>Check again</button>

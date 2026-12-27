@@ -56,8 +56,14 @@ test('another man sees it on his profile only when he said so, and how he looks 
   expect(await line()).toBe('');
   await page.goto('/profile/preview'); await expect(page.locator('[data-part="towards"]')).toContainText('Not shown.');
   await page.getByRole('link', { name: 'Change this' }).click();
-  await page.getByRole('radio', { name: 'Any man on MCSA' }).check(); await page.getByRole('button', { name: 'Save' }).click(); await expect(main(page)).toContainText('Saved.');
+  await main(page).getByRole('radio', { name: 'Any man on MCSA' }).check(); await page.getByRole('button', { name: 'Save' }).click(); await expect(main(page)).toContainText('Saved.');
   expect(await line()).toBe('Working towards: my own business');
+  // L1115: the same choice puts it on his walk-out and his welcome card, and the strip once he shares the card
+  await page.goto('/welcome/walkout'); await expect(page.locator('[data-towards]')).toHaveText('Working towards: my own business'); await clean(page);
+  await page.goto('/welcome/card'); await expect(page.locator('.welcome-card [data-towards]')).toHaveText('Working towards: my own business');
+  await expect(page.locator('main')).toContainText('Any man who sees your card sees what you are working towards.'); await clean(page);
+  await page.locator('[data-action="n100.share"]').click(); await expect(page.locator('main')).toHaveAttribute('data-shared', 'true');
+  await p2.goto('/majita/new-brothers'); await expect(p2.getByRole('listitem').filter({ hasText: him }).locator('[data-towards]')).toHaveText('Working towards: my own business');
   await page.goto('/profile/preview'); await expect(page.locator('[data-part="towards"]')).toContainText('Working towards: my own business');
   await ctx.close();
 });

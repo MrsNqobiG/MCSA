@@ -62,6 +62,19 @@ describe.skipIf(!HAVE_DB)('what he is working towards (Tier 1)', () => {
     expect((await op.query('SELECT striving, striving_seen FROM operational.profiles WHERE account_id = $1', [him.id])).rows[0]).toEqual({ striving: ['car'], striving_seen: 'nobody' });
   });
 
+  it('goes on the welcome card he shares, by the same choice of who may see it (L1115)', async () => {
+    const w = await import('../../src/lib/server/welcome');
+    const him = await join(), other = await join();
+    const seen = async () => (await w.newMajita(other.id)).men.find((m) => m.handle === him.handle)?.towards;
+    await w.shareCard(him.id, false);
+    await post(him.id, { picks: ['job'], seen: 'nobody' });
+    expect(await seen()).toBe(''); expect((await w.myCard(him.id))?.towards).toBe('');
+    await post(him.id, { picks: ['job'], seen: 'crews' });
+    expect(await seen()).toBe(''); expect(await w.myCard(him.id)).toMatchObject({ towards: "Working towards: a steady job I'm proud of", crewsOnly: true });
+    await post(him.id, { picks: ['job'], seen: 'everyone' });
+    expect(await seen()).toBe("Working towards: a steady job I'm proud of");
+  });
+
   it('is in the copy of his data', async () => {
     const him = await join();
     await post(him.id, { picks: ['travel'], seen: 'crews' });

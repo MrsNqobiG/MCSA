@@ -3,6 +3,8 @@
   "status": "LEGAL-UNSIGNED — retention and deletion rules are OPEN (clinician + lawyer), CLAUDE.md §5. Nothing here is a legal position.",
   "deletionGraceDays": 30,
   "deletionGraceDaysSource": "the mock-up's privacy centre (S2): \"Delete your data — Gone in 30 days.\" It is the operator's design copy, implemented as written, NOT a duration chosen by the build.",
+  "purgeSettleMinutes": 10,
+  "purgeSettleMinutesSource": "The build's own technical number, not a retention period: from the moment the account's door is closed until its records are erased, so that a request already on its way lands first (F294).",
   "openHelp": {
     "sourcesKept": ["help", "manual"],
     "note": "Operator, 29 Nov to 8 Dec and 26 Dec: an open help request does not hold a deletion back. The help requests a man raised himself, and his yes to a check-in, stay with the on-call team without his name; every other request goes with his account. LEGAL-UNSIGNED: whether his words may be kept this way, for how long, and what else should hold a deletion back."

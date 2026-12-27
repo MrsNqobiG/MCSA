@@ -312,6 +312,29 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
       expect(await row(late[0])).toMatchObject({ raised_by: null, status: 'broadcast', owner_gone_at: expect.any(Date) });
       expect((await cl.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [a])).rowCount).toBe(0);
     });
+    it('F294: the server closes the door, waits, and only then erases: what lands after that does not keep his id', async () => {
+      const auth = await import('../../src/lib/server/auth'), handle = 'K_' + randomBytes(5).toString('hex'), mins = rights.purgeSettleMinutes();
+      expect(mins).toBeGreaterThan(0);
+      const r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed');
+      const a = r.accountId; await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '60 days' WHERE id = $1`, [a]);
+      const session = await auth.createSession(a); expect((await auth.getSession(session))?.accountId).toBe(a);
+      expect((await rights.purgeDueDeletions(new Date(), mins)).purged).not.toContain(a);
+      expect(await auth.signIn(handle, 'correct horse battery')).toBeNull(); expect(await auth.getSession(session)).toBeNull(); expect(await rights.cancelDeletion(a)).toBe(false);
+      const late = await notSafe(a);
+      expect((await rights.purgeDueDeletions(new Date(), mins)).purged, 'still settling').not.toContain(a);
+      await op.query(`UPDATE operational.accounts SET purge_started_at = purge_started_at - make_interval(mins => $2) WHERE id = $1`, [a, mins]);
+      expect((await rights.purgeDueDeletions(new Date(), mins)).purged).toContain(a);
+      expect(await row(late)).toMatchObject({ raised_by: null, status: 'broadcast', owner_gone_at: expect.any(Date) });
+    });
+    it('F294: what his pages say stays true while the account is settling: no page says it is already deleted', async () => {
+      const { readFileSync } = await import('node:fs'), page = readFileSync('src/routes/settings/keep-account/+page.svelte', 'utf8');
+      expect(page).toContain('It will be deleted after <b>'); expect(page).toContain('can go at any time now'); expect(page).toContain('We had started deleting it just before you pressed');
+      expect(page).not.toMatch(/It was deleted|Your account is gone/);
+    });
+    it('F294: the server itself uses that wait', async () => {
+      const { readFileSync } = await import('node:fs');
+      expect(readFileSync('src/hooks.server.ts', 'utf8')).toContain('purgeDueDeletions(new Date(), purgeSettleMinutes())');
+    });
     it('one account that will not go does not hold back the others, and is tried again', async () => {
       const bad = await him(), good = await him();
       await own.query(`CREATE TABLE IF NOT EXISTS operational.zz_holds (account_id uuid REFERENCES operational.accounts(id))`);

@@ -13,7 +13,7 @@ import { ensureRooms } from './lib/server/posts';
 import { sweepTalk } from './lib/server/talk';
 import { sweepShoutouts } from './lib/server/shoutouts';
 import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
-import { purgeDueDeletions } from './lib/server/rights';
+import { purgeDueDeletions, purgeSettleMinutes } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
@@ -72,7 +72,7 @@ function initOnce() {
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
-    every(60 * 60 * 1000, () => purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    every(60 * 60 * 1000, () => purgeDueDeletions(new Date(), purgeSettleMinutes()).catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     // F1: the words of a post he deleted go once no report or safety item about it is open
     every(60 * 60 * 1000, () => wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     every(60 * 60 * 1000, () => sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));

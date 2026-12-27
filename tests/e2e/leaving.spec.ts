@@ -106,7 +106,7 @@ test('a deletion past its day says it can go at any time; one that has already g
   await page.goto('/settings/keep-account');
   await expect(page.locator('main')).toContainText('It was due on 1 December 2026 and can go at any time now.');
   await page.getByRole('button', { name: 'Keep my account' }).click();
-  await expect(page.getByRole('heading', { name: 'Your account is gone' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Too late to keep your account' })).toBeFocused();
   await clean(page);
 });
 

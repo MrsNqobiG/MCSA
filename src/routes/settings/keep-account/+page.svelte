@@ -37,11 +37,11 @@
 <HelpLink />
 <LookPage>
   <main class="keep" data-screen-code="N36" data-state={view}>
-    <h1 tabindex="-1" bind:this={head}>{view === 'kept' ? 'Your account stays' : view === 'late' ? 'Your account is gone' : 'Keep your account?'}</h1>
+    <h1 tabindex="-1" bind:this={head}>{view === 'kept' ? 'Your account stays' : view === 'late' ? 'Too late to keep your account' : 'Keep your account?'}</h1>
     {#if view === 'loading' || view === 'signed_out' || view === 'error'}<PageState state={view} what="what is planned for your account" retry={load} />
     {:else if view === 'safe'}<p>Your account is not set to be deleted. There is nothing to do.</p>
     {:else if view === 'kept'}<p role="status">Your account, posts and check-ins stay. What was only on your phone, like your journal and goals, went when you asked to delete.</p>
-    {:else if view === 'late'}<p role="status">It was deleted just before you pressed. We can't bring it back. Help never needs an account.</p>
+    {:else if view === 'late'}<p role="status">We had started deleting it just before you pressed. We can't stop that or bring it back. Help never needs an account.</p>
     {:else}
       <p>You asked us to delete your account. {#if due}It was due on <b>{on}</b> and can go at any time now.{:else}It will be deleted after <b>{on}</b>.{/if} Once it is gone, nobody can bring it back.</p>
       <p class="lk-note">Until then other men don't see your posts or your profile.</p>

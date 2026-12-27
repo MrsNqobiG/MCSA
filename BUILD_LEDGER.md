@@ -8132,6 +8132,17 @@ GUARD: `tests/tier1/half-saved.test.ts`
 - The request keeps its tier and its place by how long he has waited; the alerts start again. His conversation stays readable to him, and no longer says that somebody has it.
 GUARD: `tests/tier1/leaving-staff.test.ts`
 
+### F294 — A help request that landed late kept a deleted man's account number (27 Dec 2026)
+**Limits first:**
+- The full guarantee needs `gemini/db-time-limits` (L819), where the database itself ends a statement after 8 seconds and an idle transaction after 15. Without it the app stops waiting after 8 seconds but the database may still finish the statement; one held up for longer than the wait here would still leave the number. The request itself is safe either way and the team sees it.
+- An account is erased at the first hourly run at least 10 minutes after its door was closed, so up to about an hour later than before. In that time he can't sign in or keep the account, and his handle stays taken.
+- The 10 minutes are the build's own technical number, not a retention period. The new words on the keep-your-account page are unreviewed.
+
+**DEFECT (a limit already stated in the code; confirmed by the older crisis session):** a request that had passed the sign-in check just before the account went, and was saved after the second clearing, kept an account number that belongs to nobody.
+**FIX:** the server closes the account's door (no sign-in, open sessions end, no keeping it), waits, and erases at a later run, so what was on its way has landed and is cleared with the rest. No migration: `purge_started_at` was there. The idea and the 10 minutes come from the older crisis session's work.
+**Also:** the page said "It was deleted just before you pressed", which could now show before it was true. It says "We had started deleting it just before you pressed". The dates he is given ("after" that day, "can go at any time now") stay true.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

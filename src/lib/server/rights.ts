@@ -243,9 +243,11 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
  * there is nothing to find there. The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; failed: number }> {
+/** F294: the server's own runs erase an account this long after its door was closed; without it (tests) the two follow each other at once. */
+export const purgeSettleMinutes = (): number => retention.purgeSettleMinutes;
+export async function purgeDueDeletions(now: Date = new Date(), settleMinutes = 0): Promise<{ purged: string[]; failed: number }> {
   // L96: one purge at a time across every process: the job's lock is held while each account goes on its own.
-  const run = await runOnce('operational', 'deletion-purge', () => purgeOnce(now));
+  const run = await runOnce('operational', 'deletion-purge', () => purgeOnce(now, settleMinutes));
   if (!run.ran) return { purged: [], failed: 0 };
   const { purged, failed, why } = run.result;
   if (purged.length) log.info('deletion_sweep', { count: purged.length });
@@ -259,10 +261,11 @@ const codeOf = (e: unknown) => { const c = (e as { code?: unknown })?.code ?? (e
 /**
  * Each account on its own, so one that will not go never holds back the others. First the door is closed (purge_started_at: no sign-in, no
  * recovery, no keeping it), because from the next step on part of his records is gone. Then his clinical records, the account, and his
- * clinical records once more: a request that was already on its way when the door closed may have landed in between. Limit: one that lands in
- * the last moment, after that second look, would stay under an id that no longer belongs to anybody.
+ * clinical records once more: a request that was already on its way when the door closed may have landed in between. F294: the server waits
+ * between the door and the rest, so whatever was on its way has landed; the next run finishes it. Limit: one that takes longer than that wait
+ * would stay under an id that no longer belongs to anybody.
  */
-async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number; why: Set<string> }> {
+async function purgeOnce(now: Date, settleMinutes: number): Promise<{ purged: string[]; failed: number; why: Set<string> }> {
   const pool = getPool('operational'), cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await pool.query(`SELECT id FROM operational.accounts WHERE deletion_requested_at <= $1 ORDER BY deletion_requested_at, id`, [cutoff])).rows as { id: string }[];
   const purged: string[] = [];
@@ -271,8 +274,9 @@ async function purgeOnce(now: Date): Promise<{ purged: string[]; failed: number;
   for (const { id } of due) {
     try {
       // waits for a man who is keeping his account at this moment, and then leaves him alone
-      const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2`, [id, cutoff]);
-      if (!begun.rowCount) continue;
+      const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2
+        RETURNING purge_started_at <= now() - make_interval(mins => $3) AS settled`, [id, cutoff, settleMinutes]);
+      if (!begun.rows[0]?.settled) continue;
       await purgeClinical(id);
       await purgeAccount(id);
       purged.push(id);

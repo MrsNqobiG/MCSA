@@ -8746,3 +8746,12 @@ GUARD: `tests/e2e/post-offline.spec.ts`, `tests/unit/private-store-place.test.ts
 - F299 was measured with the G81 test as it stood, its 5 seconds unchanged: `post-offline.spec.ts` five times over, 70 of 70.
 - **Then G81 asks for more:** the post must be on the phone while the phone is still working out whose it is. No wait changed.
 GUARD: `tests/e2e/post-offline.spec.ts`
+
+### L895 — Two tests looked too early, one of them because of L893 (27 Dec 2026)
+**Limits first.** Tests only, no app change. Shown in Chromium by slowing things on purpose; WebKit and mobile Safari, where the first one failed, are not on this machine and run on the pull request.
+- DEFECT: on `9361554e` GitHub failed `feel-craft.spec.ts:14` in WebKit and mobile Safari ("eases-in" expected, "none" found) and `notifs-later.spec.ts:15` in Chromium (its counter was still 0).
+- **The first came with L893:** a screen moves only once the app's code runs, and the test looked as soon as the page had loaded. With the code 0.4 s late the old test failed 3 of 3, the new one passed 3 of 3. It now waits for the app to run.
+- **The same change had emptied its neighbours:** "no motion in Battery saver, with Calm screen, with reduced motion" would pass before the app runs whatever he had set. They wait as well now, and the Calm test, where the code never comes, also looks with the mark put on by hand. That asks more, not less.
+- **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
+- No assertion changed. Both files as they stand, ten times over: 80 of 80.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`

@@ -8824,3 +8824,11 @@ GUARD: `tests/e2e/today-card.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, 
 - **Now:** what the phone kept counts only if the phone does not say that another man is here (`notHim()`, asked in `onPhone()`, the one place all of it goes through). So a report, a mute, a block, a draft and the inbox are covered together.
 - The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
 GUARD: `tests/e2e/who-is-here.spec.ts`
+
+### L890 — A changed check: CI runs the speed test on the way to the help numbers by itself (27 Dec 2026)
+**Limits first: this makes the check easier to pass than it is today.** Until now it ran beside another test, on a machine with other work. By itself it says how fast the app is on a quiet machine, and no longer shows a slowdown that only comes with other work. It is not a real phone. The new CI step has not run on GitHub yet: its script is tested here with stand-ins for Playwright.
+- FINDING: PR 138 failed on GitHub with 312 ms from home to help (limit 200). Measured here with a heavy test beside it, main went over 200 in 12 of 30 tries (slowest 600 ms) and PR 138 in 9 of 29 (slowest 496 ms). Alone, neither did in 25 tries each (slowest 152 and 136 ms). On a busy machine it measured its neighbour as much as the app.
+- **Unchanged:** the limit of 200 ms, the 4 times slowdown, the three tests and their steps, no retry. A unit test pins them.
+- **Now:** the Chromium part that has this file runs it first, with one worker, and then its other files. If it is over the limit the others still run, and the part fails.
+- **It can't quietly drop out:** the report job fails if the speed test did not run by itself, ran beside others, ran twice, or is gone from Chromium's list. Its figures are copied out before the second run empties the folder. Its sign-ups are still counted, in the same database.
+GUARD: `tests/unit/ci-speed-alone.test.ts`, `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`

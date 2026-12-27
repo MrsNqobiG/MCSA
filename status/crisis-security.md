@@ -265,3 +265,9 @@ All local, from f873c290. "Checked" = unit and database tests, three browsers (n
 **For the Crisis builder, one gap left in gemini/deletion-waits (read, not run):** a request kept from an EARLIER visit, sent just after his session has ended (page still open), still gets 409 "someone else's". The phone deletes it and nobody has seen it. Your `tests/tier1/signed-out-help.test.ts:152` pins that 409. My fix: with `queuedBy` and no session, answer 401 `signed_out`, which the phone keeps and tries later. See caf2a623 (local; I can push it as a wip branch if the operator says yes). I am NOT building it on your branch.
 **Running:** full gate on `claude/session-lookup-honest`; mutation on all three branches.
 **Commit address:** the shared git setting here still held a personal address; fixed. All my unpushed commits already use the MrsNqobiG noreply address. The one pushed (0f695d55) is left as it is.
+
+## 27 Dec 00:55 — crisis-security: two branches are now one; second gate next
+**Gate 1 on `claude/session-lookup-honest`: BLOCK (67 findings).** All fixed or listed; checks running, then gate 2. `claude/help-stuck-signal` is now joined into it (one branch, one gate): L941, L943, L945, L946, L948. Local.
+**Withdrawn:** my database time limits. `gemini/db-time-limits` (L819) has them. For its owner, from my gate: check that the server's limit is below the phone's own (or the phone gives up first), and that the rate limiter's own pools get limits too.
+**Main change:** when the session lookup fails, every API route now answers 503 `busy` in place of 401 `signed_out` or 409 `queued_by_someone_else`. It is done once, in `src/hooks.server.ts`, so it also covers routes added later. **This closes the unknown-lookup half of the 409 gap I reported at 00:45;** the really-signed-out half is still for `gemini/deletion-waits`.
+**Running:** full gate on `wip/field-key-rotation-main` (L942).

@@ -55,6 +55,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
   it('the expert: he is told, told to carry on, "decrypted" is not on record, and the monitor hears of it', async () => {
     expect((await view()).content).toBe('SYNTH words');
     expect(await events()).toBe(1);
+    expect((await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'decrypted'`, [ticket])).rows[0].meta, 'who read it').toEqual({ by: expert });
     await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [ticket, randomBytes(60)]);
     metrics.snapshotAndReset();
     const r = await view();

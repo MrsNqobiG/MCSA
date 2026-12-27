@@ -159,12 +159,27 @@ export async function finishClearing() {
 export const KEEPS_WEEK = 'mcsa.week.v1';
 /** whose stores these are (private-store.js reads and writes it) */
 export const WHOSE = 'mcsa.whose.v1';
+/** set by the server as he signs in (/signin/next): the same short hash, so every way of signing in names him before a store is opened */
+export const NAMED = 'mcsa_named';
+/** F135: `now` may be SLOTS, a place of nobody's, after a log-out by a man who kept nothing here while every set was another man's.
+ *  `marks`: for each place, the markers its man's stores were made under before somebody else logged out.
+ *  @returns {{ now: number, men: string[], used: number[], out?: string, marks?: string[][] }} */
+export function whose() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WHOSE) ?? '');
+    if (Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now <= SLOTS) return w;
+  } catch { /* nobody yet, or storage is blocked */ }
+  return { now: 0, men: [], used: [] };
+}
+export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
+/** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. @type {{ man: string | null }} */
+export const thisPage = { man: null };
+/** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
+export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** a short hash per man, never his handle @param {string} handle */
 export const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 /** this tab's own notes go; which stores a page left open stays, it names nobody */
 const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); };
-/** who signed in last, if no store was opened since: his short hash (/signin/next sets it) */
-const cookieMan = () => /(?:^|; )mcsa_named=([0-9a-f]{16})(?:;|$)/.exec(document.cookie)?.[1];
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is
  *  closed in between. '' is a page opened with no signal: then the phone's own note
  *  of who is here says it. '' is kept only where the phone can't say either. A clearing begun earlier keeps its list; this one has not begun.
@@ -182,6 +197,11 @@ export async function leavingMan(handle) {
   } catch { return false; }
 }
 const MARK = 'mcsa.journal.mark.v1'; // private-store.js: which stores were made under this phone's present life
+/** the marker as it is now: none is made. null: none, or storage is blocked */
+export const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
+/** the marker, made if there is none: only for a man the server or his name cookie says is signed in, or who keeps something here. Read back, since another
+ *  tab may just have made one. null: this phone is full, or blocks storage */
+export const makeMark = () => { try { if (!localStorage.getItem(MARK)) localStorage.setItem(MARK, crypto.randomUUID()); } catch { /* none can be made */ } return markNow(); };
 /** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
 export function makeRoom() {
   try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }

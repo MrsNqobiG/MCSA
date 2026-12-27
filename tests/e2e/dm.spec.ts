@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { settled } from './targets';
 import { openGate } from './gate';
-import { storeGone } from './store-gone';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
+import { leftOf } from './left';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
@@ -434,17 +435,23 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   // someone else signs in on this phone without him logging out: nothing of his is shown or sent, and it goes from the phone
   const other = name('dq_');
   await signup(page, other);
-  await page.goto('/messages');
+  // the phone still has the last man written down as the man here: once it knows better, the page starts again as the new man's. Wait for that, and for no more than that
+  let starts = 0; page.on('domcontentloaded', () => { starts++; });
+  await page.goto('/messages'); const his = createHash('sha256').update('mcsa-whose|' + other.toLowerCase()).digest('hex').slice(0, 16);
+  await page.waitForFunction((t) => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return w.men[w.now] === t; }, his); await page.waitForLoadState('networkidle');
   await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'A21'); // a new man's own inbox
   await expect(page.getByText(bro)).toHaveCount(0);
   await expect.poll(async () => (await kept(page)).n).toBe(1); // the new man's own list
+  expect(starts, 'opened, and started again once at most').toBeLessThanOrEqual(2);
   expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1);
   // log-out
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  // F206: his messages are gone (the browser's list can still name them while the delete runs, so the open is asked)
-  expect(await storeGone(page, 'mcsa-messages')).toBe('gone');
+  // F206: his messages are gone. A browser lists a store until its delete has finished, and an open waits for that delete, then makes a
+  // new empty one: that was the "version 1, no stores" Firefox showed in CI (shown on purpose, in Firefox and Chromium). So the open itself
+  // is asked (left.ts): it had to make the store (the old one is gone), or it found one, and then what is in it counts.
+  expect(await leftOf(page, /^mcsa-messages$/)).toEqual([]);
   await ctx.close();
 });
 

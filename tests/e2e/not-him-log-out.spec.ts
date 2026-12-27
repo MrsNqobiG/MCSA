@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import pg from 'pg';
 import { submitForm } from './targets';
 
 /**
@@ -39,9 +40,9 @@ test('logged out in another tab, then "I\'m not him" with no signal: one request
   await logOut(other);
   await context.route(TICKETS, (r) => r.abort());
   await page.locator('[data-action="notHim"]').click();
-  await expect(status(page)).toContainText(/not sent/i);
+  await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.');
   await expect.poll(() => bodies.length).toBeGreaterThan(1); oneMarked(bodies);
-  expect(await waiting(page)).toBeLessThanOrEqual(1);
+  expect(await waiting(page), 'nothing is kept again on a phone another tab has cleared').toBe(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   const his = await context.newPage(); const sent: string[] = []; his.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) sent.push(r.url()); });
   await other.close(); await page.close(); await context.unroute(TICKETS);
@@ -50,20 +51,58 @@ test('logged out in another tab, then "I\'m not him" with no signal: one request
   await expect.poll(() => waiting(his)).toBe(0); await his.waitForTimeout(1000); expect(sent).toEqual([]);
 });
 
-test('the log-out in another tab lands while his copy is being swapped: "Not sent", nothing left on the phone, and it goes without the name when signal is back', async ({ page, context }) => {
-  const { other, bodies } = await asked(page, context, false);
+/** he pressed "I'm not him" with no signal, and the marked copy is one step from being written when another tab logs him out */
+async function heldWrite(page: Page, context: BrowserContext) {
+  const all = await asked(page, context, false);
   await page.evaluate(() => { // the last step before the marked copy is written waits
     const real = SubtleCrypto.prototype.encrypt, w = window as unknown as { go: () => void; waits: boolean }; const held = new Promise<void>((ok) => { w.go = ok; });
     SubtleCrypto.prototype.encrypt = async function (...a) { const r = await real.apply(this, a); w.waits = true; await held; return r; };
   });
+  /** this page's own marked try has failed: there is still no signal */
+  const markedFails = () => page.waitForEvent('requestfailed', { predicate: (r) => r.url().endsWith('/api/crisis/tickets') && r.postDataJSON().notHim === true, timeout: 15_000 }), scheduled = markedFails();
+  scheduled.catch(() => {}); // a test that closes the page never waits for it
   await page.locator('[data-action="notHim"]').click();
   await page.waitForFunction(() => (window as unknown as { waits?: boolean }).waits);
-  await logOut(other);
-  await page.evaluate(() => (window as unknown as { go: () => void }).go());
+  await logOut(all.other);
+  return { ...all, scheduled, markedFails, go: () => page.evaluate(() => (window as unknown as { go: () => void }).go()) };
+}
+/** The write may land for a moment: the log-out's delete waits for the page that is writing. It must go by itself, and stay gone. */
+async function goneForGood(page: Page) {
+  await expect.poll(() => waiting(page), { timeout: 10_000 }).toBe(0);
+  await page.waitForTimeout(1000); expect(await waiting(page), 'still nothing a second later').toBe(0);
+}
+
+test('the log-out in another tab lands while his copy is being swapped: "Not sent", nothing left on the phone, and it goes without the name when signal is back', async ({ page, context }) => {
+  const { bodies, go, scheduled, markedFails } = await heldWrite(page, context);
+  // "Not sent" shows before the swap is over, and the swap's end sends the marked request at once: signal may only come back after that
+  // try has failed. The try the page makes by itself after 5 s goes first.
+  await scheduled; const tried = markedFails(); await go(); await tried;
   await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
-  await expect(page.locator('.phone')).not.toContainText('Saved on this phone'); expect(await waiting(page)).toBe(0);
+  await expect(page.locator('.phone')).not.toContainText('Saved on this phone'); await goneForGood(page);
+  const answers: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/api/crisis/tickets')) answers.push(r.status()); });
   await context.unroute(TICKETS);
   const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   expect((await answer.json()).ok).toBe(true); oneMarked(bodies);
   await expect(status(page)).toContainText('without your name');
+  await page.waitForTimeout(1000); expect(answers).toEqual([200]);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { expect((await db.query('SELECT raised_by FROM clinical.crisis_tickets WHERE client_ref = $1', [bodies.at(-1)!.clientRef])).rows).toEqual([{ raised_by: null }]); } finally { await db.end(); }
+});
+
+for (const when of ['before the write lands', 'as the write lands'] as const) {
+  test(`he closes the page the moment it says "Not sent", ${when}: nothing stays on the phone`, async ({ page, context }) => {
+    const { other, go } = await heldWrite(page, context);
+    await expect(status(page)).toContainText('Not sent', { timeout: 15_000 });
+    if (when === 'as the write lands') await go();
+    await page.close(); await goneForGood(other);
+  });
+}
+
+test('every page is closed as the write lands: the next page opened clears it before anything is read, and nothing is sent', async ({ page, context }) => {
+  const { other, go } = await heldWrite(page, context);
+  await expect(status(page)).toContainText('Not sent', { timeout: 15_000 });
+  const later = await context.newPage(); // about:blank: none of the app's code, it only keeps the browser open
+  await go(); await Promise.all([page.close(), other.close()]);
+  await context.unroute(TICKETS); const sent: string[] = []; later.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) sent.push(r.url()); });
+  await later.goto('/?screen=home'); await goneForGood(later); expect(sent).toEqual([]);
 });

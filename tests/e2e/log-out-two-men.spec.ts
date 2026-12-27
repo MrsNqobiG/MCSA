@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { submitForm } from './targets';
+import { leftOf } from './left';
 
 /**
  * L795, third review: a log-out that got no answer, and what is done after it. Two men keep things on one phone: whatever he presses next, only
@@ -17,10 +18,11 @@ async function open(page: Page, screen: string, handle: string) {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
   await expect.poll(() => page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return String(w.men[w.now] ?? ''); }), { timeout: 20_000 }).toBe(tag(handle));
 }
+/** @returns his recovery codes */
 async function join(page: Page, handle: string) {
   await page.goto('/help');
-  expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [handle, PASS])).toBe(200);
-  await open(page, 'home', handle);
+  const r = await page.evaluate(async ([h, p]) => { const x = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) }); return { status: x.status, codes: (await x.json()).recoveryCodes as string[] }; }, [handle, PASS]);
+  expect(r.status).toBe(200); await open(page, 'home', handle); return r.codes;
 }
 async function signIn(page: Page, handle: string) {
   await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
@@ -45,13 +47,13 @@ const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.data
 /** B kept things here first; his session ended by itself. A is the man here now, with things of his own. */
 async function two(page: Page, context: BrowserContext) {
   const a = name(), b = name();
-  await join(page, b); await write(page, 'Words of the other man'); const bGoals = await keepGoal(page); await context.clearCookies();
-  await join(page, a); await write(page, 'Words of the man who leaves'); const aGoals = await keepGoal(page); expect(aGoals).not.toBe(bGoals);
-  return { a, b, aGoals, bGoals };
+  const bCodes = await join(page, b); await write(page, 'Words of the other man'); const bGoals = await keepGoal(page); await context.clearCookies();
+  const aCodes = await join(page, a); await write(page, 'Words of the man who leaves'); const aGoals = await keepGoal(page); expect(aGoals).not.toBe(bGoals);
+  return { a, b, aGoals, bGoals, aCodes, bCodes };
 }
 /** B signs in: his journal and goals are his. A's are nowhere: not for B, and not for A when he is back. */
 async function onlyHisWent(page: Page, context: BrowserContext, m: { a: string; b: string; aGoals: string; bGoals: string }) {
-  const here = await stores(page); expect(here).toContain(m.bGoals); expect(here).not.toContain(m.aGoals);
+  const here = await stores(page); expect(here).toContain(m.bGoals); expect(await leftOf(page)).not.toContain(m.aGoals);
   await context.clearCookies(); await signIn(page, m.b); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the other man'); await expect(main(page)).not.toContainText('Words of the man who leaves');
   await context.clearCookies(); await signIn(page, m.a); await page.goto('/journal'); await expect(page.getByLabel('Write what you want')).toBeEnabled(); await expect(main(page)).not.toContainText('Words of');
 }
@@ -94,7 +96,7 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
   await none(context); await context.route('**/api/crisis/tickets', (r) => r.abort());
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
   await logOut(page); await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); go();
-  const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); expect((await stores(other)).filter((n) => n.startsWith('mcsa-journal'))).toEqual([]);
+  const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); expect(await leftOf(other, /^mcsa-journal/)).toEqual([]);
   await page.waitForTimeout(500);
   if (asks) { await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); }
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
@@ -119,7 +121,7 @@ async function closedOnHelp(page: Page, context: BrowserContext, a: string) {
 }
 for (const first of ['/', '/journal']) test(`the reply to his log-out was lost and he asked for a person before he closed the app; next it is opened at ${first}: his things are gone, the other man's stay, his request waits for him`, async ({ page, context }) => {
   const m = await two(page, context), { next, sent } = await closedOnHelp(page, context, m.a);
-  await next.goto(first, { waitUntil: 'commit' }); await expect.poll(() => next.evaluate(async () => (await indexedDB.databases()).map((d) => String(d.name))).catch(() => [m.aGoals]), { timeout: 20_000 }).not.toContain(m.aGoals);
+  await next.goto(first, { waitUntil: 'commit' }); await expect.poll(() => leftOf(next).catch(() => [m.aGoals]), { timeout: 20_000 }).not.toContain(m.aGoals);
   await next.waitForURL((u) => u.pathname === '/'); await expect.poll(() => owed(next)).toBeNull();
   await expect(next.getByText("Something saved on this phone hasn't been sent. Sign in to send it.")).toBeVisible();
   await expect(next.locator('body')).not.toContainText(new RegExp(`${m.a}|${m.b}|request for a person|nothing was deleted`));
@@ -151,4 +153,23 @@ for (const how of ['full before he asks', 'full only once he has asked']) test(`
   else { expect(await fill()).toBe('full'); await page.locator('[data-action="logOutNow"]').click(); }
   await page.waitForURL((u) => u.pathname === '/' && !u.search); await expect.poll(() => owed(page)).toBeNull(); expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fill.')))).toEqual([]);
   await onlyHisWent(page, context, m);
+});
+
+for (const who of ['the other man', 'he himself']) test(`his log-out was stopped, and ${who} gets back in with a recovery code: ${who === 'he himself' ? 'it stays stopped and his request goes once' : 'the first man\'s things still go, and his request is never sent'}`, async ({ page, context }) => {
+  const m = await two(page, context), { next, sent } = await closedOnHelp(page, context, m.a), back = who === 'he himself' ? m.a : m.b, code = (who === 'he himself' ? m.aCodes : m.bCodes)[0]!;
+  await next.goto('/recover'); await next.waitForTimeout(500); await next.getByLabel('Handle').fill(back); await next.locator('input[name="code"]').fill(code); await next.locator('input[name="passphrase"]').fill(PASS); await next.locator('form[action="?/recover"] button').click(); await expect(next.locator('[data-remaining]')).toBeVisible();
+  await expect.poll(() => owed(next)).not.toBe('s'); await open(next, 'home', back); await expect.poll(() => waiting(next), { timeout: 15_000 }).toBe(0); await expect.poll(() => owed(next)).toBeNull();
+  if (who === 'he himself') { await next.waitForTimeout(1000); expect(sent).toHaveLength(1); await next.goto('/journal'); await expect(main(next)).toContainText('Words of the man who leaves'); return; }
+  expect(sent).toEqual([]); await expect(next.locator('body')).not.toContainText(/stopped the log-out/i); await onlyHisWent(next, context, m); expect(sent).toEqual([]);
+});
+
+/** F280: a recovery code signs a man in, so it names him on the phone as signing in does, before he opens any page */
+for (const [first, how] of [['/journal', 'the page'], ['/goals', 'the page'], ['/journal', 'the API']]) test(`a man's sign-in has run out and another gets back in with a recovery code (${how}), then goes straight to ${first}: he sees nothing of the first man's, who finds his own again`, async ({ page, context }) => {
+  const a = name(), b = name(), goal = 'A plan of the first man'; await page.goto('/help'); const bCodes = await join(page, b); await context.clearCookies(); await page.evaluate(() => localStorage.clear()); // b has an account; this phone has never had anything of his
+  await join(page, a); await write(page, 'Words of the first man'); await page.goto('/better-man/plans/new'); await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled(); await page.getByLabel('Body & fitness').check(); await page.locator('#pn-title').fill(goal); await page.locator('#pn-when').fill('after supper'); await page.locator('#pn-will').fill('walk');
+  await page.getByRole('button', { name: 'Start', exact: true }).click(); await page.waitForURL(/plans\/\d+/); await context.clearCookies();
+  if (how === 'the API') { await page.goto('/works-offline.html'); expect(await page.evaluate(async ([handle, code, newPassphrase]) => (await fetch('/api/auth/recover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle, code, newPassphrase }) })).status, [b, bCodes[0]!, PASS])).toBe(200); }
+  else { await page.goto('/recover'); await page.waitForTimeout(500); await page.getByLabel('Handle').fill(b); await page.locator('input[name="code"]').fill(bCodes[0]!); await page.locator('input[name="passphrase"]').fill(PASS); await page.locator('form[action="?/recover"] button').click(); await expect(page.locator('[data-remaining]')).toBeVisible(); }
+  for (const url of [first, first === '/goals' ? '/journal' : '/goals']) { await page.goto(url); if (url === '/journal') await expect(main(page)).toContainText('Nothing written yet'); else { await expect(main(page)).toBeVisible(); await page.waitForTimeout(700); } await expect(page.locator('body')).not.toContainText('Words of the first man'); await expect(page.locator('body')).not.toContainText(goal); }
+  await context.clearCookies(); await signIn(page, a); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the first man'); await page.goto('/goals'); await expect(main(page)).toContainText(goal);
 });

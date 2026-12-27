@@ -95,18 +95,19 @@ export function createHelpRequester(deps) {
       if (!run || run.notHim) return;
       run.notHim = true;
       run.askedNow = false;
-      run.over = false; // open again, so a log-out in another tab (F261) and signal coming back are heard for it
-      run.gone = false;
-      window.addEventListener('online', run.onOnline);
+      run.over = false; // an answer under that name is not the last word
       if (!run.busy) deps.setState('sending');
+      // once another tab has logged him out (keptIsGone), nothing is kept on this phone again
       try {
         await unkeep(run);
         if (!run.gone) await keep(run);
-        if (run.gone) await unkeep(run); // he was logged out in another tab meanwhile: nothing of it is left on this phone
+        if (run.gone) await unkeep(run); // logged out while it was being kept: that copy goes too
         run.kept = !run.gone;
       } catch { run.kept = false; }
-      if (run !== cur || run.busy) return; // the copy on its way sees the mark when it lands
-      run.done = false;
+      if (run !== cur) return;
+      run.done = false; // also while a copy is on its way: the queue may have delivered the first one meanwhile, and called it done
+      window.addEventListener('online', run.onOnline); // finish() may have taken it away; added twice it still counts once
+      if (run.busy) return; // the copy on its way sees the mark when it lands, and goes again without the name
       await attempt(run);
     },
     /** Called right after the numbers are on screen. */
@@ -155,9 +156,10 @@ export function createHelpRequester(deps) {
      *  tries, and again when signal is back. */
     keptIsGone() {
       const run = cur;
-      if (!run || run.over) return;
-      const was = run.kept;
+      if (!run) return;
       run.gone = true;
+      if (run.over) return;
+      const was = run.kept;
       run.kept = false;
       if (!was) return; // not kept yet: start() sees it
       if (run.done) window.addEventListener('online', run.onOnline);

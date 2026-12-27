@@ -21,7 +21,7 @@
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
  */
-import { QUEUE as DB, SPARE, openedAt, opening, settled, tagOf as manTag, unchanged, wipeDb } from './private-wipe.js';
+import { QUEUE as DB, SPARE, makeMark, markNow, openedAt, opening, settled, tagOf as manTag, unchanged, wipeDb } from './private-wipe.js';
 
 const ITEMS = 'items';
 const KEYS = 'keys';
@@ -144,12 +144,19 @@ async function tagOf(db, handle) {
   return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The session check said he is signed in: remember that on this phone (as a tag, never his handle). @param {string} handle */
+/**
+ * The session check said he is signed in: remember that on this phone (as a tag, never his handle).
+ * F287: the phone can be slow to open the queue. If he logs out in another tab meanwhile, a hint written now would stay, and the next person's
+ * "I'm not safe" with no signal would be kept as his. So the phone's marker, which every log-out takes away, is asked again after the queue's
+ * own mark is read. The first Home after a sign-in finds none, so one is made first: he is signed in, the server just said so. @param {string} handle
+ */
 export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
-  const db = await open();
+  const life = makeMark(), db = await open();
   try {
-    const was = await openedAt(db), tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
+    const was = await openedAt(db);
+    if (markNow() !== life) throw new Error('logged out meanwhile'); // before the tag: its key would be written too
+    const tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
     await unchanged(tx, was);
     await done(tx.objectStore(KEYS).put({ tag }, HINT));
   } finally { db.close(); }

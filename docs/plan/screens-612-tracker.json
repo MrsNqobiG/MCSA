@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 228,
-    "partly": 177,
+    "works": 231,
+    "partly": 176,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 137,
+    "not-found": 135,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -4972,10 +4972,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
-      "note": "F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you"
+      "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/e2e/moderator-shift-care.spec.ts, tests/tier1/shifts.test.ts, tests/tier1/shift-care.test.ts",
+      "note": "F168, L974, L975: counts with second looks and words nobody checked, who is on, is a professional on call, what he read this shift, a break, support after a hard shift, a thank-you for last week, start and end, earlier notes. The worried-flag count comes with the crisis branches (MD-14); an outside support line is not set up"
     },
     {
       "code": "D1",
@@ -5148,10 +5148,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/moderate/unchecked — tests/tier1/unchecked-words.test.ts, tests/e2e/moderator-shift-care.spec.ts",
+      "note": "L975: words on a rally written while no moderator was on shift, keep or remove with a rule, a notice and a second look; words the review queue has are left alone. The app shows a man's words at once, marked In review, so there is no wait before they open: that wait is still for the operator"
     },
     {
       "code": "MD-14",
@@ -5247,10 +5247,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/staff/shift/care — tests/tier1/shift-care.test.ts, tests/tier1/review-gate.test.ts, tests/e2e/moderator-shift-care.spec.ts",
+      "note": "L974: what he read this shift, a ten-minute break that never leaves the review queue alone, how he is (only his). Waits for signatures: signoff/items/clinician/N58.md (the number is a stand-in) and signoff/items/lawyer/N58.md. No outside support line and no supervisor for moderators yet; the count is not kept on the phone when offline"
     },
     {
       "code": "MD-18",

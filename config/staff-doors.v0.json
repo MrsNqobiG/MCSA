@@ -31,6 +31,7 @@
         "moderate/decisions",
         "moderate/held",
         "moderate/burst",
+        "moderate/unchecked",
         "moderate/report/[id]",
         "moderate/edits",
         "moderate/edits/[id]"
@@ -327,7 +328,8 @@
       "admin": "yes",
       "note": "",
       "doors": [
-        "staff/shift"
+        "staff/shift",
+        "staff/shift/care"
       ]
     }
   ],

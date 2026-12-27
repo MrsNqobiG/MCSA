@@ -19,6 +19,8 @@
     <!-- L973 ⟦COPY-UNREVIEWED⟧ -->
     <p role="status"><b>A colleague is on shift and has this queue.</b> You haven't done the outside course yet, so these posts are for them now. If nobody else is on, this queue opens to you.</p>
     <p><a href="/moderate">Reports</a> · <a href="/staff/shift">Your shift</a></p>
+  {:else if 'closed' in data && data.closed === 'rest'}
+    <p role="status"><b>Take ten. The queue holds.</b> You are on a break, and a colleague has this queue. <a href="/staff/shift/care">I'm back</a></p>
   {:else if data.needsWhy}
     <form method="GET" class="why">
       <label for="why">Why are you opening this queue? (logged)</label>

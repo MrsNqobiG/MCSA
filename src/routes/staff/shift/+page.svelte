@@ -7,11 +7,11 @@
   const when = (at: string) => WHEN.format(new Date(at));
   const w = $derived(data.waiting), s = $derived(data.shift);
   // the distress queue first; each opens its own page, where the reason is asked
-  const rows = $derived(w ? [[w.distress, 'to read in the review queue', '/review'], [w.reports, w.reports === 1 ? 'report' : 'reports', '/moderate'], [w.rallies, w.rallies === 1 ? 'rally request' : 'rally requests', '/moderate'], [w.words, 'held for a look, on rallies', '/moderate'], [w.files, w.files === 1 ? "professional's file to check" : "professionals' files to check", '/verify']] as [number, string, string][] : []);
+  const rows = $derived(w ? [[w.distress, 'to read in the review queue', '/review'], [w.reports, w.reports === 1 ? 'report' : 'reports', '/moderate'], [w.looks, w.looks === 1 ? 'man asks for a second look' : 'men ask for a second look', '/moderate'], [w.rallies, w.rallies === 1 ? 'rally request' : 'rally requests', '/moderate'], [w.words, 'held for a look, on rallies', '/moderate'], [w.late, 'of those came in while no moderator was on', '/moderate/unchecked'], [w.files, w.files === 1 ? "professional's file to check" : "professionals' files to check", '/verify']] as [number, string, string][] : []);
   const some = $derived(rows.filter((r) => r[0]));
 </script>
 
-<!-- MD-03 Shift hub and MD-18 Shift handover, in part (F168). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
+<!-- MD-03 Shift hub and MD-18 Shift handover (F168, L974). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
 <svelte:head><title>Your shift</title></svelte:head>
 <HelpLink />
 <PlainForms />
@@ -19,11 +19,21 @@
   <h1>Your shift</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.ended && !s?.since}<p class="box" role="status">Your shift has ended. Thank you. Now go and rest.</p>{/if}
+  {#if data.weeks}<p class="box" data-thanks>Last week you were here for {data.weeks === 1 ? 'one shift' : `${data.weeks} shifts`}. Thank you for your time. Men could be honest because somebody was watching over the rooms.</p>{/if}
   {#if !s}
     <p class="box" role="alert">Your shift could not be loaded. Open this page again in a moment.</p>
   {:else}
     {#if s.since}<p>You are on since {when(s.since)}.</p>
     {:else}<p>You are not on shift.</p><form method="POST" action="?/start"><button>Start shift</button></form>{/if}
+  {/if}
+
+  {#if data.care?.recent}
+    <h2>How it is for you</h2>
+    {#if data.care.restUntil}<p class="box" role="status">You are on a break until {when(data.care.restUntil)}. The queue holds.</p>
+    {:else if data.care.offered}<p class="box" role="status"><b>You have read a lot of hard posts. Please take ten.</b> The queue holds.</p>{/if}
+    <p>Posts you read in the review queue this shift: {data.care.read}. Only you see this.</p>
+    {#if data.care.support}<p>That can stay with a man. You don't have to carry it alone.</p>{/if}
+    <a class="back" href="/staff/shift/care">A break, how you are, and support</a>
   {/if}
 
   <h2>What is waiting</h2>

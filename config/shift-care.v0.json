@@ -1,0 +1,5 @@
+{
+  "_": "N58, MD-03 (L974). ⟦CLINICIAN-UNSIGNED⟧ offerAfter: after how many posts from the review queue in one shift MCSA offers a break. 5 is a stand-in from the build, not from a source; the clinical lead sets it (operator, 26 Oct). null = nothing is offered. restMinutes: 10, the operator's (26 Oct). Sheet: docs/quality/signoff/items/clinician/N58.md.",
+  "offerAfter": 5,
+  "restMinutes": 10
+}

@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { requireStaff } from '$lib/server/authz';
 import { endShift, NOTE_MOST, shiftNow, startShift } from '$lib/server/shifts';
 import { noticeRead } from '$lib/server/staff-notice';
+import { care, lastWeek } from '$lib/server/shift-care';
+import { openSecondLooks } from '$lib/server/notices';
+import { uncheckedWords } from '$lib/server/unchecked-words';
 import { staffSummary } from '$lib/server/staff-summary';
 
 // plain page: the app's own code is not loaded here
@@ -16,8 +19,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = mod(locals), base = { most: NOTE_MOST, ended: url.searchParams.has('ended') };
   // one failing never hides the other: a man can end his shift when the counts are away
-  const [shift, read, waiting] = await Promise.all([shiftNow(me.accountId).catch(() => null), noticeRead(me.accountId).catch(() => undefined), staffSummary(me).then((s) => s?.moderate && { reports: s.moderate.reports, rallies: s.moderate.rallies, words: s.moderate.words, distress: s.review?.open ?? 0, files: s.verify?.pending ?? 0 }).catch(() => null)]);
-  return { ...base, shift, notice: read === undefined || read?.current ? 'read' : read ? 'changed' : 'new', waiting: waiting ?? null };
+  const [shift, read, waiting, looks, mine, weeks, late] = await Promise.all([shiftNow(me.accountId).catch(() => null), noticeRead(me.accountId).catch(() => undefined), staffSummary(me).then((s) => s?.moderate && { reports: s.moderate.reports, rallies: s.moderate.rallies, words: s.moderate.words, distress: s.review?.open ?? 0, files: s.verify?.pending ?? 0 }).catch(() => null),
+    openSecondLooks(me).then((l) => l.items.length).catch(() => null), care(me.accountId).catch(() => null), lastWeek(me.accountId).catch(() => 0), uncheckedWords(me).then((u) => u.items.length + u.more).catch(() => 0)]);
+  return { ...base, shift, notice: read === undefined || read?.current ? 'read' : read ? 'changed' : 'new', waiting: waiting ? { ...waiting, looks: looks ?? 0, late } : null, care: mine && { read: mine.read, offered: mine.offered, restUntil: mine.restUntil, support: mine.support, recent: mine.recent }, weeks };
 };
 export const actions: Actions = {
   start: async ({ locals }) => {

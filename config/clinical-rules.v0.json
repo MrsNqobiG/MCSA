@@ -140,6 +140,12 @@
       "group": "staff"
     },
     {
+      "file": "shift-care",
+      "name": "When a moderator is offered a break",
+      "what": "How many posts from the review queue in one shift, before the app asks him to rest.",
+      "group": "staff"
+    },
+    {
       "file": "moderator-training",
       "name": "The training for new moderators",
       "what": "What a moderator does when a man is not okay, and if he may start before the outside course.",

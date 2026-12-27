@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 228 |
-| partly works | 177 |
+| works (checked) | 231 |
+| partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 137 |
+| not found in code | 135 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
-| §9 Moderators | 11 | 19 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 14 | 18 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
@@ -534,7 +534,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-26 | Join by invite link | [D] NEW | partly works | set by hand | /staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts — F219, L972: works once, for 7 days (stand-in); a second admin still agrees; then notice, choices and training, and the admins see how far he is. Not built: two kinds of moderator (staff and room), the app has one |
 | MD-01 | Staff notice (read and acknowledge) | [P] changed | works (checked) | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/e2e/staff-training.spec.ts, tests/tier1/staff-notice.test.ts — F180, L972: read once and again when the words change, with the hash of the words, and it is a step on a new moderator's way in. Waits for a lawyer's signature: signoff/items/lawyer/MD-01.md; how long things are kept is open |
 | MD-02 | Optional staff consents | [P] changed | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: one choice, being asked about the pilot. "Join Flexes" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words |
-| MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
+| MD-03 | Shift hub (Today) | [P] changed | works (checked) | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/e2e/moderator-shift-care.spec.ts, tests/tier1/shifts.test.ts, tests/tier1/shift-care.test.ts — F168, L974, L975: counts with second looks and words nobody checked, who is on, is a professional on call, what he read this shift, a break, support after a hard shift, a thank-you for last week, start and end, earlier notes. The worried-flag count comes with the crisis branches (MD-14); an outside support line is not set up |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MD-04 | Room rules, pins and auto-rules | [D] changed | partly works | set by hand | /moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts, tests/tier1/firesides-community.test.ts, tests/e2e/room-pins.spec.ts — F196: rules, pins and two fixed auto-rules (web links, listed phrases). F255: order, a preview as men read it, every pin change in his record. Left: new accounts and near-copies wait for the moderation lead's numbers |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
@@ -550,7 +550,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
 | MD-28 | Live talk moderation | [P] NEW | blocked on a decision | set by hand | Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself |
-| MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
+| MD-13 | Next-shift review of auto-opened words | [D] keep | works (checked) | set by hand | /moderate/unchecked — tests/tier1/unchecked-words.test.ts, tests/e2e/moderator-shift-care.spec.ts — L975: words on a rally written while no moderator was on shift, keep or remove with a rule, a notice and a second look; words the review queue has are left alone. The app shows a man's words at once, marked In review, so there is no wait before they open: that wait is still for the operator |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
 | MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |
 | MD-16 | Send edit history to a professional | [D] changed | works (checked) | set by hand | /moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: he reads exactly what would be sent, gives a reason, and sends or says no |
@@ -559,7 +559,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N55 | Statutory report | [D] changed | not found in code | text search |  |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
-| N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | not found in code | text search |  |
+| N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | works (checked) | set by hand | /staff/shift/care — tests/tier1/shift-care.test.ts, tests/tier1/review-gate.test.ts, tests/e2e/moderator-shift-care.spec.ts — L974: what he read this shift, a ten-minute break that never leaves the review queue alone, how he is (only his). Waits for signatures: signoff/items/clinician/N58.md (the number is a stand-in) and signoff/items/lawyer/N58.md. No outside support line and no supervisor for moderators yet; the count is not kept on the phone when offline |
 | MD-18 | Shift handover | [P] changed | works (checked) | set by hand | /staff/shift — tests/e2e/moderator-shift-parts.spec.ts, tests/e2e/staff-shift.spec.ts, tests/tier1/moderator-shift-parts.test.ts — F168, L839, L971: the note, what he had taken goes back, how many rallies wait on their author, and with no signal the note waits in the open page and goes by itself (never kept on the phone) |
 | N59 | Moderators' room (private peer space) | [D] changed | partly works | set by hand | /moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | MD-19 | Policy library and runbook | [P] keep | partly works | set by hand | /staff/guide — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts — F170: house rules, what a man reads, the draft guidance, search. Needs signal; safe-messaging guidance waits for the clinician |

@@ -215,6 +215,7 @@
       </article>
     {/each}
     <h2 class="section">Rally words in review</h2>
+    <p><a href="/moderate/unchecked?why={encodeURIComponent(data.why)}">Words nobody checked yet: what came in while no moderator was on</a></p>
     <p class="demo">A peer's word on an open rally shows as "In review" until you have seen it. You can only show it here; a report is how a word is removed.</p>
     {#if data.words.length === 0}<p class="empty">No words waiting.</p>{/if}
     {#each data.words as w (w.id)}

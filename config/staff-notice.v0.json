@@ -2,13 +2,13 @@
   "_note": "MD-01 (F180). What MCSA writes down about staff, each line checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for each is a lawyer's, and how long each is kept is not decided ⟦OPEN-OPERATOR⟧. A change to `items` or `rights` needs a higher `version`, its new `wording` hash and one plain line for it in `changed`; everybody is then asked to read again. tests/tier1/staff-notice.test.ts holds the words to their version.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md MD-01",
   "version": 5,
-  "wording": "40ac4cca9b9f01fd2e8da5e07c883078f3b5ad846907e939d742f666796842af",
+  "wording": "511bfaa9a159f8bd5d0ed4c7e4c9ac1d3541916b51663ca5c579f922a076041b",
   "changed": {
     "1": "",
     "2": "Your choices are new on the list: what you said yes to, and who can see it.",
     "3": "Second readings are new on the list: a colleague may read one of your decisions again and say what they would do. Only you see it.",
     "4": "Corrected: moderators can also check a professional's file, not only admins. It also says that we keep when a professional signed the agreement. And that admins see each other's names on the record of something that went wrong. And your planned shifts.",
-    "5": "Your training is new on the list, and your practice log."
+    "5": "Your training is new on the list, and your practice log. So are your breaks in a shift, and how you said you were after it."
   },
   "items": [
     {
@@ -43,9 +43,9 @@
     },
     {
       "what": "Your shifts",
-      "kept": "The shifts planned for you, and your yes or no. If you are a moderator: when you start and end a shift, and the note you leave.",
-      "who": "Admins see your planned shifts and your answers. Moderators and admins see that you are on, and your note with your name.",
-      "long": "Not decided yet. Your notes are scrambled where they are stored."
+      "kept": "The shifts planned for you, and your yes or no. If you are a moderator: when you start and end a shift, the note you leave, until when your last break in it was, and how you were, only if you say so.",
+      "who": "Admins see your planned shifts and your answers. Moderators and admins see that you are on, and your note with your name. Only you see your breaks and how you were, and you can clear how you were.",
+      "long": "Not decided yet. Your notes and how you were are scrambled where they are stored."
     },
     {
       "what": "The checks that run",
@@ -61,8 +61,8 @@
     },
     {
       "what": "Your training and practice",
-      "kept": "If you are a moderator: which parts of your training you finished and when you signed it. Not your wrong answers. And your practice log, only if you save a run.",
-      "who": "You. Admins see how many parts you finished and when you signed. Nobody else sees your practice log, and you can clear it.",
+      "kept": "If you are a moderator: which parts of your training you finished, when you signed it, and when you did the outside course and who wrote that down. Not your wrong answers. And your practice log, only if you save a run.",
+      "who": "You. Admins see how many parts you finished, when you signed and if you did the outside course. Nobody else sees your practice log, and you can clear it.",
       "long": "Not decided yet."
     },
     {

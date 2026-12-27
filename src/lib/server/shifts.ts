@@ -50,7 +50,7 @@ export async function shiftNow(me: string): Promise<ShiftPage> {
     notes: notes.rows.map((r) => ({ by: r.handle, at: r.ended_at.toISOString(), text: decryptField(r.note_enc) })) };
 }
 /** s23: his own shifts, with his own notes */
-export async function shiftsExport(me: string): Promise<{ from: string; to: string | null; note: string | null }[]> {
-  return (await getPool('operational').query('SELECT started_at, ended_at, note_enc FROM operational.staff_shifts WHERE account_id = $1 ORDER BY started_at', [me])).rows
-    .map((r) => ({ from: r.started_at.toISOString(), to: r.ended_at?.toISOString() ?? null, note: r.note_enc ? decryptField(r.note_enc) : null }));
+export async function shiftsExport(me: string): Promise<{ from: string; to: string | null; note: string | null; breakUntil: string | null; howYouWere: string | null }[]> {
+  return (await getPool('operational').query('SELECT started_at, ended_at, note_enc, rest_until, after_enc FROM operational.staff_shifts WHERE account_id = $1 ORDER BY started_at', [me])).rows
+    .map((r) => ({ from: r.started_at.toISOString(), to: r.ended_at?.toISOString() ?? null, note: r.note_enc ? decryptField(r.note_enc) : null, breakUntil: r.rest_until?.toISOString() ?? null, howYouWere: r.after_enc ? decryptField(r.after_enc) : null }));
 }

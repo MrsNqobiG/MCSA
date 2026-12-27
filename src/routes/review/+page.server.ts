@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
   reviewed: async ({ locals, request }) => {
     const me = requireStaff(locals, REVIEWERS, 'reviewer role');
-    if (await reviewClosed(me.accountId)) return fail(409, { message: 'A colleague is on shift and has this queue now. Nothing changed.' });
+    if ((await reviewClosed(me.accountId)) === 'course') return fail(409, { message: 'A colleague is on shift and has this queue now. Nothing changed.' });
     const id = String((await request.formData()).get('id') ?? '');
     if (!id) return fail(400, { message: 'missing id' });
     await getPool('clinical').query(

@@ -58,22 +58,6 @@
   </div>
   <div style="text-align:center;font-size:calc(13px * var(--access-text, 1));color:var(--t-line);margin-top:8px">Today's colour. It changes every time you check in.</div>
   <div style="flex:1;margin-top:16px;background:var(--t-surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden">
-    <div style="display:flex;gap:var(--rel-xs);padding:14px 16px 8px;overflow-x:auto">
-      {#each v.avCats as c}
-        <button data-action="c.pick" onclick={c.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:0;background:{c.bg};color:{c.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{c.label}</button>
-      {/each}
-    </div>
-    <div style="flex:1;overflow:auto;padding:6px 16px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--rel-sm);align-content:start" tabindex="0">
-      {#each v.avOptions as o}
-        <button data-action="o.pick" onclick={o.pick} style="display:flex;flex-direction:column;align-items:center;gap:var(--rel-xs);border:0;background:transparent;padding:0;cursor:pointer;color:var(--t-text)">
-          <div style="width:100%;aspect-ratio:1;border-radius:14px;border:2px solid {o.border};background:{o.bg};overflow:hidden;display:flex;align-items:center;justify-content:center">
-            {#if o.isColor}<div style="width:58%;height:58%;border-radius:50%;background:{o.color}"></div>{/if}
-            {#if o.isImg}<img src={o.src} alt="" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)">{/if}
-          </div>
-          <span style="font-size:calc(10px * var(--access-text, 1));font-weight:600;color:{o.fg};line-height:1.1;text-align:center">{o.label}</span>
-        </button>
-      {/each}
-    </div>
     <div style="padding:10px 16px 44px;background:var(--t-surface)">
       <button data-action="goHome" onclick={v.goHome} style="width:100%;height:54px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Sharp, that's me</button>
     </div>

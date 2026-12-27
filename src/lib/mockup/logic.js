@@ -109,19 +109,6 @@ class Component extends DCLogic {
     ].map((c,i)=>({ ...c, trackBg: s.consents[i] ? INK : WASH, knobLeft: s.consents[i] ? '23px' : '3px', toggle:()=>this.setState(st=>{ const c=[...st.consents]; c[i]=!c[i]; return {consents:c}; }) }));
 
     const moods = MOODS.map(m => ({ ...m, ring: m.id===s.moodId ? INK : 'transparent', pick:()=>this.setState({moodId:m.id}), pickAndClose:()=>this.setState({moodId:m.id, checkedIn:true, overlay:null}) }));
-    const avCatNames = ['Face','Hair','Headwear','Beard','Eyewear','Clothing','Extras'];
-    const avCats = avCatNames.map((c,i)=>({ label:c, pick:()=>this.setState({avCat:i}), ...seg(s.avCat===i) }));
-    const P = (cat,labels)=>labels.map((l,i)=>({label:l, src:R(`avatars/parts/${cat}-${i}.png`)}));
-    const avOpts = {
-      0: [...P('age',['18–24','25–34','35–44','45–54','55+']), ...[['Light','#F1D3B3'],['Light brown','#D9A97C'],['Medium brown','#B5814F'],['Tan brown','#8E5A34'],['Dark brown','#6B3F24'],['Deep brown','#4A2A18'],['Ebony','#2E1A10']].map(([label,color])=>({label,color}))],
-      1: P('hair',['Bald','Buzz cut','Crew cut','Low fade','Mid fade','High fade','Skin fade','Taper fade','Mini afro','Afro','High top','Short curls','Tight curls','Finger coils','Sponge twists','Curly top','Cornrows','Zig-zag rows','Feed-in braids','Braids','Two-strand twist','Locs short','Locs medium','Locs long','Side part','Curtains','Slick back','Quiff','Pompadour','Undercut','Messy','Wavy']),
-      2: P('hat',['Bucket hat','Cap','Cap back','Beanie','Durag','Bandana','Flat cap','Hard hat']),
-      3: P('beard',['Clean shave','Stubble','Goatee','Moustache','Chin strap','Short beard','Full beard','Patchy','Van Dyke','Circle beard','Grey beard','Salt & pepper','Blonde beard','Ginger beard','No beard']),
-      4: P('eyes',['None','Clear','Round','Aviators','Sunglasses','Sports']),
-      5: P('cloth',['T-shirt','Hoodie','Polo','Denim','Bomber','Tracksuit','Puffer','Utility','Workwear','Hi-vis','Jersey','Soccer jersey','Rugby jersey','Overall','Superhero','Armour']),
-      6: P('extra',['Earrings','Hoop','Nose ring','Eyebrow slit','Scar','Freckles','Earbuds','Headphones','Necklace','Gold chain','Dog tags','Bandana','Mask black','Mask blue','Mask green','Mask red']),
-    };
-    const avOptions = (avOpts[s.avCat]||[]).map((o,i)=>{ const on = (s.avSel[s.avCat] ?? 0)===i; const blank = (s.avCat===4 && i===0); return { ...o, isColor: !!o.color || blank, color: o.color || 'var(--t-surface)', isImg: !o.color && !blank, bg: o.color ? PAPER : 'var(--t-surface)', border: on ? INK : (o.color ? PAPER : WASH), fg: on ? INK : MUTED, pick:()=>this.setState(st=>({avSel:{...st.avSel,[st.avCat]:i}})) }; });
     const me = { head: R('avatars/hero.png') };
 
     const streakN = s.checkedIn ? 6 : 5;
@@ -193,37 +180,17 @@ class Component extends DCLogic {
     const myRooms = ROOMS.slice(0,3).map(r=>({ name:r.name, avs:r.avs.slice(0,3), open:()=>this.go('room',{roomId:r.id}) }));
 
     const TRACKS = [
-      {id:'sleep', title:'Sleep first', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Sleep is the first thing to go and the first thing to fix. Four short steps, no supplements, no apps.', steps:[
-        {kicker:'Step 1', title:'Sleep goes first, and it comes back first.', body:'When life gets heavy, sleep is the first thing that breaks. That\u2019s not weakness \u2014 it\u2019s the body doing what bodies do under load. The good news is it also recovers first, and everything else follows it.', tryIt:'Notice tonight what time you actually put the phone down. Don\u2019t change it yet. Just notice.'},
-        {kicker:'Step 2', title:'Phone face down at eleven.', body:'The phone isn\u2019t the enemy, but the feed is a room with no door. Face down, other side of the room, at a fixed time. The first three nights feel like withdrawal. That passes.', tryIt:'Face down at 23:00. If you reach for it, drink water instead.'},
-        {kicker:'Step 3', title:'Lying down is the job. Sleeping isn\u2019t.', body:'Men try to force sleep and lose the fight every night. Change the job: your only task is to lie down, in the dark, at the same time. Whether sleep comes is not your responsibility. Take the pressure off and it tends to arrive.', tryIt:'Same time every night this week, even Saturday.'},
-        {kicker:'Step 4', title:'Tell one person.', body:'Say it in your room: \u201CI\u2019m fixing my sleep this week.\u201D Not for accountability \u2014 for company. The majita who\u2019ve done it will tell you what nights three and four were like.', tryIt:'Post it in Mental Health. Ask for stickers, not advice.'},
-      ]},
-      {id:'money', title:'Talking to your kids about money', by:'Nomsa Dlamini · social worker', av:A(3), blurb:'What to say when a child asks why you don\u2019t have a car. The truth, gently, at their size.', steps:[
-        {kicker:'Step 1', title:'They already know more than you think.', body:'Kids read the house. Silence teaches them that money is shameful. A short, calm answer teaches them it\u2019s just a thing families manage.', tryIt:'Next time they ask, answer in one sentence and stop.'},
-        {kicker:'Step 2', title:'Say the true thing at their size.', body:'\u201CWe don\u2019t have money for that right now\u201D is complete. You don\u2019t owe a seven-year-old the whole story.', tryIt:'Practise the sentence out loud once. It gets easier.'},
-        {kicker:'Step 3', title:'Don\u2019t make it their job.', body:'Children who are told the household worries start carrying them. Share the facts, keep the fear.', tryIt:'Notice when you\u2019re venting near them. Step out.'},
-        {kicker:'Step 4', title:'Show them one plan.', body:'A jar, a list, a date. Kids relax when they see an adult with a plan, even a small one.', tryIt:'Pick one thing you\u2019re saving for and say it aloud at supper.'},
-      ]},
-      {id:'anger', title:'Anger, before it\u2019s loud', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Anger has a warm-up. Learn yours and you get thirty seconds you didn\u2019t have before.', steps:[
-        {kicker:'Step 1', title:'Anger is a second feeling.', body:'Underneath it is almost always something quieter \u2014 shame, fear, being unseen. Anger is faster and feels stronger. That\u2019s why it wins.', tryIt:'After the next flash, ask: what was under that?'},
-        {kicker:'Step 2', title:'Find the warm-up.', body:'Jaw, hands, heat in the chest, going quiet. Everyone has a sequence. Yours is the same every time.', tryIt:'Write your three signs somewhere you\u2019ll see them.'},
-        {kicker:'Step 3', title:'Leave before you\u2019re asked to.', body:'\u201CI need five minutes\u201D said calmly is strength, not retreat. Say it early, while you still can.', tryIt:'Agree the sentence with your partner in advance.'},
-        {kicker:'Step 4', title:'Come back.', body:'Leaving without returning teaches people you\u2019re unreliable. Returning teaches them you\u2019re safe.', tryIt:'Set a timer. Go back when it rings, even if you\u2019re not done.'},
-      ]},
-      {id:'debt', title:'Debt: the first phone call', by:'Sipho Ndlovu · registered debt counsellor', av:A(2), blurb:'The call you\u2019ve been avoiding is shorter than you think. Here\u2019s the script.', steps:[
-        {kicker:'Step 1', title:'They want to be paid, not to punish you.', body:'Credit providers would rather a plan than a default. Calling first changes how the file is handled.', tryIt:'Find the account number. That\u2019s all for today.'},
-        {kicker:'Step 2', title:'The script.', body:'\u201CI\u2019m calling about account X. I can\u2019t make the full amount this month. What arrangements are available?\u201D Then stop talking.', tryIt:'Say it to a wall three times.'},
-        {kicker:'Step 3', title:'Write down the name.', body:'Every call: date, name, what was agreed. This is your protection.', tryIt:'Start a note on your phone called Calls.'},
-        {kicker:'Step 4', title:'Know your rights.', body:'Debt review under the National Credit Act exists for exactly this. It\u2019s not failure. It\u2019s a legal tool.', tryIt:'Post one question in Money &amp; Work. Someone there has done it.'},
-      ]},
+      {id:'sleep', title:'Sleep first', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Sleep is the first thing to go and the first thing to fix. Four short steps, no supplements, no apps.', steps:Array(4).fill({})},
+      {id:'money', title:'Talking to your kids about money', by:'Nomsa Dlamini · social worker', av:A(3), blurb:'What to say when a child asks why you don\u2019t have a car. The truth, gently, at their size.', steps:Array(4).fill({})},
+      {id:'anger', title:'Anger, before it\u2019s loud', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Anger has a warm-up. Learn yours and you get thirty seconds you didn\u2019t have before.', steps:Array(4).fill({})},
+      {id:'debt', title:'Debt: the first phone call', by:'Sipho Ndlovu · registered debt counsellor', av:A(2), blurb:'The call you\u2019ve been avoiding is shorter than you think. Here\u2019s the script.', steps:Array(4).fill({})},
     ];
     const tracks = TRACKS.map(t => { const done = s.lessonDone[t.id]||0; const n = t.steps.length; return { ...t, marks: t.steps.map((_,i)=> i<done ? INK : WASH), progress: done===0 ? 'Not started' : done>=n ? 'Done' : `${done} of ${n}`, cta: done===0 ? 'Start' : done>=n ? 'Read again' : 'Continue', open:()=>this.go('lesson',{trackId:t.id, step: done>=n ? 0 : done}) }; });
     const nextTrack = TRACKS.find(t => (s.lessonDone[t.id]||0) < t.steps.length) || TRACKS[0];
     const learnNext = { title: nextTrack.title, marks: nextTrack.steps.map((_,i)=> i<(s.lessonDone[nextTrack.id]||0) ? INK : WASH) };
     const learnSummary = `${TRACKS.filter(t=>(s.lessonDone[t.id]||0)>=t.steps.length).length} of ${TRACKS.length} tracks done`;
     const tr = TRACKS.find(t=>t.id===s.trackId) || TRACKS[0]; const st0 = tr.steps[Math.min(s.step, tr.steps.length-1)]; const last = s.step>=tr.steps.length-1;
-    const lesson = { title: tr.title, by: tr.by, counter: `${s.step+1} / ${tr.steps.length}`, marks: tr.steps.map((_,i)=> i<=s.step ? INK : WASH), kicker: st0.kicker, stepTitle: st0.title, body: st0.body, hasTry: !!st0.tryIt, tryIt: st0.tryIt, nextLabel: last ? 'Done — back to Learn' : 'Next' };
+    const lesson = { id: tr.id, at: Math.min(s.step, tr.steps.length-1), title: tr.title, by: tr.by, counter: `${s.step+1} / ${tr.steps.length}`, marks: tr.steps.map((_,i)=> i<=s.step ? INK : WASH), kicker: st0.kicker, stepTitle: st0.title, body: st0.body, hasTry: !!st0.tryIt, tryIt: st0.tryIt, nextLabel: last ? 'Done — back to Learn' : 'Next' };
     const lessonNext = () => this.setState(st => { const done = Math.max(st.lessonDone[tr.id]||0, st.step+1); const ld = {...st.lessonDone, [tr.id]: done}; return last ? { lessonDone: ld, screen:'learn', hist: st.hist.slice(0,-1) } : { lessonDone: ld, step: st.step+1 }; });
     const lessonPrev = () => this.setState(st => st.step===0 ? { screen:'learn', hist: st.hist.slice(0,-1) } : { step: st.step-1 });
     const member = (()=>{ const p = PEOPLE[s.memberId]; return { ...p, meta: 'Soweto · here since March 2026', bio: 'Three weeks sober. Father of one. Learning to say the hard thing out loud.',
@@ -252,22 +219,10 @@ class Component extends DCLogic {
       {title:'Show this room on my profile', sub:'Some rooms are nobody\u2019s business'},
     ].map((r,i)=>({ ...r, toggle:()=>this.setState(st=>{ const t=[...st.roomToggles]; t[i]=!t[i]; return {roomToggles:t}; }), trackBg: s.roomToggles[i] ? INK : WASH, knobLeft: s.roomToggles[i] ? '23px' : '3px' }));
     const EXPERTS = {
-      mokoena:{name:'Dr Mokoena', av:A(6), role:'Clinical psychologist · HPCSA', langs:'isiZulu, English', next:'Next free: Friday 10:00',
-        bio:'Twenty years in public health, most of it in Soweto clinics. Works mostly with men who have never spoken to anyone about this before.',
-        facts:[{label:'Practising',value:'20 years'},{label:'Speaks',value:'isiZulu, EN'},{label:'Session',value:'45 min, free'}],
-        how:'First session is just talking — no forms, no diagnosis. He\u2019ll tell you straight if he thinks someone else is a better fit.'},
-      sipho:{name:'Sipho Ndlovu', av:A(2), role:'Registered debt counsellor · NCR', langs:'isiXhosa, English, Afrikaans', next:'Next free: Tuesday 16:00',
-        bio:'Fifteen years untangling household debt. Has made the call you\u2019re avoiding a few thousand times.',
-        facts:[{label:'Practising',value:'15 years'},{label:'Speaks',value:'isiXhosa, EN'},{label:'Session',value:'45 min, free'}],
-        how:'Bring your account numbers if you have them. If you don\u2019t, he starts by helping you find them.'},
-      nomsa:{name:'Nomsa Dlamini', av:A(3), role:'Social worker · SACSSP', langs:'Sesotho, English', next:'Next free: Thursday 09:00',
-        bio:'Family and custody work across Gauteng. Sits with fathers who are frightened of getting it wrong.',
-        facts:[{label:'Practising',value:'11 years'},{label:'Speaks',value:'Sesotho, EN'},{label:'Session',value:'45 min, free'}],
-        how:'Practical first: what happens on Monday, who fetches the child, what the letter should say.'},
-      naidoo:{name:'Dr Naidoo', av:A(10), role:'GP · substance use · HPCSA', langs:'English, isiZulu', next:'Next free: Monday 08:00',
-        bio:'General practice with a special interest in alcohol and men\u2019s health. Does not lecture.',
-        facts:[{label:'Practising',value:'9 years'},{label:'Speaks',value:'English'},{label:'Session',value:'45 min, free'}],
-        how:'Starts with sleep, appetite and the body. The rest follows once you\u2019re not exhausted.'},
+      mokoena:{name:'Dr Mokoena', av:A(6), role:'Clinical psychologist · HPCSA', langs:'isiZulu, English', next:'Next free: Friday 10:00', words:'mokoena'},
+      sipho:{name:'Sipho Ndlovu', av:A(2), role:'Registered debt counsellor · NCR', langs:'isiXhosa, English, Afrikaans', next:'Next free: Tuesday 16:00', words:'sipho'},
+      nomsa:{name:'Nomsa Dlamini', av:A(3), role:'Social worker · SACSSP', langs:'Sesotho, English', next:'Next free: Thursday 09:00', words:'nomsa'},
+      naidoo:{name:'Dr Naidoo', av:A(10), role:'GP · substance use · HPCSA', langs:'English, isiZulu', next:'Next free: Monday 08:00', words:'naidoo'},
     };
     const expertFilters = ['All','Mental health','Money','Family','isiZulu'].map(f=>({ label:f, pick:()=>this.setState({expertFilter:f}), ...seg(s.expertFilter===f) }));
     const expertList = Object.entries(EXPERTS).map(([id,e])=>({ ...e, open:()=>this.go('expertProfile',{expertId:id}) }));
@@ -404,7 +359,7 @@ class Component extends DCLogic {
     return {
       showPanels: !p.boardMode, wrapPad: p.boardMode ? '0' : '36px 32px 60px', wrapMinH: p.boardMode ? '0' : '100vh',
       heroAv: R('avatars/hero.png'),
-      is, ov, mood, t, wallRows, tracks, learnNext, learnSummary, lesson, lessonNext, lessonPrev, goLearn: ()=>this.go('learn'), langs, consents, moods, avCats, avOptions, streakMarks, streakLabel, checkinTitle, homeSub,
+      is, ov, mood, t, wallRows, tracks, learnNext, learnSummary, lesson, lessonNext, lessonPrev, goLearn: ()=>this.go('learn'), langs, consents, moods, streakMarks, streakLabel, checkinTitle, homeSub,
       posts, emojis, text: s.text, onText: e=>this.setState({text:e.target.value}), distress, roomPicks, share, shareBg: canShare ? INK : WASH, shareFg: canShare ? 'var(--t-surface)' : MUTED,
       lines, room, roomTiles, myRooms, rallyPost, rallyCluster, rallyTimingLabel, rallyComments, comment: s.comment, onComment: e=>this.setState({comment:e.target.value}), sendComment,
       dmLocked, dmOpen: !dmLocked, lockedAvs:[A(1),A(3),A(9),A(6)], unlockMarks: [INK,INK,WASH,WASH,WASH].map(c=>({color:c})), dmThreads, dmPerson, dmMsgs, dmDistress, dmText: s.dmText, onDmText: e=>this.setState({dmText:e.target.value}), sendDm,

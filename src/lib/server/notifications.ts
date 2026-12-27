@@ -137,6 +137,8 @@ export const lines = {
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string, colleague?: string) => `${expert} could not make that time. ${colleague ? `They suggest ${colleague}. Pick any professional you want.` : 'Pick another.'}`,
   bookingCalledOff: (expert: string, day: string, time: string, colleague?: string) => `${expert} can't make ${day}, ${time} after all. It is not about you. ${colleague ? `They suggest ${colleague}. Pick any professional you want.` : 'You can pick another time.'}`,
+  bookingOffered: (expert: string, old: string, to: string) => `${expert} can't make ${old}, but can do ${to}. It is not booked until you say yes.`,
+  bookingOfferTaken: (member: string, day: string, time: string) => `${member} said yes to your time: ${day}, ${time}.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
@@ -255,7 +257,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
     case 'booking_for_you': return '/expert/bookings';
-    case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
+    case 'booking_reminder': case 'booking_offer': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;
   }
 }

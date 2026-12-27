@@ -26,4 +26,10 @@ describe('the settings a page without code gets', () => {
   it('nothing kept, or something broken, gives the page as it is', () => {
     for (const raw of [null, '', '{', 'null', '[]', '"x"', '7', '{"textScale":9,"contrast":"loud","calm":"yes"}']) { const [a, b] = both(raw); expect(a, String(raw)).toEqual(b); expect(a).toEqual({ attrs: {}, style: {} }); }
   });
+  it('L845: calm screen says a stalled page has stalled, even when another script on the page took a short name after it', () => { // hero-boot.js sets its own global `h`
+    const { r, el } = root(), late: [() => void, number][] = [], w: Record<string, unknown> = { localStorage: st(JSON.stringify({ calm: true })), document: { documentElement: el }, addEventListener() {}, setTimeout: (f: () => void, ms: number) => void late.push([f, ms]), performance };
+    w.window = w; const before = new Set(Object.keys(w)); vm.runInNewContext(boot, w);
+    for (const k of Object.keys(w)) if (!before.has(k)) w[k] = null; // every name it left on the page
+    expect(late.map(([, ms]) => ms)).toEqual([12000]); expect(r.attrs).not.toHaveProperty('data-slow'); late[0][0](); expect(r.attrs).toHaveProperty('data-slow', '');
+  });
 });

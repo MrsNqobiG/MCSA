@@ -9551,3 +9551,40 @@ GUARD: `tests/e2e/experts-list.spec.ts`
 - **Data:** the list was fetched at every opening of the app, on every screen. Now only when he opens one of the two pages, once.
 - **Order:** capitals came before small letters ("Zed" before "adam"); now they sort together (`tests/tier1/experts.test.ts`).
 - **"Mental health", "Money" and "Family" are not shown with real experts:** a profile holds a profession, years and languages, nothing about what someone helps with, and a topic is never guessed from a profession. **What a profile would need:** what the expert helps with, ticked by the expert from a fixed list (the operator to choose it; a clinician to read the mental-health wording), and checked by the person who verifies them, like the registration.
+
+### L845 — The calm screen says again when a page has stalled (26 Dec 2026)
+- **DEFECT:** when a page's code does not load, the page says so after 12 seconds (F65). With the calm setting on it never did, on pages that also load `hero-boot.js`, such as sign-in. Since `7389ea02` the timer in `theme-boot.js` used a short name, `h`, that `hero-boot.js` sets to nothing on those pages, so the timer failed. Not on main (`f873c290`): 10 of 10 runs pass there, 10 of 10 failed on this build.
+- **FIX:** the timer asks for the page itself when it runs.
+GUARD: `tests/unit/access-boot.test.ts`, `tests/e2e/stalled-files.spec.ts`
+
+### L843 — The registration check's browser test knows the page's own words again (26 Dec 2026)
+Operator, 26 Dec 2026, "fix the old label in admin-access.spec.ts". Test only: the page is not changed.
+- **DEFECT (in the test):** `e7b2fd0c` changed the label on purpose to "Note (he can read this; never the number)", because the professional can read that note. The test still looked for "Note (never the number)", waited, and ran out of time.
+- **FIX:** the test looks for the page's own label.
+GUARD: `tests/e2e/admin-access.spec.ts`
+
+### L842 — The "would you decide the same?" tests no longer depend on what ran before them (26 Dec 2026)
+Operator, 26 Dec 2026, "fix those three look-again tests". Tests only: the app is not changed.
+- **DEFECT (in the tests):** `notices.test.ts` deletes a moderator, and his decided report stays with no name on it, as it should (L369). The three tests in `look-again.test.ts` then tried to change that report's date, which the database rightly refuses, so all three failed whenever they ran after it.
+- **FIX:** their setup leaves such a report alone. The app never picks one for a second look, and a new first test holds that. It makes such a report itself, so the others always run with one there.
+GUARD: `tests/tier1/look-again.test.ts`
+
+### L844 — The burst test waits until the app knows its new room (26 Dec 2026)
+Operator, 26 Dec 2026, "Fix the test". Test only: the app and its limit are not changed.
+- **DEFECT (in the test):** it adds a room straight into the database and posts there at once. The app looks for new rooms at most every 5 seconds, so right after `room-pins.spec.ts`, which causes such a look, the post was refused as `bad_room`. Run in that order, it failed both times (26 Dec).
+- **FIX:** only that answer to the first post is asked again, once a second, for up to 8 seconds. Any other refusal still fails at once.
+GUARD: `tests/e2e/spam-burst.spec.ts`
+
+### L841 — A professional can offer a man another time for a session (PR-22) (26 Dec 2026)
+Operator, 26 Dec 2026, "Yes, change those pages" (the /expert booking pages). The layout of PR-22 lists "Propose another time". ⟦COPY-UNREVIEWED⟧
+- **Limits first:** only for a request, not for a session already confirmed (he can still call that off). Only from the six set times a day over the next five days: a professional can't set his own hours yet. One offer at a time. There are no SMS reminders. The man gets the notice in the app only, so he may see it late.
+- **NOW:** "Offer another time" on a request. The man reads which time can't happen and which can, and says yes, picks another time, or cancels. The offered time is kept for him and the old one is free at once.
+- **Only the man's yes books it.** The professional can't confirm his own offer, on any page or through the API. An offer no longer waits at his desk or counts as a request he left unanswered.
+- **What he never learns:** if the man has a session with somebody else at that time, the professional is not told. The man is, when he says yes. Migration 0186 changes one index for this.
+GUARD: `tests/tier1/booking-expert.test.ts` (five tests, all failed before)
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### L846 — A man whose account deletion is planned keeps his bookings (26 Dec 2026)
+Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
+- **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
+GUARD: `tests/tier1/booking-expert.test.ts`

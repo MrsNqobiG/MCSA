@@ -33,7 +33,7 @@
         <Toggle bind:checked={day} label="The day before" detail={late ? 'Too late for this one now' : undefined} disabled={late} />
         <Toggle bind:checked={hour} label="In the last hour" />
       </div>
-      <p class="small">{b.status === 'requested' ? 'They start once the professional confirms. ' : ''}If the session is less than a day away, the first one comes straight away. You see them when you open MCSA. We never ask for your phone number.</p>
+      <p class="small">{b.offered ? 'They start once you say yes to the time. ' : b.status === 'requested' ? 'They start once the professional confirms. ' : ''}If the session is less than a day away, the first one comes straight away. You see them when you open MCSA. We never ask for your phone number.</p>
     {:else}<p>There is nothing to be reminded of for this booking.</p>{/if}
   {/snippet}
 </OneBooking>

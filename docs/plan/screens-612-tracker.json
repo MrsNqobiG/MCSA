@@ -4513,7 +4513,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F163: confirm, or say he can't make it and the man is asked to pick another; the professional can't put forward a time himself"
+      "note": "F163: confirm, or say he can't make it and the man is asked to pick another; L841: or offer another of his open times, booked only when the man says yes. No SMS reminders"
     },
     {
       "code": "PR-23",

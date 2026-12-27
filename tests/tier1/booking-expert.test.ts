@@ -60,6 +60,71 @@ describe.skipIf(!HAVE_DB)("the professional's sessions (Tier 1, F163)", () => {
     expect((await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 AND event_type LIKE 'expert.%' ORDER BY id`, [e.id])).rows.map((x) => x.event_type)).toEqual(['expert.paused', 'expert.back']);
   });
 
+  describe('PR-22: he puts forward another time for a request', () => {
+    const free = async (h: string, n = 0) => { const a = await bk.availability(h); if (!a.ok) throw new Error('no calendar'); return a.days.slice(1).flatMap((d) => d.times.filter((t) => !t.off).map((t) => ({ day: `${d.dow} ${d.d}`, ...t })))[n]; };
+    const offered = async () => { const m = await account('member'), e = await account('expert'), b = await ask(m, e, 48), old = (await row(b)).starts_at.toISOString(), t = await free(e.handle); expect(await bk.offerTime(e.id, b, old, t.at)).toEqual({ ok: true }); return { m, e, b, old, t }; };
+
+    it('the man reads both times; only his yes books it, never the professional himself; both are told', async () => {
+      const { m, e, b, old, t } = await offered(), other = await account('member'), late = { ok: false, reason: 'offer_gone' };
+      expect((await bk.myBookings(m.id))[0]).toMatchObject({ id: b, status: 'requested', offered: true, day: t.day, time: t.time });
+      await expect.poll(async () => (await notes(m.id)).filter((n) => n.why === 'booking_offer' && n.ref === b && n.text.includes(`${t.day}, ${t.time}`) && n.text.includes(e.handle))).toHaveLength(1);
+      for (const seen of [old, t.at, undefined]) expect((await bk.decideBooking(e.id, b, 'confirmed', seen)).ok, 'he cannot say yes for the man').toBe(false);
+      expect(await bk.expertBookings(e.id), 'nothing waits for him at his desk').toEqual([]); expect((await bk.expertCalendar(e.id, null)).requests).toMatchObject([{ id: b, offered: true }]);
+      expect(await bk.offerTime(e.id, b, t.at, (await free(e.handle)).at), 'one at a time').toEqual({ ok: false, reason: 'not_yours_or_decided' });
+      expect(await bk.acceptOffer(other.id, b, t.at)).toEqual(late); expect(await bk.acceptOffer(e.id, b, t.at)).toEqual(late); expect(await bk.acceptOffer(m.id, b, old), 'not the time on his screen').toEqual(late);
+      expect((await Promise.all([1, 2, 3].map(() => bk.acceptOffer(m.id, b, t.at)))).filter((r) => r.ok)).toHaveLength(1);
+      expect(await row(b)).toMatchObject({ status: 'confirmed', offered_at: null }); expect((await row(b)).starts_at.toISOString()).toBe(t.at); expect((await bk.myBookings(m.id))[0].offered).toBe(false);
+      await expect.poll(async () => (await notes(e.id)).filter((n) => n.why === 'booking_for_you' && n.text.includes('said yes'))).toHaveLength(1);
+      const log = (await owner.query(`SELECT event_type, meta::text AS meta FROM audit.log WHERE actor = ANY($1) AND event_type LIKE 'booking.offer%' ORDER BY id`, [[m.id, e.id]])).rows;
+      expect(log.map((x) => x.event_type)).toEqual(['booking.offered', 'booking.offer_accepted']); expect(log.map((x) => x.meta).join()).not.toMatch(new RegExp([m.id, e.id, m.handle, e.handle].join('|')));
+    });
+
+    it('the offered time is kept for him and the old one is free again; he can pick another, cancel, or the professional takes it back', async () => {
+      const { m, e, b, old, t } = await offered(), two = await account('member');
+      const open = async (at: string) => { const a = await bk.availability(e.handle); return a.ok && a.days.flatMap((d) => d.times).some((x) => x.at === at && !x.off); };
+      expect(await open(t.at)).toBe(false); expect((await owner.query(`SELECT 1 FROM operational.bookings WHERE expert_account_id = $1 AND starts_at = $2`, [e.id, old])).rowCount).toBe(0);
+      expect(await bk.requestBooking(two.id, e.handle, { mode: 'Call', day: t.day, time: t.time })).toEqual({ ok: false, reason: 'slot_taken' });
+      const next = await free(e.handle, 1); expect(await bk.moveBooking(m.id, b, next)).toEqual({ ok: true }); expect(await bk.acceptOffer(m.id, b, next.at), 'his own pick is his question, not an offer').toEqual({ ok: false, reason: 'offer_gone' });
+      expect((await bk.expertBookings(e.id)).map((x) => x.id)).toEqual([b]); expect(await bk.decideBooking(e.id, b, 'confirmed', next.at)).toEqual({ ok: true });
+      const c = await offered(); expect(await bk.cancelBooking(c.m.id, c.b)).toEqual({ ok: true }); expect((await bk.acceptOffer(c.m.id, c.b, c.t.at)).ok).toBe(false);
+      const d = await offered(); expect(await bk.decideBooking(d.e.id, d.b, 'declined', d.t.at)).toEqual({ ok: true }); expect((await bk.acceptOffer(d.m.id, d.b, d.t.at)).ok).toBe(false); expect((await bk.myBookings(d.m.id))[0].offered).toBe(false);
+    });
+
+    it('a time the man already has with somebody else is never given away to the professional; the man is told when he says yes', async () => {
+      const m = await account('member'), e = await account('expert'), e2 = await account('expert'), t = await free(e.handle), b = await ask(m, e, 48);
+      expect((await bk.requestBooking(m.id, e2.handle, { mode: 'Call', day: t.day, time: t.time })).ok).toBe(true);
+      expect(await bk.offerTime(e.id, b, (await row(b)).starts_at.toISOString(), t.at)).toEqual({ ok: true });
+      expect(await bk.acceptOffer(m.id, b, t.at)).toEqual({ ok: false, reason: 'slot_taken' }); expect((await row(b)).status).toBe('requested');
+    });
+
+    it('nothing is offered for a time that is not open, a request that changed, is decided, passed or not his, or while he is paused; an offer that passed cannot be taken', async () => {
+      const m = await account('member'), e = await account('expert'), other = await account('expert'), b = await ask(m, e, 48), seen = (await row(b)).starts_at.toISOString(), t = await free(e.handle), no = { ok: false, reason: 'not_yours_or_decided' };
+      for (const at of [new Date(Date.now() - 3_600_000).toISOString(), new Date(Date.parse(t.at) + 60_000).toISOString(), new Date(Date.parse(t.at) + 30 * 86_400_000).toISOString()]) expect(await bk.offerTime(e.id, b, seen, at)).toEqual({ ok: false, reason: 'bad_slot' });
+      expect(await bk.offerTime(other.id, b, seen, t.at)).toEqual(no); expect(await bk.offerTime(e.id, b, slot(72).at, t.at)).toEqual({ ok: false, reason: 'moved' });
+      const ps = await import('../../src/lib/server/expert-pause'); await ps.pause(e.id); expect(await bk.offerTime(e.id, b, seen, t.at)).toEqual({ ok: false, reason: 'paused' }); await ps.comeBack(e.id);
+      expect(await row(b)).toMatchObject({ status: 'requested', offered_at: null }); expect((await notes(m.id)).filter((n) => n.why === 'booking_offer')).toEqual([]);
+      await bk.decideBooking(e.id, b, 'confirmed'); expect(await bk.offerTime(e.id, b, seen, t.at)).toEqual(no);
+      const p = await ask(m, e, 96); await at(p, '-1 minute'); expect(await bk.offerTime(e.id, p, (await row(p)).starts_at.toISOString(), t.at)).toEqual(no);
+      const o = await offered(); await at(o.b, '-1 minute'); expect(await bk.acceptOffer(o.m.id, o.b, (await row(o.b)).starts_at.toISOString())).toEqual({ ok: false, reason: 'offer_gone' });
+    });
+
+    it('L846: with his account deletion planned he still asks, moves, cancels and says yes to an offer; a professional who is leaving cannot be booked', async () => {
+      const go = (a: { id: string }) => owner.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [a.id]);
+      const m = await account('member'), e = await account('expert'); await go(m);
+      const b = await ask(m, e, 48), next = await free(e.handle, 1); expect(await bk.moveBooking(m.id, b, next)).toEqual({ ok: true });
+      const t = await free(e.handle, 2); expect(await bk.offerTime(e.id, b, next.at, t.at)).toEqual({ ok: true }); expect(await bk.acceptOffer(m.id, b, t.at)).toEqual({ ok: true }); expect((await row(b)).status).toBe('confirmed');
+      expect(await bk.cancelBooking(m.id, b)).toEqual({ ok: true });
+      const o = await offered(), two = await account('member'), s = slot(96); await go(o.e);
+      expect(await bk.requestBooking(two.id, o.e.handle, { mode: 'Call', day: s.day, time: s.time })).toEqual({ ok: false, reason: 'no_such_expert' });
+      expect(await bk.acceptOffer(o.m.id, o.b, o.t.at)).toEqual({ ok: false, reason: 'offer_gone' }); expect((await row(o.b)).status).toBe('requested');
+    });
+
+    it('a request waiting for the man is not counted as one the professional left unanswered', async () => {
+      const fu = await import('../../src/lib/server/booking-followups'), before = await fu.sessionsWaiting(), { b } = await offered();
+      await owner.query(`UPDATE operational.bookings SET created_at = now() - interval '9 days', moved_at = now() - interval '8 days' WHERE id = $1`, [b]); expect(await fu.sessionsWaiting()).toBe(before);
+    });
+  });
+
   it('a session that has started cannot be called off', async () => {
     const m = await account('member'), e = await account('expert'), b = await ask(m, e, 48); await bk.decideBooking(e.id, b, 'confirmed'); await at(b, '-1 minute');
     expect(await bk.callOffBooking(e.id, b, (await row(b)).starts_at.toISOString())).toEqual({ ok: false, reason: 'started' }); expect((await row(b)).status).toBe('confirmed');

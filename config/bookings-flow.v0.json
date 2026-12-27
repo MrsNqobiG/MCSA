@@ -4,6 +4,7 @@
   "status": "⟦COPY-UNREVIEWED⟧ Zero helpline numbers live here. Not built (listed, not faked): sponsor codes and session pools, the waitlist, reminders outside the app, the in-app session room, sharing how it went.",
   "timeoutMs": 12000,
   "statusLabels": {
+    "offered": "They can't make the time you asked for, but they can do this one. It is not booked until you say yes.",
     "requested": "Requested. Waiting for the professional to confirm.",
     "confirmed": "Confirmed by the professional.",
     "declined": "The professional couldn't make that time. You can pick another.",
@@ -29,6 +30,9 @@
     "calendarDone": "Calendar file downloaded.",
     "noTime": "This booking has no exact time saved, so there is no calendar file for it.",
     "pickAnotherSlot": "Pick another time",
+    "yesToOffer": "Yes, book this time",
+    "offerTaken": "Booked. The professional is told.",
+    "otherThanOffer": "Pick another time, or cancel",
     "myBookingsLabel": "See my bookings"
   },
   "hp28": {
@@ -47,6 +51,7 @@
     "notChangeable": "This booking is already declined or cancelled, so there is nothing to change."
   },
   "past": {
+    "offered": "The time they offered has passed. You can pick another.",
     "requested": "The time passed before the professional answered. You can pick another.",
     "confirmed": "This time has passed."
   },
@@ -57,6 +62,7 @@
     "slot_taken": "That time was just taken, or you have another booking then. Your booking hasn't changed. Pick another time.",
     "too_late": "It's too close to the start to change the time. You can still cancel it.",
     "started": "This session's time has already started, so it can't be cancelled.",
+    "offer_gone": "That offer has changed or ended. Look at the booking now.",
     "same_time": "That is the time you already have.",
     "no_such_expert": "This professional isn't taking bookings now. Your booking hasn't changed.",
     "not_yours_or_done": "This booking can't be changed any more.",

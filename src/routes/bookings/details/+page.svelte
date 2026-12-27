@@ -57,7 +57,7 @@
     {:else if sentNow || has(b)}
       <section class="box" data-shared>
         <h2>You share your name and area with {b.expertHandle}</h2>
-        <p>{b.status === 'confirmed' ? 'They can open it now.' : 'They can open it once they confirm the booking.'} Each time they do, it is written down where you can see it.</p>
+        <p>{b.status === 'confirmed' ? 'They can open it now.' : b.offered ? 'They can open it once you say yes to the time.' : 'They can open it once they confirm the booking.'} Each time they do, it is written down where you can see it.</p>
       </section>
       <a class="primary" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">Done</a>
       <a class="ghost" href="/privacy/details">See or stop what you share</a>

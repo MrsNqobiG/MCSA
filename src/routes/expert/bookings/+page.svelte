@@ -7,10 +7,10 @@
   type B = (typeof data.requests)[number];
   const at = (b: B) => (b.startsAt ? WHEN.format(new Date(b.startsAt)) : `${b.day} ${b.time}`);
   // a past time does not prove the session happened, so it never says so
-  const was = (b: B) => (b.status === 'confirmed' ? 'It was confirmed.' : b.status === 'requested' ? 'It was not answered in time.' : b.status === 'cancelled' ? 'He cancelled it.' : 'You could not make it.');
+  const was = (b: B) => (b.status === 'confirmed' ? 'It was confirmed.' : b.status === 'requested' ? (b.offered ? 'He did not answer your offer in time.' : 'It was not answered in time.') : b.status === 'cancelled' ? 'He cancelled it.' : 'You could not make it.');
 </script>
 
-<!-- N46 Bookings list, PR-22, PR-23 in part (F163). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
+<!-- N46 Bookings list, PR-22, PR-23 in part (F163; L841 offers another time). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
 <svelte:head><title>Your sessions</title></svelte:head>
 <HelpLink />
 <PlainForms />
@@ -30,11 +30,31 @@
       <ul>{#each data.requests as b (b.id)}
         <li data-booking={b.id}>
           <h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}</p>
+          {#if b.offered}
+            <p>You offered him this time. It is kept free, and it is not booked until he says yes.</p>
+            <form method="POST">
+              <input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt ?? ''} />
+              <button name="what" value="declined" class="ghost" aria-label="Take the offer back: {b.memberHandle}, {at(b)}">Take the offer back</button>
+            </form>
+          {:else}
           <form method="POST" class="row">
             <input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt ?? ''} />
             <button name="what" value="confirmed" aria-label="Confirm {b.memberHandle}, {at(b)}">Confirm</button>
             <button name="what" value="declined" class="ghost" aria-label="I can't make it: {b.memberHandle}, {at(b)}">I can't make it</button>
           </form>
+          {#if data.days.length}
+            <details>
+              <summary>Offer another time</summary>
+              <form method="POST">
+                <input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt ?? ''} />
+                <p>He is told that you can't make the time he asked for, and the time you can do. He can say yes, pick another time, or cancel.</p>
+                <label for="offer-{b.id}">Your open times</label>
+                <select id="offer-{b.id}" name="offer" required><option value="">Pick a time</option>{#each data.days as d (d.label)}<optgroup label={d.label}>{#each d.times as t (t.at)}<option value={t.at}>{d.label}, {t.time}</option>{/each}</optgroup>{/each}</select>
+                <button name="what" value="offer" aria-label="Offer this time to {b.memberHandle}">Offer this time</button>
+              </form>
+            </details>
+          {/if}
+          {/if}
         </li>
       {/each}</ul>
     {:else}<p>No man is waiting for an answer{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}

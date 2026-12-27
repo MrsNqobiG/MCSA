@@ -17,9 +17,15 @@ describe.skipIf(!HAVE_DB)('would you decide the same? (Tier 1)', () => {
     expect((await rep.fileReport(by.accountId, { kind: 'post', ref: post, reason: 'he shamed me' })).ok).toBe(true); const id = (await owner.query('SELECT id FROM operational.reports WHERE target_ref = $1', [post])).rows[0].id as string;
     expect(await rep.decideReport(first, id, decision, 'my own note', { rule: 'shaming' })).toEqual({ ok: true }); return { id, post, body, man, by };
   };
-  /** only this test's rows can be next: the sample is the whole table */
+  /** only this test's rows can be next: the sample is the whole table. A decision with nobody's name on it is never sampled, and the database rightly refuses to re-date it. */
   const clear = () => owner.query(`UPDATE operational.reports SET decided_at = decided_at - interval '60 days' WHERE status <> 'open' AND decided_by IS NOT NULL AND decided_at > now() - interval '30 days'`);
   beforeAll(async () => { [l, rep, rights] = await Promise.all([import('../../src/lib/server/look-again'), import('../../src/lib/server/reports'), import('../../src/lib/server/rights')]); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); }; });
+
+  it('a decision whose moderator has left (no name on it) is never the next one, and does not stop these tests', async () => { // L842: first, so the others run with such a row there
+    await clear(); const [first, second] = [await account('moderator'), await account('moderator')], d = await decided(first, 'kept'); expect((await l.nextAgain(second)).one!.id).toBe(d.id);
+    await owner.query('DELETE FROM operational.accounts WHERE id = $1', [first.accountId]); expect((await owner.query('SELECT status, decided_by FROM operational.reports WHERE id = $1', [d.id])).rows[0]).toEqual({ status: 'kept', decided_by: null });
+    expect((await l.nextAgain(second)).one).toBeNull(); expect(await l.sayAgain(second, d.id, 'kept', 'fine')).toEqual({ ok: false, reason: 'gone' });
+  });
 
   it('he answers blind about the words as they were; the first one alone reads it, with no name; the post and the report stay as they were', async () => {
     await clear(); const [first, second, third, man] = [await account('moderator'), await account('moderator'), await account('moderator'), await account()], d = await decided(first, 'removed');

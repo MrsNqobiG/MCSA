@@ -5,6 +5,7 @@
      No Man Power balance here (it lives only in Profile). No streaks.
      G112 (docs/design/fire-2026-12-25): open; his next step alone keeps a card (operator, 26 Dec). -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -77,7 +78,7 @@
     {#if view === 'loading'}
       <p class="meta">Opening your Plans on this phone…</p>
     {:else if view === 'unavailable'}
-      <p class="meta">This browser won't let the app keep anything on the phone (private browsing can do this), so your Plans can't open here.</p>
+      <p class="meta"><StillClearing stores={['mcsa-goals']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your Plans can't open here.</StillClearing></p>
     {:else if active.length === 0}
       <p class="meta">No active Plan yet. Start one small Plan, or turn a lesson into one.</p>
       <a class="lk-btn wide" href="/better-man/plans/new">Start a small Plan</a>

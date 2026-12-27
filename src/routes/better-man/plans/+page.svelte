@@ -4,6 +4,7 @@
      Active Plans with their next tiny step, paused Plans (never "failed"), "days you showed up", New Plan.
      G112 (docs/design/fire-2026-12-25): open; each active Plan keeps its card (operator, 26 Dec). -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -48,7 +49,7 @@
   {#if view === 'loading'}
     <p role="status">Loading your Plans…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This phone's browser won't open its private storage, so your Plans can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so your Plans can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}
     {#if data.sharesFailed}<p class="meta" role="status">The co-sign news can't load right now. Your Plans are fine.</p>{/if}
     {#if rows.length === 0}

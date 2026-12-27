@@ -4,6 +4,7 @@
      ticks are never undone. Buttons wait for the page's code (they are never a form that could reload).
      G112 (docs/design/fire-2026-12-25): open; his next step alone keeps a card (operator, 26 Dec). -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -108,7 +109,7 @@
   {#if view === 'loading'}
     <h1>Plan</h1><p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+    <h1>Plan</h1><p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else if view === 'missing' || !row}
     <h1>Plan not found</h1><p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else}

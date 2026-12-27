@@ -1,6 +1,7 @@
 <!-- BM-07 Co-sign request sent (his waiting view): waiting or seen → change co-signer, or cancel (the copy the other man has is
      deleted). Once answered, the page sends him on to BM-08. "Seen" is known only for a brother (F12), not for a grootman. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -37,7 +38,7 @@
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
+    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'none'}

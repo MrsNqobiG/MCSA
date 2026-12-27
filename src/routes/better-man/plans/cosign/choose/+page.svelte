@@ -2,6 +2,7 @@
      what the co-signer sees → his yes → Send / Skip. The Plan has already started and never waits. The form appears only once his
      Plan has loaded from this phone, so it can't be sent empty. A pro is never a choice. Moderators and "myself" are not offered. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
@@ -53,7 +54,7 @@
   {:else if view === 'loading'}
     <p role="status">Loading your Plan…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
+    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if live}

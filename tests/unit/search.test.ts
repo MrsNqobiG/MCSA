@@ -1,6 +1,6 @@
 // L600 (W1, A16 Search): results are filtered ON THE PHONE from what it already holds. No route, no new data exposed.
 import { describe, it, expect } from 'vitest';
-import { searchResults, SEARCH_HIDDEN_ROOMS } from '../../src/lib/mockup-runtime/search.js';
+import { PAGE, searchResults, SEARCH_HIDDEN_ROOMS } from '../../src/lib/mockup-runtime/search.js';
 
 const rooms = [
   { id: 'father', name: 'Fatherhood', desc: 'Where fathers talk about being fathers.', avs: ['/avatars/a1.png'] },
@@ -110,8 +110,9 @@ describe('A16 search on the phone', () => {
     expect(calls).toEqual([['member', { memberId: 'u:Lindani' }], ['room', { roomId: 'father' }], ['expertProfile', { expertId: 'real:Counsel_Z' }]]);
   });
 
-  it('caps the list so a long feed never makes a long page', () => {
+  it('L829: drops nothing; the page shows PAGE at a time and says how many there are (tests/e2e/experts-list.spec.ts)', () => {
     const many = Array.from({ length: 80 }, (_, i) => ({ id: 'r:x' + i, real: true, who: 'me', room: 'Fatherhood', roomId: 'father', time: '1h', text: 'word ' + i }));
-    expect(searchResults({ ...base, posts: many, q: 'word', tab: 'Posts', go }).length).toBe(30);
+    expect(searchResults({ ...base, posts: many, q: 'word', tab: 'Posts', go })).toHaveLength(80);
+    expect(PAGE).toBe(30);
   });
 });

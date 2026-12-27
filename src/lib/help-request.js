@@ -22,13 +22,14 @@ const TICKET = '/api/crisis/tickets';
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
  *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
  *   pageHandle?: () => string,
+ *   whoIsHere?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -38,9 +39,13 @@ export function createHelpRequester(deps) {
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line;
+    // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
+    // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
+    const now = run.page ? '' : deps.whoIsHere?.();
+    if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
     const asHim = !run.notHim;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
@@ -86,6 +91,10 @@ export function createHelpRequester(deps) {
     ref: () => cur?.ref,
     /** still going: another press is this same request */
     open: () => Boolean(cur && !cur.done),
+    /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
+    unanswered: () => Boolean(cur && !cur.over),
+    /** F305: it was kept on the phone, and a log-out in another tab took that copy (keptIsGone) */
+    taken: () => Boolean(cur?.taken),
     /**
      * N20: "I'm not <handle>", said after it went, or was kept, under that name. The same request (same reference), marked.
      * The copy on the phone is swapped for a marked one first, so it can never go later under that name.
@@ -114,7 +123,7 @@ export function createHelpRequester(deps) {
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
+      const run = { ref: newClientRef(), tappedAt: Date.now(), page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
       run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
       if (cur) window.removeEventListener('online', cur.onOnline);
       cur = run;
@@ -128,9 +137,10 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] */
-    settledByQueue(ref, sent, line) {
+    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
+    settledByQueue(ref, sent, line, body) {
       if (!cur || cur.ref !== ref) return false;
+      if (cur.notHim && !body?.notHim) return true; // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
       cur.over = true; // answered: never again when signal is back
       finish(cur);
       deps.setState(sent ? (line ?? 'sent') : '');
@@ -162,6 +172,7 @@ export function createHelpRequester(deps) {
       const was = run.kept;
       run.kept = false;
       if (!was) return; // not kept yet: start() sees it
+      run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
       if (!run.busy) deps.setState('notSaved');
     },

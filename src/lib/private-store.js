@@ -35,6 +35,7 @@ const here = (name) => (name === 'mcsa-messages' ? name : slotName(name, bound ?
 let under = null;
 /** Is he still the man this page opened its stores for? The first man to sign in is: what was written before that is his. */
 function still() {
+  if (thisPage.left && !thisPage.man && location.pathname !== '/') return false; // F285: Home heard him log out and stayed; what he goes on to from there is still his page, not nobody's
   if (thisPage.man === null) return true;
   const w = whose(), now = cookieMan() ?? w.men[w.now] ?? ''; // he may have signed in and not be written down here yet: then his place is not known
   if ((bound !== null && (!cookieMan() || cookieMan() === w.men[w.now]) && w.now !== bound) || (thisPage.man && now !== thisPage.man)) return false;
@@ -47,7 +48,7 @@ function still() {
 function moved() {
   if (still()) return false;
   const w = whose(), out = (() => { try { return !localStorage.getItem(MARK) || !(cookieMan() ?? w.men[w.now]); } catch { return false; } })();
-  if (location.pathname === '/') { thisPage.man = under = bound = null; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
+  if (location.pathname === '/') { thisPage.man = under = bound = null; thisPage.left = out; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
   else if (out) location.replace('/'); else startAgain();
   return true;
 }
@@ -56,9 +57,11 @@ if (typeof window !== 'undefined') {
   addEventListener('pageshow', (e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
 }
 
-/** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below). @param {string} tag */
-const isHere = (tag) => inTurn(WHOSE, async () => {
+/** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below).
+ *  @param {string} tag @param {() => boolean} stands asked when its turn comes: is he still the one to name? */
+const isHere = (tag, stands) => inTurn(WHOSE, async () => {
   const w = whose(), was = w.now, nobodys = !w.men[was];
+  if (w.men[was] !== tag && !stands()) throw new Error('logged out meanwhile'); // F281: while this waited its turn
   let now = w.men.indexOf(tag);
   // a new man takes the place nobody has (what was written here before anybody signed in goes to the first man who does), else a free one
   if (now < 0 && nobodys && was < SLOTS) now = was;
@@ -74,16 +77,19 @@ const isHere = (tag) => inTurn(WHOSE, async () => {
   moved();
   void finishClearing();
 });
-/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle */
-export const belongsTo = async (handle) => isHere(await tagOf(handle));
+/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle @param {() => boolean} stands F281: is that answer still true when its turn comes? */
+export const belongsTo = async (handle, stands) => isHere(await tagOf(handle), stands);
+/** F299: does the phone say that somebody else than him is here now? His sign-in ran out and another man has come in since, by whichever way.
+ *  Where the phone names nobody it can't say so. @param {string} handle */
+export const notHim = async (handle) => { const tag = await tagOf(handle), w = whose(), now = cookieMan() ?? w.men[w.now]; return now ? now !== tag : w.men.includes(tag); };
 /** nobody has been named on this phone since these stores were made one set per man */
 export const nobodyYet = () => !whose().men.length;
 /** he has just signed in and this is the first store opened since */
 async function named() {
   const tag = cookieMan();
   if (!tag) return;
-  if (whose().men[whose().now] !== tag) await isHere(tag);
-  document.cookie = `${NAMED}=; path=/; max-age=0; secure; samesite=strict`;
+  if (whose().men[whose().now] !== tag) await isHere(tag, () => cookieMan() === tag); // a log-out takes the cookie away first (log-out-owed.js owe)
+  if (cookieMan() === tag) document.cookie = `${NAMED}=; path=/; max-age=0; secure; samesite=strict`;
 }
 /** His stores go, and nobody else's. True when he is the man here now, so the whole phone may be cleared instead. @param {string} handle */
 export const forgetMan = async (handle) => {
@@ -179,7 +185,7 @@ export function privateStore(name) {
     let life = markNow();
     if (name !== 'mcsa-messages') { await named(); bound ??= whose().now; }
     if (thisPage.man === null) seenHere();
-    else if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
+    if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
     if (make) life ??= makeMark(); // F279: the first thing he ever keeps here needs a marker too, to compare below. Only after moved(), which takes a missing one for a log-out. A look makes none
     if (!(await settled(here(name)))) throw new Error('could not clear an old store'); // L795: what a log-out left goes before anything is read or kept
     let db = await rawOpen(make);
@@ -209,7 +215,9 @@ export function privateStore(name) {
         await opened(db);
       }
       if (mark) {
-        try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }
+        const tx = db.transaction(KEYS, 'readwrite');
+        await unchanged(tx, marks.get(db)); // F282: he logged out since: the old number does not go into the emptied store
+        try { await done(tx.objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }
       }
       under ??= mark;
       return db;

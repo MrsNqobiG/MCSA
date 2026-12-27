@@ -71,9 +71,16 @@ describe('L942: the new field format in the demo', () => {
   it('a demo file from before it gets it at a reset; one that has it is not touched', () => {
     const on = 'A=1\nFIELD_WRITE_FORMAT=mcs2\n';
     for (const was of ['A=1\n', 'A=1', 'A=1\nFIELD_WRITE_FORMAT=\n', 'A=1\r\nFIELD_WRITE_FORMAT= \r\n']) expect(withWriteFormat(was).replace(/\r/g, ''), JSON.stringify(was)).toBe(on);
+    expect(withWriteFormat('A=1\nFIELD_WRITE_FORMAT='), 'no line end after it').toBe(on);
+    expect(withWriteFormat('# old: FIELD_WRITE_FORMAT=v1\nB=2\n'), 'only a line that sets it counts, and no other line is touched').toBe('# old: FIELD_WRITE_FORMAT=v1\nB=2\nFIELD_WRITE_FORMAT=mcs2\n');
+    const made = demoEnvText('mcsa_demo');
+    expect([parseEnv(made).FIELD_WRITE_FORMAT, withWriteFormat(made) === made, /[^\n]\n$/.test(made)], 'a new file has it from the start').toEqual(['mcs2', true, true]);
+    const owner = new URL(parseEnv(made).PG_URL_OWNER);
+    expect([owner.username, owner.password !== ''], 'a login and its own password').toEqual(['mcsa_owner', true]);
     for (const was of [on, 'FIELD_WRITE_FORMAT=v1\nB=2\n']) expect(withWriteFormat(was)).toBe(was);
   });
   it('the on-stage proof shows ciphertext in the new form and the old one, and never takes a plain word for it', () => {
     expect([Buffer.concat([Buffer.from('MCS2'), randomBytes(45)]), randomBytes(44), Buffer.from('MCS2'), Buffer.from('heavy'.padEnd(16, '\0')), 'heavy', null].map(ciphertextAt)).toEqual([33, 28, 0, 0, 0, 0]);
+    expect([Buffer.concat([Buffer.from('MCS2'), randomBytes(29)]), Buffer.concat([Buffer.from('MCS2'), randomBytes(30)]), Buffer.alloc(28, 1), Buffer.alloc(29, 1)].map(ciphertextAt), 'a header with nothing after it holds no ciphertext').toEqual([0, 33, 0, 28]);
   });
 });

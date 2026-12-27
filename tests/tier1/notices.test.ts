@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -96,6 +96,19 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     expect(await visible(b, p)).toBe(false);
     expect(await notices.decideSecondLook(three, n.id, 'changed', 'fine', 3)).toEqual({ ok: true });
     expect(await visible(b, p)).toBe(true);
+  });
+
+  it('L942: a line that can not be stored: the caller that must know is told, any other goes on and the log says so without the words; a long one is cut', async () => {
+    const a = await join(), seen = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(notifs.storeLine('not-an-account', 'System', 'SYNTH private words', null, null, null)).rejects.toThrow();
+      expect(seen).not.toHaveBeenCalled();
+      await expect(notifs.notify('not-an-account', 'System', 'SYNTH private words')).resolves.toBeUndefined();
+      const log = seen.mock.calls.flat().join();
+      expect([log.includes('notify_failed'), log.includes('SYNTH')]).toEqual([true, false]);
+    } finally { seen.mockRestore(); }
+    await notifs.storeLine(a.accountId, 'System', 'x'.repeat(300), null, null, null);
+    expect((await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1`, [a.accountId])).rows).toEqual([{ text: 'x'.repeat(200) }]);
   });
 
   it('the list he gets never carries the report id', async () => {

@@ -194,6 +194,21 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect((await mfa.completeSignIn(e.accountId, await generate({ secret }))).ok, 'no step on record yet').toBe(true);
   });
 
+  it('what goes on record: a wrong code, a used one, a yes; a late code records its own step, so the next one still works', async () => {
+    holdClock(stepStart(1));
+    const e = await verifiedExpert(), { secret } = mfa.beginEnrolment(e.handle);
+    expect((await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }))).ok).toBe(true);
+    const events = async () => (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type LIKE 'auth.mfa%' ORDER BY id`, [e.accountId])).rows.map((r) => [r.event_type, r.meta]);
+    const before = (await events()).length;
+    holdClock(Date.now() + STEP); const late = await generate({ secret });
+    holdClock(Date.now() + STEP); const now = await generate({ secret });
+    expect((await mfa.completeSignIn(e.accountId, late)).ok).toBe(true);
+    expect(Number((await owner.query(`SELECT mfa_last_step FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0].mfa_last_step)).toBe(mfa.stepNow() - 1);
+    expect((await mfa.completeSignIn(e.accountId, late)).ok, 'used').toBe(false);
+    expect((await mfa.completeSignIn(e.accountId, now)).ok).toBe(true);
+    expect((await events()).slice(before)).toEqual([['auth.mfa_ok', {}], ['auth.mfa_failed', { phase: 'signin' }], ['auth.mfa_ok', {}]]);
+  });
+
   it('one code sent twice at the same moment opens one session, not two', async () => {
     holdClock(stepStart());
     const e = await verifiedExpert();
@@ -210,7 +225,9 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
       const both = Promise.all([mfa.completeSignIn(e.accountId, code), mfa.completeSignIn(e.accountId, code)]);
       await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE operational.accounts SET mfa_last_step%'`)).rows[0].n, { timeout: 10_000 }).toBe(2);
       await holder.query('COMMIT');
-      expect((await both).filter((r) => r.ok)).toHaveLength(1);
+      const [no] = (await both).filter((r) => !r.ok);
+      expect([(await both).filter((r) => r.ok).length, no]).toEqual([1, { ok: false, reason: 'bad_code' }]);
+      expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rows).toEqual([{ meta: { phase: 'replay' } }]);
     } finally { await holder.end(); }
   });
 });

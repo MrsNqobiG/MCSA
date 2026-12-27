@@ -76,5 +76,12 @@
     "ready": "Saved on this phone: the help numbers and the app open with no signal.",
     "partly": "Help is saved. Other pages are saved when you open them with signal.",
     "none": "Not saved on this phone this time. Help still opens with signal."
+  },
+  "backBar": {
+    "title": "Welcome back",
+    "line": "Welcome back, @{handle}.",
+    "news": "There's something new for you.",
+    "action": "See what",
+    "later": "Close"
   }
 }

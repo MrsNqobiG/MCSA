@@ -8,8 +8,8 @@ import { SYSTEM_RESILIENCE } from './system-resilience.js';
 let bar: Record<string, unknown> | null = null;
 const clear = () => { if (bar) void unmount(bar); bar = null; };
 /** F24 (N82, N83): one bar at a time; the newest thing to say wins. */
-export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'pin') {
-  if ((kind === 'battery' || kind === 'pin') && bar) return; // the one that is there matters more
+export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'pin' | 'back', who?: { handle: string; news: boolean }) {
+  if ((kind === 'battery' || kind === 'pin' || kind === 'back') && bar) return; // the one that is there matters more
   if (kind === 'install') {
     // F29 (ON-01): on Home, once a visit, never over something that matters more, never again for a while after a no
     const phone = document.querySelector('.phone'), home = () => phone?.getAttribute('data-screen') === 'home';
@@ -18,7 +18,7 @@ export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leavi
     try { if (bar || !mayOffer() || sessionStorage.getItem('mcsa.offered')) return; sessionStorage.setItem('mcsa.offered', '1'); } catch { return; }
   }
   clear();
-  bar = mount(AppNotice, { target: document.body, props: { kind, close: (went = false) => {
+  bar = mount(AppNotice, { target: document.body, props: { kind, who, close: (went = false) => {
     clear();
     if (kind === 'cleared') try { localStorage.removeItem('mcsa.kept.v1'); } catch { /* storage may be blocked */ }
     if (kind === 'install' && !went) notNow();
@@ -33,6 +33,18 @@ export async function offerPin() {
   const free = () => !bar && document.querySelector('.phone[data-screen="home"]:not([data-host="codes"], [data-host="join"])') && !document.querySelector('.phone :is([aria-modal="true"], [data-host-screen]), .mode-sheet') && !document.documentElement.hasAttribute('data-locked');
   if (!free() || !(await import('./offline-queue.js').then((q) => q.signedInHint())) || !free()) return;
   if (pinOffered()) tell('pin'); // it could not be written down: never ask, or he is asked every time
+}
+
+/**
+ * ON-24: a man who was last here on another day is greeted once, on Home, and told if something is waiting. It never says how
+ * long he was away and never counts. A man who joined today is not "back". With no signal it stays quiet: Home already says so.
+ */
+export async function welcomeBack() {
+  const get = (path: string) => fetch(path, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
+  const me = await get('/api/me');
+  if (me?.signedIn !== true || !me.handle || !(Date.now() - Date.parse(me.joinedAt) > 86_400_000)) return;
+  const n = await get('/api/notifications');
+  if (!bar && document.querySelector('.phone[data-screen="home"]')) tell('back', { handle: me.handle, news: Boolean(n?.notifications?.some((x: { unread: boolean }) => x.unread)) });
 }
 
 /** F29 (ON-03): a first visit says on the landing what is being saved on the phone, and then what really was. */

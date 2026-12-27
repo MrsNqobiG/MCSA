@@ -8,11 +8,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 163 |
+| works (checked) | 164 |
 | partly works | 83 |
-| demo only | 231 |
+| demo only | 232 |
 | built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 14 |
+| named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
 | named in a test only | 3 |
 | not found in code | 57 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 21 | 12 | 5 | 0 | 3 | 2 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 22 | 12 | 6 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -52,7 +52,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-31 | Invite code entry (founding cohort) | [P] NEW | demo only | set by hand | /welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec) |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
-| N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
+| N5 | Free webinars, no account | [D] changed | demo only | set by hand | /webinars — tests/e2e/fire-last.spec.ts — the page, the 18+ tap and the transcripts are there; every talk is a demo: no recording exists, so no player and no download |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page |
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page |
@@ -85,7 +85,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; three yes votes in 7 days, no vote on the server |
 | ON-22 | Do-over vote card | [D] changed | demo only | set by hand | /avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — made-up man; a yes is never counted |
 | ON-23 | Do-over result | [P] keep | demo only | set by hand | /avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — both answers shown as examples; nobody can have one |
-| ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
+| ON-24 | Welcome back | [D] keep | works (checked) | set by hand | a bar on Home (src/lib/AppNotice.svelte) — tests/e2e/welcome-back.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1109: once a day at most, says if something new waits, never how long he was away; quiet with no signal |
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
 | ON-25 | Can't get back in | [P] keep | works (checked) | set by hand | /recover/cant-get-in — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026) — L1106: linked from Get back in; no field and no look-up |

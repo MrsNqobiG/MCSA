@@ -125,7 +125,9 @@
   // F44: Offline-ready saves the calm tools ahead, once the page has settled; and a low battery is offered Battery saver (ST-03)
   onMount(() => {
     const ahead = () => { if (readParts().ahead) void navigator.serviceWorker?.ready.then(() => import('$lib/save-ahead')).then((m) => m.saveAhead()).catch(() => {}); };
-    const t = setTimeout(() => { ahead(); if ('getBattery' in navigator) void import('$lib/battery').then((m) => m.whenLow(() => tell('battery'))).catch(() => {}); }, 3000);
+    // ON-24: the day he was last on Home, and nothing else; log-out takes it away
+    const back = () => { try { const day = new Date().toDateString(), was = localStorage['mcsa.day.v1']; if (location.pathname !== '/') return; localStorage['mcsa.day.v1'] = day; if (was && was !== day) void ready().then((m) => m.welcomeBack()).catch(() => { bar = undefined; }); } catch { /* storage may be blocked */ } };
+    const t = setTimeout(() => { back(); ahead(); if ('getBattery' in navigator) void import('$lib/battery').then((m) => m.whenLow(() => tell('battery'))).catch(() => {}); }, 3000);
     // again when signal is back, and after an update, which clears what the last version saved
     const sw = navigator.serviceWorker;
     addEventListener('mcsa:mode', ahead); addEventListener('online', ahead); sw?.addEventListener('controllerchange', ahead);

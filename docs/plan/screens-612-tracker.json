@@ -1,11 +1,11 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 163,
+    "works": 164,
     "partly": 83,
-    "demo": 231,
+    "demo": 232,
     "listed-built": 8,
-    "code+test": 14,
+    "code+test": 12,
     "code-only": 17,
     "test-only": 3,
     "not-found": 57,
@@ -132,10 +132,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/webinars — tests/e2e/fire-last.spec.ts",
+      "note": "the page, the 18+ tap and the transcripts are there; every talk is a demo: no recording exists, so no player and no download"
     },
     {
       "code": "A1",
@@ -495,10 +495,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "a bar on Home (src/lib/AppNotice.svelte) — tests/e2e/welcome-back.spec.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1109: once a day at most, says if something new waits, never how long he was away; quiet with no signal"
     },
     {
       "code": "/signin",

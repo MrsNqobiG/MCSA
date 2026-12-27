@@ -172,8 +172,8 @@ export function whose() {
   return { now: 0, men: [], used: [] };
 }
 export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
-/** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. @type {{ man: string | null }} */
-export const thisPage = { man: null };
+/** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. `left`: a log-out was heard here on Home, and nobody has come since (F285). @type {{ man: string | null, left: boolean }} */
+export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** a short hash per man, never his handle @param {string} handle */
@@ -202,12 +202,18 @@ export const markNow = () => { try { return localStorage.getItem(MARK); } catch 
 /** the marker, made if there is none: only for a man the server or his name cookie says is signed in, or who keeps something here. Read back, since another
  *  tab may just have made one. null: this phone is full, or blocks storage */
 export const makeMark = () => { try { if (!localStorage.getItem(MARK)) localStorage.setItem(MARK, crypto.randomUUID()); } catch { /* none can be made */ } return markNow(); };
-/** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked. */
-export function makeRoom() {
-  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
+/** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked.
+ *  @param {boolean} [everything] an account deletion: its own note (leave-check.ts) stays until the clearing is written down */
+export function makeRoom(everything = false) {
+  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
+/** This log-out's clearing has begun, here or in another tab: his name is off the list, and what must go is written down. What an earlier man's clearing
+ *  still has to delete is no proof: this man's name is then still on the list. That holds only if his name could be written down. On a phone too
+ *  full for it, an earlier delete that is still waiting looks like his own clearing (F275's limits). A name that never got on the list, with
+ *  nothing left to delete, is rightly no proof. */
+export const clearingBegun = () => { try { return !notCleared() && (!!localStorage.getItem(BEGUN) || leftNames().length > 0); } catch { return false; } };
 /**
  * The first step of a clearing, done once and in one go: localStorage is cleared, and what else must go is written down (above).
  * F135 (operator, 25 Dec 2026: "Clear only his"): where other men keep records on this phone, the list of whose is whose stays, with the
@@ -233,7 +239,7 @@ export function beginClearing(everything = false, ended = false) {
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
     if (!(w && Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now <= SLOTS)) w = null;
     if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); if (ended) localStorage.setItem(OUT, owed); return false; } // whose? finishClearing crosses it off
-    makeRoom();
+    makeRoom(everything);
     let names = Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), back = null;
     const keep = [OUT, BEGUN];
     if (!everything && w && (w.out || w.men.some(Boolean))) {
@@ -248,7 +254,7 @@ export function beginClearing(everything = false, ended = false) {
         const marks = w.men.slice(0, SLOTS).map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
         // written down before the marker goes (the loop below): done again from the start, this step still knows the other men's sets as theirs
         localStorage.setItem(WHOSE, JSON.stringify({ ...w, marks }));
-        back = JSON.stringify({ now, men, used: w.used, marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
+        back = JSON.stringify({ now, men, used: w.used.map((/** @type {number} */ at, /** @type {number} */ i) => (men[i] ? at : 0)), marks: marks.map((m, i) => (men[i] ? m : [])) }); names = placeOf(now); keep.push(KEEPS_WEEK);
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten

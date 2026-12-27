@@ -8249,6 +8249,22 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
+### F306 — The page also waits for a request whose kept copy a log-out in another tab took (27 Dec 2026)
+**Limits first:**
+- Decided by the operator, 27 Dec 2026: "Yes, let it wait" (passed on by the supervisor session). The clinician has not seen the behaviour or the words: ⟦CLINICIAN-UNSIGNED⟧.
+- The page he left open stays open longer after the log-out: until the request is answered, and at most as long as F305 waits (about six minutes). Whoever holds the phone without signing in sees that open page meanwhile.
+- The first time, he is taken to HELP at once and reads "Not sent" with the numbers in front of him, as before. After he leaves HELP nothing more is said until it is answered or the last try is over; then he is taken there again, once.
+- If somebody else signs in and leaves HELP, the page goes and the request ends, if it has not gone by then.
+- If he closes the page, the request is gone. Nothing is written back on the phone.
+
+**DEFECT:** his request was kept, a log-out in another tab took that copy, and when he left HELP the page left too, with tries left: the live request was lost.
+**FIX (`MockupApp.svelte`):** the page waits for any unanswered request, however it lost its copy. The request goes without his name, once, under the same reference.
+- **Somebody else signs in on the phone meanwhile:** the page goes to the numbers at once, shows nothing of the first man's, and leaves when they leave HELP. His Home is not shown for a moment. Recovery codes that are up stay until they are put away, as before.
+- **One older test was changed, its last step only**, as the operator was told: `slow-log-out.spec.ts`, "his request for a person is on its way when he is logged out in another tab, and it can not go". Old: he leaves HELP after "Not sent", and the page leaves with him. New: he leaves HELP, the page waits while it has tries left, takes him to HELP once more with "Not sent", and leaves when he does. The same test where the request goes is unchanged, and so is every older test in `log-out-help-closed.spec.ts`.
+- **DEFECT, found in this fix before it was pushed (WebKit, 4 of 10 runs from HELP):** the page heard of the other man's sign-in only when the browser told it, and his cookie was there some moments earlier. Leaving HELP in between drew the first man's Home for a moment. The page now asks whose phone it is each time its screen changes. A new test sets the cookie and tells the page nothing: red 3 of 3 before; the group is 40 of 40 in WebKit after.
+- Two waits in the tests were repaired: the answer to his request is listened for before the way is open, and the last address is looked at instead of waited for (the page may ask to go twice).
+GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/slow-log-out.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

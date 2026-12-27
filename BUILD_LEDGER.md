@@ -8491,3 +8491,12 @@ GUARD: `tests/unit/latency-busy.test.ts`, `tests/unit/ci-report-step.test.ts`, `
 - **Then 20 more, alone, with #84 and #115 joined:** 19 between 2,104 and 2,259 ms, **one at 2,900**. So it is 1 slow round in 60, not none. In that one the photo had arrived 63 ms before the first paint and was still drawn one frame (17 ms) after the words. CI runs Home three times and counts the best, so one slow round alone does not turn it red.
 - **Tried and dropped:** letting the app's code wait for the photo (no help); asking from the page's head before the style files (Lighthouse better, but on the slow line the photo came later, 2,048 ms).
 GUARD: `tests/unit/hero-first.test.ts`, `tests/e2e/hero-first.spec.ts`, and `lighthouserc.cjs`, which holds the 2,500 ms in CI and is now in the checks before a batch is pushed.
+
+### L895 — Two tests looked too early, one of them because of L893 (27 Dec 2026)
+**Limits first.** Tests only, no app change. Shown in Chromium by slowing things on purpose; WebKit and mobile Safari, where the first one failed, are not on this machine and run on the pull request.
+- DEFECT: on `9361554e` GitHub failed `feel-craft.spec.ts:14` in WebKit and mobile Safari ("eases-in" expected, "none" found) and `notifs-later.spec.ts:15` in Chromium (its counter was still 0).
+- **The first came with L893:** a screen moves only once the app's code runs, and the test looked as soon as the page had loaded. With the code 0.4 s late the old test failed 3 of 3, the new one passed 3 of 3. It now waits for the app to run.
+- **The same change had emptied its neighbours:** "no motion in Battery saver, with Calm screen, with reduced motion" would pass before the app runs whatever he had set. They wait as well now, and the Calm test, where the code never comes, also looks with the mark put on by hand. That asks more, not less.
+- **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
+- No assertion changed. Both files as they stand, ten times over: 80 of 80.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`

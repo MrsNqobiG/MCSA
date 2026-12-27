@@ -28,7 +28,7 @@ for (const [name, answer] of [['comes 2 s late', 'late'], ['does not come', 'nev
     const wait = page.locator('.wait');
     await expect(wait.getByRole('link', { name: 'Help' })).toBeVisible();
     await expect(wait.getByRole('button', { name: 'Back' })).toBeVisible();
-    expect(held).toBeGreaterThan(0);
+    await expect.poll(() => held).toBeGreaterThan(0); // L895: the waiting page can show before the route above has read the file
     if (answer === 'never') { await expect(wait).toContainText('We could not get this page'); open = true; await wait.getByRole('button', { name: 'Try again' }).click(); }
     await expect(page.locator(NOTIFS)).toBeVisible();
   });

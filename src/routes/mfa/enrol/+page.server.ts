@@ -41,7 +41,7 @@ export const actions: Actions = {
     const res = await confirmEnrolment(locals.session.accountId, p.secret, code);
     if (!res.ok) return fail(400, { message: 'That code did not match. Check the key was copied exactly, wait for the next code, and try again.' });
     cookies.delete('mcsa_mfa_enrol', { path: '/mfa' });
-    setSessionCookie(cookies, res.sessionId);
+    setSessionCookie(cookies, res.sessionId, locals.session.handle);
     throw redirect(303, '/signin/next');
   }
 };

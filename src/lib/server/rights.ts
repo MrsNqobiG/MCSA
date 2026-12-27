@@ -53,7 +53,7 @@ async function everythingHeld(accountId: string) {
   const roomSettings = (await op.query(
     `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
-    `SELECT id, room_id, body, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT id, room_id, body, visibility, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, rally_opened_at, rally_declined_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
   // F1: his own earlier words, kept when he edited a post (shown to nobody but him and a staff moderator)
   const postEdits = (await op.query(
@@ -126,7 +126,7 @@ async function everythingHeld(accountId: string) {
   const expertFile = expertProfile ? {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
     registration: expertProfile.registration_number_enc ? openField('expert.registration', accountId, expertProfile.registration_number_enc) : null, submittedAt: expertProfile.submitted_at,
-    credentials: (await op.query(`SELECT kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
+    credentials: (await op.query(`SELECT kind, original_name AS "fileName", mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
     decisions: (await op.query(`SELECT decision, note, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows
   } : null;
   // SG4: phones he added for staff alerts (never the push address, which could be used to send to it)
@@ -136,6 +136,24 @@ async function everythingHeld(accountId: string) {
   };
   const reactions = (await op.query(
     `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+
+  // L805: these were missing from a file that says it is everything. A report is what HE said; what staff decided is not told here, as it is not told on his screens
+  const reportsYouMade = await rowsOf(`SELECT target_kind AS "about", target_ref AS "which", room_id AS "roomId", reason AS "yourWords", created_at AS at FROM operational.reports WHERE reporter_account_id = $1 ORDER BY created_at`);
+  const lessons = await rowsOf(`SELECT track_id AS "lesson", done, updated_at AS "updatedAt" FROM operational.lesson_progress WHERE account_id = $1 ORDER BY track_id`);
+  const ralliesYouAskedFor = await rowsOf(`SELECT post_id AS "postId", created_at AS at FROM operational.rally_requests WHERE account_id = $1 ORDER BY created_at`);
+  const notifications = await rowsOf(`SELECT kind, text, created_at AS at, read_at AS "readAt" FROM operational.notifications WHERE account_id = $1 ORDER BY created_at`);
+  // that they are there, and when they were used: never the codes or the keys themselves
+  const signIn = {
+    twoStepSince: (await rowsOf(`SELECT mfa_enrolled_at AS at FROM operational.accounts WHERE id = $1`))[0]?.at ?? null,
+    recoveryCodes: await rowsOf(`SELECT used_at AS "usedAt" FROM operational.recovery_codes WHERE account_id = $1 ORDER BY used_at NULLS LAST`),
+    passkeys: await rowsOf(`SELECT label, created_at AS "addedAt", last_used_at AS "lastUsedAt" FROM operational.webauthn_credentials WHERE account_id = $1 ORDER BY created_at`)
+  };
+  const staffDuty = {
+    // a professional's sessions, never whose they were: that a man booked one is his health information
+    timeBookedWithYou: await rowsOf(`SELECT mode, day, time, starts_at AS "startsAt", status, created_at AS "askedAt", decided_at AS "decidedAt" FROM operational.bookings WHERE expert_account_id = $1 ORDER BY created_at`),
+    onCall: (await rowsOf(`SELECT active, is_backup AS "backup" FROM operational.on_call WHERE account_id = $1`))[0] ?? null,
+    readingPaused: await rowsOf(`SELECT held_at AS "from", released_at AS "until" FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at`)
+  };
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT id, at, mood_enc, on_map FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
@@ -171,6 +189,7 @@ async function everythingHeld(accountId: string) {
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
+    reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog, entriesWeCouldNotOpen: 0, entriesLostForGood: 0
   };

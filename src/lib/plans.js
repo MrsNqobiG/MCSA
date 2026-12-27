@@ -46,7 +46,7 @@ const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
  * his grootman's by its title, as before. With both, the one that got furthest is shown.
  * @param {{ title: string, ref?: string }} plan @param {Share[]} shares
  * L942: 'unknown' = nothing matched, but the name of one shared copy could not be read, so it may be this Plan's.
- * @returns {{ state: 'none' | 'unknown' } | { state: Standing, share: Share }}
+ * @returns {{ state: 'none' | 'unknown', share?: undefined } | { state: Standing, share: Share }}
  */
 export function cosignState(plan, shares) {
   const best = shares.filter((s) => (s.brother ? !!plan.ref && s.ref === plan.ref : !s.titleLost && s.title === plan.title))

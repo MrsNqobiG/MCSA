@@ -25,9 +25,9 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const keptOpen = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE owner_gone_at IS NOT NULL AND status <> 'closed'`)).rows[0].n as number;
   const monitor = await decryptMonitor();
 
-  const l = await clinicalLead(); // F302: the handle for the admins only, so a wrong account is seen; never the id
+  const l = await clinicalLead(); // F302: the state only. This page names nobody; who it is stands on /admin/unreachable
   return {
-    lead: l.state === 'ok' ? { state: l.state, handle: l.handle, phone: await devicesOf(l.id).then((d) => d.some((x) => !x.gone)).catch(() => false) } : { state: l.state },
+    lead: l.state === 'ok' ? { state: l.state, phone: await devicesOf(l.id).then((d) => d.some((x) => !x.gone)).catch(() => false) } : { state: l.state },
     pendingExperts,
     keptOpen,
     fundWaiting: await fundWaiting(),

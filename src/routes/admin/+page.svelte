@@ -60,7 +60,7 @@
     {#if data.lead.state === 'none'}No clinical lead is named yet. Urgent requests nobody takes go to the admins.
     {:else if data.lead.state === 'broken'}<b>The clinical lead setting does not work:</b> it names no verified professional or admin who is still here. Urgent requests nobody takes go to the admins only.
     {:else if data.lead.state === 'unknown'}The clinical lead setting could not be checked just now. Load the page again.
-    {:else}Clinical lead: {data.lead.handle}. Urgent requests nobody takes go to them and to the admins.{#if !data.lead.phone}{' '}<b>No phone of theirs is set up for alerts yet.</b>{/if} This setting signs nothing.{/if}
+    {:else}A clinical lead is named. Urgent requests nobody takes go to them and to the admins.{#if !data.lead.phone}{' '}<b>No phone of theirs is set up for alerts yet.</b>{/if} Who it is stands under "Requests nobody can reach".{/if}
   </p>
 
   <section aria-labelledby="adm-people">

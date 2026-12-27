@@ -3,14 +3,15 @@ import type { Actions, PageServerLoad } from './$types';
 import cfg from '../../../../config/crisis-desk.v0.json';
 import { requireStaff } from '$lib/server/authz';
 import { closeUnreachable, unreachable } from '$lib/server/unreachable';
+import { clinicalLead } from '$lib/server/clinical-lead';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 
 /** F283: requests for help that nobody can reach. Admins only; dates and states, never a man's words. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  const { total, rows } = await unreachable();
-  return { on: cfg.adminClose.on, waitHours: cfg.adminClose.waitHours, maxLetters: cfg.maxLetters, total, rows: rows.map((r) => ({ id: r.id, gone: r.gone, why: r.why, when: FMT_DATE_TIME.format(r.at) })) };
+  const { total, rows } = await unreachable(), l = await clinicalLead();
+  return { lead: l.state === 'ok' ? l.handle : '', /* F302: who it is, for the admins only, so a wrong account is seen; never the id */ on: cfg.adminClose.on, waitHours: cfg.adminClose.waitHours, maxLetters: cfg.maxLetters, total, rows: rows.map((r) => ({ id: r.id, gone: r.gone, why: r.why, when: FMT_DATE_TIME.format(r.at) })) };
 };
 
 const SAY = {

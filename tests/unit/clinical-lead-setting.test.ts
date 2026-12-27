@@ -11,6 +11,6 @@ describe('the clinical lead setting', () => {
   it('is read in one file; the other two only declare and check it', () => { expect(holds(KEY)).toEqual(['src/env.ts', 'src/lib/server/clinical-lead.ts', 'src/lib/server/env.ts']); });
   it('stands in .env.example with no value', () => { expect(readFileSync('.env.example', 'utf8')).toMatch(new RegExp(`^${KEY}=$`, 'm')); });
   it('only staff pages and the alerts ask who it is', () => {
-    expect(holds('clinical-lead\'').filter((f) => f !== 'src/lib/server/clinical-lead.ts')).toEqual(['src/hooks.server.ts', 'src/lib/server/alert-outbox.ts', 'src/routes/admin/+page.server.ts', 'src/routes/expert/care/[id]/+page.server.ts']);
+    expect(holds('clinical-lead\'').filter((f) => f !== 'src/lib/server/clinical-lead.ts')).toEqual(['src/hooks.server.ts', 'src/lib/server/alert-outbox.ts', 'src/routes/admin/+page.server.ts', 'src/routes/admin/unreachable/+page.server.ts', 'src/routes/expert/care/[id]/+page.server.ts']);
   });
 });

@@ -68,10 +68,12 @@ describe.skipIf(!HAVE_DB)('the clinical lead, as a setting', () => {
     await owner.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticketId]);
   });
 
-  it('the admin page says which it is; a professional’s page says only that nobody is named; neither names an account that is not the lead', async () => {
-    const page = await import('../../src/routes/admin/+page.server'), me = await account('admin'), a = await account('expert', 'verified');
-    const load = async () => (await page.load({ locals: { session: { id: 's', accountId: me.id, handle: me.handle, role: 'admin', expertStatus: 'none', mfaEnrolled: true } }, setHeaders: () => {} } as never) as unknown as { lead: unknown }).lead;
-    expect(await load()).toEqual({ state: 'none' }); process.env[KEY] = randomUUID(); expect(await load()).toEqual({ state: 'broken' }); process.env[KEY] = a.id; expect(await load()).toEqual({ state: 'ok', handle: a.handle, phone: false });
+  it('the admin home page says which it is and names nobody; who it is stands on one admin page; a professional’s page says only that nobody is named', async () => {
+    const page = await import('../../src/routes/admin/+page.server'), one = await import('../../src/routes/admin/unreachable/+page.server'), me = await account('admin'), a = await account('expert', 'verified');
+    const load = async (from: { load: unknown } = page) => (await (from.load as (e: never) => unknown)({ locals: { session: { id: 's', accountId: me.id, handle: me.handle, role: 'admin', expertStatus: 'none', mfaEnrolled: true } }, setHeaders: () => {} } as never) as unknown as { lead: unknown }).lead;
+    expect(await load()).toEqual({ state: 'none' }); expect(await load(one)).toBe('');
+    process.env[KEY] = randomUUID(); expect(await load()).toEqual({ state: 'broken' }); expect(await load(one)).toBe('');
+    process.env[KEY] = a.id; expect(await load()).toEqual({ state: 'ok', phone: false }); expect(await load(one)).toBe(a.handle);
     expect(JSON.stringify(await load())).not.toContain(a.id); expect(await lead.leadNamed()).toBe(true); process.env[KEY] = randomUUID(); expect(await lead.leadNamed()).toBe(false);
   });
 

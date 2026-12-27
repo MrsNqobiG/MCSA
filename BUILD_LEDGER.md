@@ -8184,10 +8184,12 @@ The operator asked for this to be "a variable for the app". `src/lib/server/clin
 - Empty: an urgent request nobody takes goes to the active admins, exactly as before, and the staff pages that mention the lead say none is named yet.
 - Set to a verified professional or an admin who is not leaving: it goes to that account and to the admins, one message each, also when the lead is an admin or on call.
 - Set to anything else, or to an account that later leaves, loses its approval or its role: the admins are told as always, in the same run. The admin page says that the setting does not work, and the server logs it at the start, without the value.
-- Men never see who it is. Professionals see only whether somebody is named; admins see the handle, never the id.
+- Men never see who it is. Professionals see only whether somebody is named. Admins see the handle on `/admin/unreachable`, never the id; the admin home page says only the state, because it names nobody (`tests/unit/admin-home.test.ts`).
+
+DEFECT (mine, found by that test before any push): the first version put the handle on the admin home page. The browser and database tests did not see it; the whole unit run did. Moved, and the test is unchanged.
 
 Checks: 9 database tests, and each of three deliberate breaks (the lead never told; no check that the account qualifies; a wrong value reaching the query) turned at least one red. The 22 alert tests are unchanged and pass.
-GUARD: `tests/tier1/clinical-lead.test.ts`, `tests/unit/clinical-lead-setting.test.ts`, `tests/e2e/clinical-lead.spec.ts`
+GUARD: `tests/tier1/clinical-lead.test.ts`, `tests/unit/clinical-lead-setting.test.ts`, `tests/unit/admin-home.test.ts`, `tests/e2e/clinical-lead.spec.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

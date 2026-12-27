@@ -19,6 +19,7 @@
   <h1>Requests nobody can reach</h1>
   <p class="lede">A man asked for help and nobody can write to him here: he sent it without his name, or he deleted his account. These stay with the professionals on call until somebody closes them.</p>
   <p>You can close one only when nobody has it, nobody made contact, all its alerts have gone out, and it has been quiet for {data.waitHours} hours after that.</p>
+  {#if data.lead}<p data-lead-name>Clinical lead: {data.lead}. This names who is alerted. It signs nothing.</p>{/if}
   {#if !data.on}<p><strong>Closing is switched off</strong> until a clinician has agreed to these rules. You can only look.</p>{/if}
   {#if form?.message}<p role={form.bad ? 'alert' : 'status'}>{form.message}</p>{/if}
   {#if data.rows.length}

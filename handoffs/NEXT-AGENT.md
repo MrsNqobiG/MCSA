@@ -15,7 +15,7 @@ Below is what the supervisor knew when the pause went out. The builders' own sto
 - **Look polish (fork):** `look/polish-majita` `6d616a81` (titles, A6, crew page; read). Next: huddle, goal, awards; a two-line button at 200%; a softer top edge on the crew page in the light theme.
 - **Crisis builder:** nothing new heard; see the section below. **Older Crisis session:** its own note is `status/crisis-security.md` (key branch gate 4 BLOCK, fixes committed; stuck-request alerts built as L951, not gated). Its branches are local only.
 
-### Stop notes (12:40 UTC; these win over the lines above). Confirmed paused: 5 of 9
+### Stop notes (12:40 UTC; these win over the lines above). Confirmed paused: 6 of 9
 Results are the builders' own; the supervisor has read none of this new code.
 - **Helper 1, paused.** `helper/f279-note` 85e14595 (written, NOT run), `helper/two-tab-log-out` 48883a47 (written, NOT run), `helper/notes-off-phones` e3b0729a (finished; offline, first-visit, search and speed tests still to run), `helper/wip-log-out-probes` 477f86a4 (never merge). **First:** `next-man-while-clearing.spec.ts` on main in three browsers, and report it before anything else. Then f279-note.
 - **Helper 2, paused.** `helper/reports-leave-distress` b7b4732d, done; Home 136,955 bytes. `helper/moderator-area` 71157cc4, WIP: L978 (warnings, held posts, bursts and bans leave the review queue's posts alone), MD-24 phone alerts, N55 (its browser test is red). Needs migrations 0231 to 0233. It copied three commits instead of a real merge, which clashed in 21 files. **First:** the N55 browser test, then the full set.
@@ -23,7 +23,9 @@ Results are the builders' own; the supervisor has read none of this new code.
 - **Look polish (fork), paused.** 283ef6f7, all done and pushed. **First:** /crews; 0.07 kB left on Home on that branch.
 - **Generator, paused.** All pushed; a local test join can be remade.
 - **Screens, not confirmed.** S1 e4db82a1, S2 725cf004, S3 84cc13d7, S4 1bbb806b (same files as b888114b) and the cut 85c95351 were on its machine only at 12:35. Joined with batches 1 and 2: 138.93 of 140 kB. **For the operator before S1 to S4 go in:** two audits get an exception (token-diff: the app's own dark colours; two-queues: dragging on the check-in and Home's fire), consent buttons wait until they work, Heavy opens help, and what stays on the phone after a deletion. Note: PR 74, comment 8120226077.
-- **CI builder and the Crisis builder, not confirmed.**
+- **CI builder, paused.** PR 162 is still 3cb269b9. Batch 1's next version is `gemini/parked-batch-1` 07c04447: photo repair (c22f7024, 07c04447) plus PRs 84 and 115; 138.01 kB; 2,441 unit; 386 Chromium passed when stopped. **It changes two existing checks** (`phone-mode.test.ts`, `theme-switch.test.ts` forbade the word "fetch" in theme-boot.js; now only the photo's `fetchpriority` mark is let through): the supervisor reads them, and asks the operator if they are looser. Not run: Lighthouse on the joined version, the help speed test, send-early-tap in Firefox and WebKit, Tier 1. **First:** join `helper/f279-note` once it has been run, finish those checks, then push to `gemini/batch-1`.
+  Others, all on older versions of batch 1, so each needs rebuilding: `gemini/parked-batch-2` 5a84b7d4 (not built or tested, F299 not in), `gemini/parked-batch-3` 0a1c9be0, `gemini/parked-small-batch-4` 9830ecae, `gemini/parked-crisis-trial` 7fba9f42 (cherry-picks: rebuild with real merges). `gemini/parked-notes` 6a77e77f: never join.
+- **Crisis builder: not confirmed.**
 - **Old reminders:** nine of them, set by the Crisis and CI builders for PRs 1, 3, 4, 41, 63 (all merged) and "Carry on building", still fire daily and fail. Deleting them waits for the operator.
 
 ## 0000000000000000. Update, 27 Dec 2026, 11:50 UTC, merge rule changed 12:15 UTC (wins over the sections below where they differ)

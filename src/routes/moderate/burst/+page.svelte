@@ -40,6 +40,7 @@
     <h2>Held, waiting for a person</h2>
     {#if !data.held.length}<p>No burst is held.</p>{/if}
     {#each data.held as b, i (b.id)}
+      {@const rest = b.posts.filter((p) => !p.care)}
       <section aria-labelledby="h-{b.id}" data-burst="held">
         <h3 id="h-{b.id}">Held {i + 1}: {n(b.posts.length, 'post', 'posts')}</h3>
         <p>Held since {at(b.at)}.{#if b.late} <strong>That is more than {rule.flagAfterHours} hours: please decide.</strong>{/if}{#if b.own} One of them is yours: a different moderator decides that one.{/if}</p>
@@ -51,7 +52,6 @@
             </li>
           {/each}
         </ul>
-        {@const rest = b.posts.filter((p) => !p.care)}
         {#if rest.length}
           <details open={kept.burst === b.id}>
             <summary>Remove all of held {i + 1}</summary>

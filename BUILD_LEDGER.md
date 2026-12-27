@@ -8066,6 +8066,7 @@ GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 **DEFECT:** on a phone where another man's sign-in had ended, that man's note was still there. The new man was asked, but his request was kept under the last man's note, and thrown away unsent when signal came back.
 **CHECKED:** both cookies are always set together, to the same man. With the first man's journal entry and waiting post still on the phone, and the second only just signed in, the second sees neither on Home, in Messages or in the journal, and his own entry does not land in the first man's.
 **FIX:** the server's sign-in answer leaves the mark in the same step. While it is there it goes before any older note, and a request kept under it is sent only as that man's; if another man signs in, it is deleted unsent, as before. It goes when the app has written its own note, when MCSA says nobody is signed in, and at log-out, also one that could not reach MCSA.
+**ALSO (a test only):** `slow-log-out.spec.ts`, "named him nowhere", failed once in WebKit. Messages loads itself again once it knows whose phone it is, and that crossed the test's own step to the journal. It is the same without this change (2 of 40 there). The test now goes to the journal again; what it checks is unchanged. 20 of 20 with and without the change.
 GUARD: `tests/e2e/just-joined-hint.spec.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

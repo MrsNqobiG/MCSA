@@ -510,7 +510,7 @@ test('F281: the phone is cleared but MCSA has not ended his sign-in yet, and a p
 for (const last of ['nobody', 'another man']) test(`F281: a man whose sign-in named him nowhere on the phone, where ${last} was before, is named by the first answer from MCSA`, async ({ page, context }) => {
   const a = name(), b = name(); if (last !== 'nobody') { await quietJoin(page, a); await through(page, a); await keep(page, 'Words of another man'); await context.clearCookies(); }
   await quietJoin(page, b); await context.clearCookies({ name: 'mcsa_named' }); await page.goto('/messages'); await expect.poll(() => isNamed(page, b).catch(() => false), { message: 'it may load again as his' }).toBe(true);
-  await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet');
+  await expect(async () => { await page.goto('/journal'); }, 'Messages loading itself again can cross this').toPass({ timeout: 15_000 }); await expect(main(page)).toContainText('Nothing written yet');
 });
 
 const INBOX = 'Made up words of a brother', ROW = { id: '11111111-1111-4111-8111-111111111111', handle: 'made_up_brother', state: 'open', last: INBOX, lastAt: new Date().toISOString(), unread: 0, mine: false };

@@ -5,6 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import Hearth from '$lib/look/Hearth.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
@@ -48,12 +49,13 @@
 <HelpLink/>
 <LookPage>
   <main class="f10 lk-open" data-screen-code="N11" data-state={got?.state ?? 'loading'} data-weekly={w?.state}>
+    {#if p}<Hearth level={w?.state === 'live' ? 1 : 0.72}/>{/if}
     <h1>Weekly Fireside</h1>
     {#if p}
       <p class="lede">{p.room.name}{w ? ` · ${w.day}s at ${w.time}` : ''}</p>
       {#if !w}<p class="panel" role="status">This Fireside has no weekly time yet. Its moderator sets one.</p>
       {:else}
-        <section class="panel" aria-labelledby="n11-q"><h2 id="n11-q">Three opening questions</h2><ol>{#each w.questions as q, i (i)}<li>{q}</li>{/each}</ol></section>
+        <section class="panel" aria-labelledby="n11-q"><h2 id="n11-q">Three opening questions</h2><ol class="asks">{#each w.questions as q, i (i)}<li>{q}</li>{/each}</ol></section>
         {#if w.state === 'upcoming'}<p class="panel" id="n11-now" tabindex="-1" role="status">The next one is on {new Date(w.startsAt).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Johannesburg' })} at {w.time}. It lasts an hour.</p>
         {:else if !w.held}<p class="panel" role="status">No moderator holds this Fireside now, so the weekly one can't run. It comes back when somebody holds it.</p>
         {:else if w.state === 'no_moderator'}<section class="panel"><p id="n11-now" tabindex="-1" role="status">Waiting for the moderator. It starts when he opens it.</p><button type="button" class="lk-btn wide" onclick={look}>Look again</button></section>
@@ -63,7 +65,7 @@
         {:else}
           <section class="panel" aria-labelledby="n11-now"><h2 id="n11-now" tabindex="-1">{w.state === 'live' ? 'What men are saying' : 'What was said'}</h2>
             <ul class="plain" data-words>{#each p.words as m (m.id)}<li><strong>{m.mine ? 'You' : m.handle}</strong> <span class="small">{when(m.createdAt)}</span><br><span class="body">{m.body}</span>{#if !m.mine}<br><a href="/posts/{m.id}">Answer or report</a>{/if}</li>{:else}<li>Nobody has said anything yet.</li>{/each}</ul>
-            {#if w.state === 'live'}<button type="button" class="lk-btn ghost wide" onclick={look}>Show new words</button>{/if}
+            {#if w.state === 'live'}<button type="button" class="go" onclick={look}>Show new words</button>{/if}
           </section>
           {#if w.state === 'live' || keep}
             <form class="panel" onsubmit={answer} novalidate>
@@ -97,7 +99,16 @@
   .f10 { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .f10 h1:not(:first-child) { margin-top: 0; }
+  /* L1514: the questions are what the hour is about, so they are the large words, as in a crew huddle */
+  .panel .asks { padding: 0; list-style: none; counter-reset: q; gap: 0; }
+  .panel .asks li { counter-increment: q; display: grid; grid-template-columns: 1.3em minmax(0, 1fr); padding: 14px 0; font: 500 min(calc(27px * var(--lk-a)), 11vw) / 1.16 var(--lk-display); font-synthesis: none; }
+  .asks li + li { border-top: 1px solid var(--lk-hair); }
+  .asks li::before { content: counter(q); color: var(--w-ember-text); }
+  .plain .body { font-size: calc(17px * var(--lk-a)); }
+  .row .lk-btn { width: auto; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   ol, ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   .plain { padding: 0; list-style: none; }
   .small { font-size: calc(14px * var(--lk-a)); }

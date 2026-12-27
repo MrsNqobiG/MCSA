@@ -39,6 +39,15 @@ function readByHand(blob: Buffer, keyHex: string, purpose: string, rowRef: strin
 describe('MCS2 format (Tier 1)', () => {
   beforeEach(() => vi.doUnmock('$lib/server/private-env.js'));
 
+  it('asking whether a value opens: only a "no" is counted for the monitor, and the other question counts nothing', async () => {
+    const c = await load(ring), m = await import('../../src/lib/server/metrics');
+    const good = c.seal('crisis.ticket.content', ROW, 'SYNTH'), counted = () => m.snapshotAndReset().failOpen.field_unreadable;
+    counted();
+    expect([c.canOpen('crisis.ticket.content', ROW, good), counted()]).toEqual([true, 0]);
+    expect([c.canOpen('crisis.ticket.content', 'another row', good), counted()]).toEqual([false, 1]);
+    expect([c.wouldOpen('crisis.ticket.content', 'another row', good), counted()]).toEqual([false, 0]);
+  });
+
   it('opens the fixed known-answer vector: the bytes on disk can never silently change', async () => {
     const m = await load({ CLINICAL_FIELD_KEY: LEGACY, FIELD_KEYS: `1:${LEGACY},7:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '7', ALLOW_LEGACY_FIELD_FORMAT: 'false' });
     const blob = Buffer.from('4d435332070102030405060708090a0b0ccb574fb2e58409d6ed9cd43ded02cfd626a67a7110', 'hex');

@@ -95,9 +95,19 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
       expect(await guard.beforeDecrypt(who, { kind, subject, reason: 'synthetic', opens }), kind).toEqual(LOST);
       expect(await of(who.accountId)).toEqual([{ event_type: event, meta: { [key]: subject, reason: 'synthetic', role: 'moderator' } }]);
     }
+    for (const [kind, key] of [['registration', 'accountId'], ['question', 'questionId']] as const) { // nobody named: still on record
+      const who = staff('moderator'); expect(await guard.beforeDecrypt(who, { kind, opens })).toEqual(LOST);
+      expect((await of(who.accountId)).map((e) => e.meta)).toEqual([{ [key]: null, reason: null, role: 'moderator' }]);
+    }
     // the guard is blind (no operational store): the same
     const dark = staff(); guard._blindOperationalForTests(true);
-    try { expect(await ask(opens, dark)).toEqual(LOST); expect(await ask(vi.fn(() => true), dark)).toEqual({ ok: true }); } finally { guard._blindOperationalForTests(false); }
+    try { expect(await ask(opens, dark)).toEqual(LOST); expect(await ask(vi.fn(() => true), dark)).toEqual({ ok: true });
+      // the same conversation read twice: only the second is marked, so it is told apart in his log
+      const talk = staff(), t = { ticketId: ticketId.toUpperCase(), reason: 'synthetic', claimed: true, thread: true };
+      for (let i = 0; i < 2; i++) expect(await guard.beforeDecrypt(talk, t)).toEqual({ ok: true });
+      const meta = { ticketId, reason: 'synthetic', role: 'expert' };
+      expect((await of(talk.accountId)).map((e) => e.meta)).toEqual([meta, { ...meta, again: true }]);
+    } finally { guard._blindOperationalForTests(false); }
   });
 
   it('L942: "has he opened this question?": yes from this server or from the record, never for another man, question or a read that failed', async () => {

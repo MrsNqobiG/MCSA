@@ -98,10 +98,12 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     await add(id);
     const facts = async () => { const [d] = await push.devicesOf(id); return [d.accepted, d.shown, d.opened]; };
     expect(await facts()).toEqual([false, false, false]);
+    expect((await push.devicesOf(id))[0].sent, 'nothing sent yet').toBeNull();
     answer = () => 500; await push.pushTo(id, 'x');
     expect(await facts()).toEqual([false, false, false]);
     answer = () => 201; await push.pushTo(id, 'x');
     const t = await token(id);
+    expect(Date.now() - Date.parse(String((await push.devicesOf(id))[0].sent))).toBeLessThan(60_000);
     expect(await facts()).toEqual([true, false, false]);
     expect((await say('00000000-0000-4000-8000-000000000000', 'shown')).status).toBe(200); // a guess learns nothing
     expect((await say('x', 'shown')).status).toBe(400);

@@ -142,8 +142,8 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     const token = mfa.sealPending('sign-in', { accountId: e.accountId, handle: e.handle });
     const tries = 6 * Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) + 2; // more than the wrong codes he is allowed
     for (let i = 0; i < tries; i++) {
-      const r = await (actions.default as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/mfa', { method: 'POST', body }), cookies: { get: () => token, set: () => {}, delete: () => {} } });
-      expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('sign in with one of your recovery codes')]);
+      const r = await (actions.default as unknown as (x: unknown) => Promise<{ status: number; data: { message: string; recover: boolean } }>)({ request: new Request('http://x/mfa', { method: 'POST', body }), cookies: { get: () => token, set: () => {}, delete: () => {} } });
+      expect([r.status, r.data.message, r.data.recover], 'and the page shows the way to them').toEqual([503, expect.stringContaining('sign in with one of your recovery codes'), true]);
     }
     vi.restoreAllMocks();
     // a real wrong code still counts: six, then five minutes' wait

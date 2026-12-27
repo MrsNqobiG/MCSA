@@ -855,7 +855,7 @@ const SCREENS = [
   { cond: 'v.is.search', label: 'A16 Search', component: 'SearchScreen', later: true },
   { cond: 'v.is.saved', label: 'A17 Saved', component: 'SavedScreen', later: true },
   { cond: 'v.is.member', label: 'A15 Member profile', component: 'MemberScreen', later: true },
-  { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen' },
+  { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen', later: true },
   { cond: 'v.is.learn', label: 'L1 Learn', component: 'LearnScreen' },
   { cond: 'v.is.lesson', label: 'L2 Lesson', component: 'LessonScreen', later: true },
   { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen', later: true },

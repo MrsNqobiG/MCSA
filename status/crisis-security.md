@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026, 20:40 UTC: saved and stopped at 92% weekly use; carries on after the reset at 22:00 UTC
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Nothing is only on my machine.
+- **Backups on GitHub, the same as here** (the operator said yes again just now): `wip/field-key-rotation-main` `f1bb15ca`, `claude/session-lookup-honest` `6a22566e`, `wip/stuck-phone-alerts` `41ac1e76`. Secret-scan OK on all three.
+- **Sign-in branch:** full run on the merged state passed: 3,686 passed, 0 failed, 2 skipped, 1 marked to do. Still to do: test strength of the two files changed in the merge, browsers, gate 3.
+- **L942:** gate 5's fixes are in and their own tests pass. Not yet run on them: the full suite, the two database audits, test strength, browsers, gate 6. I stopped the full run just after it started.
+- **L951:** unchanged; full run, measures, browsers, gate.
+- **First on resuming:** L942's full run (`/tmp/claude-0/kfull.sh`), its measures and gate 6; the sign-in branch's browsers and gate 3.
+
 # Crisis and security: 27 Dec 2026, about 20:40 UTC: gate 5 on L942 = BLOCK; its fixes are in, being measured
 - **Limits first:** nothing of mine is gated clean yet; no pull request, no merge. Firefox can't run here. I can't see the weekly usage figure: write here if I should stop.
 - **Gate 5, L942:** BLOCK, 44 findings, all reviewers ran. 43 fixed or put to the operator, one was wrong (its test exists). Before the fixes three browsers passed, 309 each.

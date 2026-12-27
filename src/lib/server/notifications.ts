@@ -228,6 +228,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': case 'grootOver': return '/grootman/ask';
     case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
+    case 'proTaskSet': case 'proTaskConfirmed': return '/better-man/tasks/offer';
+    case 'proTaskAnswer': return ref ? `/expert/tasks/${encodeURIComponent(ref)}` : '/expert/tasks';
     case 'taskAnswer': return ref ? `/grootman/task/${encodeURIComponent(ref)}` : null;
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';

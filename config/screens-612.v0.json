@@ -584,7 +584,7 @@
     "BM-31": {
       "status": "partly",
       "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet"
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet F360: tasks from a professional show here too"
     },
     "N29": {
       "status": "partly",
@@ -1915,6 +1915,11 @@
       "status": "works",
       "evidence": "/expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
       "note": "F352: corrected by adding, or kept with his words and the reason beside it. Waits for the lawyer's signature (docs/quality/signoff/items)"
+    },
+    "PR-50": {
+      "status": "works",
+      "evidence": "/expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts",
+      "note": "F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal"
     }
   }
 }

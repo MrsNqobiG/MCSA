@@ -186,6 +186,18 @@
       ]
     },
     {
+      "name": "Tasks a professional set a man in his care",
+      "men": "Him. He says yes or no, and can drop one any time.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the professional who set it, and only while the man is in his care. That it is done he sees only if the man tells him.",
+      "doors": [
+        "expert/tasks",
+        "expert/tasks/[id]"
+      ]
+    },
+    {
       "name": "Session requests nobody answered",
       "men": "Him.",
       "expert": "no",

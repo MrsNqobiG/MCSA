@@ -1,0 +1,17 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F360 (PR-50). Every value here is our recommendation, for the clinician. A task is a small real-life step, never treatment. A structured activity plan is not built: the regulatory adviser must confirm it first (Δ134).",
+  "mostAtOnce": 3,
+  "maxLetters": 160,
+  "careDays": 90,
+  "hint": "One small step he can do by himself. Not medicine, not treatment, and nothing for a crisis: if you worry about his safety, speak to him and to the on-call desk today.",
+  "kinds": [
+    { "id": "reach_out", "name": "Reach out to someone", "theme": "family" },
+    { "id": "show_up", "name": "Show up for someone", "theme": "family" },
+    { "id": "body", "name": "Move, eat or sleep", "theme": "skills" },
+    { "id": "learn", "name": "Learn something", "theme": "skills" },
+    { "id": "money", "name": "Sort out money or papers", "theme": "money" },
+    { "id": "app", "name": "Try something in MCSA", "theme": "skills" }
+  ]
+}

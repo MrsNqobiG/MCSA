@@ -94,7 +94,7 @@ export async function toConfirm(grootman: string): Promise<{ id: string; mentors
   return rows.map((r) => { const { id, kind, line } = shown(r); return { id, mentorshipId: r.m, handle: r.by, kind, line }; });
 }
 
-export interface MyTask { id: string; kind: string; theme: string; line: string; day: string | null; by: string; stage: 'offered' | 'yes' | 'done' | 'told' | 'confirmed' }
+export interface MyTask { id: string; kind: string; theme: string; line: string; day: string | null; by: string; /** F360: a professional of his set it, not his grootman */ from?: 'pro'; stage: 'offered' | 'yes' | 'done' | 'told' | 'confirmed' }
 /** The man's page. What he passed on is not shown to him again. */
 export async function myTasks(man: string): Promise<MyTask[]> {
   const { rows } = await getPool('operational').query<Row>(`SELECT ${COLS}, g.handle AS by FROM operational.grootman_tasks t JOIN operational.mentorship m ON ${MINE} JOIN operational.accounts g ON g.id = m.grootman_id

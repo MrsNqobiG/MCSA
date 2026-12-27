@@ -66,11 +66,11 @@
     {#if data.failed}<p role="status">Your tasks can't load right now. Try again in a moment.</p>
     {:else if !data.tasks.length}<p>{T.emptyLine}</p>
     {:else}
-      <p class="meta">From your grootman. You decide, and you can drop one any time. No reason needed. {T.manPowerLine}</p>
+      <p class="meta">You decide, and you can drop one any time. No reason needed. {T.manPowerLine}</p>
       <ul>
         {#each data.tasks as t (t.id)}
           <li class="lk-card lk-pad" data-task={t.stage}>
-            <p class="lk-label">From {t.by}</p>
+            <p class="lk-label">From {t.by || 'somebody who has left'}{t.from === 'pro' ? ', a professional' : ', your grootman'}</p>
             <h2>{t.kind}</h2>
             <p>{t.line}</p>
             {#if t.day}<p class="meta">By {dayOf(t.day)}, if it suits you.</p>{/if}
@@ -92,13 +92,13 @@
               {#if t.stage === 'confirmed'}<p class="meta"><a class="mp" href="/profile/man-power">My Man Power</a></p>{/if}
               {@render press('drop', t.id, 'Take it off my list', t.line, 'Off your list. Nobody is told.')}
             {/if}
-            <button type="button" class="lk-btn wide ghost" disabled={!mounted} aria-label="Report {t.by}" onclick={() => { about = t.by; report = true; }}>Report {t.by}</button>
+            {#if t.by}<button type="button" class="lk-btn wide ghost" disabled={!mounted} aria-label="Report {t.by}" onclick={() => { about = t.by; report = true; }}>Report {t.by}</button>{/if}
           </li>
         {/each}
       </ul>
     {/if}
   {:else if !data.demo}
-    <p>When your grootman sets you a task, it shows here once you're signed in.</p>
+    <p>When your grootman or a professional sets you a task, it shows here once you're signed in.</p>
     <a class="lk-btn wide" href="/signin?next=/better-man/tasks/offer" data-sveltekit-reload>Sign in</a>
   {:else}
     <p class="demo" role="note">Demo data: a synthetic offer, so you can see how it works.</p>

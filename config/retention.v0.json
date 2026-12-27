@@ -26,6 +26,8 @@
     "studyAnswersNote": "F270: a man's yes or no to a study and his random research ID (operational.study_people). The ID goes when he leaves; the row goes with his account. How long a closed study may keep the link is OPEN (ethics committee, lawyer), not invented.",
     "communityPartners": null,
     "communityPartnersNote": "F268: a community partner's listing, and how an admin checked him (operational.partners). Goes with his account; one an admin typed in stays until an admin takes it off, and has no delete yet. No copy of an identity document is kept. How long the note on the check may stay is OPEN (lawyer), not invented.",
+    "proTasks": null,
+    "proTasksNote": "F360: a task a professional set a man in his care (clinical.pro_tasks). It goes with either account, and when one of them takes it off. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
     "handoverNotes": null,
     "handoverNotesNote": "F357: a note a professional writes for the colleague he named (clinical.handover_notes). It goes with the man's account. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
     "sessionNotes": null,

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 242 |
+| works (checked) | 243 |
 | partly works | 167 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 133 |
+| not found in code | 132 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 32 | 15 | 0 | 1 | 0 | 2 | 0 | 21 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 33 | 15 | 0 | 1 | 0 | 2 | 0 | 20 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 15 | 24 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -181,7 +181,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N92 | Start a Plan (goal + if-then step) | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
 | BM-09 | Plan detail and progress | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
 | BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
-| BM-31 | Task offer (accept or decline) | [D] NEW | partly works | set by hand | /better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts — F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet |
+| BM-31 | Task offer (accept or decline) | [D] NEW | partly works | set by hand | /better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts — F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet F360: tasks from a professional show here too |
 | BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | partly works | set by hand | /better-man/tasks/confirm, /grootman/task/[id] — tests/e2e/task-confirm.spec.ts, tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts — F157, F256: the grootman who set it confirms, only when the man chose to tell him, and the man earns Man Power once a day if his is on. Left: a co-signer confirming, and staff after a wait (the wait is OPEN for the operator) |
 | BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
 | BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
@@ -492,7 +492,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-24 | Details he shared with you | [D] changed | partly works | set by hand | /expert/bookings/[id] — see N28 — F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built) |
 | PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
 | PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
-| PR-50 | Set a task (pro) | [D] NEW | not found in code | text search |  |
+| PR-50 | Set a task (pro) | [D] NEW | works (checked) | set by hand | /expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts — F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal |
 | PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
 | PR-25 | Before the session | [P] changed | not found in code | text search |  |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 242,
+    "works": 243,
     "partly": 167,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 133,
+    "not-found": 132,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -1422,7 +1422,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet"
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet F360: tasks from a professional show here too"
     },
     {
       "code": "BM-32",
@@ -4565,10 +4565,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts",
+      "note": "F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal"
     },
     {
       "code": "PR-52",

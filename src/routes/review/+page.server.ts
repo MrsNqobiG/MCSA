@@ -18,19 +18,25 @@ import gbv from '../../../config/gbv.v0.json';
  */
 const REVIEWERS: readonly StaffRole[] = ['moderator', 'expert', 'admin']; // experts only once verified (authz.ts)
 
+const PAGE_SIZE = 50;
+/** F288: the place after the last post he saw, "<its time in microseconds>.<its id>": it still holds once that post is decided. Anything else is the start */
+const PLACE = /^(\d{1,17})\.([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, REVIEWERS, 'reviewer role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, why, open: 0, later: 0, choices: null, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
+  if (!why) return { needsWhy: true, why, total: 0, before: 0, here: '', next: null, later: 0, choices: null, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
   await auditEvent(me.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
 
-  const open = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)).rows[0].n as number; // L794
-  const items = (
-    await getPool('clinical').query(
-      `SELECT id, created_at, post_ref, categories, legal_open, status, follow_up_at, outcome_note_enc IS NOT NULL AS has_note FROM clinical.review_items
-        WHERE queue = 'distress' AND status = 'open' AND (follow_up_at IS NULL OR follow_up_at <= now()) ORDER BY created_at LIMIT 50`
-    )
-  ).rows;
+  // F288: longest waiting first (operator), and every one that waits can be reached. The list and the number are one statement, so they never disagree
+  const from = async (place: RegExpExecArray | null) => (await getPool('clinical').query(
+    `SELECT * FROM (SELECT id, created_at, (extract(epoch FROM created_at) * 1000000)::bigint AS at_us, post_ref, categories, legal_open, status, follow_up_at, outcome_note_enc IS NOT NULL AS has_note,
+            (count(*) OVER ())::int AS total, (row_number() OVER (ORDER BY created_at, id))::int AS nth FROM clinical.review_items
+        WHERE queue = 'distress' AND status = 'open' AND (follow_up_at IS NULL OR follow_up_at <= now())) q
+      WHERE $1::bigint IS NULL OR (at_us, id) > ($1::bigint, $2::uuid) ORDER BY nth LIMIT ${PAGE_SIZE}`, [place?.[1] ?? null, place?.[2] ?? null])).rows;
+  let place = PLACE.exec(url.searchParams.get('after') ?? ''), items = await from(place);
+  if (place && !items.length) { place = null; items = await from(null); } // the rest were decided meanwhile: the longest waiting, never an empty page
+  const last = items.at(-1), total = (last?.total ?? 0) as number, before = items.length ? (items[0].nth as number) - 1 : 0;
   // PR-10: put off by a reviewer, back when it is time
   const later = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open' AND follow_up_at > now()`)).rows[0].n as number;
   const posts = items.length
@@ -49,7 +55,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const byId = new Map(posts.map((p) => [p.id, { body: p.body as string, handle: p.handle as string, is_demo: p.is_demo as boolean, deleted: p.deleted as boolean, held: p.held as boolean, changed: p.before.length > 0,
     before: me.role === 'expert' ? [] : (p.before as string[]) }])); // never the author's id
   return {
-    needsWhy: false, why, open, later, choices: { services: services(), hours: desk.followUpHours, invite: worried.askOn, maxLetters: desk.maxLetters },
+    needsWhy: false, why, total, before, here: place?.[0] ?? '', next: last && last.nth < total ? `${last.at_us}.${last.id}` : null, later, choices: { services: services(), hours: desk.followUpHours, invite: worried.askOn, maxLetters: desk.maxLetters },
     legalOpenBanner: gbv.reviewerBanner.legalOpen,
     items: items.map((i) => ({
       id: i.id as string,

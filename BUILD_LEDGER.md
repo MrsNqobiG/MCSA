@@ -8456,6 +8456,18 @@ GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
 On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
 GUARD: `tests/e2e/claim-repeat.spec.ts`
 
+### F288 — The distress queue said nothing about the posts after the first fifty (26 Dec 2026)
+**Limits first:**
+- The newest post is still the last one: a reviewer must go through the pages to reach it. Whether some should come before older ones, and who decides that, is a question for the clinician and the operator (`config/crisis-desk.v0.json`, `reviewOrderStatus`). A post here has no tier, and the word list never decides who is urgent.
+- Nobody is alerted when this queue grows. New words on the page are unreviewed.
+- Every page he opens is logged as a view of the queue, with the same reason, and in "Who has seen my record" for the men on it.
+
+**DEFECT (found by reading, then shown by a test):** `/review` read the 50 that waited longest, with no number and no way on. With 120 waiting, 70 could not be reached, and nothing said so. The same on `main`.
+**FIX:** longest waiting first, as the operator chose, 50 at a time: "Showing 51 to 100 of 120 waiting", "See the next 20", "Back to the longest waiting". The number and the list are one statement, so they never disagree. The place is the last post he saw (its time to the microsecond, and its id), so when others decide posts meanwhile nobody is skipped. A decision, refused or recorded, leaves him on the page he was on. A place that is not one, or with nothing left after it, is the start.
+- Joins with L794 (`more-reports`, `same-moment-limits`): keep this one on `/review`. L794's line there, "Mark some of these reviewed to see the rest", asked him to clear men to see others.
+- Checked: Tier 1 for this queue, the desk, own posts and the access log; the desk's browser tests in Chromium, Firefox, WebKit and both mobile projects, at 320 px with axe. Not checked: the whole browser suite, a real reviewer.
+GUARD: `tests/tier1/review-all-waiting.test.ts`, `tests/e2e/crisis-desk.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

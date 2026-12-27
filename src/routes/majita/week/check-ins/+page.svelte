@@ -97,12 +97,18 @@
 
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
+  h1 { text-wrap: balance; }
   h1:focus { outline: none; }
   p { margin: 0; overflow-wrap: anywhere; }
-  .word { font: 500 calc(34px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .word { text-wrap: balance; font: 500 min(calc(34px * var(--lk-a)), 12vw) / 1.15 var(--lk-display); }
   ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lk-hair); }
-  ol li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 60px; border-bottom: 1px solid var(--lk-hair); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
+  ol li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 60px; padding: 4px 0; border-bottom: 1px solid var(--lk-hair); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
   ol li:last-child { border-bottom: 0; }
+  /* L1510: today stands larger because it is today, whatever he tapped: size never says anything about the face */
+  ol li > span:first-child { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); font-synthesis: none; }
+  ol li:first-child { min-height: 88px; }
+  ol li:first-child > span:first-child { font-size: min(calc(32px * var(--lk-a)), 12vw); }
+  ol li:first-child .w { font-size: calc(18px * var(--lk-a)); }
   .none, .meta { color: var(--t-muted); font-weight: 400; }
   .tap { display: inline-flex; align-items: center; gap: 10px; }
   .w { min-width: 3.6em; }

@@ -1,7 +1,8 @@
 <!-- L2 · Lesson player (read-aloud) [B] (Screens List §3 L2). Reviewed and rebuilt from Gemini batch 14 (which mislabelled it
      BM-43), 19 Dec 2026. The lesson text on screen, read aloud by the phone's own voice (no data used), then "Done" → BM-03.
      Removed on review: the "optional video" button (no video exists) and the invented lesson script (the text now comes
-     from the course config, marked DEMO). -->
+     from the course config, marked DEMO).
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -40,7 +41,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="lesson" data-screen-code="L2">
+<main class="lesson lk-open" data-screen-code="L2">
   <p class="lk-label demo-chip" role="note">Demo lesson · {lesson.minutes} min</p>
   <h1>{lesson.title}</h1>
   <p class="meta">{course.title}. {BETTER_MAN_CORE.demoNote}</p>
@@ -70,8 +71,8 @@
 <style>
   .lesson { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.55; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .body { margin: 0; font-size: calc(18px * var(--lk-a)); line-height: 1.55; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

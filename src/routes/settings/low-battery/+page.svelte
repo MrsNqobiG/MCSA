@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-03 Low battery (first drafted by Gemini, batch 09; recovered 22 Dec 2026, G36). Reads the real battery where the
      browser shares it (on the phone only) and switches through the app's real phone mode. It never switches by itself.
      F44: a low battery is offered this page from any screen but help (battery.ts whenLow, AppNotice). -->
@@ -19,7 +20,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="battery" data-screen-code="ST-03" data-mode={look.mode}>
+  <main class="battery lk-open" data-screen-code="ST-03" data-mode={look.mode}>
     <h1>{battery && isLow(battery) ? "Battery's low" : 'Low battery'}</h1>
     <p class="lede" role="status">
       {#if battery === undefined}Checking your battery…
@@ -41,9 +42,9 @@
 
 <style>
   .battery { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
-  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .small { color: var(--t-muted); margin: 0; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

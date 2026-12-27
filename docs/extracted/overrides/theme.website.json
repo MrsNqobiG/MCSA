@@ -72,20 +72,28 @@
     }
   },
   "darkDeparture": {
-    "why": "Dark cards (#140e0a) on the dark page (#0c0806) were 1.04:1, so they could not be told apart. The app's dark column is lighter and warmer; the text contrast was already enough. Dark only. The website's own dark column stays above as it is, and type on photographs (--z-*) still uses it.",
-    "approved": "operator, 25 Dec 2026: \"I want more contrast for the dark mode. Make it look prettier, the dark mode, please.\" Shown Home, Rooms and You before and after with these values and asked \"Build this new dark mode into the app?\": \"Yes, build it\". Passed on by the MCSA supervisor.",
+    "why": "Dark cards (#140e0a) on the dark page (#0c0806) were 1.04:1, so they could not be told apart. The app has its own dark column. First the lighter cards of the same day (G79, PR 91), then the fire design's list: cards #2a1f17 (its --tone), copper #cf9c74 as the fill, #e2b78f for words, cream #f7f0e6, sand #d8c8b4. A card is 1.24:1 on the page (G79's was 1.19:1). ink-3, ink-4, muted, copper and copper-deep stay G79's: the list has no step above a card. The list's other raised brown, #1d1510, is behind photographs and lessons in the design, never a card. The website's own dark column stays above as it is.",
+    "approved": "operator, 25 Dec 2026: \"I want more contrast for the dark mode. Make it look prettier, the dark mode, please.\" and \"Build this new dark mode into the app?\": \"Yes, build it\" (G79). Later the same day \"Build this first page and these colours in the real app?\": \"Yes, build it\" (docs/design/fire-2026-12-25). Asked which dark cards to use, G79's or the new list's: \"Use the new list's cards\".",
     "tokens": {
-      "ink-2": "#281b13",
+      "ink-2": "#2a1f17",
       "ink-3": "#38281d",
       "ink-4": "#4a3526",
-      "paper": "#fbf4ea",
-      "sand": "#e6d7c4",
+      "paper": "#f7f0e6",
+      "sand": "#d8c8b4",
       "muted": "#cdbcaa",
-      "ember": "#d3946a",
-      "glow": "#e8b084",
+      "ember": "#cf9c74",
+      "glow": "#e2b78f",
       "copper": "#a87048",
       "copper-deep": "#7d5136",
-      "ember-text": "#e8b084"
+      "ember-text": "#e2b78f"
+    }
+  },
+  "lightDeparture": {
+    "why": "One brown accent on light, #6a432b, for buttons and small accent words (the website's is #85573a). It is the accent role's colour already. No surface or text colour of light mode changes. Help and crisis keep the old one.",
+    "approved": "operator, 25 Dec 2026: \"Build this first page and these colours in the real app?\": \"Yes, build it\" (docs/design/fire-2026-12-25: \"brown #6a432b (accent on light)\").",
+    "tokens": {
+      "ember": "#6a432b",
+      "ember-text": "#6a432b"
     }
   },
   "roles": "The mock-up's nine colours (from) become the app's nine roles (name); each role takes one website token, the same token in both modes, so dark and light are the website's two columns of one design.",
@@ -101,7 +109,7 @@
       "from": "#FFF",
       "name": "surface",
       "token": "ink-2",
-      "dark": "#281b13",
+      "dark": "#2a1f17",
       "light": "#fffaf4",
       "lightDeparture": {
         "why": "Cards sit lighter than the page in light mode, so small secondary and cognac text on a card stays above 4.5:1 (the website's light card #efe4d6 holds it, but #fffaf4 gives more headroom and reads as raised paper). Shown in the approved design pass, docs/design/website-pass-2026-11-11 (contrast per pair in its README).",
@@ -112,7 +120,7 @@
       "from": "#2B1D14",
       "name": "text",
       "token": "paper",
-      "dark": "#fbf4ea",
+      "dark": "#f7f0e6",
       "light": "#1b120c"
     },
     {
@@ -135,7 +143,7 @@
       "from": "#846241",
       "name": "accent",
       "token": "ember-text (dark) / copper (light)",
-      "dark": "#e8b084",
+      "dark": "#e2b78f",
       "light": "#6a432b",
       "note": "The website's light ember-text (#85573a) is 4.35:1 on its ink-3 (#e6d7c4), which the app uses under small accent text; its light copper (#6a432b) is 6.07:1 there and stays in the cognac family. A departure from the website's light tokens, for AA; listed for the operator. Buttons still use the website's ember fill with on-ember text (5.71:1)."
     },

@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N4 PIN set (Gemini batch 04 part 2, reviewed 19 Dec 2026). 4-6 digits, hashed with the browser's Web Crypto
      PBKDF2-SHA256 on this phone only; never sent. NOT SWITCHED ON: nothing in the app asks for the PIN when it opens yet,
      and the page says so first. Save is disabled until the page's code runs (a tap before that would be the browser's own
@@ -70,7 +71,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="pin-set" data-screen-code="N4">
+  <main class="pin-set lk-open" data-screen-code="N4">
     <h1>{copy.setTitle}</h1>
     <p class="not-on" role="note">{copy.notOnYet}</p>
     <p class="lede">{copy.setLead}</p>
@@ -114,7 +115,7 @@
 
 <style>
   .pin-set { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(18px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); letter-spacing: 0.2em; }

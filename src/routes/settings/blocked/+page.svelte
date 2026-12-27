@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N37 Blocked list (layout and wording first drafted by Gemini, batch 08; recovered 21 Dec 2026, G28). His real list from
      GET /api/dm/blocks. The page says only what a block does in the server today: posts and messages, both ways. -->
 <script lang="ts">
@@ -19,7 +20,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="blocked-list" data-screen-code="N37" data-state={result?.state ?? 'loading'}>
+  <main class="blocked-list lk-open" data-screen-code="N37" data-state={result?.state ?? 'loading'}>
     <h1>Blocked list</h1>
     <p class="lede">A man you block can't see your posts or message you, and you don't see his. He is not told.</p>
 
@@ -58,9 +59,9 @@
 <style>
   .blocked-list { display: flex; flex-direction: column; gap: var(--rel-md); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .wait { display: block; font-weight: 400; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
-  .who { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); overflow-wrap: anywhere; min-width: 0; }
+  .who { font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); overflow-wrap: anywhere; min-width: 0; }
   .panel .lk-btn { min-height: 48px; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

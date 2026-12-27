@@ -13,3 +13,18 @@ try {
     if (l.href) document.head.appendChild(l);
   }
 } catch (e) { /* nothing: the CSS still loads the hero */ }
+/* The first page's logo moment (NameReveal.svelte, operator 25 Dec) is CSS and needs no script to play or to finish. This only
+   ends it early, on a tap or a key, and keeps it from playing twice in one visit: coming back finds the finished name.
+   Kept for this tab only (sessionStorage), and it says nothing about him. */
+try {
+  if (location.pathname === '/' && !/[?&]screen=(?!landing)/.test(location.search)) {
+    if (sessionStorage.getItem('mcsa.hi')) document.documentElement.setAttribute('data-hi', 'done');
+    else sessionStorage.setItem('mcsa.hi', '1');
+  }
+} catch (e) { /* storage blocked: it plays again */ }
+['pointerdown', 'keydown'].forEach(function (n) {
+  addEventListener(n, function () {
+    var at = document.querySelector('.landing');
+    if (at && at.getAnimations) at.getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.updatePlaybackRate(8); });
+  }, { passive: true });
+});

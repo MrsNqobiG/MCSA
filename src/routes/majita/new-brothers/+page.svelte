@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N100 New majita. F11 (22 Dec 2026): real, /api/welcome. Only cards new men chose to share; no counts and no order of merit. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
@@ -40,7 +41,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="new-bros" data-screen-code="N100" data-state={got?.state ?? 'loading'}>
+  <main class="new-bros lk-open" data-screen-code="N100" data-state={got?.state ?? 'loading'}>
     <h1 id="nb-title" tabindex="-1">New majita</h1>
     {#if got?.state === 'ok'}
       <p class="lede">New men who chose to share their card. No counts, only a welcome.</p>
@@ -68,8 +69,8 @@
 <style>
   .new-bros { display: flex; flex-direction: column; gap: var(--rel-md); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .big { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .big { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); }
   .man { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .man img { border-radius: 50%; flex: none; }
   .open { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; color: inherit; }

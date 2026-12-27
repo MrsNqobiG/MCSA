@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N6 Signed out, session expired or signed out elsewhere (Gemini batch 04 part 3, reviewed 19 Dec 2026). Words and
      links only. ?reason=elsewhere picks the second line; ?next= is checked (no open redirect) before it goes to /signin.
      Nothing in the app sends a man here yet: it is reachable by its address only. -->
@@ -18,7 +19,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="expired" data-screen-code="N6" data-reason={info.reason}>
+  <main class="expired lk-open" data-screen-code="N6" data-reason={info.reason}>
     <h1>{copy.title}</h1>
 
     <section class="panel" role="status" aria-live="polite">
@@ -37,9 +38,9 @@
 
 <style>
   .expired { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .ico { color: var(--t-accent); }
-  .reason { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .reason { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-text); }
   .meta { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

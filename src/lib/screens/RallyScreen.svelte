@@ -1,27 +1,42 @@
 <svelte:options css="injected" />
 <!-- R9: A12 Rally moment in the approved look. Today's words, the rallied post, the Solidarity cluster, the words thread,
-     the comment box and every handler (v). A badge is a word, never a colour alone. -->
+     the comment box and every handler (v). A badge is a word, never a colour alone.
+     G89, since 25 Dec (docs/design/fire-2026-12-25, "Check-in and rally"): the men who stand with him are drawn round his fire, and
+     "Stand with him" is the same Solidarity, shown only once the server has saved it. "Step back" undoes it.
+     New words: ⟦COPY-UNREVIEWED⟧ -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import RallyLine from '$lib/look/RallyLine.svelte';
   let { v } = $props();
+  // a real rally says who stands there; the design's sample one shows its sample men, under the demo banner
+  const demoStood = $derived(v.rallyPost.solBorder === 'var(--t-text)');
+  const r = $derived(v.rally ?? { others: v.rallyCluster.slice(0, 5), stood: demoStood, own: false, stand: async () => { v.rallyPost.solidarity(); return true; } });
+  let busy = $state(false), told = $state('');
+  async function stand() {
+    if (busy) return;
+    const on = !r.stood; busy = true; told = '';
+    const saved = await r.stand(on).catch(() => false);
+    busy = false;
+    told = saved ? (on ? "He's not standing alone." : '') : on ? 'That did not save, so you are not standing with him yet. Check your signal and try again.' : 'That did not save, so you are still standing with him. Check your signal and try again.';
+  }
 </script>
 
 <div class="lk" data-screen-label="A12 Rally moment">
-  <header class="head">
-    <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
-    <div class="titles"><div class="lk-title" role="heading" aria-level="1">Majita rally</div><p class="lk-meta">{v.rallyTimingLabel}</p><p class="lk-meta">{v.rallyOrigin}</p></div>
-  </header>
   <div class="lk-scroll body" tabindex="0">
-    <div class="who">
-      <span class="ring" style:--ring={v.rallyPost.mood}><img src={v.rallyPost.av} alt="" width="44" height="44" /></span>
-      <div><div class="nm">{v.rallyPost.name}</div><div class="lk-meta">{v.rallyPost.room} · {v.rallyPost.time}</div></div>
-    </div>
-    <p class="post">{v.rallyPost.text}</p>
-    <div class="lk-card lk-pad back-him">
-      <span class="faces">{#each v.rallyCluster as a}<img src={a} alt="" width="26" height="26" />{/each}</span>
-      <div class="bh"><span class="lk-meta">{v.rallyPost.solN === null ? 'Majita have his back.' : `${v.rallyPost.solN} majita have his back.`}</span>
-        <button class="lk-btn sm" class:ghost={v.rallyPost.solBorder !== 'var(--t-text)'} data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity}>Solidarity</button></div>
+    <div class="scene lk-dark-zone">
+      <div class="top"><header class="head">
+        <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
+        <div class="titles"><div class="lk-title" role="heading" aria-level="1">Majita rally</div><p class="lk-meta">{v.rallyTimingLabel}</p><p class="lk-meta">{v.rallyOrigin}</p></div>
+      </header>
+      <RallyLine others={r.others} stood={r.stood} /></div>
+      <div class="said">
+        <p class="post">{v.rallyPost.text}</p>
+        <p class="lk-meta"><b class="nm">{v.rallyPost.name}</b> · {v.rallyPost.room} · {v.rallyPost.time}</p>
+        <p class="backs">{v.rallyPost.solN === null ? 'Majita have his back.' : `${v.rallyPost.solN} majita have his back.`}</p>
+        {#if !r.own}<button class="lk-btn wide stand" class:stood={r.stood} data-action="rallyPost.solidarity" aria-busy={busy} onclick={stand}>{r.stood ? 'Step back' : 'Stand with him'}</button>{/if}
+        <p class="told" role="status">{told}</p>
+      </div>
     </div>
     <div class="lk-sec"><h2>Words</h2></div>
     <div class="words">
@@ -45,22 +60,19 @@
 </div>
 
 <style>
-  .head { display: flex; align-items: flex-start; gap: var(--rel-xs); padding: 52px 12px 12px 8px; background: var(--t-surface); box-shadow: var(--lk-lift); position: relative; z-index: 1; }
+  .body { display: flex; flex-direction: column; padding: 0 0 calc(96px * var(--lk-a)); }
+  .words { margin-inline: 20px; }
+  .scene { flex: none; padding-bottom: 14px; position: relative; isolation: isolate; }
+  .top { position: relative; }
+  .head { display: flex; align-items: flex-start; gap: var(--rel-xs); padding: 52px 12px 0 8px; }
   .titles { min-width: 0; padding-top: 8px; }
-  .body { display: flex; flex-direction: column; padding: 16px 16px calc(96px * var(--lk-a)); }
-  .who { display: flex; align-items: center; gap: var(--rel-sm); }
-  .who > div { min-width: 0; } /* the name/meta column shrinks and wraps next to the avatar, so it never overflows 320px under the 1.4.12 text-spacing override */
-  .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
-  .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
-  .nm { font-weight: 700; color: var(--t-text); font-size: calc(15.5px * var(--lk-a)); }
-  .post { margin: 12px 0 14px; font: 500 calc(21px * var(--lk-a)) / 1.35 var(--lk-display); color: var(--t-text); text-wrap: pretty; }
-  .back-him { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rel-sm) var(--rel-md); margin: 0; }
-  /* when the solidarity-cluster faces and the Solidarity button cannot share a line (e.g. the WCAG 1.4.12 text-spacing
-     override at 320px), the button row wraps below the faces at full width instead of overflowing the card */
-  .faces { display: inline-flex; flex: none; max-width: 42%; overflow: hidden; } /* the decorative solidarity cluster never eats the row — extra overlapping faces clip, leaving room for the meta and Solidarity button (the count is in the words beside it) */
-  .faces img { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-surface); }
-  .faces img + img { margin-left: -7px; }
-  .bh { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--rel-sm); flex-wrap: wrap; }
+  .said { padding: 0 20px; text-align: center; }
+  .post { margin: 0 0 8px; font: 500 calc(25px * var(--lk-a)) / 1.2 var(--lk-display); text-wrap: balance; overflow-wrap: anywhere; }
+  .nm { color: var(--t-text); overflow-wrap: anywhere; }
+  .backs { margin: 4px 0 14px; font-weight: 600; font-size: calc(15px * var(--lk-a)); color: var(--w-ember-text); }
+  .stand.stood { background: transparent; color: var(--z-paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z-paper) 55%, transparent); }
+  .stand[aria-busy="true"] { opacity: 0.6; }
+  .told { min-height: calc(24px * var(--lk-a)); margin-top: 10px; font-size: calc(15px * var(--lk-a)); line-height: 1.4; text-wrap: balance; }
   .words { display: flex; flex-direction: column; gap: var(--rel-sm); }
   .cmt { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 var(--rel-sm); }
   .cring { width: 36px; height: 36px; border-radius: 50%; padding: 2px; background: var(--ring); }

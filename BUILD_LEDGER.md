@@ -5801,7 +5801,8 @@ LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-pickin
 - **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+Retired in G97: the first page draws no faces now, so the copies, their tool and the test (wall-faces.test.ts) are gone.
+GUARD: `tests/e2e/first-page.spec.ts` (was the wall-faces test: 24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
 
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec; from the Screens branch at the operator's word)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. It is the likely cause of WebKit's `access-settings` and `theme-switch` failures; not proven until CI's WebKit jobs run.
@@ -6763,12 +6764,6 @@ GUARD: `tests/unit/distroless-image.test.ts` (Debian 13 runtime pinned by digest
 - **Open, not explained:** WebKit `gbv`, `rally`, `expert-refresh`, `lockdown`, `admin-evidence-ui`; mobile-Safari ON-08 focus.
 GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e/gate.ts` with `tests/e2e/sw-proxy-errors.spec.ts` (every test counts the requests that reached the gate), `tests/e2e/no-mid-word-breaks.spec.ts`.
 
-### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
-- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
-- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
-- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
-GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
-
 ### G25 — /access and same-id voices; words typed before the app starts (21 Dec)
 - **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. CI on 6bf1651 showed WebKit still failing after G23's fix, so G23's cause was real but not WebKit's; this one is the better candidate. Not proven until CI's WebKit jobs run.
 - **Real bug, fixed:** the composer is on screen before the app has started. On a slow connection, words typed in that time were wiped and the "Heavy day?" card never showed. They are now kept and checked. This also explains WebKit's `gbv` failure, and probably `rally`.
@@ -7440,12 +7435,6 @@ GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiti
 - **Open, cause not proven:** `waiting.spec.ts:74` (Chromium, one of two runs), `goals.spec.ts:63` and `plan-reminder.spec.ts:122` (Safari), `profile-scene.spec.ts:73` (Chromium, one run).
 - **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
 GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
-## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
-**DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
-- Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
-GUARD: `tests/e2e/reports.spec.ts` files two post reports itself, so it does not depend on what other tests left. On the old page: fails, and the staff sweep in `tests/e2e/a11y.spec.ts` fails with it. On the fixed page: both pass.
-- `.github/workflows/ci.yml`: when a browser test fails, the page at that moment is printed in the job log as well as kept in the artifact. Reason: PR #21's WebKit recovery failure (one in seven WebKit runs) could not be explained from the log alone.
-
 ### G51 — Pass it down: "Add answer" did nothing until the page's code had loaded (23 Dec 2026)
 - **Found by:** mobile-safari on PR 2 (run 51223453626). The button could be tapped before the page was ready: his words went nowhere, with no message, and heavy words brought no help card.
 - **Now:** the button waits until the page is ready, and words typed before then are kept. The help card appears beside the answer as he types, not only at the top of the page after he sends.
@@ -7455,50 +7444,6 @@ GUARD: `tests/e2e/reports.spec.ts` files two post reports itself, so it does not
 - **Same gap, NOT fixed here:** Send on six of the app's first screens (room, rally, message thread, locked thread, session chat, room behind the stickers). They are on `main`, not part of this branch's work, and are named in the test so the list can only shrink.
 GUARD: `tests/e2e/demo-heavy-words.spec.ts`, `tests/e2e/early-tap.spec.ts`
 
-## L734 — the lockdown browser test counted other tests' lockdowns (23 Dec 2026)
-**FINDING:** the test expected exactly one "Lockdown ended" line on the timeline. Every earlier lockdown on the same database, Tier-1's or its own from a previous run, adds one. Fresh database: passes. Run again on it: fails. The page was right. L722 had put this down to leftover data without showing it.
-- Fix: it counts those lines before it locks, and expects one more after. An unlock that leaves no line still fails.
-GUARD: `tests/e2e/lockdown.spec.ts`, run three times on one database: all pass.
-- Follow-up branch, full Chromium suite with the new tools: 564 passed, and this one failed.
-
-## L735 — no more duplicate CI runs (23 Dec 2026)
-Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two changes below. No check is dropped from any pull request or from main.
-- `.github/workflows/ci.yml`: push runs on main only. build/full-features ran everything twice per push (at least 10 commits), about 80 machine-minutes each time. The catch: a build/** branch with no open pull request gets no CI, so it needs a draft one. The `ci-results` branch now holds main's results only.
-- `.github/dependabot.yml`: open Dependabot PRs are no longer rebased each time main moves.
-- When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
-- With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
-GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.
-
-## L739 — a page load that fails in CI now explains itself (23 Dec 2026)
-FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 51211104662). The test took 60 s against about 3 s in other runs, and nothing was logged to say why. The cause is still unknown: 560 test runs of the same steps in CI, on Playwright 1.63.0 and 1.66.1, with the service worker on and off, all passed.
-- `tests/e2e/load-failure-reporter.ts`: when a page load fails, the job log shows what the test server saw and what Firefox logged in the 75 seconds before. It retries nothing and changes no result.
-- `tools/vite/request-lines.mjs`: the test server notes each request's method, path, status and time. Off unless the browser tests ask; the deployed app does not use it. No query, body, header or cookie is written.
-- Tried on real Firefox in CI (throwaway branch, never merged; runs 51219380177 and 51220171548): a dropped connection showed Firefox's own code (0x804b0014, connection reset) beside the server's lines. A load that only hangs shows no Firefox code; the sign is a request with no answer in the server's lines. Ordinary redirects and Firefox's own pages are filtered out; that filter is tested on sample lines, not yet in CI.
-- The same runs tried ten ways for a page load to go wrong. None gave "<unknown error>". A service worker that never answers holds Firefox for 60 s and then the page loads, which matches the time and not the message, so it is a lead and not the cause.
-GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed load only, from that moment only, and nothing private).
-
-## L740 — bits-ui 2.24.3, folded in from Dependabot #16 (23 Dec 2026)
-Operator, 23 Dec 2026, in this session: "Fold in and close 16".
-- `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.
-
-## L742 — Calm screen now holds from the first paint (23 Dec 2026)
-DEFECT: PR 32's CI (run 51226150561) failed `feel-craft.spec.ts` on WebKit and mobile Safari. The test put the Calm screen attribute on by hand, and the app, still starting, took it off again. That was the test's race, not the browser update: the older WebKit did it too (throwaway run 51335756975). The same run showed a real fault behind it. Light/dark and the phone mode are applied before first paint, but Calm screen waited for the app's code, so the first screen could still ease in for a man who had asked for no motion.
-- `static/theme-boot.js` applies Calm screen before first paint, from the setting kept on his phone. Nothing is sent.
-- The test now keeps the real choice and opens the page again. A new one blocks all the app's code and still expects no motion: it fails on the old script and passes on the new one (Chromium, here; WebKit runs in CI).
-- Not changed: the other accessibility settings (text size, spacing, contrast, font, one thing at a time) still arrive with the app's code, so the page can shift once as it opens. For the owner of the settings screen to decide.
-GUARD: `tests/e2e/feel-craft.spec.ts` and `tests/unit/phone-mode.test.ts`.
-
-The same CI run also failed once in Firefox: on the staff second-factor page, "Turn it on" was pressed and no new page loaded in 30 s (`admin-chain.spec.ts`). Cause unknown. The same sign-in passed 120 times out of 120 on Firefox with Playwright 1.66.1 in run 51335756975. The L739 recorder did not speak, because it did not know that wording; it does now.
-GUARD: `tests/unit/load-failure-reporter.test.ts`.
-
-## L736 — the long browser jobs run in parallel parts, and a count proves nothing was dropped (23 Dec 2026)
-Operator, 23 Dec 2026, in this session: "Split browser jobs". Why: on PR #5 (1,088 tests per browser, main has about 550) Firefox reached its 45-minute limit at test 1,068. It was not a hang: the last test finished half a second before the cut. The cut also hid four failed tests.
-Limits first: Firefox and WebKit do not run here, so their real times in parts are not known until CI. Each part installs and builds again, so total machine time goes up while the wait goes down. `build-audit-test` is not split yet; on PR #5 it takes up to 42 of its 45 minutes. Main requires two checks by name, `build-audit-test` and `report` (the supervisor session reports setting `report` on 23 Dec with the operator's approval; not changed by this work).
-- `.github/workflows/ci.yml`: Firefox in 3 parts, WebKit and mobile-safari in 2 each, mobile-chrome whole. Playwright's own --shard, which never cuts a spec file in two. Each part has its own database and server.
-- `report` is the last word. Red unless every job ended in success, no step outcome is missing, and for each engine the tests its parts ran are exactly the tests `playwright test --list` names, each once.
-GUARD: `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts`, and `scripts/audit/ci-pins.mjs` (every part in the matrix; `report` always runs, waits for every job, and reads the count; neither required job is renamed).
-Broken on purpose, 23 Dec, running the gate from ci.yml on real Playwright lists. Red: a missing part, a part that ran nothing, a spec left out, a part cut off at its limit, a job cancelled, failed or skipped. Green: the whole set (549, 540, 549 and 540 tests).
-
 ## L747 — `report` no longer reads a re-run job's old results (23 Dec 2026)
 DEFECT: on PR 33 a WebKit job hung while installing its browser, was cancelled and re-run, and passed (run 51369041975). `report`, which main requires, still went red: "webkit-1-of-2 | e2e: cancelled". Both tries had uploaded their results under one name. The download keeps the highest artifact id of a name, and the cancelled try had the higher id. So re-running a failed job could leave a pull request blocked with every test green.
 - `.github/workflows/ci.yml`: each job's results are now named by the run's attempt (`-try1`, `-try2`). `tools/latest-try.mjs` keeps the newest of each straight after the download. Anything it cannot place, or no results at all, turns `report` red.
@@ -7507,39 +7452,6 @@ DEFECT: on PR 33 a WebKit job hung while installing its browser, was cancelled a
 - Limits: no real re-run has been through it in CI yet, and that run's own files could not be downloaded here. The hang in the browser install is a separate fault, still open: that step has no time limit of its own.
 GUARD: `tests/unit/latest-try.test.ts` (that day's case; a re-run that went red; try 10 after try 9; unnamed or missing results fail) and `scripts/audit/ci-pins.mjs` (every upload names its try, and `report` picks the newest before reading). Broken on purpose, red each time: a job's upload without its try, a browser part's without it, the pick step removed, the pick step made conditional.
 
-## L741 — the failure pages in the public CI log hold synthetic data only, and a guard keeps it so (23 Dec 2026)
-Asked by the supervisor session: this repository is public, and since L732 the job log prints the page a browser test failed on.
-Checked: the browser jobs use a local database made for the job and filled only by the migrations, `tools/seed-demo.mjs`, `tools/seed-gbv-demo.mjs` and the tests themselves. Their passphrases and keys are test values made for the run or written in the workflow. No repository secret reaches them; the only tokens used are the run's own GitHub token in `scorecard` and in `report`, and neither job opens a browser. The real information a page can show is what the app shows everyone, such as the crisis numbers and the directory.
-Limits first: the guard reads the workflow files. It cannot tell whether someone writes a real person's details into a seed file or a test; ground rule 6 and review cover that.
-GUARD: `scripts/audit/ci-pins.mjs` (fails on any other repository secret in a workflow, on either token in any other job, and on a database that is not local).
-
-## L744 — the main CI job is split in three (23 Dec 2026)
-Operator, 23 Dec 2026, in this session: "Split the main job". Why: `build-audit-test` took 40 of its 45 minutes on PR #5's last finished run (run 51339355258), 24 of them the Chromium browser tests. Past 45 it is cut off and main cannot be merged to.
-Limits first: this needs two more machines per run, and GitHub queues them when it is busy, so a small pull request may not finish sooner. Real times are not known until CI runs it. Chromium is one part: at PR #5's size it needs about 25 minutes of 45.
-- Chromium browser tests: now a row of `e2e-browsers` like the other engines, with its own database and server, and counted by `scripts/audit/e2e-parts.mjs`. The step that emptied and refilled the database between the Tier-1 suite and the browser tests is gone: a fresh job has nothing to empty.
-- `drills`: fault injection, load and the infrastructure drills, on their own throwaway database as before.
-- `build-audit-test` keeps its name (main requires it by name) and everything else: install, dependency audits, SBOM, database setup, image, build, audits, formal model, size and Lighthouse, Trivy, Tier-1.
-- No check was dropped or loosened. Main also requires `report`, which waits for every job and goes red unless each one succeeded and at least 46 step outcomes say success (was 43).
-GUARD: `scripts/audit/ci-pins.mjs` (a list of every step and its job; red if one is dropped, moved, made conditional or left with no command line, if its job's gate does not read it, or if `report` does not wait for the job) and `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts` (Chromium counted).
-Broken on purpose, 23 Dec. The guard, red each time: load renamed, gameday given a condition, Chromium out of the matrix, `report` not waiting for `drills`, the drills gate not reading fault, Tier-1 renamed. The real `report` gate from ci.yml on real Playwright lists, red each time: gameday failed, no drills results, the drills job cancelled, Chromium missing, one drills outcome missing. All passed: green, exactly 46.
-DEFECT: this pull request's first CI run went red on mobile Safari in a test this change does not touch (`tests/e2e/offline-queue.spec.ts`, a check-in made with no signal). The app was right: the phone clears its saved copy only when the server's answer arrives. The test looked at the phone the moment the server had the check-in, so a slow answer left one item there. Held back by 1 second, the answer makes the old check fail the same way ("Expected: 0, Received: 1"); the new check waits for the copy to go, and still fails if it never does.
-DEFECT: the request log for the browser tests wrote each line separately, so "answered" could land above "arrived" 2 ms earlier, and its own test failed on it once (Dependabot #40's run). It now goes through one stream, which keeps the order.
-GUARD: `tests/e2e/offline-queue.spec.ts` (waits for the phone's copy to be cleared, in both places) and `tests/unit/load-failure-reporter.test.ts` (1,000 lines, in order; fails on the old code).
-
-## L745 — four Dependabot updates reviewed and folded in, TypeScript 7 held back (23 Dec 2026)
-Limits first: the moderator assistant's real request was checked against a stand-in on this machine, never against Anthropic (that needs a key and costs money; the first live run is the operator's). The setup-node commit is the one Dependabot named; its CI run passed, and its source was not read here.
-- `@anthropic-ai/sdk` 0.131.0 to 1.23.0 (Dependabot #37). A real change that CI's fake provider could not show: requests now use API version 2026-10-21 and carry the key as `Authorization: Bearer`, and the allowed answers (category, suggestion) are now sent as fixed choices, where the old SDK only described them in words. Read against Anthropic's guide, https://platform.claude.com/docs/en/api/migration-2026-10-21: the app uses nothing the new version removes. The licence is now Apache 2.0 (was MIT).
-- `pg` 8.23.0 to 8.23.1 (#39): fixes only, one of them the certificate check when connecting to an IP address.
-- `@simplewebauthn/browser` 14.0.0 to 14.2.0 (#38): two new options, neither used here.
-- `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
-- Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
-GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
-
-### M21b — a security lockdown no longer cuts off a conversation that was already going (23 Dec; operator, the same day: yes, "for that one conversation only")
-- **What it loosens, first:** during a lockdown a professional could read each claimed request once. Now, on the messages page only, they can keep reading a conversation they already held when the lockdown began. The risk, which the operator was told: if that professional's account is the one broken into, the intruder can keep reading that one conversation, and what the man writes in it, until two admins unlock.
-- **Unchanged:** a request claimed after the lockdown began, and any read on `/expert`, stays once per request. Anything unclaimed is refused. A held account reads nothing. Every read is logged with its reason, as break-glass, against the lockdown.
-- "Already held" is the claim's own start time. If the claim lapses and is taken again during the lockdown, it is a new claim: one read.  If either time cannot be read, the one-read rule applies. For the auditor to confirm. Decision recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`, with two others passed on by the supervisor (map opt-in, grootman details; nothing built for them here).
-GUARD: `tests/tier1/care-conversation.test.ts` (failing first: the conversation he already held; also claimed afterwards, held account, the queue page, a request he does not hold); `tests/tier1/lockdown.test.ts` (the old rule, untouched).
 ### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
 - Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
 GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
@@ -7580,49 +7492,6 @@ Limits first: the margin is thinner than on `main` (slowest busy tap 192 ms here
 - The better error page put the first visit 135 bytes over. The notes in `help-safety.v0.json` no longer go to phones, which brings it to 131.79 of 132 kB. The file itself is unchanged.
 GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's, with three floors set for this branch's fewer pages); `tests/e2e/interaction-latency.spec.ts`.
 
-### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
-- **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
-- **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.
-- **An alert is not lost** if it is cut off: it is only marked sent when the delivery commits, so the next server sends it.
-- **Notification lines too** (supervisor review): bookings, rally, experts, Fireside and reactions write a line without waiting for it, so one started in the last moment could be lost when the pools closed. The stop now waits for them, even one a last request starts while stopping.
-- **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
-GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.
-
-
-### F58 — DEFECT: notes for the builders showed on the help pages (23 Dec; found by PR 5's new check, asked for by the supervisor)
-- **What went wrong:** "(§12.4)" showed on `/help/numbers`, `/help/someone-else`, `/care` signed out and the error page; "⟦CLINICIAN-UNSIGNED⟧" showed on `/help/someone-else`. A man in trouble should not have to read our codes. Main has the same text.
-- **Now:** the pages say "Official source and date check pending." and "(draft guidance)". Both plain, honest lines stay. The marks are in `status` lines in `config/help-safety.v0.json`, for the clinician. No number changed.
-- **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
-- **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
-GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
-
-
-### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
-- **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
-- **Store:** `clinical.expert_questions` (migration 0053). Question and answer are each sealed with their own purpose. No link to the operational store.
-- **Held by the database:** 3 open at most, each to a different kind of professional, even when sent together; one answer; nothing rewritten; a question he takes back loses its words.
-- **His yes:** a new consent, `ask_expert`, asked with the question and checked live. Taking it back closes his open questions at once. Asking for deletion shuts the professional out too.
-- **The professional:** only the one he picked, while verified. No typed reason, but every opening is counted and logged first, shows in "Who has seen my record", and is on the monitor. Refused while he is held, in a lockdown, or when nothing can be counted: this is not the crisis path.
-- **DEFECT, found in the supervisor's review before merge:** question openings shared the help-request read limit, so a professional answering ordinary questions could be held and shut out of a man's "I'm not safe". Now they have their own count: past 20 different questions in an hour, only questions pause. No hold, and help-request reads are untouched. The monitor still raises an alert. **For the auditor:** the number, and that one account can now read 20 questions as well as 20 help requests in an hour.
-- **Who can be asked:** GP, psychologist, psychiatrist, social worker. Psychiatrist was missing from the professionals' sign-up list; added in `wire.js` (the design's own file is generated).
-- **His rights:** in his download; removed with his account. An answered question can't be taken back on its own: whether the professional must keep a record is the lawyer's.
-- **Found by a guard here:** my first notification line named Help, which someone could read over his shoulder. Now "There is an answer waiting for you."
-- **Also recorded:** the 6 Dec hosting decision (Render, Frankfurt, lawyer first), as passed on by the supervisor.
-GUARD: `tests/tier1/ask-expert.test.ts` (18; the pause tests failed first), `tests/unit/wire-screens.test.ts` (Psychiatrist). Written beside the code, not before it; so five rules were then broken on purpose (live consent, the picked professional, the read guard, deletion, the crisis-path exception) and each was caught. The two closed lists (sealed fields in `tests/tier1/mcs2-format.test.ts`, who may use the read guard in `tests/tier1/decrypt-guard.test.ts`) now name these additions, with the same order check as the messages page.
-
-### F60 — Two failures in Safari's engine on CI: one dead button, one test that looked too early (23 Dec)
-- **DEFECT (on main too):** on a calm tool, "1 minute" showed before the page's script was running, so an early tap on a slow phone did nothing. Reproduced by holding the script back. The lengths now can't be pressed, and look faded, until they work. With JavaScript off they stay faded, and the written steps still show.
-- **Test fault:** after the heaviest face while signed out, "Not sent" shows first, on purpose, and the copy is kept a moment later. The test looked in between. It now slows the save down on purpose and waits for the copy; it still fails if nothing is kept. The other immediate reads in that file wait for a notice the app shows only after saving, so they stay as they are.
-- **Limits:** the other pages were not searched for early taps in this loop.
-GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/offline-queue.spec.ts`.
-
-### F61 — DEFECT: help buttons did nothing until the app's code had arrived (23 Dec; found by the Screens builder, on main too)
-- **Limits first:** an early tap on "I'm not safe right now" opens the numbers but sends no request to the on-call team, and nothing says one was sent. Keeping that tap would mean storing on the phone that he said it: an operator decision (device storage policy). Other early taps ("Agree", "Post", Report, Block) are still lost. Not tried on a real phone.
-- **DEFECT:** with the app's code held back, every button that opens the numbers was dead, on 18 screens: "I need help now", the HELP badge and tab, "Not now — just show me the help numbers", all four on the crisis screen, "Help & safety" in settings, and the heaviest face on the check-in.
-- **Fix:** each one belongs to a plain form that goes to `/help`, so the browser does it with no app code. Look, words and tap count are unchanged. With the app running they open HELP inside it, as before; if that ever fails to open, the browser goes to `/help`. The address never says which button he pressed.
-- **DEFECT found on the way:** the mock-up converter had stopped running on main (its drift check was never told that the consent screen's dead "full notice" link became a button). Declared with its reason; its output differs only in the four crisis buttons.
-GUARD: `tests/e2e/early-help.spec.ts` (every screen with the code blocked; failed first), `tests/unit/convert-mockup.test.ts` (the converter runs and matches what is committed).
-
 ### F63 — `main` (1fd829c) merged in; a signed-out phone could get its "Not sent yet" list back (23 Dec 2026)
 - **Limitation first:** after `main`'s update of the browser test tool, the local runs use the Chromium build already on this machine through a link (nothing was installed), so only CI runs the browser build that tool expects. Firefox and Safari were not run here. The fresh install needs the npm version CI uses (11.21.3); the older npm on this machine refuses the lockfile.
 - **The merge:** `main` brought its CI file (taken as it is), four dependency updates and the request log for failed page loads. Four files conflicted: the ledger (both kept), `vite.config.ts` (both plug-ins kept), `static/theme-boot.js` (our line that also reads his own mix, plus `main`'s Calm screen line) and `tests/e2e/feel-craft.spec.ts` (one flow, both checks). `main`'s L742 unit test ran the start-up script with no window; it now gets one, because the early-tap listener (F27) lives in the same file.
@@ -7654,10 +7523,6 @@ GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`
 - **Two tests of ours corrected:** `after-checkin.spec.ts` expected "Checked in" after a check-in the server had refused, which is the fault main fixed; it now expects "Not saved" and no row. `contact.spec.ts` checked the admin page before it had opened.
 - **Checks:** unit and database 2,904 passed, 1 failed once and passed 3 of 3 alone (`tests/tier1/mfa.test.ts:94`, a 30-second code window turning over; main's, not changed); 27 of 27 audits; types 233 (src 171); all of Chromium 1,274 passed and the 2 above, which now pass; the five builder-note pages pass. First visit 132.09 kB of 140, saved JS 475.97 of 520.
 GUARD: `tests/e2e/after-checkin.spec.ts`, `tests/e2e/early-help.spec.ts`, `tests/unit/convert-mockup.test.ts`
-### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
-- Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
-GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
-
 ### F71 — `gemini/screens-build` (G51, G52) merged in (23 Dec 2026)
 - **Limitation first:** Chromium only before the push. `/pass-it-down` and the crew awards page stay this branch's real pages; G51 guarded the demo versions of both, which this branch replaced. On the real pages the boxes G51 worried about appear only after the code has run.
 - **One list shrank:** G51's `tests/e2e/early-tap.spec.ts` lists screens whose Send does nothing before the code runs, and fails when a listed one is fixed. Rally, both DM screens and the session thread left the list here, because this branch draws them only once their code has arrived. Room and the sticker sheet stay listed.
@@ -7691,48 +7556,6 @@ GUARD: `tests/e2e/app-notice.spec.ts`
 - **How it showed:** CI, Chrome phone size, `passphrase-step.spec.ts:27` on `ee08bec`: "color-contrast .primary" on the delete panel, straight after it opened. 1,262 other tests passed.
 - **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
-### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
-- **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
-- **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
-GUARD: `tests/unit/load-failure-reporter.test.ts` (F64).
-
-### F65 — A phone whose store of kept files stops answering no longer blanks every page, /help included (23 Dec; asked by the supervisor after PR 31's Firefox stall)
-- **Limits first:** whether this caused PR 31's stall is **not proven**. A real phone's store was never seen to stop; it was stopped by hand, in Chromium only, because no other test browser lets a test inside the worker. If the worker itself never starts, or a file starts to arrive and then stops, no limit here applies; the plain message still covers a drawn page whose code does not come. Moving to another screen inside the app is not covered by that message. The waits (1, 3, 5 and 20 seconds) are engineering guesses, not measured on slow phones. Copy is COPY-UNREVIEWED and English only.
-- **DEFECT (live on main):** `src/service-worker.ts` waited on the store with no limit. Stopped by hand, `/help` and Home stayed blank for all 45 seconds watched, with the connection working. A new worker's clear-out step had the same wait, and every page waits for that step.
-- **Fix:** every read of the store gets 1 second, then the network. `/help`: then 3 seconds for the card, then the numbers the worker itself carries, now ready to tap (they were plain text). Page files: 5 seconds for those a page cannot be drawn without, 20 for the app's code, then a clear failure instead of a hang. The clear-out step gets 2 seconds. With the store working nothing changes: the kept card still answers at once.
-- **DEFECT:** a page drawn without its code looked ready while some buttons did nothing. After 12 seconds without the code it now says so, that help still works (F61) and that he can load it again (`src/app.html`, no script needed; `src/routes/+layout.svelte` marks the page ready).
-- **DEFECT in the first version, caught here before any push:** the message carried its own help link, hidden, ahead of the page's real one, so the first help link on a page could not be tapped. `tests/e2e/crisis-path.spec.ts` failed; the link was removed.
-- **DEFECT in the pushed version, caught by CI on PR 54:** the same message still held a reload link, which came before the page's help link, and its hidden timer counted as an animation on the calm screen. Now it is words only, and the timer is gone once the page is ready. **A second CI run caught the rest:** on the calm screen the timer still counted until the page was ready, so the test passed or failed by timing. The calm screen now has no animation at any moment; `static/theme-boot.js` counts the time there. Only the help and offline browser tests had been run before that push; the whole browser suite was run before this one.
-- **DEFECT in this fix, found by the supervisor's review of PR 54 (24 Dec), before any merge:** a store that was only slow was treated as stopped. Its answer after 1 second was thrown away, so with no signal the app did not start and `/help` gave the short list instead of the full card. The old worker waited and worked. Now, after 1 second alone, the network is asked too and the first good answer is used; if one fails, the other is still waited for. `/help`: 4 seconds in all, as before. The app's own files: 6 seconds in all for start-up scripts and styles, 21 for code. A page he opens: the kept one is looked for as soon as the network fails, or after 2 seconds if it is slow, for up to 5 seconds. The price: with no signal and a store that is truly stopped, a page he opens gives the numbers after 5 seconds, not 1. A proxy's error page is no longer given in place of one of the app's own files.
-- **Measured, not on a phone:** cold offline starts in Chromium on the build machine, disk cache dropped, nine runs of 74 reads. Longest read 11 ms alone, 61 ms sharing one processor core with 5 to 11 busy programs; none over 1 second. **How long the store takes on a real, cheap phone is still unmeasured.**
-- **Limit kept, not solved:** on a very slow line, if the kept copy of a style sheet is gone, giving up after 6 seconds could draw a plain, unstyled page. The words, links and numbers are still there.
-GUARD: `tests/e2e/access-log.spec.ts`, `tests/e2e/access-settings.spec.ts` (both failed first, in CI), `tests/e2e/stalled-files.spec.ts` (calm screen, failed first).
-GUARD: `tests/e2e/crisis-path.spec.ts`, `tests/tier1/sw-stall.test.ts` (nine of its first twelve tests failed against the old worker; 18 slow-store tests failed against the first version of this fix), `tests/e2e/stalled-worker.spec.ts` (Chromium only), `tests/e2e/stalled-files.spec.ts` (every browser), `tests/unit/sw-fallback.test.ts` (F65).
-
-### F62 — A check-in that waited on his phone is dated when he tapped, and the table has its indexes (23 Dec; `needs-crisis.md`, F40)
-- **DEFECT:** `captured_at` held the arrival time for a check-in kept with no signal; the wait stood only in the words of `derived_from`. It now holds when he tapped, as consent records do, and `at` stays when we got it. Migration 0054 dates the older rows from those words and adds indexes on the man and time, and on time.
-- **Limits:** the wait is his phone's own count, so a wrong one is believed up to the existing 366-day limit. Nothing on screen reads the new time yet; PR 5's `checkin-today.ts` can use it instead of the words. His data download still shows when we got it.
-GUARD: `tests/tier1/offline-queue.test.ts` (failed first).
-
-### F63 — An early "I'm not safe" press is kept for a few minutes, and he is asked (23 Dec; operator: "yes to both")
-- **Limits first:** he is asked only if he opens the app again within 10 minutes, signed in, on that phone. The 10 minutes and the words are ⟦CLINICIAN-UNSIGNED⟧. On a phone where nobody has signed in nothing is kept, so an early press still only opens the numbers. A note he never comes back to stays on the phone, encrypted, until the app is next opened or he logs out. Not tried on a real phone.
-- **What holds the press:** the page's memory, for at most 0.3 seconds, while the numbers open; then one encrypted entry with the time and the tag that says whose it is. Nothing readable is written, and the address does not say which button he pressed. If storage is slow or missing, the numbers open anyway.
-- **When he comes back:** the numbers, then "Nobody has been told", then the usual question. Yes sends it; No sends nothing. He is asked once.
-- **Shared phone:** the next man is not asked and sees nothing, and the note is deleted when he signs in. With nobody signed in, nothing is said. Log-out removes it.
-GUARD: `tests/e2e/early-not-safe.spec.ts` (failed first).
-
-### F66 — The failure report was silent for two Firefox stalls (24 Dec; PR 56)
-- **What happened:** in one Firefox CI job, `/directory` never went quiet and the accessibility scan of the profile screen never answered, both for 120 seconds, at about the same time. Both pages were drawn and the server kept answering others. **The cause is not known.** The same two tests passed in the same job on PRs 54 and 55, and 111 runs here under load all passed with every request answered. It may be the same fault as PR 31's stall (F64). A cause in the app is not ruled out.
-- **DEFECT in the report:** it did not recognise these two kinds of timeout, so it printed nothing, and it looked back 75 seconds when the stall lasted 120. It now does both.
-GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
-
-### F67 — With no signal and slow phone storage, a signed-in man never got the "I'm not safe" button (24 Dec; found from a failed check on PR 57)
-- **Limits first:** a press made on the crisis screen before the phone has answered still gives the numbers only; nothing is kept from that press, and he must press the button again when it comes. How slow storage is on a real, cheap phone is not measured. Which of the two causes below made the check on PR 57 fail is **not proven**: each one, forced alone, gives the same failure.
-- **DEFECT (live on main):** with no signal, the app gave the phone 1.5 seconds to say whether someone was signed in here, then dropped the answer for good. The numbers showed; the button never came. Now a late answer brings the button in, unless something newer is known by then (a real answer, a later check, a sign-up, a deletion). The numbers never waited for this and still do not.
-- **DEFECT in the test:** it left the page before the phone had kept that he was signed in, so there was nothing to find. It now waits for that. For a man this can only happen if he closes the app straight after his first sign-in on that phone.
-- **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
-GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
-
 ### F93 — `main` (ea3e5c8: PRs 54, 55, 56, 61) merged in (24 Dec 2026)
 - **Limitation first:** the whole Chromium suite and the other browsers were not run here on the merged code; CI runs them. Run here: unit tests in two halves (first half 1,868 passed; second half 11 failed, all in `tests/tier1/sw-stall.test.ts`, fixed below, then 60 of 60 in the worker and queue files), and 455 of 455 Chromium tests of crisis, help, kept help, log-out, offline, a11y, messages and the Today card. Nothing on a real phone.
 - **Conflicts, each kept both sides:** `src/lib/MockupApp.svelte` (the late sign-in hint from F67 now also opens what his phone kept, as this branch did; signed out both forgets his kept posts and clears an old early press; the recovery-codes guard and `early-help.js` both stay), `src/service-worker.ts` (main's `keep()` with this branch's rule that a kept page opened with a `?query` is never stored, F30), this ledger.
@@ -7777,21 +7600,6 @@ Limits first: a test fix only; the app is unchanged. Not reproduced here; the ca
 **DEFECT (CI, PR 46 `cf5282b`, WebKit):** `tests/e2e/native-look.spec.ts:31` set text size to 1.5 and read 40 px, not 60. When the page's code starts it applies the man's saved text size (`src/routes/+layout.svelte`), which is 1 in a test. On a slow run that happened between the test's two lines.
 - The test now waits until the page's code is running (`html[data-ready]`) before it sets the size. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/native-look.spec.ts`
-## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
-DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
-- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
-- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
-- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
-GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
-
-## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
-**Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
-- **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.
-- **DEFECT:** the worker's start-up step waited for `clients.claim()` with no limit, and a browser holds every page, `/help` included, until that step ends. The limits of F65 are in the page handler, which has not been reached by then.
-- **Why this step:** in the same Firefox build, `claim()` made never to finish gives the same signs: `/help` blank for 58 to 60 seconds, then the same error page. A page handler that never answers does not: Firefox then loads the page itself after 60 seconds.
-- **Fix:** the step waits for it 1 second at most. With the same hang forced, `/help` opened within 1 second. If it is only slow, it still takes effect when it finishes.
-GUARD: `tests/tier1/sw-stall.test.ts` (never answers, and fails; failed first).
-
 ### F104 — `main` (4936ef19: PR 63, the Majita map count) merged in; two provinces kept apart (24 Dec 2026)
 Limits first: no screen uses the map count yet; A13 still shows demo numbers with its demo label. Chromium only after the merge. The other builder has not seen the column change below; it is written in `docs/plan/needs-crisis.md`.
 **DEFECT (found by the merge; never on `main`, never deployed):** two migrations each added `operational.profiles.province`. `main`'s 0055 means "the province he gives for the map count, erased when he says no to the map". Ours (0077, F23) means "the province he shows on his profile". With both merged the database could not be built, and with one column a no to the map would have taken the province off his profile.
@@ -8308,7 +8116,6 @@ GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no b
 - **A test that failed 2 times in 60 on a busy computer:** "a reaction the server refused makes no tone". At the moment the offline worker takes over, a request can go around the answer the test makes up, and the real server said yes; the tone was right. The test now runs without the worker, as `mutes.spec.ts` does: 70 of 70. What it checks is the same. About 30 other test files also make up answers with the worker on. None has failed this way, so they are left as they are.
 - **Not in here yet:** PRs 84 and 91, which go in first. `main` comes in once more after them.
 GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages), `tests/e2e/best-motion.spec.ts`
-
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
 - **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
@@ -8327,7 +8134,15 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
-
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
 
 ### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
 - **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
@@ -8362,6 +8177,221 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+### G118 — A two-line button keeps space above and below its words (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. Only `.lk-btn`, the shared button, changes. The older `.primary` and `.ghost` buttons without it are as they were.
+- **DEFECT:** at large text the words of a button need two lines, and the letters touched its top and bottom edge. Found by review on the Pass it down picture (PR 141); the button is shared, so it showed on every page that has one.
+- **FIX:** 10 px above and below. A button already has a least height, so a one-line button is exactly as high as it was, on the triage screen too. The help button and the crisis card do not use this style.
+GUARD: `tests/e2e/button-room.spec.ts` (the large-text test failed before the fix; the other holds the one-line heights)
+
+### G123 — The page's own colour goes all the way round "I need help now" (26 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not by pulling a page down on a real phone. A browser too old for `:has()` (Chrome before 105) keeps the light strip. The help and crisis screens, and staff pages without the look, are as they were.
+- **ASKED (operator, 26 Dec):** "for the dark screens, can you ensure that the dark fill goes all the way around the background of the I need help now for all the dark mode screens".
+- **DEFECT:** the help link stands outside the page's shell, so the strip behind it showed the plain light background: a light band on every dark page, and a slightly darker one on light pages.
+- **FIX:** the screen behind every page takes the page's own colour (two rules from `tools/gen-tokens.mjs`), so it also shows when he pulls the page down past its top, and on the main screens. The help link, its place, its words and its code are untouched.
+GUARD: `tests/e2e/help-strip.spec.ts` (reads the pixels beside, above and below the link; failed in light and dark before)
+
+### G87 — "Pull up to the fire": Home (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The still flame for a slow phone is shown with a faked clock, not a slow phone. A heavy post can now stand large at the top of Home: a clinician should look at that. New words, all ⟦COPY-UNREVIEWED⟧: "Read the rest" and four that only a screen reader says ("Round the fire", "Hear" and a name, "Previous post", "Next post").
+- **WHY:** the operator approved the look on 25 Dec (`operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`). The balance rules that followed were withdrawn the same day and are not used.
+- **HOME:** a fire with the first six posts of the list below it, one man in front, his words large. Arrows, arrow keys, a tap on a man and dragging all turn it. Respect, Solidarity and Report there are the list's own. After it, everything Home had, in the order it had: Today, check-in, Learn, the doors, the posts. So Today now comes after the fire. A post of his still on its way is not in the ring; "Take it back" is in the list.
+- **THE FIRE:** drawn on the phone, fetched only for Home, stopped when out of view. It never shows how a man feels or who is online. Best experience: a photograph and sparks when the server has saved a reaction. Offline-ready: no photograph. Battery saver, Calm screen, reduced motion, no WebGL or a phone that can't keep up: one still flame.
+- **GUARD CHANGED ON PURPOSE:** `two-queues.mjs` refused every pointer handler, though its rule is "no gesture-only action". It now lets `FireRing.svelte` alone be dragged, and only while it carries a button each way and the arrow keys; without one of them it fails (tried). `look-kit.test.ts`: the "no jump after load" check moved from the check-in card, which has no photograph now, to the fire.
+- **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
+- **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
+GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+- **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
+- **Android Chrome in CI (25 Dec):** the "phone that can't keep up" test looked for the live fire after it had already stepped down, as it should. The page now keeps what the fire showed, so live and then still are both proved.
+### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** five men in poses, each with his word. A tap, a drag up to the fire or the keyboard brings one to the fire; the same man again takes the pick back. "Check in" saves it. "Not today" saves nothing. No streak marks on this sheet any more ("no points, streaks or counts"). The scale, the consent gate, what is stored and where each pick leads are as they were.
+- **HEAVY (operator, 25 Dec, in this session: "Help at once"):** picking Heavy opens the help page straight away and saves, as before, with no "Check in" in between. His button is still a `help-now` button, so it also works before the app has loaded. Dragging him presses that same button. The arrow keys only move between the men, so passing Heavy opens nothing.
+- **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
+- **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
+- **Found on `main`, not changed (the Crisis builder's, it holds the Help button):** at 200% text on a 320 px phone the tab bar is 347 px wide. The Help button is cut at the right edge, and the app's outer box (`overflow: hidden`) can be pushed 27 px sideways by a focus or a tap, with no way for him to scroll it back; an open panel then loses its left edge. Seen in a full run here and in CI (PR 119): his check-in lost its left edge. While the check-in is up it now puts the page back. Hiding the overflow another way is not the fix: today that push is what brings Help into view. The bar has to fit.
+GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+- **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
+GUARD: `tests/e2e/csp.spec.ts`
+- **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)
+### G89 — The rally: stand with him (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The men are drawn stand-ins until the operator's pictures come. At most eight men are drawn (him, six others and the viewer); past that only the words beside them say how many. When the author keeps his counts private (F4), another man sees only the author and himself. New words are ⟦COPY-UNREVIEWED⟧: "Stand with him", "Step back", "He's not standing alone." and the two lines for a save that failed.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** the man, his fire, and beside him only the men the server names. "Stand with him" is the Solidarity that was already there; "Step back" takes it away. His own man walks in after the server has saved it. If it is not saved, nobody walks in and the page says so. The author's yes, who may open a rally, the review of words and "In review" are as they were. He has no "Stand with him" on his own rally: the old button there let a man back himself.
+- **SERVER:** the rally's answer now also says whether the viewer stands there, whether it is his own rally, and who the *others* are. Nothing new is stored, and it names nobody it did not name before.
+- **DEFECT, found by the new test before it went out:** after coming back to a rally, his own man was drawn twice, because the page did not know his name yet. The server leaves him out of the others now.
+- **Photographs in Best experience (operator, 25 Dec, later: "no avatars"):** two men on a bakkie before; on "Stand with him", after the server's yes, it fades to men standing together. The second (17 KB) is fetched only when he stands. The picture never counts anyone: the words do. If the first photograph doesn't come, the men are drawn. Offline-ready and Battery saver keep the drawn men. Both photographs are the design's stand-ins until the operator's come.
+- **Not built, needs the operator:** the bright photograph for good news. Nothing in the app says whether a rally is for hard times or good news, and guessing it from a man's words is not allowed (§2). Until then every rally shows the first pair.
+- **Found by the new test, fixed:** opened by its address, the page never turned photographs on, because only `Photo.svelte` did that and it is no longer here.
+- **Found by the full run, fixed:** the rally picture's styles were linked in Home's head, an eleventh file where ten is the limit. They now travel with the rally's own code (`tests/e2e/first-paint.spec.ts`).
+GUARD: `tests/e2e/fire-rally.spec.ts`, `tests/tier1/reactions-membership.test.ts`, `tests/unit/wire-screens.test.ts`, `tests/unit/men-at-the-fire.test.ts`
+
+### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
+- One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).
+GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
+### G91 — "Pull up to the fire": a room, Learn and You (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
+- **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
+GUARD: `tests/e2e/fire-rest.spec.ts`
+### G122 — "Pull up to the fire": Settings, Your data, Room settings, the expert pages, the first choice (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with the demo experts. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`). The other builders change one or two lines in four of these files, so whichever goes in second needs a small merge.
+- **WHAT:** five screens in open rows with thin lines. The strong thing is the phone mode he picked, each expert's name, and "Hola, mfethu". Words, order, switches and every rule are as they were.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the two ways in on the first choice, and the feelings consent on Your data. The operator then chose the card look for Expert profile and Book a session too, so both look as they did; only the large-text faults are fixed.
+- **DEFECT (already there):** at 200% text on a 320 px phone the five days on Book a session were 35 to 47 px wide and their words cut; they take a second line now. On the first choice the professional card's words were cut.
+GUARD: `tests/e2e/fire-main.spec.ts` (all five failed on the old screens)
+
+### G121 — "Pull up to the fire": one challenge, rally questions, second looks, webinars, co-sign, Goodbye, signed out (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts and challenges. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eleven pages without cards. The strong thing is the days left, the words of the post, the talk's title, the Plan he is asked to back. The talk he picked keeps its ring. Words, order and every rule are as they were.
+- **NOT TOUCHED:** the help pages, Ask an expert, the grootman's own co-sign page and Report a post (others are rebuilding those), and the Tools page.
+- **DEFECT (already there):** "All challenges", "Switch it on" and "Back to start" were 18 to 20 px high, and "Switch it on" was told apart by colour alone; Webinars was wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-last.spec.ts` (all five failed on the old pages), `tests/e2e/cosign-brother.spec.ts` (unchanged)
+
+
+### G119 — "Pull up to the fire": his first pages, the lock, bookings, Partners and his picture (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
+- **NOT TOUCHED:** the Help directory and "someone else needs help" (help pages stay plain), and Ask an expert (real pages are on their way in the Crisis builder's branches).
+- **DEFECT (already there):** four links 17 to 20 px high (Change portrait, Back to community partners, See your walk-out again, Back to start); the tour and the portraits page were wider than a 320 px phone at 200% text. Fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the welcome story and tour (each step is one slide), the welcome card, the walk-out, each booking, the picture he makes with its scenes, and the portraits he picks from. The lock, install, partners and forms stay open.
+GUARD: `tests/e2e/fire-doors.spec.ts` (all five failed on the old pages)
+
+### G117 — "Pull up to the fire": Settings, his receipts, mute and block (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** nineteen pages without cards. The language or phone mode he chose keeps its ring and the word "chosen", so it never depends on colour. A single receipt is not touched, because it shows the exact consent words. A help request in "Not sent yet" keeps its frame. Words, order and every switch are as they were.
+- **DEFECT (already there):** "block him" on Mute was 20 px high and told apart by colour alone; a long handle made Mute and Block wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-settings.spec.ts` (all five failed on the old pages), `tests/e2e/mutes.spec.ts` and `tests/e2e/waiting.spec.ts` (unchanged)
+
+### G116 — "Pull up to the fire": Inbox, a chat, another man's profile, Notifications (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with the demo's made-up men. The brief does not name these screens; You (G91) is the pattern. Goes in after G91 (`gemini/fire-rest`). PR 133 changes the same Notifications file, by other lines.
+- **WHAT:** open rows instead of cards. The man is the strong thing: his picture at 176 px and his name. Chat bubbles stay, because a bubble says who spoke. "If tonight is heavy" is crisis wording and is untouched, and so are Report and Block. Words, order and every button are as they were.
+- **DEFECT (already there, at 200% text on a 320 px phone):** "Inbox" stood one letter per line, "Notifications" ran off the edge, a notice was squeezed into a thin column, and "Message" was cut inside its own button. All fixed.
+GUARD: `tests/e2e/fire-talk.spec.ts` (all five failed on the old screens), `tests/e2e/dm.spec.ts` and `tests/e2e/member-profile.spec.ts` (unchanged)
+
+### G115 — "Pull up to the fire": shoutouts, Firesides, events, new majita, his week of check-ins, posting a win (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. The five events pages are still demos. Goes in after G91 (`gemini/fire-rest`). The map (PR 71) is not touched.
+- **WHAT:** fourteen pages without cards. The strong thing is the shoutout he got, the name of the Fireside, the day of the link-up. The question before he joins a private Fireside keeps its frame, and so do the plain help offers. Words, order and who sees what are as they were.
+- **DEFECT (already there):** "Back to Events", "Back to event detail" were 20 px high; "Delete", "Report" and "All" were under 48 px wide; Events and Crew link-ups were wider than a 320 px phone at 200% text. All fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a shoutout he was given, and his place at an event. Firesides, lists and forms stay open.
+GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `tests/e2e/firesides.spec.ts` and `tests/e2e/walls.spec.ts` (unchanged)
+
+
+### G114 — "Pull up to the fire": his goals, journal, awards, milestones, pros and profile (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`). The room switches are shared, so Settings → Notifications shows open rows too, inside a page that still has its old look.
+- **WHAT:** eight pages without cards. The strong thing is his goal, his award, the milestone, his handle. His own scene keeps its edges, because it is a picture. The heavy-words help card in the journal is untouched: the phone's own font, a 2px frame. Words, order and what stays on the phone are as they were.
+- **DEFECT (already there):** "Tools" was 37 px wide on My goals and Journal, and a post under "How others see me" was a 20 px high link. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** each goal, each booking, and the part of his profile other men see. The rest stays open.
+GUARD: `tests/e2e/fire-you.spec.ts` (all five failed on the old pages), `tests/e2e/goals.spec.ts` and `tests/e2e/journal.spec.ts` (unchanged)
+### G127 — A press on a button below the screen could be lost in Firefox, in the look tests (26 Dec 2026)
+- **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
+- **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
+GUARD: `tests/e2e/targets.ts` (`pressInView`)
+
+
+### G128 — In Firefox, the message box pushed the Firesides page off a small phone at the largest text (26 Dec 2026)
+- **Limits first:** found by PR 155's Firefox run at 320 px and 200% text. Firefox runs only on GitHub, so its next run is the proof. Here the fault was copied in Chromium by giving the box the width Firefox counts.
+- **DEFECT:** at 200% text the box's own width is 403 px and its column is 276 px. The page's columns grew to fit it, so lines ran off the side. `main` has the same columns, so it probably has the fault too; no test there looked.
+- **FIX:** the columns on this page can no longer grow past the phone, the box takes the column's width, and a long word in a post breaks instead of pushing. My lock-screen page (`/lock/unlock`) was checked: its columns share the space equally.
+GUARD: `tests/e2e/fire-together.spec.ts` (the new test fails on the old page)
+
+### G112 — "Pull up to the fire": Better Man (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with a made-up Plan. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. Courses are still demo data, and say so; no clinician has signed off the tools or the "Is this normal?" cards, and they still say so.
+- **WHAT:** 21 pages and the reminder part of a Plan have no cards: the home page, his Plans, tools, courses, solo challenges, downloads, tasks, terms and journal privacy. On his Plan the next tiny step is the strong thing; on a challenge, the days he did it. The five parts on the home page are open rows instead of small tiles. Words, order, buttons and what is kept on the phone are as they were.
+- **DEFECT (already there):** three "Back" links (a Plan, its journal, a task offer) were 20 px high, under the 48 px every control must have. They are 48 now.
+- **DEFECT (mine, found in the picture):** without its card, the reminder part showed its empty error line as a pale strip. An empty line now has no background, and the test looks for this on every page.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** his next step, on Better Man and on his Plan, and each active Plan in the list. Tools, courses, lessons and reading stay open.
+GUARD: `tests/e2e/fire-better.spec.ts` (all five failed on the old pages), `tests/e2e/plan-reminder.spec.ts`, `tests/e2e/plans-batch-12-part2.spec.ts` and `tests/e2e/courses.spec.ts` (unchanged)
+
+### G125 — Open pages: one look for a link in words, buttons under each other in one width (26 Dec 2026)
+- **Limits first:** look only, Chromium on a computer. It holds pages that carry `lk-open`; staff pages, help pages and the pages left as they were are not touched.
+- **SEEN:** all 136 pages side by side, light and dark, with every waiting look branch joined. (1) Links in words had five looks, because each page set its own. (2) On Tools, "Is this normal?" and "Confirm a finished task" a short button stood above a full-width one. (3) On "Tasks offered to you" one line touched the edge of the phone.
+- **CAUSE:** (1) a page's own link rule beat the shared one; (2) `.lk-page .ghost` is full width and the button beside it is not; (3) the page set its side margins on each part, and one part's own `margin: 0` won.
+- **FIX:** one shared link rule for open pages in `look.css`; the three button rows and the one page's margins put right.
+GUARD: `tests/e2e/fire-lines.spec.ts` (all six failed before; a page joins it by carrying `lk-open`)
+
+### G111 — "Pull up to the fire": edit, delete and held posts, Saved and Search (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The held page is still a demo, and says so. The report page, a single post and the composer are not touched: other open branches change them.
+- **WHAT:** no cards. On the delete page his own words are the strong thing, larger, between two thin lines. Saved shows what was said, larger; Search shows the names large. The search field keeps its box, because he types in it. Words, order and rules are as they were.
+GUARD: `tests/e2e/fire-posts.spec.ts` (all five failed on the old pages), `tests/e2e/saved.spec.ts` and `tests/e2e/own-post.spec.ts` (unchanged)
+
+### G110 — "Pull up to the fire": the inbox and the small pages round it (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up men and messages. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The conversation itself is not touched: other open branches change it.
+- **WHAT:** the inbox, conversation info, staff notices, read receipts and "Why am I seeing this?" have no cards; the men's names are large. A new staff notice says "New" in a word, as before, without the brown frame. "What a lock screen would show" keeps its one card: it is a picture of another screen. Words, order and rules are as they were.
+- **DEFECT (already there):** "Home" under the inbox was 42 px wide and "Inbox" under read receipts 39 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-messages.spec.ts` (five of the six failed on the old pages; the sixth holds what must not change), `tests/e2e/dm.spec.ts` and `tests/e2e/notices.spec.ts` (unchanged)
+
+### G109 — "Pull up to the fire": Fireside challenges and My Man Power (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up challenges. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone on the list, Pick a rival, the board, How scoring works, the walkthrough and My Man Power. Who is in a challenge is large and underlined, so it still looks like a link. His Man Power total is the size it was: a bigger one would read as a score. Words, order and rules are as they were.
+- **DEFECT (already there):** "All challenges", "Back to the Firesides" and "Back to my profile" were 18 px high, under the 48 px every control must have. All are 48 now.
+GUARD: `tests/e2e/fire-challenges.spec.ts` (all five failed on the old pages), `tests/e2e/challenges.spec.ts` (unchanged)
+
+### G108 — "Pull up to the fire": My crew, Your first crew, Open crews, the charter (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up crews. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
+- **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a crew is one thing he picks or belongs to, so its card is back on My crew, Open crews and the charter. Reading, forms and the wait list stay open.
+GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+### G113 — "Pull up to the fire": inside a crew, and joining or starting one (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up men. The brief does not name these screens; its rules are used. Built on G108 (`gemini/fire-crews`), because both use the crew card; goes in after it.
+- **WHAT:** nine pages have no cards: a crew's page, its goal, huddle, awards, suggesting awards, leaving, the merge offer, joining and starting. The goal and the award names are large. A chat message is an open row; his own still says "You", now also in the accent colour. Words, order and rules are as they were: no counts of men, no ranks.
+- **DEFECT (already there):** the "Back" link on all nine pages was 20 px high, under the 48 px every control must have. They are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** each award a man was given. The huddle, the goal, leaving and the forms stay open.
+GUARD: `tests/e2e/fire-crew-pages.spec.ts` (all five failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+
+### G107 — "Pull up to the fire": Your week, Days you showed up, a milestone (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up days. The brief does not name these screens; its rule "each screen has one strong thing" is used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone. His days are the large number on Your week, his total on Days you showed up, and the name of what he reached on a milestone. Each day he came is a round ember. Words, order, what is counted and who sees it are as they were; still nothing about the days he was not here. After review (26 Dec): a 0 is the same size as the other two numbers, so a quiet week is not a telling-off.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the milestone he reached. The rest stays open.
+GUARD: `tests/e2e/fire-days.spec.ts` (the five look tests failed on the old pages; the sixth holds what must not change), `tests/e2e/progress.spec.ts` (unchanged)
+
+### G106 — "Pull up to the fire": Pass it down (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up questions. The brief does not name this screen; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the newest question is large (when it is 140 letters or fewer), its answers are open rows set in under it, and "Helpful" looks like the buttons on Home. Words, order, who may answer and who may mark an answer are as they were.
+- **DEFECT (already there):** "Open" was 37 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-pass.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)
+
+### G105 — "Pull up to the fire": the Wins wall (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up wins. The brief does not name this screen; its rules for a list are used ("one strong thing; everything else is type, space and thin lines"). Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the newest win is large (when it is 140 letters or fewer), the rest and the shoutouts are open rows, and Respect, Solidarity and "Try this too" look as they do on Home. Words, order, filters, buttons, counts and who sees them are as they were.
+- **DEFECT (already there):** "All" was 41 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-wins.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)
+
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
+
+### G97 — The first page: the website's logo moment (25 Dec 2026)
+- **Limits first:** not seen on a real phone, and no man has tried it. "Better men. Better nation." is new on this page (the website's own line, in the approved design); its place here is ⟦COPY-UNREVIEWED⟧. The live light was watched in Chromium only.
+- **Asked for (operator, 25 Dec):** "Yes, build it", then: it plays by itself, the reading button matches "I need help now". Design: `design/fire-brief` at `c8c53abd`.
+- **What he sees:** the emblem rises, M C S Λ opens into Men's Conference South Africa, about 4 seconds, in the light colours unless he picked dark. "I need help now" and "MCSA is for men 18 and over" are there from the first moment. "I'm 18 or older" and "Make it easier to read or hear" arrive with the full name. A tap or a key finishes it. Coming back from Help or the reading settings, he finds the finished name.
+- **Built differently from the prototype, on purpose:** the prototype moves it with a script; here it is CSS on the server's own page. It starts with the first paint, and with every app script blocked the buttons still arrive and Help still opens (tested).
+- **Kept:** the 18+ step before any content, I'm under 18, What is MCSA?, I'm here for someone else, the five languages, "Help is always one tap away", the headline and its second line, the form behind the help button. The button still says "I'm 18 or older. Take me to majita": the prototype's "Pull up a chair" leaves the 18+ step out. At 320 px and 200% text, Help is on the first screen.
+- **Gone from this page:** the wall of drawn faces and the photograph (the approved design has neither), with the wall's 24 small pictures, their maker and its test.
+- **Still, with every button at once:** Battery saver, "Motion off", Calm screen, a phone set to less motion.
+- **Licences, read before adding (25 Dec):** the light is a port of "Godrays" from Shaders, MIT, © 2026 Shader Effects Inc.; its notice is in the code and the licence ships at `/licences/shaders-LICENSE.txt`. The italic letters are Cormorant Garamond 500 italic, SIL OFL 1.1, cut to the fifteen letters used (2.0 kB), so the 80 KB font limit stands. Montserrat 500 was not needed as a font: M, C and S are drawn from its shapes.
+- **The light** loads after the page is up (1.4 kB), slows from the ninth second, stops at 45, pauses when hidden or out of view, and gives way to the CSS light if the phone can't draw it, loses it or can't keep up.
+- **Kept on the phone:** one word in this tab only (`mcsa.hi`), that the opening has played. It says nothing about him.
+- **Found by Lighthouse before pushing, fixed:** the moving light was drawn by the processor on a machine with no graphics chip and blocked the page 340 to 390 ms (score 0.76 to 0.91). It is now only for a phone with a chip, and it is compiled beside the page. The emblem is faintly there at the first paint instead of nothing. Five runs after: 0.97 to 0.99 four times, 0.87 on the first, cold run; blocking 0 to 160 ms. **What the score can't see:** Lighthouse has no chip, so it never measures the light; and it counts the emblem, not the full name, which by design takes about 4 seconds.
+- **Test moved:** the offline check that a face never saved shows placeholder art used this page's faces; it opens Home now. Same checks.
+- **Found by the text-spacing test, fixed:** at 320 px with wide letter spacing the travelling letters reached past the phone's edge. Only the letters travel now; the words stand in their place and are wiped in.
+- **Firefox on CI (26 Dec, `bfbf51fd`), a test that looked too early:** `first-visit.spec.ts` checked contrast while the two late buttons and the line under the name were still fading in (until 3.8 s). Shown in Chromium by holding the opening at 3.5 s: contrast fails on the line; with the test's new wait the page is fully there and passes. At rest it passes in light and dark at 1280, 390 and 320. For those 0.6 s the three really are faint; Help and the 18+ line are not among them.
+GUARD: `tests/e2e/first-page.spec.ts`, `tests/unit/fonts.test.ts`, `tests/e2e/first-visit.spec.ts`
+
+### G120 — Deleting an account: the words say it can take longer (26 Dec 2026) ⟦COPY-UNREVIEWED⟧
+- **Limits first:** words only. The rule and the 30 days are as they were, and the hold itself is still for the lawyer and the clinician (`config/retention.v0.json`).
+- **DEFECT:** an account with an open help request is held, not deleted after 30 days. Goodbye said so; the row in Privacy and the delete panel promised "Gone in 30 days." Found by review.
+- **FIX:** both now say "or later if a help request is still open", like Goodbye. Every man sees the same line, so it never tells whether he has a request open. "Help page still works after" stays.
+GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all three pages, at 390 px and at 320 px with 200% text)
+
+
 ### G94 — A report, block or mute made just after Home shows is kept, even if the signal goes that moment (25 Dec 2026)
 - **Limits first:** made to happen on purpose in Chromium; not run on Firefox here (this machine has none), so that the two red Firefox jobs had this cause is a close fit, not shown. Not tried on a real phone. If the signal goes before `/api/me` itself is answered on a phone he is new on, nobody can say who he is, and he still reads the honest "we can't say".
 - **SEEN:** Firefox part 3 of 3, twice on 25 Dec with G81 in the code: PR 102 (`protect-offline.spec.ts:228`) and main at `cdc8bee0` (`:154`): "MCSA didn't answer, so we can't say if it was sent" instead of "Kept on this phone."
@@ -8380,6 +8410,7 @@ GUARD: `tests/e2e/protect-offline.spec.ts` ("a phone nobody is signed in on keep
 - **Firefox in CI (25 Dec), a real fault on `main`, not from this change (L795). CORRECTION:** commit `4c37dc36` called it a fault in the test, said nothing was lost, and made the test wait for the log-out to be over. That was wrong and the wait is taken out again. Checked on 26 Dec in Chromium, on a build without this change: with the first man's clearing still owed (`mcsa.out.v1`) when the second man opens his journal, he is sent to the app, which starts the clearing again, cannot tell whose it is and clears the whole phone. His journal was there before and gone after. `shared-phone.spec.ts` can stay red in Firefox until L795 is fixed (`build/own-logout-only`).
 GUARD: `tests/e2e/shared-phone.spec.ts`
 
+
 ### G101 — "What works with no signal" says what the app does now (25 Dec 2026)
 - **Limits first:** the new lines are unreviewed copy. The proof is browser tests on a computer; the page still says no iPhone and no real phone in airplane mode was tried.
 - **What was wrong:** the page said a post and a message need signal to be sent. Since F20, F44 and G81 a post, a private message, a block, a mute and a report wait on the phone and go by themselves, and the journal works with no signal; the page named none of them.
@@ -8393,19 +8424,12 @@ GUARD: `tests/e2e/shared-phone.spec.ts`
 - **FIX (`isHim()` in `MockupApp.svelte`, used by every one of them):** the press waits for the answer; if the check failed it is asked once more; with still no answer: "Could not reach us. Try again". The last of two presses counts, and nothing opens over a page he has moved on to. Help waits for none of this.
 GUARD: `tests/e2e/late-answer.spec.ts` (5 of 7 failed before)
 
-### G120 — Deleting an account: the words say it can take longer (26 Dec 2026) ⟦COPY-UNREVIEWED⟧
-- **Limits first:** words only. The rule and the 30 days are as they were, and the hold itself is still for the lawyer and the clinician (`config/retention.v0.json`).
-- **DEFECT:** an account with an open help request is held, not deleted after 30 days. Goodbye said so; the row in Privacy and the delete panel promised "Gone in 30 days." Found by review.
-- **FIX:** both now say "or later if a help request is still open", like Goodbye. Every man sees the same line, so it never tells whether he has a request open. "Help page still works after" stays.
-GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all three pages, at 390 px and at 320 px with 200% text)
-
 ### G100 — "Checking if your delete went through" does not come back over what he does next (25 Dec 2026)
 - **Limits first:** tried in Chromium here only, not on a real phone. The words on these panels are still unreviewed copy.
 - **What was wrong:** his Delete got no reply, he closed the "checking" panel while the app was still looking, and pressed Delete again. When the first look ended with no answer, "checking" replaced the box he was typing his passphrase in. If he had gone on without it, it opened by itself again.
 - **Now:** with no clear answer, "checking" shows only if it is still open, or when the app has just started and looks by itself. A sure answer (deleted, or signed out) still shows. His first press still counts, and the next opening of the app finds out.
 - Found by the CI builder. Both new tests failed on the old code.
 - GUARD: `tests/e2e/delete-reply-lost.spec.ts`
-
 ### G102 — The first visit is 7 kB lighter (25 Dec 2026)
 - **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
 - **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
@@ -8427,6 +8451,10 @@ GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spe
 - **DEFECT (near-miss):** `build/demo-controls` puts the real demo switch (AD-16) at `/admin/demo`, where this list of demo pages was. The files have different names, so git reports no clash, and the app builds without a word. The switch would have taken the address and "Pages to try" would have opened it.
 - **FIX:** the list and its pages are at `/admin/demos`. Older entries above still say `/admin/demo/…`.
 GUARD: `tests/unit/demo-pages.test.ts` (G104)
+### G126 — 26 Dec 2026 — found by joining the branches: the dark fill round the help link (PR 147) with the warm dark light (PR 91)
+- Joined, the light started just under "I need help now", so an edge showed there again. The light is now painted by the page behind the link (`tools/gen-tokens.mjs`, `look.css`); a browser without `:has` keeps it where it was.
+- Two tests only clash once joined: `dark-mode.spec.ts` expected Home behind the check-in (the fire check-in has its own night), and the newer specs take the axe check that waits for fades.
+GUARD: `tests/e2e/help-strip.spec.ts` (no edge beside and just below the link), `tests/e2e/dark-mode.spec.ts`, `tests/unit/e2e-axe-waits.test.ts`
 
 ### L795 — A slow log-out clears only what it began with (2026-12-26)
 **Limits first.** While the phone is still deleting the last man's journal, the next man on the same place is told it can't open; nothing of either man is shown. If the phone can't tell whose old clearing is owed, nothing is deleted and that place stays another man's (from versions before this one). If the browser never finishes a delete, the clearing stays written down. Blocked phone storage: the whole phone is cleared at log-out, as before. Tested in browsers, not on a real phone.

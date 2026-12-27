@@ -10,17 +10,17 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A14 Profile" data-motion>
+<div class="lk lk-open" data-screen-label="A14 Profile" data-motion>
   <div class="lk-scroll" tabindex="0">
     <div class="band"><Photo slot="profile-band" w={720} h={400} eager /><span class="bmark"><Brand size={30} /></span></div>
     <div class="me">
-      <span class:lk-scene={v.scene} data-backdrop={v.scene}><span class="ring" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="104" height="104" /></span></span>
+      <span class:lk-scene={v.scene} data-backdrop={v.scene}><span class="ring" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="168" height="168" /></span></span>
       <div class="lk-title" role="heading" aria-level="1">{v.profileName ?? 'RiseTogether'}</div>
       <p class="lk-meta handle">{v.profileMeta ?? '@rise_bro · here since May 2026 · Gauteng'}</p>
       {#if v.streakMarks.length}<div class="streak" aria-hidden="true">{#each v.streakMarks as s}<i style:background={s.color}></i>{/each}</div>{/if}
       <p class="lk-meta">{v.streakLabel}</p>
     </div>
-    <div class="lk-card stats">
+    <div class="stats">
       {#each v.stats as st}<div><b>{st.n}</b><span>{st.label}</span></div>{/each}
     </div>
     <div class="lk-sec"><h2>My rooms</h2></div>
@@ -29,7 +29,7 @@
         <button class="lk-chip" data-action="r.open" onclick={r.open}>{r.name}<span class="lk-stack">{#each r.avs as a}<img src={a} alt="" width="22" height="22" />{/each}</span></button>
       {/each}
     </div>
-    <div class="lk-card lk-rows list">
+    <div class="lk-rows list">
       <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>{v.profileName ? 'Not set up yet' : 'James · next call Thursday'}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goMap" onclick={v.goMap}><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goExperts" onclick={v.goExperts}><span class="lead"><Icon name="badge" /></span><span class="tx"><b>Find an expert</b><small>Verified, free, funded by MCSA</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
@@ -46,19 +46,21 @@
 </div>
 
 <style>
-  .band { position: relative; isolation: isolate; height: 176px; overflow: hidden; background: var(--t-wash); background-image: var(--lk-wash); }
+  .band { position: relative; isolation: isolate; height: calc(176px + 48px * var(--lk-a)); overflow: hidden; background: var(--t-wash); background-image: var(--lk-wash); }
   .bmark { position: absolute; z-index: 3; top: 48px; left: 16px; padding: 2px 10px 2px 6px; border-radius: var(--lk-radius-btn); background: color-mix(in srgb, var(--t-page) 88%, transparent); }
   /* the avatar sits on its own layer above the band, never cut by it (the overlap the operator rejected, 11 Nov) */
-  .me { position: relative; z-index: 2; padding: 0 20px; margin-top: -56px; display: flex; flex-direction: column; gap: 4px; }
-  .ring { display: block; width: 112px; height: 112px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 0 4px var(--t-page); margin-bottom: 10px; }
+  .me { position: relative; z-index: 2; padding: 0 var(--lk-m); margin-top: -92px; display: flex; flex-direction: column; gap: 4px; }
+  .ring { display: block; width: 176px; height: 176px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 0 4px var(--t-page); margin-bottom: 10px; }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .handle { margin-top: 6px; }
   .streak { display: flex; gap: var(--rel-xs); margin-top: 4px; }
   .streak i { width: 22px; height: 9px; border-radius: 3px; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 24px var(--lk-m) 0; padding-block: 4px; border-block: 1px solid var(--lk-hair); }
   .stats div { padding: 14px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-  .stats div + div { border-left: 1px solid var(--t-wash); }
-  .stats b { font: 500 calc(30px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-text); font-variant-numeric: lining-nums tabular-nums; }
+  .stats div + div { border-left: 1px solid var(--lk-hair); }
+  .stats b { font: 500 calc(36px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-text); font-variant-numeric: lining-nums tabular-nums; }
   .stats span { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
-  .list { margin-top: 20px; }
+  .me .lk-title { font-size: min(calc(40px * var(--lk-a)), 15vw); /* a name is not broken to make it bigger */ overflow-wrap: anywhere; }
+  .list { margin-top: 24px; border-top: 1px solid var(--lk-hair); }
+  .list .lk-row { padding-inline: var(--lk-m); }
 </style>

@@ -1,5 +1,6 @@
 <svelte:options css="injected" />
-<!-- R8: A16 Search in the approved look. Today's words, tabs, recent searches, results and handlers (v). -->
+<!-- R8: A16 Search in the approved look. Today's words, tabs, recent searches, results and handlers (v).
+     G111 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
@@ -22,7 +23,7 @@
   const SAY = /** @type {Record<string, string>} */ ({ busy: 'Looking through all posts…', error: 'We could not look through all posts. Check your signal and try again.', rate_limited: 'That is a lot of searches. Try again in a few minutes.', signed_out: 'You are signed out. Sign in to search all posts.' });
 </script>
 
-<div class="lk" data-screen-label="A16 Search" data-motion>
+<div class="lk lk-open" data-screen-label="A16 Search" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <label class="search"><Icon name="search" size={20} /><input placeholder="Search rooms, majita, posts" aria-label="Search rooms, majita, posts" value={v.searchBox ?? ''} /></label>
@@ -32,7 +33,7 @@
     <div class="lk-sec"><div class="lk-label recent" role="heading" aria-level="1">{v.recentSearches.length ? 'Recent searches' : 'Search'}</div></div>
     {#if v.recentSearches.length}<div class="lk-chips">{#each v.recentSearches as q}{#if v.searchAgain}<button class="lk-chip" data-action="searchAgain" onclick={() => v.searchAgain(q)}>{q}</button>{:else}<span class="lk-chip quiet">{q}</span>{/if}{/each}
       {#if v.clearSearches}<button class="lk-chip quiet" data-action="clearSearches" onclick={(e) => { v.clearSearches(); e.currentTarget.closest('.lk')?.querySelector('input')?.focus(); }}>Clear recent searches</button>{/if}</div>{/if}
-    <div class="lk-card lk-rows results">
+    <div class="lk-rows results">
       {#each v.searchResults as r}
         <button class="lk-row" data-action="r.open" onclick={r.open}>
           <span class="pic" style:border-radius={r.radius}><img src={r.av} alt="" width="44" height="44" /></span>
@@ -46,7 +47,7 @@
         <button class="lk-btn ghost" data-action="searchAll" aria-disabled={here && view === 'busy'} onclick={everywhere}>Look through all posts</button>
         <p class="lk-note" role="status">{!here ? 'Only this button sends your words to MCSA. They are not kept.' : view === 'ok' ? (found.length ? `${found.length === 20 ? 'The newest 20' : found.length} ${found.length === 1 ? 'post has' : 'posts have'} these words.` : 'No post you can see has these words.') : SAY[view]}</p>
         {#if here && found.length}
-          <div class="lk-card lk-rows results">
+          <div class="lk-rows results">
             {#each found as p (p.id)}<button class="lk-row" data-action="foundPost" onclick={() => v.openPost(p.id)}><span class="tx"><b>{p.body.length > 90 ? p.body.slice(0, 89).trimEnd() + '…' : p.body}</b><small>{p.mine ? 'You' : p.handle} · {p.roomName}</small></span><span class="lk-label kind">Post</span></button>{/each}
           </div>
         {/if}
@@ -57,7 +58,7 @@
 </div>
 
 <style>
-  .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: var(--lk-lift); }
+  .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: inset 0 0 0 1.5px var(--lk-hair); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: calc(15px * var(--lk-a)); color: var(--t-text); }
   .search input::placeholder { color: var(--t-line); }
   .search:focus-within { outline: 3px solid var(--w-glow); outline-offset: 2px; }
@@ -65,8 +66,12 @@
   .tabs button { font-family: "DM Sans", system-ui, sans-serif; letter-spacing: 0; font-size: calc(13px * var(--lk-a)); font-weight: 600; padding: 0 14px; white-space: nowrap; }
   .recent { font-size: calc(10.5px * var(--lk-a)); }
   .quiet { box-shadow: none; background: var(--t-wash); cursor: default; }
-  .results { margin-top: 16px; }
-  .all { display: flex; flex-direction: column; align-items: stretch; padding: 16px 20px 0; }
+  .results { margin: 16px var(--lk-m) 0; border-top: 1px solid var(--lk-hair); }
+  .results:empty { display: none; }
+  .results .lk-row { padding-inline: 0; border-bottom: 1px solid var(--lk-hair); }
+  .results .lk-row + .lk-row { border-top: 0; }
+  .results .tx b { font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .all { display: flex; flex-direction: column; align-items: stretch; padding: 16px var(--lk-m) 0; }
   .all .results { margin: 8px 0 0; width: 100%; }
   .lk-note a { color: inherit; display: inline-flex; align-items: center; min-height: 48px; }
   b { overflow-wrap: anywhere; }

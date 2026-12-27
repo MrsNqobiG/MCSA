@@ -1095,3 +1095,13 @@ Asked by the MCSA supervisor on 25 Dec: "Should a grootman need one man vouching
 - **Before he is matched with anyone:** two references, checked by the coordinator (23 Dec).
 - **Still open for the lawyer:** which background checks are allowed.
 
+## 25 Dec — "Pull up to the fire": fewer cards, one live fire (operator, in chat with the MCSA supervisor)
+- **Why:** the operator: "we shouldn't be relying on like cards for everything", "it looks a bit bland", and "I want to stick to our brand colors and understand the restrictions of the devices that we're designing for".
+- **Shown:** a tappable prototype, now in `docs/design/fire-2026-12-25`. **Asked:** "Build the app this way?" **Answer: "Yes, build it".**
+- **What it changes:** the 11 Nov look relied on cards. A container now stays only where it does a job; the rest is type, space, lines, pictures and one fire that answers what a man does. Home and Rooms come first.
+- **What it does not change:** the 11 Nov decision's light default, dark mode, 3px corners, and "words, order, notifications and UX logic stay as built"; photos in Best experience only; the size limits; and every help and crisis screen, which stays plain.
+- **Not decided here:** new wording, and any merge. Each PR still needs its own yes.
+- **Balance, same day:** "for the buttons, can they all be like the same size and just have a sense of like overall like visual balance ... follow design conventions where it'll like help us be balanced." The rules are under Balance in that folder's README. The operator likes the direction: "You're going in a very good direction on the app".
+- **Later the same day, the balance request is withdrawn:** "ignore what I said about the previous balance thing." The check-in is to be reworked into something more interactive and our own, not a copy of another app; the sliding coal is on hold until the operator approves a new version.
+- **Check-in and rally approved, 25 Dec ("Yes, build both"):** the check-in with five men in poses beside the fire (Heavy, Low, Okay, Sharp, Strong), and the rally where men walk in and stand with a brother. This ends the hold on the check-in. Rules are in that folder's README, under "Check-in and rally". Merging each PR still needs its own yes.
+

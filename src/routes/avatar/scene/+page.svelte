@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): the picture he makes and the scenes he picks from keep their cards -->
 <!-- ON-13 Pick your scene (Gemini batch 03 part 3, reviewed 19 Dec 2026). Ten backdrops drawn from the look tokens only
      (flat fills, no gradients, no image data; look.css). F26: saved to his account and shown behind his avatar on his
      profile; before he joins it waits on this phone, and the page says so. The mood-colour line was removed: the mood ring is an open operator question (CLAUDE.md appendix
@@ -67,7 +68,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="scene-page" data-screen-code="ON-13" data-scene={scene.id}>
+  <main class="scene-page lk-open" data-screen-code="ON-13" data-scene={scene.id}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
 
@@ -128,4 +129,5 @@
   .where { margin: 0; min-height: 1.45em; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
   .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
 
+  .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
 </style>

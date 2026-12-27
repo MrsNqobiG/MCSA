@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- F12 · N117 Co-sign request, a brother's view: the Plan's name, its next step and the days, and nothing else of his. Forms post
      to the server, so they work with JavaScript off. A grootman's own view stays at /grootman/[id]/cosign (§12.6). -->
 <script lang="ts">
@@ -24,9 +25,9 @@
 
 <HelpLink />
 <LookPage>
-<main class="ask" data-screen-code="N117" data-answer={a.answer ?? 'none'}>
+<main class="ask lk-open" data-screen-code="N117" data-answer={a.answer ?? 'none'}>
   <h1>{a.handle} asked you to back a Plan</h1>
-  <section class="lk-card lk-pad" aria-labelledby="n117-plan">
+  <section class="plan" aria-labelledby="n117-plan">
     <h2 id="n117-plan">{a.title}</h2>
     <p>{a.step}</p>
     <p class="meta">Days he showed up when he asked: {a.days}</p>
@@ -58,7 +59,8 @@
   .ask { display: flex; flex-direction: column; gap: 14px; }
   h1 { overflow-wrap: anywhere; }
   section { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); overflow-wrap: anywhere; }
+  .plan { padding: 20px 0; border-block: 1px solid var(--lk-hair); }
+  h2 { margin: 0; font: 500 calc(40px * var(--lk-a)) / 1.05 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); overflow-wrap: anywhere; }
   p { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
   .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .said { font-weight: 700; }

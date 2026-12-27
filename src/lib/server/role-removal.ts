@@ -1,9 +1,9 @@
 import type { PoolClient } from 'pg';
 import { getPool } from './db';
-import { askRole } from './approvals';
+import { askRoleBack, type GivenRole } from './approvals';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
-import { lines, notify } from './notifications';
+import { lines, notify, notifyIn } from './notifications';
 
 /**
  * F183 (N72, AD-03, MD-25) — an admin takes a staff role away. One admin is enough (operator, 25 Dec); giving a role is not here. OPERATIONAL store.
@@ -94,10 +94,10 @@ export async function askLook(me: string, id: string, words: string): Promise<bo
  * An admin who did not take the role away answers. "Changes" gives nothing back by itself: a moderator or admin role is asked for and needs
  * yet another admin (AD-02); a professional goes back to the list where a person checks his papers, and opens nothing until then.
  */
-export async function answerLook(admin: { accountId: string; role: string }, id: string, outcome: Look, reason: string): Promise<{ ok: true; next: 'none' | 'approval' | 'check' } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own' | 'gone' }> {
+export async function answerLook(admin: { accountId: string; role: string }, id: string, outcome: Look, reason: string): Promise<{ ok: true; next: 'none' | 'approval' | 'check' } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own' | 'gone' | 'already' | 'no_such' }> {
   if (admin.role !== 'admin') return { ok: false, reason: 'forbidden' };
   const why = reason.trim(); if (!why || why.length > REASON_MOST) return { ok: false, reason: 'bad_reason' };
-  const c = await getPool('operational').connect(); let r;
+  const c = await getPool('operational').connect(); let r, log = async () => {};
   try {
     await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`);
     const still = (await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL`, [admin.accountId])).rowCount;
@@ -105,14 +105,19 @@ export async function answerLook(admin: { accountId: string; role: string }, id:
     const no = !still ? 'forbidden' : !r ? 'gone' : r.removed_by === admin.accountId ? 'own' : null;
     if (no) { await c.query('ROLLBACK'); return { ok: false, reason: no }; }
     await c.query('UPDATE operational.role_removals SET look_outcome = $2, look_reason = $3, look_by = $4, look_decided_at = now() WHERE id = $1', [id, outcome, why, admin.accountId]);
-    if (outcome === 'changes' && r.was === 'expert') await c.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'pending' WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [r.account_id]);
+    // L847: "changes" is saved, and he is told, only with what gives the role back; when that can't be, nothing is saved and the admin reads why
+    if (outcome === 'changes' && r.was !== 'expert') {
+      const back = await askRoleBack(c, admin, r.account_id, r.was as GivenRole, `After a second look: ${why}`.slice(0, REASON_MOST));
+      if (!back.ok) { await c.query('ROLLBACK'); return { ok: false, reason: back.reason === 'already' ? 'already' : 'no_such' }; } log = back.log;
+    }
+    if (outcome === 'changes' && r.was === 'expert' && !(await c.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'pending' WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [r.account_id])).rowCount) { await c.query('ROLLBACK'); return { ok: false, reason: 'no_such' }; }
+    await notifyIn(c, [r.account_id], 'System', lines.lookAnswered(), null, 'lookAnswered');
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   await auditEvent(admin.accountId, 'role.look_answered', { removal: id, outcome, reason: why.slice(0, 200) });
-  void notify(r.account_id, 'System', lines.lookAnswered(), null, 'lookAnswered').catch(() => {});
+  await log();
   if (outcome !== 'changes') return { ok: true, next: 'none' };
   if (r.was === 'expert') return { ok: true, next: 'check' };
-  await askRole(admin, r.handle, r.was, `After a second look: ${why}`.slice(0, REASON_MOST));
   return { ok: true, next: 'approval' };
 }
 export async function looksWaiting(): Promise<number> { return (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.role_removals WHERE look_at IS NOT NULL AND look_outcome IS NULL')).rows[0].n; }

@@ -27,7 +27,8 @@ const SAY = {
 const Remove = z.object({ id: z.uuid(), was: z.enum(['admin', 'moderator', 'expert']), reason: z.string().trim().min(1).max(REASON_MOST) });
 const NOT_TAKEN = { forbidden: 'You are not an admin any more, so nothing changed.', bad_reason: 'Write why first. Nothing changed.', own_role: 'You can\'t take your own role away. Ask another admin. Nothing changed.', changed: 'This person\'s role changed since you opened the page. Nothing changed now. Look again below.' };
 const Answer = z.object({ id: z.uuid(), outcome: z.enum(['stays', 'changes']), reason: z.string().trim().min(1).max(REASON_MOST) });
-const NOT_ANSWERED = { forbidden: NOT_TAKEN.forbidden, bad_reason: 'Pick what you decide, and write why. Nothing changed.', own: 'You took this role away, so a different admin must answer. Nothing changed.', gone: 'This one has an answer already. Nothing changed.' };
+const NOT_ANSWERED = { forbidden: NOT_TAKEN.forbidden, bad_reason: 'Pick what you decide, and write why. Nothing changed.', own: 'You took this role away, so a different admin must answer. Nothing changed.', gone: 'This one has an answer already. Nothing changed.',
+  already: 'A different role already waits for an admin to decide for this person. Answer this one after that. Nothing changed.', no_such: 'The role can\'t be given back now: this person has a staff role again, or is leaving. Nothing changed.' };
 export const actions: Actions = {
   look: async ({ locals, request }) => {
     const me = admin(locals), p = Answer.safeParse(Object.fromEntries(await request.formData()));

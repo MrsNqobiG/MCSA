@@ -1,8 +1,8 @@
-import type { QueryResult } from 'pg';
+import type { PoolClient, QueryResult } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { LOG_ROLES, markOf } from './log-viewer';
-import { lines, notify } from './notifications';
+import { lines, notify, notifyIn } from './notifications';
 
 /**
  * F188 (AD-02) — two-person approvals: one admin asks, a different admin decides. Three things need it: the job of supervising the professionals, giving a staff role (moderator
@@ -32,16 +32,27 @@ async function asAdmin<T>(me: Me, run: (q: Ask) => Promise<T | No>): Promise<T |
 }
 export const tellAdmins = async (but: string) => { for (const r of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [but])).rows) void notify(r.id, 'System', lines.approvalAsked(), null, 'approvalAsked').catch(() => {}); };
 
-async function ask(me: Me, kind: 'give_role' | 'name_mark' | 'supervision', subject: string, role: GivenRole | null, mark: string | null, reason: string): Promise<Answer> {
-  const got = await asAdmin(me, async (q) => {
-    if ((await q(`SELECT 1 FROM operational.approvals WHERE subject_id = $1 AND kind = $2 AND ${LIVE}`, [subject, kind])).rowCount) return no('already');
-    if (kind === 'give_role' && !(await q(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [subject])).rowCount) return no('no_such');
-    if (kind === 'supervision' && (await q('SELECT 1 FROM operational.supervisors', [])).rowCount) return no('taken');
-    return { id: (await q('INSERT INTO operational.approvals (kind, subject_id, role, mark, reason, asked_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [kind, subject, role, mark, reason, me.accountId])).rows[0].id as string };
-  });
+type Kind = 'give_role' | 'name_mark' | 'supervision';
+/** One thing asked, in the caller's step and under its 'staff-roles' lock. */
+async function askIn(q: Ask, me: Me, kind: Kind, subject: string, role: GivenRole | null, mark: string | null, reason: string): Promise<{ id: string } | No> {
+  if ((await q(`SELECT 1 FROM operational.approvals WHERE subject_id = $1 AND kind = $2 AND ${LIVE}`, [subject, kind])).rowCount) return no('already');
+  if (kind === 'give_role' && !(await q(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [subject])).rowCount) return no('no_such');
+  if (kind === 'supervision' && (await q('SELECT 1 FROM operational.supervisors', [])).rowCount) return no('taken');
+  return { id: (await q('INSERT INTO operational.approvals (kind, subject_id, role, mark, reason, asked_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [kind, subject, role, mark, reason, me.accountId])).rows[0].id as string };
+}
+const auditAsk = (me: Me, request: string, kind: Kind, role: GivenRole | null, reason: string) => auditEvent(me.accountId, 'approval.asked', { request, kind, ...(role ? { role } : {}), reason: reason.slice(0, 200) });
+async function ask(me: Me, kind: Kind, subject: string, role: GivenRole | null, mark: string | null, reason: string): Promise<Answer> {
+  const got = await asAdmin(me, (q) => askIn(q, me, kind, subject, role, mark, reason));
   if (!('id' in got)) return got;
-  await auditEvent(me.accountId, 'approval.asked', { request: got.id, kind, ...(role ? { role } : {}), reason: reason.slice(0, 200) });
+  await auditAsk(me, got.id, kind, role, reason);
   await tellAdmins(me.accountId); return { ok: true };
+}
+/** L847: a second look that gives the role back (role-removal.ts), in that answer's own step. The same role already waiting for an admin is a yes too. Call `log` after the step is saved. */
+export async function askRoleBack(c: PoolClient, me: Me, subject: string, role: GivenRole, reason: string): Promise<{ ok: true; log: () => Promise<void> } | No> {
+  const got = await askIn((t, v) => c.query(t, v), me, 'give_role', subject, role, null, reason);
+  if (!('id' in got)) return got.reason === 'already' && (await c.query(`SELECT 1 FROM operational.approvals WHERE subject_id = $1 AND kind = 'give_role' AND role = $2 AND ${LIVE}`, [subject, role])).rowCount ? { ok: true, log: async () => {} } : got;
+  await notifyIn(c, (await c.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [me.accountId])).rows.map((r) => r.id), 'System', lines.approvalAsked(), null, 'approvalAsked');
+  return { ok: true, log: () => auditAsk(me, got.id, 'give_role', role, reason) };
 }
 /** Ask for a role for a man who is a member now. Handles are matched as he writes his own: exactly, whatever the capitals. */
 export async function askRole(me: Me, handle: string, role: GivenRole, reason: string): Promise<Answer> {

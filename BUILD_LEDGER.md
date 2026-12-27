@@ -9245,4 +9245,6 @@ Asked for by the supervisor session, from its reading of the ten found on `helpe
 - **No. 9, supervising taken away:** the job, the sessions and the lines to those it touches go in one step.
 - **No. 7, a rally on his post:** he counts as asked only if the line that asks him is there. A brother whose ask could not be put to him is told it was not saved, and it was not.
 - **No. 8, a new post:** the post, his ask for a rally and his place in the room are saved in one statement, so he is never told "not posted" about a post that is live, and sending again can't lose the ask or post twice.
+- **No. 5, a second look that gives a role back:** the answer, the line to him and the request to another admin are saved together. If that request is refused (another role already waits, he has a staff role again, or he is leaving), nothing is saved and the admin reads why; before, he was told it had changed and nothing waited for anybody. If the same role already waits, that counts as the request. Two new lines for admins on /admin/access. ⟦COPY-UNREVIEWED⟧
+- **The other four are tested where they are fixed:** nos. 1 and 10 in `tests/tier1/half-saved.test.ts` on the Crisis builder's branch, no. 2 on `build/recovery-one-step` (0cdd9f00), no. 3 on `gemini/delete-keeps-help`. Told by the supervisor session, not checked here.
 GUARD: `tests/tier1/second-step-fails.test.ts`

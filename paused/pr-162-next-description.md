@@ -1,4 +1,4 @@
-**Not a request to merge yet. It waits for the operator's own yes, and it merges as a whole, not as single PRs.** It describes `@@H@@`. Merging it brings in fifteen pull requests that are already open.
+**Not a request to merge yet. It waits for the operator's own yes, and it merges as a whole, not as single PRs.** It describes `9361554e723020f602575d06e5a0b2a847448478`. Merging it brings in fifteen pull requests that are already open.
 
 ## Limits first
 
@@ -6,7 +6,7 @@
 - **Every new help word is ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧.** The home-safety lines also need a lawyer and a GBV-sector reviewer. The word list that decides when help is offered is not signed by a clinician.
 - **One test failed in our own full runs:** `bookings.spec.ts:9`, on mobile Chrome. It is a fault in the app, and main has it too: until a real professional's calendar has loaded, the booking screen shows made-up sample days, so a man can tap one day and get another. The fix (L967) comes in a later batch, so **this test can go red here.** A second run that passes does not mean the fault is gone.
 - **Two earlier versions were red on GitHub.** `3ef95b2f`: Home's first download 141.3 kB, limit 140, and "I'm not safe" to the numbers 208 ms beside another test, limit 200. `3cb269b9`: Home's largest picture 3.1 s on slow 4G, limit 2.5 s, and one Firefox test. All are answered below, except the next line.
-- **That Firefox test can go red again:** `slow-log-out.spec.ts:332` failed once on GitHub, and once in 40 on main as well. The supervisor and Helper 1 traced it to the test: it overwrites a note the app keeps. Its repair is on its way and is @@F279@@.
+- **That Firefox test can go red again:** `slow-log-out.spec.ts:332` failed once on GitHub, and once in 40 on main as well. The supervisor and Helper 1 traced it to the test: it overwrites a note the app keeps. Its repair is written but not proven yet, so it isn't in this version.
 - **Deleting an account, one weak point:** a professional's papers are deleted before his other records (#124). If the disk keeps refusing, his other records stay too until it works. A later change puts his health records first (F309).
 
 ## What touches crisis, consent or privacy
@@ -35,7 +35,7 @@ No database changes, no new dependency.
 
 **#133, #84 and #115 came in later** than the twelve first approved: #133 to bring the download under its limit, the other two so they need not wait. They are the commits themselves, not copies.
 
-**The repair (L893, one commit, `c22f7024`, not from any pull request):** the first screen a man opened faded in from nothing, and Home's photo was asked for too late. main has both faults. Now the words and the photo come together. On a really slowed browser (slow 4G, 4x slower processor) the words came at 1,784 ms instead of 1,900 and the photo at 1,788 instead of 1,928.
+**The repair (L893, one commit, `c22f7024`, not from any pull request):** the first screen a man opened faded in from nothing, and Home's photo was asked for too late. main has both faults. Now the words and the photo come together. On a really slowed browser (slow 4G, 4x slower processor) the words came at 1,784 ms instead of 1,900 and the photo at 1,788 instead of 1,928. Lighthouse on Home, limit 2,500 ms: **1 slow round in 60** (2,900 ms); main, beside it, 5 in 20. In that one the photo had arrived and was drawn one frame, 17 ms, after the words. GitHub's check runs Home three times and counts the best, as before.
 
 Each is in here at exactly the commit that was approved, and that is still its current head. None has changed.
 
@@ -82,7 +82,19 @@ Each is in here at exactly the commit that was approved, and that is still its c
 
 The one failure is the 208 ms. Unit and Tier 1 there: 3,341 passed, 2 skipped, 1 to do. The size check was the other red step.
 
-@@NOW@@
+**On this version, `9361554e`, here** (its last commit changes the build log only):
+- Unit: 2,441 passed, 0 failed, 2 skipped. Tier 1 on a real database: 939 passed, 0 failed, 1 to do.
+- 27 of 27 audits, the build, and the size: 138.01 kB, limit 140.
+- Chromium: every test in the files that touch the consent page (where #84 and #102 meet for the first time), early taps, rooms, first visit, log-out, the way to help and Home's photo. Run in two parts because of a pause: 386 passed, then the unfinished files again, 147 passed; none failed.
+- **The help speed test by itself, in turn with main.** This machine is faster than the one used before, so compare the columns, not the older table. 22 more rounds measured nothing: my script started them before the last server had closed.
+
+  | Middle / slowest, in ms, limit 200 | This version (27 rounds) | Now in main (33 rounds) |
+  |---|---|---|
+  | Home to Help | 48 / 64 | 40 / 56 |
+  | "I'm not safe" to the numbers | 48 / 56 | 40 / 56 |
+  | The same, after the page has warmed up | 40 / 64 | 40 / 48 |
+
+  Two of the middles are 8 ms slower, the smallest step the browser reports, as before.
 
 **GitHub on `3cb269b9` ([run 52098791759](https://github.com/MrsNqobiG/MCSA/actions/runs/52098791759)):** the speed test, the size, the drills and 14 of 15 browser parts were green; red were the two above.
 **With #133 in, the same app code (`38bc4f1d`):** 673 of 673 in Chromium, 39 files: Home, Rooms and their help card, You, Settings, first visit, offline saving, early taps. New tests open the bell when its page comes 2 seconds late, when it never comes, and with no signal.

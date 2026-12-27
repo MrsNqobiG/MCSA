@@ -136,3 +136,14 @@ Give Home's first-visit size with every batch; measure S1-S4 on top of batch 3 b
 Batch 2 now local/batch-2-v4 in b2k with F314 d792b899 (name on its own: the way to help). Final runs wait for F299 fix (<=0.4 kB) only until batch 1 merged+joined.
 Small batch 4: F306 fc104618 (crisis behaviour, own name, unsigned words). Lighthouse now part of every batch's local list (/tmp/claude-0/s/632613733662/scratchpad/lh.sh).
 Batch 3: join 243e97d9 (L817 missing answers) unchanged; operator said yes to adding (relayed), record only.
+
+**27 Dec, small batch 4, also join:** claude/upload-limit 42b147c2 (Dockerfile must read BODY_SIZE_LIMIT=6291456 afterwards, src/lib/server/body-cap.ts must exist; its log entry L884 clashes in number with join cf00437c) and PR 142 7ee531ae. Batch 2: build/one-hash 6aebfbde (F299 line) and draft-on-close d9a8cb66 (cherry-pick only). Never build/pro-screens.
+**Small batch 4:** join NO commit of gemini/kept-request-alone (3d56cb81 dropped, 50b938da unread) until the supervisor sends a commit AND says the operator agreed to the changed fix (F315).
+
+## PAUSED AGAIN, 27 Dec 2026 ~15:30 UTC
+**Batch 1 = 9361554e (gemini/batch-1, PR 162), run 52128556846.** build-audit-test (Lighthouse on Home too) green. Two red, repairs NOT written:
+- webkit 3/3, `feel-craft.spec.ts:14`: caused by L893. The test reads the screen's easing right after the page loads; since L893 it is only there once the app's code runs (html[data-ready]). Plan: wait for data-ready before the first look; assertions unchanged. Read from the code, not yet shown in a run.
+- chromium 1/3, `notifs-later.spec.ts:15` (the bell, "2 s late"): looks at `held` as soon as the waiting page shows, while the test's own route is still fetching the file. Plan: wait for `held` to pass 0 (expect.poll); still must be over 0. Not yet shown either.
+**Batch 2 = 4f1c8e7f (gemini/parked-batch-2).** Size 139.39, unit 2,498, 27 audits, post-offline 70/70. Tier 1 had only started; Chromium, Lighthouse, help speed not run.
+**Batch 3 = 6c757c48 (gemini/parked-batch-3)** on 4f1c8e7f, with 243e97d9 and notes-off-phones e3b0729a. Size 138.14, unit 2,616, 27 audits. Hand-settled: MockupApp.svelte, wire.js, onboarding-part2.js, heavy-words.js (values by name, behaviour of batch 3), client-copy.mjs, first-visit-notes.test.ts (n23 lineNote/smsNote are words he reads). No Tier 1, no browsers.
+**Next:** the two test repairs on batch 1, push, carry them into 2 and 3, then b2full.sh. Then small batch 4.

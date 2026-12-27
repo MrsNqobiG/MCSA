@@ -58,7 +58,7 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     expect((await s.myBackers(a.id))[0].seen).toBe(true);
     expect(await s.answerAsk(c.id, r1.id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
     expect(await s.answerAsk(b.id, r1.id, { as: 'tweak', line: '  ' })).toEqual({ ok: false, reason: 'empty' });
-    expect(await s.answerAsk(b.id, r1.id, { as: 'tweak', line: 'call him\nafter supper' })).toEqual({ ok: true });
+    expect(await s.answerAsk(b.id, r1.id.toUpperCase(), { as: 'tweak', line: 'call him\nafter supper' }), 'a link in capitals: his words must still open').toEqual({ ok: true });
     expect((await s.myBackers(a.id))[0]).toMatchObject({ tweak: 'call him after supper', cosignedAt: null });
     expect(await s.answerAsk(b.id, r1.id, { as: 'tweak', line: 'again' })).toEqual({ ok: false, reason: 'answered' });
     expect(await s.answerAsk(b.id, r1.id, { as: 'cosigned' })).toEqual({ ok: true });

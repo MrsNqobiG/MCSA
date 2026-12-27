@@ -85,7 +85,7 @@ describe.skipIf(!HAVE_DB)('every field writer seals bound to its column and row 
     await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man, groot]);
     const r = await gm.shareGoal(man, { title: 'SYNTH walk daily', step: 'after supper', daysShowedUp: 2, consented: true });
     if (!r.ok) throw new Error('share failed');
-    expect(await gm.suggestTweak(groot, r.shareId, 'try mornings')).toBe(true);
+    expect(await gm.suggestTweak(groot, r.shareId.toUpperCase(), 'try mornings'), 'an id in capitals: his words must still open').toBe(true);
     const row = (await op.query(`SELECT title_enc, step_enc, tweak_enc FROM operational.goal_shares WHERE id = $1`, [r.shareId])).rows[0];
     expect(bound('grootman.goal.title', r.shareId, row.title_enc)).toBe('SYNTH walk daily');
     expect(bound('grootman.goal.step', r.shareId, row.step_enc)).toBe('after supper');

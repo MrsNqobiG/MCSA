@@ -56,6 +56,8 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     id = await import('../../src/lib/server/identity');
     rights = await import('../../src/lib/server/rights');
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    // its own room: it used to find one only when another test file had run before it
+    await owner.query(`INSERT INTO operational.rooms (id, name, description) VALUES ('father', 'father', 'synthetic') ON CONFLICT (id) DO NOTHING`);
     return async () => { await owner.end(); };
   });
   const man = async () => {

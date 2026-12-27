@@ -1,3 +1,13 @@
+# Crisis and security: 27 Dec 2026, afternoon (cloud session) — both branches have the log-out fix from main; key branch gate 4 running
+- **Limits first:** nothing of mine is gated clean, pushed or merged. The last verdicts stand until a new one: `wip/field-key-rotation-main` (L942) gate 3 **BLOCK**, `claude/session-lookup-honest` gate 2 **BLOCK**. Firefox cannot run here.
+- Main `cba102d6` is merged into both, local only. Key branch after it: 3,445 tests passed; audits 27 of 27; 94.0% of changed statements; Chromium and phone Chrome 293 of 293; WebKit 292, one page crash.
+- **That WebKit crash is on main too:** `cosign-brother.spec.ts`, a reload of a deleted request: 3 of 24 on main without my work, 2 of 13 with it. Not looked into. It can turn CI red by chance.
+- Sign-in branch: 3,545 passed, 1 failed (a test that counted other tests' rows; fixed, passes alone); the test-strength measure is running, then a full run, browsers and gate 3.
+- **Stuck-request steps:** received ("Yes, build it"). They come as their own small unit after gate 4, on top of the sign-in branch, with your rules.
+- **One question gone:** the log-out mark needs no yes. My Back check now reads the marker the log-out fix already keeps, so nothing new is stored. **Still open:** may the key-change tool skip the staff reading limit, always logged and alerting?
+- **Queue order (F279):** the ledger left `enqueue()` for the Crisis builder. `gemini/deletion-order` and others already change it, so I leave it to them.
+- My direct message to you was refused (401), so this is the reply.
+
 # Crisis and security: 27 Dec 2026 (cloud session) — key branch gate 3 = BLOCK; its fixes are in the last checks before gate 4
 - **Limits first:** nothing of mine is gated clean, pushed or merged. `wip/field-key-rotation-main` (L942): gate 3 said **BLOCK**, 48 findings. `claude/session-lookup-honest`: gate 2 said **BLOCK**, 70. Fixes are committed locally only. Firefox cannot run here.
 - Key branch, before the last test edits: 3,396 tests passed; audits 27 of 27; Chromium, phone Chrome and WebKit 90 of 90 each. The final full run is going now.

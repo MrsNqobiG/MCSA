@@ -35,6 +35,13 @@ Cover too easily, and a man who asked for help finds that nobody answers him, an
 ## Added on the moderator branch (L978, 27 Dec 2026)
 The same cover is now offered on a held post and on a post in a held burst that the review queue has. He gets no line about it: he sees the note above beside his own post. When a moderator presses "Hold all" on a burst, such a post stays up, so other men can still read it until a moderator covers it.
 
-**Question:** is it right that it stays up until a person covers it?
+**Question:** in a burst, is it right that such a post stays up until a person covers it?
 
-Yes / Change / No, name, date:
+**Why it was built this way:** nobody has read the post yet when "Hold all" is pressed. Taking it down in one press, with the spam around it, could look to him like a punishment for asking for help. Covering is a choice a person makes about one post.
+
+**What goes wrong if this is wrong:** if it stays up too long, another man may read something that harms him. If it is covered by itself, a man who asked for help is hidden before a person has read him, and other men can't answer him.
+
+| | Yes / Change / No | Name | Date |
+|---|---|---|---|
+| It stays up until a person covers it | | | |
+| If "Change": cover it by itself when "Hold all" is pressed, or something else? | | | |

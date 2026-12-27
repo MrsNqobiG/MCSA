@@ -81,7 +81,7 @@ const failedAnswer = (status: number) => status >= 500 || status === 429 || stat
 const saved = new Set(savedFiles.map((path) => asset(path)));
 const build = immutable.map(({ path }) => asset(path)).filter((f) => saved.has(f) || !/\.(js|css)$/.test(f));
 const files = assets.map(({ path }) => asset(path));
-const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && f !== '/staff-alerts.js')];
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && !f.startsWith('/staff-'))];
 const ART = 'mcsa-art-v1';
 
 // F65: the phone's store of kept files can fail to answer at all (not "it is not here": nothing), and a wait on it with no
@@ -258,10 +258,11 @@ const receipt = (t: unknown, what: 'shown' | 'opened') =>
 self.addEventListener('push', (event) => {
   let d: StaffAlert = {};
   try { d = (event.data?.json() as StaffAlert | null) ?? {}; } catch { /* unreadable: still show a line, as browsers require */ }
-  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' ? 'mcsa-staff-reply' : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
+  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' || d.k === 'worry' ? `mcsa-staff-${d.k}` : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
   event.waitUntil(self.registration.showNotification('MCSA', options as NotificationOptions).then(() => receipt(d.t, 'shown')));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow('/signin/next')])); // his own desk, or sign-in
+  const urgent = event.notification.tag === 'mcsa-staff-alert'; // PR-07: an on-call alert opens the page about it
+  event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow(urgent ? '/signin/next?alert=1' : '/signin/next')])); // his own desk, or sign-in
 });

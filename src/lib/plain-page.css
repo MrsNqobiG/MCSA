@@ -14,3 +14,6 @@
 .plain-page button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
 .plain-page .back { min-height: 48px; display: flex; align-items: center; color: var(--ink); font-weight: 700; }
 .plain-page .msg { white-space: pre-wrap; }
+.plain-page fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 8px; margin: 0; min-width: 0; }
+.plain-page label.pick { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; }
+.plain-page label.pick input { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; }

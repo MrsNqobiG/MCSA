@@ -20,15 +20,22 @@
  * expert can then write nothing more; if he writes again it opens again. His request to the team is untouched by either.
  * His own messages do NOT renew the expert's lease: a silent expert must still lose the claim (ST5) ⟦CLINICIAN-UNSIGNED⟧.
  *
- * NOT built: the ask-first invite nudge (#44/F-008, behind inviteEnabled), read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
- * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
+ * The one other way in (operator, 19 Oct; HP-06): his own yes to "Someone from MCSA would like to check in. Open to it?". Only
+ * worried.ts answerCheckIn writes that ticket's derived_from, after his consent is stored; a request can't claim it for itself.
+ *
+ * NOT built: read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
+ * perTypeRetention.care = null); deletion cascades from the ticket, and what stays
+ * in a kept request is in rights.ts purgeClinical.
  */
 import { getPool } from './db';
 import { seal, open } from './crypto';
 import { auditEvent } from './audit';
-import { recordProgress } from './triage';
+import { CHECK_IN, recordProgress, openAgain, tellReopened } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
+import { lastMorning } from './morning';
+import { lines, notify } from './notifications';
+import followCfg from '../../../config/follow-up.v0.json';
 import alerting from '../../../config/alerting.v0.json';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -44,23 +51,27 @@ type TicketRow = {
   lease_until: Date | null;
   claimed_at: Date | null;
   created_meta: { source?: string; hint?: string } | null;
+  derived_from: string | null;
+  written: boolean;
+  owner_gone_at: Date | null;
 };
 
 /** The ticket and its 'created' event's routing facts (source, hint), or null for a malformed or unknown id. */
 async function loadTicket(ticketId: string): Promise<TicketRow | null> {
   if (!UUID.test(String(ticketId ?? ''))) return null;
   const { rows } = await getPool('clinical').query(
-    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, e.meta AS created_meta
+    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, t.derived_from, t.owner_gone_at, e.meta AS created_meta,
+            EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id) AS written
        FROM clinical.crisis_tickets t
        LEFT JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created'
       WHERE t.id = $1 LIMIT 1`, [ticketId]);
   return rows[0] ?? null;
 }
 
-/** Does this ticket have a thread at all: his own consented Tier-1 "I'm not safe"? */
+/** Does this ticket have a thread at all: his own consented Tier-1 "I'm not safe", or his yes to a check-in? */
 function hasThread(t: TicketRow | null): t is TicketRow {
-  return !!t && t.raised_by !== null && t.severity_tier === 1 &&
-    t.created_meta?.source === 'help' && t.created_meta?.hint === 'not_safe';
+  return !!t && t.raised_by !== null && (t.derived_from === CHECK_IN || (t.severity_tier === 1 &&
+    t.created_meta?.source === 'help' && t.created_meta?.hint === 'not_safe'));
 }
 
 /**
@@ -75,20 +86,29 @@ function participantRole(t: TicketRow, who: string): 'member' | 'expert' | null 
   return claimLive ? 'expert' : null;
 }
 
+/** The same rule as hasThread, for a list: `t` is the ticket's alias. */
+export const THREAD_SQL = `(t.raised_by IS NOT NULL AND (t.derived_from = '${CHECK_IN}' OR (t.severity_tier = 1
+        AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe'))))`;
+
+/** He deleted his account and the request stayed without his name (rights.ts), with messages in it. Read only. */
+const isCut = (t: TicketRow | null): t is TicketRow => !!t && t.owner_gone_at !== null && t.written;
+export const CUT_SQL = `(t.owner_gone_at IS NOT NULL AND EXISTS (SELECT 1 FROM clinical.care_messages cm WHERE cm.ticket_id = t.id))`;
+
 type ThreadEvent = { kind: string } | undefined;
 const LAST = `SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind IN ('thread_closed', 'thread_reopened') ORDER BY at DESC, id DESC LIMIT 1`;
-const isClosed = async (ticketId: string) => ((await getPool('clinical').query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
+const isClosed = async (ticketId: string, db: Pick<ReturnType<typeof getPool>, 'query'> = getPool('clinical')) => ((await db.query(LAST, [ticketId])).rows[0] as ThreadEvent)?.kind === 'thread_closed';
 
-export type OwnThread = { id: string; at: Date; closed: boolean };
+/** saidYes: it opened with his yes to a check-in, so no page may say he asked for help. */
+export type OwnThread = { id: string; at: Date; closed: boolean; saidYes: boolean; held: 'yes' | 'no' | 'closed' };
 /** His own requests that have a thread, newest first. Metadata only: nothing is decrypted. */
 export async function ownThreads(accountId: string): Promise<OwnThread[]> {
   if (!UUID.test(String(accountId ?? ''))) return [];
   const { rows } = await getPool('clinical').query(
-    `SELECT t.id, t.created_at AS at, COALESCE((SELECT x.kind = 'thread_closed' FROM clinical.ticket_events x
-              WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), false) AS closed
+    `SELECT t.id, t.created_at AS at, t.derived_from IS NOT DISTINCT FROM '${CHECK_IN}' AS "saidYes", COALESCE((SELECT x.kind = 'thread_closed' FROM clinical.ticket_events x
+              WHERE x.ticket_id = t.id AND x.kind IN ('thread_closed', 'thread_reopened') ORDER BY x.at DESC, x.id DESC LIMIT 1), false) AS closed,
+            CASE WHEN t.status = 'closed' THEN 'closed' WHEN t.status = 'claimed' AND (t.lease_until IS NULL OR t.lease_until > now()) THEN 'yes' ELSE 'no' END AS held
        FROM clinical.crisis_tickets t
-      WHERE t.raised_by = $1 AND t.severity_tier = 1
-        AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')
+      WHERE t.raised_by = $1 AND ${THREAD_SQL}
       ORDER BY t.created_at DESC, t.id LIMIT 20`, [accountId]);
   return rows as OwnThread[];
 }
@@ -103,10 +123,10 @@ export async function closeThread(ticketId: string, accountId: string): Promise<
   return true;
 }
 
-/** Does this expert hold the live claim on a request that has a thread, and since when? null = he does not. */
-export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null } | null> {
+/** Does this expert hold the live claim on a request that has a thread, since when, and how did it open? null = he does not. him: null = he deleted his account. */
+export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null; saidYes: boolean; him: string | null } | null> {
   const t = await loadTicket(ticketId);
-  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at } : null;
+  return (hasThread(t) || isCut(t)) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at, saidYes: t.derived_from === CHECK_IN, him: t.raised_by } : null;
 }
 
 /**
@@ -126,7 +146,7 @@ export type PostResult = { ok: true; messageId: string } | { ok: false; reason: 
  * "I'm not safe" thread, and any body over MAX (refused, never cut). Never throws for an anonymous, other-raised or
  * malformed ticket: it simply has no thread. With a clientRef, a repeat returns the first message (no second row).
  */
-export async function postCareMessage(input: { ticketId: string; senderId: string; text: string; clientRef?: string }, tell: (who: string, line: string) => Promise<unknown> = (who, line) => pushTo(who, line, 'reply')): Promise<PostResult> {
+export async function postCareMessage(input: { ticketId: string; senderId: string; text: string; clientRef?: string; gentleAfter?: string }, tell: (who: string, line: string) => Promise<unknown> = (who, line) => pushTo(who, line, 'reply')): Promise<PostResult> {
   const text = String(input.text ?? '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > MAX) return { ok: false, reason: 'too_long' };
@@ -135,13 +155,14 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const role = participantRole(t, input.senderId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
-  const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
+  // PR-16: one gentle message after each message of his, whoever sends it and however often
+  const gentle = input.gentleAfter !== undefined;
+  const ref = gentle ? repeatRef(input.gentleAfter as string, input.ticketId, input.ticketId, 'gentle') : input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
   if (ref) {
     const prior = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     if (prior) return { ok: true, messageId: prior.id };
   }
-  const closed = await isClosed(input.ticketId);
-  if (closed && role === 'expert') return { ok: false, reason: 'closed' };
+  if (role === 'expert' && (await isClosed(input.ticketId))) return { ok: false, reason: 'closed' };
   // the expert's reply renews his claim (ST5 progress) — and only while the claim is still his; if it lapsed between the
   // read above and now, he is not a participant any more and nothing is written
   if (role === 'expert') {
@@ -150,17 +171,41 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   }
   const id = randomUUID();
   const body = seal(PURPOSE, id, text);
-  const ins = await cl.query(
-    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref)
-     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-    [id, input.ticketId, role, input.senderId, body, ref]);
+  // PR-17: the first message of a professional to a man who asked before this morning
+  const add = (db: Pick<typeof cl, 'query'>) => db.query(
+    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref, created_at, kind)
+     VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp(), CASE WHEN $7 THEN 'gentle' WHEN $3::text = 'expert' AND $8::timestamptz > (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)
+       AND NOT EXISTS (SELECT 1 FROM clinical.care_messages WHERE ticket_id = $2 AND sender_role = 'expert') THEN 'morning' END) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id, kind`,
+    [id, input.ticketId, role, input.senderId, body, ref, gentle, lastMorning()]);
+  let ins, back: Awaited<ReturnType<typeof openAgain>> = null;
+  if (!gentle && role === 'expert') ins = await add(cl);
+  else {
+    // under the request's lock, whole or not at all. His own message opens again what was closed, also while he was writing (PR-18): were that saved
+    // apart and lost, his second press would find the message there, say it went, and nobody would know. Timed when it is written, not when it
+    // began to wait, so it counts as newer than an ending it waited for.
+    // A gentle message is for a silence: if he has written since, it never goes
+    const tx = await cl.connect();
+    try {
+      await tx.query('BEGIN');
+      await tx.query(`SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE`, [input.ticketId]);
+      const last = gentle && ((await tx.query(`SELECT id FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at DESC, id DESC LIMIT 1`, [input.ticketId])).rows[0]?.id ?? input.ticketId);
+      if (gentle && last !== input.gentleAfter) { await tx.query('ROLLBACK'); return { ok: false, reason: 'he_waits' }; }
+      ins = await add(tx);
+      if (role === 'member' && ins.rows.length) {
+        back = await openAgain(input.ticketId, tx);
+        if (await isClosed(input.ticketId, tx)) await tx.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, at) VALUES ($1, 'thread_reopened', clock_timestamp())`, [input.ticketId]);
+      }
+      await tx.query('COMMIT');
+    } catch (e) { await tx.query('ROLLBACK').catch(() => {}); throw e; } finally { tx.release(); }
+  }
   if (!ins.rows.length) {
     // a concurrent repeat with the same ref won the insert: its message is this request's message
     const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     return { ok: true, messageId: won.id };
   }
-  if (closed) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_reopened')`, [input.ticketId]);
+  if (back) await tellReopened(back); // the team is alerted
   await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId: id });
+  if (ins.rows[0].kind && followCfg.tellHimOn && t.raised_by) await notify(t.raised_by, 'System', lines.care(), null, 'care'); // HP-10
   // the professional holding his request is told there is a message; with no live claim the alert ladder is already running
   if (role === 'member' && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
     await Promise.resolve().then(() => tell(t.claimed_by as string, alerting.replyText)).catch(() => { log.warn('care_reply_alert_failed'); });
@@ -168,7 +213,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   return { ok: true, messageId: id };
 }
 
-export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string };
+export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; gentle: boolean };
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
@@ -179,12 +224,12 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   const reason = String(input.reason ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
   const t = await loadTicket(input.ticketId);
-  if (!hasThread(t)) return { ok: false, reason: 'no_thread' };
+  if (!hasThread(t) && !isCut(t)) return { ok: false, reason: 'no_thread' };
   const role = participantRole(t, input.readerId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const { rows } = await getPool('clinical').query(
-    `SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
-  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: open(PURPOSE, r.id, r.body_enc) }));
+    `SELECT id, sender_role, created_at, body_enc, kind FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
+  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: open(PURPOSE, r.id, r.body_enc), gentle: r.kind === 'gentle' }));
   await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
   return { ok: true, messages };
 }

@@ -15,7 +15,9 @@ const known: { target: string; rule: string; reason: string }[] = JSON.parse(fs.
 
 async function sweep(page: Page, targets: Target[], rows: string[], unexpected: string[]) {
   for (const { name, url } of targets) {
-    await page.goto(url);
+    const res = await page.goto(url);
+    // F159: a page that refused him is not that page. Three admin pages were once "audited" as their own refusal
+    if (!TARGETS.some((t) => t.name === name) && (res?.status() ?? 500) >= 400) unexpected.push(`${name}: answered ${res?.status()}, so the page itself was not audited`);
     await page.waitForTimeout(150);
     await settled(page); // the screen as it stands, not half-way through its ease-in
     // F22: a note written for the builders never reaches a man's screen (staff pages may carry sign-off marks)

@@ -3,7 +3,9 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
-import { sweepTimeouts } from './lib/server/triage';
+import { sweepLeavers, sweepTimeouts } from './lib/server/triage';
+import { alertWaiting } from './lib/server/worried';
+import { retryPhones } from './lib/server/on-call';
 import { settle } from '$lib/server/challenges';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
@@ -11,7 +13,7 @@ import { ensureRooms } from './lib/server/posts';
 import { sweepTalk } from './lib/server/talk';
 import { sweepShoutouts } from './lib/server/shoutouts';
 import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
-import { purgeDueDeletions } from './lib/server/rights';
+import { purgeDueDeletions, purgeSettleMinutes } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
@@ -41,9 +43,12 @@ function initOnce() {
   setLagGauge(() => ({ eventLoopLagMs: lag!.current(), maxLagMs: lag!.maxSeen() }));
   if (storeConfigured('clinical')) {
     every(30_000, () => sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); }));
+    every(30_000, () => retryPhones()); // a request for help whose alert no phone took; it never throws
+    every(30_000, () => alertWaiting()); // a waiting worry nobody was told of; it never throws
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {
+    every(30_000, () => sweepLeavers().catch(() => { log.error('leaver_sweep_failed', {}); recordFailOpen('sweep_failed'); })); // F293
     every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again
@@ -67,7 +72,7 @@ function initOnce() {
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
-    every(60 * 60 * 1000, () => purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    every(60 * 60 * 1000, () => purgeDueDeletions(new Date(), purgeSettleMinutes()).catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     // F1: the words of a post he deleted go once no report or safety item about it is open
     every(60 * 60 * 1000, () => wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
     every(60 * 60 * 1000, () => sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));

@@ -22,7 +22,7 @@ export const NEVER_SHED = Object.freeze(['/help', '/help-card.html', '/api/crisi
  * ('/expert' is not '/expertise'). The expert's claim view: under strain an expert must still reach the queue and claim
  * (claiming is a POST to /expert, so every method).
  */
-const NEVER_SHED_PAGES = Object.freeze(['/expert', '/care']);
+const NEVER_SHED_PAGES = Object.freeze(['/expert', '/care', '/worried']);
 /** L137: exact paths exempt for GET only. GET /api/me is the phone's "is he signed in?" check, which decides whether his
  * "I'm not safe" raises a ticket at all (L67). /api/me/export and any write still shed. */
 const NEVER_SHED_GET = Object.freeze(['/api/me']);

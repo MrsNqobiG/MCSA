@@ -17,13 +17,15 @@
       <h1 tabindex="-1" bind:this={head}>Delete your data</h1>
       <p>Gone in 30 days. Help page still works after.</p>
       <p>You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal and goals, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+      <!-- operator, 8 Dec: honest lines. ⟦LAWYER-UNSIGNED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+      <p>If a help request of yours is still open then, it stays with the on-call team, with what you wrote in it but without your name. Nobody can answer you here after that. The help numbers work now and after that.</p>
       <label for="leave-pass">Your passphrase, so we know it's you</label>
       <input id="leave-pass" name="passphrase" type="password" autocomplete="current-password" maxlength="200" required bind:value={his} bind:this={field} aria-invalid={line ? 'true' : undefined} aria-describedby={line ? 'leave-line' : undefined} />
       {#if others}<p data-others><strong>Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.</strong></p>{/if}
       {#if line}<p id="leave-line" role="alert"><strong>{line}</strong></p>{/if}
       <p>Lost it? <a href="/recover">Use a recovery code</a></p>
     </div>
-    <button class="lk-btn wide primary" aria-disabled={busy}>{busy ? 'One moment…' : 'Delete everything'}</button>
+    <button class="lk-btn wide primary" aria-disabled={busy}>{busy ? 'One moment…' : 'Delete my account'}</button>
     <button type="button" class="lk-btn wide ghost" onclick={close}>Keep my account</button>
   </form>
 {:else}

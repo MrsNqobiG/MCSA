@@ -44,7 +44,7 @@ export const setReceipts = (f: typeof fetch, on: boolean, as: string): Promise<S
 
 /** how they know each other; the Fireside is never named (Δ082) */
 export const MET: Record<string, string> = {
-  crew: "You're in a crew together.", grootman: 'You walk together: grootman and mentee.', fireside: 'Met in a Fireside', wall: 'Met on the walls',
+  crew: "You're in a crew together.", grootman: 'You walk together: grootman and mentee.', net: "One of you is in the other's Net.", fireside: 'Met in a Fireside', wall: 'Met on the walls',
   expert: 'You have a session with this pro.', reached_out: 'He reached out to you.'
 };
 

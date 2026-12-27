@@ -63,7 +63,7 @@ export async function staffSummary(s: Session): Promise<StaffSummary | null> {
     out.moderate = { reports: reports.items.length, rallies: rallies.length, words: words.length, rooms }; // U10: D1, counts per room only
   }
   if (isStaff(s, ['moderator', 'expert', 'admin'])) {
-    out.review = { open: n(await cl.query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)) };
+    out.review = { open: n(await cl.query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open' AND (follow_up_at IS NULL OR follow_up_at <= now())`)) };
   }
   return out;
 }

@@ -34,7 +34,7 @@ describe('Batch 06 part 2: two-queue reporting, worry routing, and Rally consent
       note: 'Insulting a brother',
       reporterHiddenFromAuthor: true
     });
-    // Reviewed 19 Dec: MJ-14's care-queue helper was removed (no endpoint; /worried is a plain not-connected page).
+    // MJ-14 itself: tests/tier1/worried-pages.test.ts, tests/e2e/worried.spec.ts
   });
 
   it('enforces plain crisis rules on MJ-14 and kit/token/scaled-font/HelpLink rules on themed files', () => {

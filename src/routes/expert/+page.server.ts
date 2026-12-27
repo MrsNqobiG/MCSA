@@ -2,13 +2,18 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { myClaimedWorries, waitingWorries } from '$lib/server/worried';
+import { CUT_SQL, THREAD_SQL } from '$lib/server/care';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
-import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { beforeDecrypt } from '$lib/server/decrypt-guard';
+import { answerHandover, claimBarred, handoversFor } from '$lib/server/desk';
+import { heldWaiting } from '$lib/server/held-waiting';
+import { fromLastNight } from '$lib/server/follow-up';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -50,7 +55,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
     // is always one tap away (review, 10 Nov).
     rows = (await client.query(
-      `SELECT id, created_at, source, severity_tier, status, timeout_at
+      `SELECT id, created_at, source, severity_tier, status, timeout_at, owner_gone_at IS NOT NULL AS gone,
+              EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'unassessed' = 'true') AS unassessed
          FROM clinical.crisis_tickets
         WHERE ${OPEN}
         ORDER BY severity_tier NULLS LAST, created_at, id
@@ -69,14 +75,21 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
   const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
-  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const mine = (await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, lease_until, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
-              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+    `SELECT id, created_at, severity_tier, lease_until, (${THREAD_SQL} OR ${CUT_SQL}) AS care FROM clinical.crisis_tickets t
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
+  // PR-11: how many worries wait. Never in the way of the queue: null = not known
+  const worries = await Promise.all([waitingWorries(me.accountId), myClaimedWorries(me.accountId)])
+    .then(([w, m]) => ({ waiting: w.length, mine: m.length })).catch(() => null);
+  const handovers = await handoversFor(me.accountId); // PR-18
+  const lastNight = await fromLastNight().then((l) => l.length).catch(() => null); // PR-17: never in the way of the queue
+  // F301: never in the way of the queue; null = could not be read, and the page says so
+  const waiting = await heldWaiting().then((l) => l.map((r) => ({ tier: r.tier, since: r.since.toISOString(), written: r.written, stillAt: r.stillAt?.toISOString() ?? null }))).catch(() => null);
   return {
-    mark,
+    heldWaiting: waiting, now: Date.now(), mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed', back: url.searchParams.get('done') === 'back',
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
@@ -98,6 +111,16 @@ export const actions: Actions = {
     if (res.ok) return { progress: kind };
     if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
     return fail(400, { message: res.reason === 'bad_kind' ? 'Bad request.' : 'That ticket is not claimed by you.' });
+  },
+  // PR-18: his answer to "please take over"
+  handover: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const accept = form.get('answer') === 'yes';
+    const res = await answerHandover({ noteId: String(form.get('id') ?? ''), expertId: me.accountId, accept });
+    if (!res.ok) return fail(409, { message: res.reason === 'held' ? 'You cannot take him over: your reads are held for review. He stays with the professional who has him.' : 'Not taken over. That request went back to the queue, or it is not offered to you any more.' });
+    if (accept) throw redirect(303, `/expert/ticket/${res.ticketId}`);
+    return { declined: true };
   },
   oncall: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
@@ -124,7 +147,7 @@ export const actions: Actions = {
     if (!ticketId) return fail(400, { message: 'missing ticketId' });
     // L368 review: a ticket handed back from him because he is held is not his to claim again while the hold stands
     // (each loop would restart the alerts). Any other ticket he may still claim (L352). A failed check never blocks.
-    if (await isHeld(me.accountId).catch(() => false) && await heldOutOf(ticketId, me.accountId).catch(() => false)) {
+    if (await claimBarred(ticketId, me.accountId)) {
       return fail(403, { held: true, message: 'This ticket went back to the queue because your reads are held for review. Another on-call professional will take it. You can still claim other tickets.' }); // ⟦COPY-UNREVIEWED⟧
     }
     const result = await claimResult(ticketId, me.accountId);

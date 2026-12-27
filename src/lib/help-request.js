@@ -145,6 +145,14 @@ export function createHelpRequester(deps) {
       cur.kept = false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
     },
+    /** F300: the kept copy was not taken because nobody is signed in now. It stays on the phone. Pressed on this page: the live request,
+     *  which goes without a name, is tried once more if its attempts were spent. True = it was this page's request.
+     *  @param {string | undefined} ref */
+    sessionOver(ref) {
+      if (!cur || cur.ref !== ref) return false;
+      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      return true;
+    },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */
     goNow() {

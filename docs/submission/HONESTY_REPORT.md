@@ -92,7 +92,7 @@ CI, last green run on `main` (checkpoint `checkpoint-2026-09-23`, commit c1a32c2
 ## 4. Decisions the build made that the operator has not confirmed
 
 1. Pre-sorting a post is treated as a data use and is **consent-gated**: a man who switched "Crisis features" off can write GBV or distress wording and no human-review item is created. POPIA-cleaner; safety-weaker. One line to reverse.
-2. One placeholder deletion hold: an open crisis ticket pauses deletion. What should really pause it is for the lawyer and clinician.
+2. Nothing holds a deletion back (operator, 30 Nov). An open help request he raised himself, and his yes to a check-in, stay with the on-call team without his name, with the words he wrote and the professionals' notes. Whether that may be kept, for how long, and what should hold a deletion back is for the lawyer and clinician. The append-only audit log still holds his account id beside the request's id. No kept request can be ended yet: closing is switched off.
 3. Other men appear with a stock avatar and no mood ring.
 4. After a "Heavy" check-in the app does not take him to the help screens (the design doesn't); it quietly puts a content-free item in the human queue.
 5. Sign-up is limited to 60 per hour per IP (carrier-grade NAT puts thousands of men behind one address).

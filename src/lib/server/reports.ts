@@ -96,6 +96,17 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
+/** MD-14: whose post or profile a report is about. null: it names nobody we can look up. undefined: no such report. The id never leaves the server. */
+export async function reportSubject(reportId: string): Promise<string | null | undefined> {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reportId)) return undefined;
+  return (await getPool('operational').query(
+    `SELECT COALESCE(p.account_id, s.from_id, m.id)::text AS subject FROM operational.reports r
+       LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
+       LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
+       LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
+      WHERE r.id = $1`, [reportId])).rows[0]?.subject;
+}
+
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }

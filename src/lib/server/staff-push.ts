@@ -41,7 +41,7 @@ export const pushPublicKey = () => (mode() === 'none' ? null : vapid()?.publicKe
 const breakers = new Map<string, { fails: number; until: number }>();
 export const _resetBreakers = () => breakers.clear();
 
-export type AlertKind = 'alert' | 'reply'; // M21: a reply never replaces a waiting "someone is waiting" alert
+export type AlertKind = 'alert' | 'reply' | 'worry'; // M21: neither a reply nor a worry ever replaces a waiting "someone is waiting" alert
 async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promise<'accepted' | 'gone' | 'failed'> {
   if (mode() === 'fake') return 'accepted';
   const keys = vapid();
@@ -52,7 +52,7 @@ async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promi
   let status = 0;
   try {
     // kept by the service until the next reminder is due, so a phone that was off a few minutes is still told, and one off longer gets the next reminder; the topic keeps only the newest
-    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: kind === 'reply' ? 'staff-reply' : 'staff-alert' });
+    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: `staff-${kind}` });
     const headers = Object.fromEntries(Object.entries(d.headers).filter(([k]) => k.toLowerCase() !== 'content-length').map(([k, v]) => [k, String(v)]));
     const res = await fetch(d.endpoint, { method: 'POST', headers, body: new Uint8Array(d.body), redirect: 'manual', signal: AbortSignal.timeout(cfg.sendTimeoutMs) });
     status = res.status;
@@ -71,7 +71,7 @@ async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promis
   const token = randomUUID();
   // recorded first: the phone can answer "shown" before the push service answers us
   await op.query(`UPDATE operational.staff_alert_devices SET last_token = $2, sent_at = now() WHERE id = $1`, [d.id, token]);
-  const r = await post(JSON.parse(decryptField(d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
+  const r = await post(JSON.parse(decryptField(d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'alert' ? {} : { k: kind }) }), kind);
   if (r === 'accepted') await op.query(`UPDATE operational.staff_alert_devices SET accepted_at = now() WHERE id = $1`, [d.id]);
   if (r === 'gone') await op.query(`UPDATE operational.staff_alert_devices SET gone_at = now() WHERE id = $1`, [d.id]);
   return r === 'accepted';

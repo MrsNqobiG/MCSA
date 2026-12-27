@@ -152,7 +152,8 @@ export async function recordConsent(accountId: string, purpose: string, granted:
  * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a day),
  * not when a kept copy finally arrived. Returns whether a row was written (the audit event only then).
  */
-export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null): Promise<boolean> {
+const ONCE_INDEX = { crisis_request_once: `'crisis_request_once'`, check_in_yes: `'check_in_yes'` } as const; // one index each (0030, 0057); the predicate must be a literal
+export async function recordOnceConsent(accountId: string, purpose: (typeof ONCE_PURPOSES)[number], ref: string, askedAt: Date | null): Promise<boolean> {
   const word = wordings().get(purpose)!;
   const op = getPool('operational');
   await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
@@ -160,7 +161,7 @@ export async function recordOnceConsent(accountId: string, purpose: 'crisis_requ
   const { rowCount } = await op.query(
     `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
      VALUES ($1, $2, true, $3, $4, $5, 'asked-in-the-moment')
-     ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
+     ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = ${ONCE_INDEX[purpose]} AND derived_from IS NOT NULL DO NOTHING`,
     [accountId, purpose, word.version, at.toISOString(), ref]
   );
   if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
@@ -203,7 +204,7 @@ export async function hasConsent(accountId: string, purpose: Purpose): Promise<b
 export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number; accountId: string; sessionId: string } | { ok: false }> {
   if (input.newPassphrase.length < 8 || input.newPassphrase.length > MAX_PASSPHRASE) return { ok: false }; // before his code is used
   const op = getPool('operational');
-  const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [input.handle]);
+  const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND purge_started_at IS NULL', [input.handle]);
   if (!acc.rows.length) {
     await argon2.hash(input.code); // constant-ish time
     return { ok: false };

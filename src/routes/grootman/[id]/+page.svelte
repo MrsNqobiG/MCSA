@@ -49,6 +49,7 @@
       {/each}
     </ul>
   {/if}
+  <p class="gm-eyebrow"><a href="/worried?from=grootman&handle={encodeURIComponent(data.handle)}" class="gm-back">I'm worried about him</a></p>
 </main>
 </div>
 

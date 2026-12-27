@@ -1,0 +1,5 @@
+S=/tmp/claude-0/s/632613733662/scratchpad; db=mcsa_p133_browser_test; source $S/count-env.sh; source <(sed "s/mcsa_b1_browser_test/$db/g" $S/b1-browser-env.sh); cd $S/spd; export AUDIT_QUEUE_PATH=$S/spd-e.jsonl RATE_LIMIT_MULTIPLIER=20
+cp $S/libtry/zz-local.config.ts .
+npx playwright test -c zz-local.config.ts --trace off --workers 1 --project=chromium '/tests/e2e/interaction-latency\.spec\.ts$' > $S/spd-1.log 2>&1; echo "alone exit $?"; mkdir -p $S/spdart/ci-chromium-1-of-3; cp test-results/interaction-latency.json $S/spdart/ci-chromium-1-of-3/
+npx playwright test -c zz-local.config.ts --trace off --workers 2 --project=chromium notifs-later interaction-latency-busy saved-pages settings-batch more-offers > $S/spd-2.log 2>&1; echo "beside exit $?"; cp test-results/interaction-latency-busy.json $S/spdart/ci-chromium-1-of-3/
+grep -aE "^ +[0-9]+ (passed|failed|skipped)|✘|latency|notifs" $S/spd-1.log $S/spd-2.log | sed 's/^[^:]*://' | cut -c1-200; node scripts/audit/latency-busy.mjs $S/spdart; mv zz-local.config.ts $S/zz-u4.ts

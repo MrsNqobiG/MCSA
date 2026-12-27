@@ -1,0 +1,2 @@
+import fs from 'node:fs';const g={};for(const l of fs.readFileSync(process.argv[2],'utf8').trim().split('\n')){const p=l.split('|');if(p.length<9){console.log(l);continue}(g[p[5]+' '+p[0]]??=[]).push(p.slice(6).map(Number))}
+for(const k of Object.keys(g).sort()){const a=g[k].sort((x,y)=>x[0]-y[0]),m=a[Math.floor(a.length/2)],z=a.at(-1);console.log(k,'n',a.length,'middle',m[0],'slowest',z[0],'over200',a.filter(x=>x[0]>200).length,'| middle split',m.slice(1).join('/'),'| all',a.map(x=>x[0]).join(' '))}

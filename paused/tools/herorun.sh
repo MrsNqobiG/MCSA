@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/632613733662/scratchpad; d=$1; shift; . $S/count-env.sh; export CI=true AGE_POLICY=18_PLUS CLINICAL_RULES_MODE=demo AI_MODE=synthetic AI_PROVIDER=fake; cd $S/$d; PORT=3301 ORIGIN=http://localhost:3301 node build/index.js > $S/hero.srv 2>&1 & p=$!; sleep 3; cd $S/spd; cp $S/hero.cjs zz-hero.cjs; node zz-hero.cjs "$@"; mv zz-hero.cjs $S/hero.used.cjs; kill -9 $p

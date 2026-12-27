@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/632613733662/scratchpad; cd $S/$1; [ -f zz-local.config.ts ] || cp $S/libtry/zz-local.config.ts .; source <(sed "s/mcsa_b1_browser_test/mcsa_$1lo_browser_test/g" $S/b1-browser-env.sh); export AUDIT_QUEUE_PATH=$S/g81-e.jsonl
+npx playwright test -c zz-local.config.ts --trace off --workers 2 --repeat-each $2 post-offline.spec.ts -g "G81" > $S/g81-$1.log 2>&1; echo "== $1 $(git log -1 --format=%h)"; sed 's/\x1b\[[0-9;]*m//g' $S/g81-$1.log | grep -aE "✘|^ +[0-9]+ (passed|failed)" | cut -c1-170; mv zz-local.config.ts $S/zz-used-g81.ts; git status --short

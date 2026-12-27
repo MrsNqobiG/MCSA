@@ -1,0 +1,1 @@
+ crisis-override i18n-coverage secret-scan token-diff no-raw-html log-scan bundle-budget monitor-boundary extraction-accuracy screen-parity two-queues staff-authz ratchet prefs-local handover-drift ci-pins store-isolation db-grants ai-boundary stpa-trace plan-tracker no-typed-numbers type-ratchet dead-code no-flash security-boundary prelaunch-gates 

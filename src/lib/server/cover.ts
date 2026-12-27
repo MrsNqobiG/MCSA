@@ -1,6 +1,7 @@
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { hasConsent } from './identity';
+import { drop, takenByOther } from './moderation-holds';
 
 /**
  * L977 (the operator, 27 Dec 2026: "Yes, cover it"). The CARE side: a post the review queue has or had can hurt other men, so a moderator may cover
@@ -13,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** the report needs a note; this one says nothing about him */
 const CLOSED = 'With the care queue.';
 
-export type Covered = { ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'not_with_care' | 'not_read_yet' | 'cannot_check' };
+export type Covered = { ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'not_with_care' | 'not_read_yet' | 'cannot_check' | 'own' | 'taken' };
 
 export async function coverFromReport(mod: Moderator, reportId: string): Promise<Covered> {
   if (!STAFF.has(mod.role)) return { ok: false, reason: 'forbidden' };
@@ -21,6 +22,7 @@ export async function coverFromReport(mod: Moderator, reportId: string): Promise
   const about = (await getPool('operational').query(
     `SELECT p.account_id FROM operational.reports q JOIN operational.posts p ON p.id::text = q.target_ref WHERE q.id = $1 AND q.target_kind = 'post' AND q.status = 'open'`, [reportId])).rows[0];
   if (!about) return { ok: false, reason: 'not_found' };
+  if (about.account_id === mod.accountId) return { ok: false, reason: 'own' };
   const agrees = await hasConsent(about.account_id, 'crisis_features'); // he took back his yes: nothing new is written about how he is
   const client = await getPool('operational').connect();
   let postId = '';
@@ -30,13 +32,40 @@ export async function coverFromReport(mod: Moderator, reportId: string): Promise
     const r = (await client.query(
       `UPDATE operational.reports SET status = 'care', decided_by = $2, decided_at = now(), decision_note = $3 WHERE id = $1 AND status = 'open' RETURNING target_ref`, [reportId, mod.accountId, CLOSED])).rows[0];
     const p = r && (await client.query('SELECT id, presort_due FROM operational.posts WHERE id::text = $1 FOR UPDATE', [r.target_ref])).rows[0];
-    const no = !p ? 'not_found' : p.presort_due ? 'not_read_yet' : await careGoesOn(p.id, agrees);
+    const no = !p ? 'not_found' : (await takenByOther(mod.accountId, 'report', reportId, client)) ? 'taken' : p.presort_due ? 'not_read_yet' : await careGoesOn(p.id, agrees);
     if (no) { await client.query('ROLLBACK'); return { ok: false, reason: no }; }
     postId = p.id;
+    await drop('report', reportId, client);
     await client.query('UPDATE operational.posts SET covered_at = COALESCE(covered_at, now()) WHERE id = $1', [postId]);
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   await auditEvent(mod.accountId, 'post.covered', { postId, reportId }); // who and when; never why, never the words
+  return { ok: true };
+}
+
+/** L978: a post that waits for a person (MD-07, MD-27), and that the review queue has. The wait ends, and only he sees it, as from a report. He gets no line: nothing changed for him. */
+export async function coverFromHeld(mod: Moderator, holdId: string): Promise<Covered> {
+  if (!STAFF.has(mod.role)) return { ok: false, reason: 'forbidden' };
+  if (!UUID.test(holdId)) return { ok: false, reason: 'not_found' };
+  const about = (await getPool('operational').query(`SELECT p.account_id FROM operational.post_holds h JOIN operational.posts p ON p.id = h.post_id WHERE h.id = $1 AND h.state = 'waiting' AND p.deleted_at IS NULL`, [holdId])).rows[0];
+  if (!about) return { ok: false, reason: 'not_found' };
+  if (about.account_id === mod.accountId) return { ok: false, reason: 'own' };
+  const agrees = await hasConsent(about.account_id, 'crisis_features'), client = await getPool('operational').connect();
+  let postId = '';
+  try {
+    await client.query('BEGIN');
+    // the post first, as decideHeld does
+    const p = (await client.query('SELECT id, presort_due FROM operational.posts WHERE id = (SELECT post_id FROM operational.post_holds WHERE id = $1) AND deleted_at IS NULL FOR UPDATE', [holdId])).rows[0];
+    const waits = p && (await client.query(`SELECT 1 FROM operational.post_holds WHERE id = $1 AND state = 'waiting'`, [holdId])).rowCount;
+    const no = !waits ? 'not_found' : (await takenByOther(mod.accountId, 'post', holdId, client)) ? 'taken' : p.presort_due ? 'not_read_yet' : await careGoesOn(p.id, agrees);
+    if (no) { await client.query('ROLLBACK'); return { ok: false, reason: no }; }
+    postId = p.id;
+    await drop('post', holdId, client);
+    await client.query(`UPDATE operational.post_holds SET state = 'approved', decided_by = $2, decided_at = now() WHERE id = $1`, [holdId, mod.accountId]);
+    await client.query('UPDATE operational.posts SET hidden = false, covered_at = COALESCE(covered_at, now()) WHERE id = $1', [postId]);
+    await client.query('COMMIT');
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+  await auditEvent(mod.accountId, 'post.covered', { postId, holdId });
   return { ok: true };
 }
 
@@ -74,7 +103,9 @@ export async function coveredPosts(limit = 50): Promise<{ id: string; handle: st
 /** what the moderator reads when it could not be covered. ⟦COPY-UNREVIEWED⟧ */
 export const NOT_COVERED: Record<Exclude<Covered, { ok: true }>['reason'], string> = {
   forbidden: 'Moderator role needed.',
-  not_found: 'That report is no longer open. Another moderator may have just covered the post.',
+  not_found: 'That is not waiting any more. Another moderator may have just covered the post.',
+  own: 'This is about you, so a different moderator decides. Nothing changed.',
+  taken: 'Another moderator is reading this one now. Nothing changed.',
   not_with_care: 'This post is not with the review queue, so it is decided like any other: keep it, or remove it with a rule.',
   not_read_yet: 'The word list has not been through this post yet. Nothing was done. Try again in a minute.',
   cannot_check: "MCSA can't reach the review queue right now, so nothing was done. The report stays open. Try again in a moment."

@@ -47,5 +47,7 @@ export async function decideWord(me: Staff, id: string, decision: 'keep' | 'remo
   if (!(await fileReport(me.accountId, { kind: 'post', ref: id, roomId: w.room_id, reason })).ok) return { ok: false, reason: 'gone' };
   const mine = (await getPool('operational').query(`SELECT id FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'post' AND target_ref = $2 AND status = 'open' ORDER BY created_at DESC LIMIT 1`, [me.accountId, id])).rows[0];
   const r = mine ? await decideReport(me, mine.id, 'removed', reason, ruling) : { ok: false as const, reason: 'not_found' as const };
+  if (!r.ok && r.reason === 'review_queue') return { ok: false, reason: 'review' }; // L978: flagged between the two questions
+  if (!r.ok && r.reason === 'cannot_check') throw new Error('review queue away');
   return r.ok ? r : { ok: false, reason: r.reason === 'bad_request' || r.reason === 'own' || r.reason === 'forbidden' ? r.reason : 'gone' }; // his report stays in the queue for the others
 }

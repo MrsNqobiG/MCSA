@@ -5,6 +5,7 @@ import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
 import { lines, notifyIn } from './notifications';
 import { MODERATORS } from './reports';
+import { mayLandOnHim } from './leave-distress';
 
 /**
  * F200 (MD-10) — a ban. A moderator asks, one admin agrees, and he gets one second look, answered by an admin who did not agree to it
@@ -14,7 +15,7 @@ import { MODERATORS } from './reports';
  */
 export const NOTE_MOST = 300, LOOK_MOST = 600;
 type Me = { accountId: string; role: string };
-type Why = 'forbidden' | 'bad_request' | 'not_found' | 'already' | 'staff' | 'own' | 'gone';
+type Why = 'forbidden' | 'bad_request' | 'not_found' | 'already' | 'staff' | 'own' | 'gone' | 'review_queue' | 'cannot_check';
 export type Answer = { ok: true } | { ok: false; reason: Why };
 const no = (reason: Why): { ok: false; reason: Why } => ({ ok: false, reason });
 const HOLDS = `b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now())`;
@@ -53,6 +54,11 @@ const stillStaff = async (c: PoolClient, me: Me, roles: string[]) => roles.inclu
 /** in the caller's own step (L961) */
 const tellAdmins = async (c: PoolClient, line: string, why: 'banAsked' | 'banLook', but: (string | null)[]) =>
   notifyIn(c, (await c.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL AND NOT (id = ANY($1::uuid[]))`, [but.filter(Boolean)])).rows.map((r) => r.id), 'System', line, null, why);
+/** L978: a ban that came from a report on a post: may it land on him? Asked again when the admin agrees, because the post can be flagged in between. */
+const mayBan = async (c: PoolClient, reportId: string | null): Promise<'yes' | 'review_queue' | 'cannot_check'> => {
+  const ref = reportId && (await c.query(`SELECT target_ref FROM operational.reports WHERE id::text = $1 AND target_kind = 'post'`, [reportId])).rows[0]?.target_ref;
+  return ref ? mayLandOnHim(c, ref) : 'yes';
+};
 /** The man a ban is about, held before the ban itself: his account going at this moment waits for us or we for it, and neither stops the other (L961). */
 const holdHim = (c: PoolClient, id: string) => c.query('SELECT 1 FROM operational.accounts WHERE id = (SELECT account_id FROM operational.bans WHERE id = $1) FOR KEY SHARE', [id]);
 
@@ -66,6 +72,7 @@ export async function askBan(me: Me, man: string, input: { rule: string; toHim?:
     const him = (await c.query('SELECT role FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NULL FOR UPDATE', [man])).rows[0];
     if (!him) return no('not_found');
     if (him.role !== 'member') return no('staff');
+    const may = await mayBan(c, reportId); if (may !== 'yes') return no(may);
     await c.query(`UPDATE operational.bans SET lifted_at = until_at WHERE account_id = $1 AND outcome = 'agreed' AND lifted_at IS NULL AND until_at <= now()`, [man]); // one that ran out makes room
     const r = await c.query(`INSERT INTO operational.bans (account_id, reason, to_him, staff_note, asked_by, derived_from) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING id`, [man, rule.words, toHim, note, me.accountId, reportId]);
     if (!r.rowCount) return no('already');
@@ -81,10 +88,11 @@ export async function decideBan(me: Me, id: string, agree: boolean, note: string
   const why = text(note, NOTE_MOST); if (!agree && !why) return no('bad_request');
   const got = await locked(async (c) => {
     if (!(await stillStaff(c, me, ['admin']))) return no('forbidden');
-    const b = (await c.query(`SELECT b.account_id, b.asked_by, a.role FROM operational.bans b JOIN operational.accounts a ON a.id = b.account_id WHERE b.id = $1 AND b.outcome IS NULL AND a.deletion_requested_at IS NULL FOR UPDATE OF a, b`, [id])).rows[0];
+    const b = (await c.query(`SELECT b.account_id, b.asked_by, b.derived_from, a.role FROM operational.bans b JOIN operational.accounts a ON a.id = b.account_id WHERE b.id = $1 AND b.outcome IS NULL AND a.deletion_requested_at IS NULL FOR UPDATE OF a, b`, [id])).rows[0];
     if (!b) return no('gone');
     if (b.asked_by === me.accountId || b.account_id === me.accountId) return no('own');
     if (agree && b.role !== 'member') return no('staff');
+    if (agree) { const may = await mayBan(c, b.derived_from); if (may !== 'yes') return no(may); }
     await c.query('UPDATE operational.bans SET outcome = $2, decided_by = $3, decided_at = now(), decision_note = $4 WHERE id = $1', [id, agree ? 'agreed' : 'refused', me.accountId, why]);
     if (agree) await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [b.account_id]);
     if (agree) await notifyIn(c, [b.account_id], 'System', lines.banned(), null, 'ban');

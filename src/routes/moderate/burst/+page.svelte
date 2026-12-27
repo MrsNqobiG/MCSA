@@ -30,7 +30,7 @@
     {#each data.found as b, i (b.key)}
       <section aria-labelledby="f-{b.key}" data-burst="found">
         <h3 id="f-{b.key}">Burst {i + 1}: {n(b.posts.length, 'post', 'posts')} by {n(b.men, 'man', 'men')}</h3>
-        <p>In {b.rooms.join(', ')}.{#if b.own} One of them is yours: a different moderator decides that one.{/if}</p>
+        <p>In {b.rooms.join(', ')}.{#if b.own} One of them is yours: a different moderator decides that one.{/if}{#if b.care} The review queue has {n(b.care, 'post', 'posts')} of these: a person looks after {b.care === 1 ? 'that man' : 'those men'} first, so "Hold all" leaves {b.care === 1 ? 'it' : 'them'} up.{/if}</p>
         <p class="words">{b.words}</p>
         <form method="POST" action="?/hold&why={encodeURIComponent(data.why)}"><input type="hidden" name="id" value={b.key} /><button aria-label="Hold all: burst {i + 1}">Hold all</button></form>
         <p>Holding hides them until you decide. The men who wrote them still see them, and are told.</p>
@@ -47,18 +47,20 @@
           {#each b.posts as p, k (p.id)}
             <li>{@render his(p)}
               <form method="POST" action="?/release&why={encodeURIComponent(data.why)}"><input type="hidden" name="holdId" value={p.holdId} /><input type="hidden" name="seen" value={p.seen} /><button class="ghost" aria-label="Let it through: post {k + 1} of held {i + 1}">Let it through</button></form>
+              {#if p.care}<p><strong>This is with the review queue.</strong> The man may not be okay, so it can't be removed with a rule. If it could hurt other men, cover it.</p><form method="POST" action="?/cover&why={encodeURIComponent(data.why)}"><input type="hidden" name="holdId" value={p.holdId} /><button class="ghost" aria-label="Cover it for now: post {k + 1} of held {i + 1}">Cover it for now</button></form>{/if}
             </li>
           {/each}
         </ul>
-        {#if b.posts.length}
+        {@const rest = b.posts.filter((p) => !p.care)}
+        {#if rest.length}
           <details open={kept.burst === b.id}>
             <summary>Remove all of held {i + 1}</summary>
             <form method="POST" action="?/remove&why={encodeURIComponent(data.why)}">
               <input type="hidden" name="burst" value={b.id} />
-              {#each b.posts as p (p.id)}<input type="hidden" name="holdId" value={p.holdId} /><input type="hidden" name="seen" value={p.seen} />{/each}
+              {#each rest as p (p.id)}<input type="hidden" name="holdId" value={p.holdId} /><input type="hidden" name="seen" value={p.seen} />{/each}
               <label>The rule they broke <select name="rule" value={kept.burst === b.id ? kept.rule : ''}><option value="">Pick a rule</option>{#each mod.rules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}</select></label>
               <label>A line to each man (he reads this) <textarea name="toHim" rows="2" maxlength="300" value={kept.burst === b.id ? kept.toHim : ''}></textarea></label>
-              <label class="tick"><input type="checkbox" name="sure" value="yes" /> I have read them. Remove {n(b.posts.length, 'post', 'posts')}.</label>
+              <label class="tick"><input type="checkbox" name="sure" value="yes" /> I have read them. Remove {n(rest.length, 'post', 'posts')}.</label>
               <button aria-label="Remove all: held {i + 1}">Remove all</button>
             </form>
           </details>

@@ -37,7 +37,11 @@
           <input type="hidden" name="id" value={h.id} /><input type="hidden" name="seen" value={h.seen} />
           <button name="decision" value="approved" aria-label="Let it through: number {i + 1}">Let it through</button>
         </form>
-        <details open={kept.id === h.id && kept.decision === 'removed'}>
+        {#if h.care}
+          <!-- L978 -->
+          <p><strong>This is with the review queue.</strong> The man may not be okay, so it can't be removed with a rule. If it could hurt other men, cover it: only he sees it then, with the help numbers. Nothing is held against him.</p>
+          <form method="POST" action="?/cover&why={encodeURIComponent(data.why)}"><input type="hidden" name="id" value={h.id} /><button class="ghost" aria-label="Cover it for now: number {i + 1}">Cover it for now</button></form>
+        {:else}<details open={kept.id === h.id && kept.decision === 'removed'}>
           <summary>Remove number {i + 1}</summary>
           <form method="POST" action="?/decide&why={encodeURIComponent(data.why)}">
             <input type="hidden" name="id" value={h.id} /><input type="hidden" name="seen" value={h.seen} />
@@ -45,7 +49,7 @@
             <label>A line to him (he reads this) <textarea name="toHim" rows="2" maxlength="300" value={kept.id === h.id ? kept.toHim : ''}></textarea></label>
             <button name="decision" value="removed" aria-label="Remove it: number {i + 1}">Remove it</button>
           </form>
-        </details>
+        </details>{/if}
       </article>
     {/each}
     {#if data.more}<p>{data.more} more waiting. They show here as you decide these.</p>{/if}

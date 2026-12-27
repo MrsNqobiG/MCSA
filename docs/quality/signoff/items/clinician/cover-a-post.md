@@ -31,3 +31,10 @@ Cover too easily, and a man who asked for help finds that nobody answers him, an
 | When should it be uncovered, and by whom? (Now: any moderator or admin, at any time) | | | |
 | The words he reads | | | |
 | Should he be told at once, or only when he opens the app? (Now: only when he opens it) | | | |
+
+## Added on the moderator branch (L978, 27 Dec 2026)
+The same cover is now offered on a held post and on a post in a held burst that the review queue has. He gets no line about it: he sees the note above beside his own post. When a moderator presses "Hold all" on a burst, such a post stays up, so other men can still read it until a moderator covers it.
+
+**Question:** is it right that it stays up until a person covers it?
+
+Yes / Change / No, name, date:

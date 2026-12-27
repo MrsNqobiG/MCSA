@@ -242,6 +242,6 @@ export async function decidedReports(
 export async function decidedRooms(me: { role: string }): Promise<{ id: string; name: string }[]> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
   return (await getPool('operational').query(
-    `SELECT o.id, o.name FROM operational.rooms o WHERE EXISTS (SELECT 1 FROM operational.reports r JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref WHERE r.status <> 'open' AND p.room_id = o.id)
+    `SELECT o.id, o.name FROM operational.rooms o WHERE EXISTS (SELECT 1 FROM operational.reports r JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref WHERE r.status IN ('kept', 'removed') AND p.room_id = o.id)
         OR EXISTS (SELECT 1 FROM operational.staff_notices n WHERE n.room_id = o.id AND n.derived_from IS NOT NULL) ORDER BY o.name`)).rows;
 }

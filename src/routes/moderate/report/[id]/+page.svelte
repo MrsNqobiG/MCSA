@@ -83,6 +83,13 @@
     {/if}
 
     {#if r.mine}<p class="box">This is about you, so a different moderator decides.</p>
+    {:else if r.care}
+      <!-- L978 -->
+      <h2>With the review queue</h2>
+      <p>The man may not be okay, and a person looks after him first. So he can't be warned, paused or banned for this, and it can't be removed with a rule.</p>
+      <p>If it could hurt other men, cover it: only he sees it then, with the help numbers. Nothing is held against him, and this report is closed.</p>
+      <form method="POST" action="?why={encodeURIComponent(data.why)}&/cover" class="fields"><button>Cover it for now</button></form>
+    {:else if r.care === null}<p class="box">MCSA can't see right now if this post is with the review queue, so a warning, a pause and a ban are not offered. Open this page again in a moment.</p>
     {:else if r.canWarn}
       <h2>Keep it up, but say something</h2>
       <p>His {r.canWarn.what} stays. He reads the rule's words, then your line. He can ask for a second look, and Help stays open to him. He never sees who decided, or your note.</p>
@@ -108,7 +115,7 @@
     {:else if r.canBan === 'staff'}<p>He works here, so he can't be banned. An admin takes his role away first.</p>{/if}
   {/if}
   <a class="back" href="/moderate/bans">Bans</a>
-  <a class="back" href={r ? `${data.back}#report-${r.id}` : data.back}>{r ? 'Keep or remove it, on the reports page' : 'Back to the reports'}</a>
+  <a class="back" href={r ? `${data.back}#report-${r.id}` : data.back}>{r ? (r.care ? 'Keep it as it is, on the reports page' : 'Keep or remove it, on the reports page') : 'Back to the reports'}</a>
 </main>
 
 <style>

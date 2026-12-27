@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A real post that is still there, decided lately by another, about neither of them, and not looked at again yet. $1: the one who would read it. */
 const FIT = `FROM operational.reports r JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref AND p.deleted_at IS NULL AND NOT p.is_demo JOIN operational.accounts a ON a.id = p.account_id AND a.deletion_requested_at IS NULL
   JOIN operational.rooms o ON o.id = p.room_id
-  WHERE r.status <> 'open' AND r.decided_at > now() - make_interval(days => ${DAYS_BACK}) AND r.decided_by <> $1 AND p.account_id <> $1 AND r.reporter_account_id <> $1 AND p.visibility <> 'trusted'
+  WHERE r.status IN ('kept', 'removed') AND r.decided_at > now() - make_interval(days => ${DAYS_BACK}) AND r.decided_by <> $1 AND p.account_id <> $1 AND r.reporter_account_id <> $1 AND p.visibility <> 'trusted'
     AND NOT EXISTS (SELECT 1 FROM operational.look_agains l WHERE l.report_id = r.id)`;
 /** the words as they stood when it was decided, not as he changed them after */
 const THEN = `COALESCE((SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id AND e.edited_at > r.decided_at ORDER BY e.edited_at, e.id LIMIT 1), p.body)`;

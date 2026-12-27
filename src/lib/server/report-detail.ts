@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { withReviewQueue } from './heavy-words';
 import { MODERATORS, type Decision, type TargetKind } from './reports';
 import type { Notice } from './notices';
 import { rulesAndPins } from './fireside-community';
@@ -23,6 +24,8 @@ export interface ReportDetail {
   told: { kind: Notice['kind']; room: string | null; at: string; reason: string; undone: boolean }[] | null;
   /** the one reading it is the one it is about: he does not decide it */
   mine: boolean;
+  /** L978: the review queue has this post, so nothing here may land on him: it can be covered. Null: that can't be seen right now, and then too nothing is offered */
+  care: boolean | null;
   /** F200: a ban can be asked for: 'yes', or why not. Null: no such man, or a demo */
   canBan: 'yes' | 'asked' | 'banned' | 'staff' | null;
   /** he can be warned while it stays up: a post or shoutout that is still there. `room`: where he could be paused */
@@ -53,7 +56,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   const same = [r.target_kind, r.target_ref];
   const [earlier, others, post] = await Promise.all([
     op.query(`SELECT r.status, r.decided_at, r.decision_note, a.handle FROM operational.reports r LEFT JOIN operational.accounts a ON a.id = r.decided_by
-               WHERE r.status <> 'open' AND r.target_kind = $1 AND lower(r.target_ref) = lower($2) ORDER BY r.decided_at DESC LIMIT 20`, same),
+               WHERE r.status IN ('kept', 'removed') AND r.target_kind = $1 AND lower(r.target_ref) = lower($2) ORDER BY r.decided_at DESC LIMIT 20`, same),
     op.query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open' AND target_kind = $1 AND lower(target_ref) = lower($2) AND id <> $3`, [...same, id]),
     r.target_kind !== 'post' ? null : op.query(`SELECT p.*, a.handle FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id WHERE p.id::text = $1 AND p.deleted_at IS NULL`, [r.target_ref])
   ]);
@@ -64,9 +67,11 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   const told = man && (await op.query(`SELECT n.kind, n.created_at, n.reason, n.undone_at, o.name AS room FROM operational.staff_notices n LEFT JOIN operational.rooms o ON o.id = n.room_id WHERE n.account_id = $1 ORDER BY n.created_at DESC LIMIT 20`, [man])).rows
     .map((n) => ({ kind: n.kind, room: n.room, at: n.created_at.toISOString(), reason: n.reason, undone: !!n.undone_at }));
   const b = man && man !== me.accountId && !r.is_demo_target ? (await op.query(`SELECT a.role, (SELECT b.outcome IS NULL FROM operational.bans b WHERE b.account_id = a.id AND (b.outcome IS NULL OR (b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now()))) LIMIT 1) AS waits FROM operational.accounts a WHERE a.id = $1 AND a.deletion_requested_at IS NULL`, [man])).rows[0] : null;
+  const care = p ? await withReviewQueue([p.id]).then((has) => has.size > 0 || p.presort_due, () => null) : false;
   const base = {
+    care,
     pro: b?.role === 'expert',
-    canBan: (!b ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
+    canBan: (!b || care !== false ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
     canWarn: shout && !shout.removed ? { what: 'shoutout' as const, room: null } : null as ReportDetail['canWarn'],
     earlier: earlier.rows.map((e) => ({ decision: e.status, at: e.decided_at.toISOString(), by: e.handle, note: e.decision_note })) };
   if (!p) return { report: { ...base, post: null, gone: r.target_kind === 'post', answers: null, replies: [], more: false, room: null }, subjects, reporter: r.reporter };
@@ -88,7 +93,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   subjects.push(...near.map((t) => t.account_id as string));
   const line = (t: { handle: string; body: string; created_at: Date }, reported = false): ThreadLine => ({ handle: t.handle, body: t.body, at: t.created_at.toISOString(), reported });
   return {
-    report: { ...base, gone: false, canWarn: p.hidden || p.is_demo ? null : { what: p.parent_id ? 'reply' : 'post', room: room.rows[0]?.name ?? null },
+    report: { ...base, gone: false, canWarn: p.hidden || p.is_demo || care !== false ? null : { what: p.parent_id ? 'reply' : 'post', room: room.rows[0]?.name ?? null },
       post: { handle: p.handle, body: p.body, at: p.created_at.toISOString(), editedAt: p.edited_at?.toISOString() ?? null, hidden: p.hidden, before: edits.rows.map((e) => ({ body: e.old_body, at: e.edited_at.toISOString() })) },
       answers: up ? (hiddenUp ? 'trusted' : line(up)) : null,
       replies: near.map((t) => line(t, t.id === p.id)), more: thread.rows.length > THREAD_MOST,

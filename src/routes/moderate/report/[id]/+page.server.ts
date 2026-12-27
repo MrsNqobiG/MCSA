@@ -7,6 +7,8 @@ import { askBan } from '$lib/server/bans';
 import { manOfReport, reportDetail } from '$lib/server/report-detail';
 import { WHAT_MOST, askHisSide, hisSide } from '$lib/server/report-account';
 import { giveBack, take, takenByOther } from '$lib/server/moderation-holds';
+import { LEFT_ALONE_HERE } from '$lib/server/leave-distress';
+import { coverFromReport, NOT_COVERED } from '$lib/server/cover';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -38,6 +40,7 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
   try { return { why, back, down: false, report: got.report, whatMost: WHAT_MOST, side: got.report.pro ? await hisSide(got.report.id) : null, until, taken: null }; } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
 };
 const SAY = {
+  ...LEFT_ALONE_HERE,
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is about you, so a different moderator decides. Nothing changed.',
   not_found: 'Somebody decided this report already. Nothing changed.', taken: 'Another moderator is reading this one now. Nothing changed.',
   bad_request: 'Pick what happens and the rule, and write your note. "Another rule" also needs a line to him. Nothing changed.'
@@ -46,6 +49,7 @@ const Step = z.object({ step: z.string().regex(/^(warn|[1-9]\d{0,3})$/), rule: z
 /** MD-10, MD-11 (F194): it stays up, and he is warned or paused in this one room. The report is closed with it. */
 const Ban = z.object({ rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
 const NO_BAN = {
+  ...LEFT_ALONE_HERE,
   forbidden: SAY.forbidden, own: SAY.own, bad_request: SAY.bad_request, staff: 'He works here. An admin takes his role away first. Nothing was asked.', already: 'Somebody has asked for this already, or he is banned now. Nothing was asked.',
   not_found: 'This report was decided already, or his account is gone. Nothing was asked.', gone: SAY.not_found
 };
@@ -73,6 +77,12 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { kept, message: SAY.bad_request });
     let r; try { if (await takenByOther(me.accountId, 'report', params.id)) return fail(409, { kept, message: SAY.taken }); const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'We can\'t tell if that was saved. Look at "Bans" before you try again.' }); }
     return r.ok ? { asked: 'Asked. One admin decides. Nothing has changed for him yet, and this report is still open.' } : fail(r.reason === 'forbidden' ? 403 : 409, { kept, message: NO_BAN[r.reason] });
+  },
+  /** L978: with the review queue: no warning, no pause, no ban. Only he sees it, and the care goes on */
+  cover: async ({ locals, params }) => {
+    const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
+    let r; try { r = await coverFromReport(me, params.id); } catch { return fail(503, { message: 'MCSA could not save that. Open this report again to see if it went through.' }); }
+    return r.ok ? { done: 'Covered. Only he sees it now, with the help numbers. Nothing is held against him, and this report is closed.' } : fail(r.reason === 'forbidden' ? 403 : r.reason === 'cannot_check' ? 503 : 409, { message: NOT_COVERED[r.reason] });
   },
   step: async ({ locals, params, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').slice(0, 400);

@@ -5,6 +5,8 @@ import { requireStaff } from '$lib/server/authz';
 import { MODERATORS } from '$lib/server/reports';
 import { decideHeld } from '$lib/server/post-holds';
 import { findBursts, heldBursts, holdBurst, removeBurst } from '$lib/server/spam-burst';
+import { coverFromHeld, NOT_COVERED } from '$lib/server/cover';
+import { LEFT_ALONE_HERE } from '$lib/server/leave-distress';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -28,6 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 const DOWN = 'MCSA could not save that. Open this page again to see if it went through.';
 const SAY = {
+  ...LEFT_ALONE_HERE,
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is your own post, so a different moderator decides. Nothing changed.',
   gone: 'That is not there any more. Somebody else held or decided it, or it was deleted. Nothing changed.', changed: 'He changed his words since you opened this page. Read them again below. Nothing changed.',
   taken: 'Another moderator is reading this one now. Nothing changed.',
@@ -42,7 +45,13 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { message: SAY.gone });
     let r; try { r = await holdBurst(me, p.data.id); } catch { return fail(503, { message: DOWN }); }
     if (!r.ok) return fail(r.reason === 'forbidden' ? 403 : 409, { message: SAY[r.reason] });
-    return { done: `Held: ${posts(r.held)}. Only the men who wrote them can see them now. Each man is told.` };
+    return { done: `Held: ${posts(r.held)}. Only the men who wrote them can see them now. Each man is told.${r.care ? ` Left up: ${posts(r.care)}, because the review queue has ${r.care === 1 ? 'it' : 'them'}.` : ''}` };
+  },
+  /** L978 */
+  cover: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role'), p = Post.safeParse({ id: (await request.formData()).get('holdId') }); if (!p.success) return fail(400, { message: SAY.gone });
+    let r; try { r = await coverFromHeld(me, p.data.id); } catch { return fail(503, { message: DOWN }); }
+    return r.ok ? { done: 'Covered. Only he sees it now, with the help numbers. Nothing is held against him.' } : fail(r.reason === 'forbidden' ? 403 : r.reason === 'cannot_check' ? 503 : 409, { message: NOT_COVERED[r.reason] });
   },
   release: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role'), f = await request.formData(), p = One.safeParse({ holdId: f.get('holdId'), seen: f.get('seen') });
@@ -58,6 +67,6 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { kept, message: SAY.bad_request });
     let r; try { r = await removeBurst(me, p.data.posts, { rule: p.data.rule, toHim: p.data.toHim }); } catch { return fail(503, { kept, message: 'MCSA stopped part of the way. The ones still below are not removed. Open this page again.' }); }
     if (!r.ok) return fail(r.reason === 'forbidden' ? 403 : 400, { kept, message: SAY[r.reason] });
-    return { done: [`Removed: ${posts(r.removed)}. Each man is told why, and can ask for a second look.`, r.changed && `Not removed: ${posts(r.changed)}. The words changed since you read them, so read them again below.`, r.taken && `Not removed: ${posts(r.taken)}. Another moderator is reading ${r.taken === 1 ? 'it' : 'them'} now.`, r.gone && `Already decided or deleted: ${posts(r.gone)}.`].filter(Boolean).join(' ') };
+    return { done: [`Removed: ${posts(r.removed)}. Each man is told why, and can ask for a second look.`, r.changed && `Not removed: ${posts(r.changed)}. The words changed since you read them, so read them again below.`, r.taken && `Not removed: ${posts(r.taken)}. Another moderator is reading ${r.taken === 1 ? 'it' : 'them'} now.`, r.care && `Not removed: ${posts(r.care)}. The review queue has ${r.care === 1 ? 'it' : 'them'}, so a person looks after the man first.`, r.unsure && `Not removed: ${posts(r.unsure)}. MCSA can't see right now if the review queue has ${r.unsure === 1 ? 'it' : 'them'}.`, r.gone && `Already decided or deleted: ${posts(r.gone)}.`].filter(Boolean).join(' ') };
   }
 };

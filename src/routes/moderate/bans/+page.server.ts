@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { MODERATORS } from '$lib/server/reports';
 import { NOTE_MOST, answerBanLook, bansFor, decideBan, liftBan, withdrawBan, type Answer } from '$lib/server/bans';
+import { LEFT_ALONE_HERE } from '$lib/server/leave-distress';
 import { recordStaffRead } from '$lib/server/staff-read';
 
 // plain page: the app's own code is not loaded here
@@ -22,6 +23,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 };
 const Id = z.object({ id: z.uuid() }), No = Id.extend({ note: z.string().trim().min(1).max(NOTE_MOST) }), Look = No.extend({ outcome: z.enum(['stays', 'lifted']) });
 const SAY: Record<Extract<Answer, { ok: false }>['reason'], string> = {
+  ...LEFT_ALONE_HERE, review_queue: 'The post this came from is with the review queue: the man may not be okay, and a person looks after him first. So he can\'t be banned for it. Say no here. Nothing changed.',
   forbidden: 'Only an admin can do that. Nothing changed.', bad_request: 'Write why first. Nothing changed.', not_found: 'That is not here any more. Nothing changed.', already: 'That was asked already. Nothing changed.',
   staff: 'He works here now, so he can\'t be banned. Take his role away first. Nothing changed.', own: 'You can\'t decide this one. A different admin must. Nothing changed.',
   gone: 'That was decided, taken back or ended already. Nothing changed.'

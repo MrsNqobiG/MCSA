@@ -5,6 +5,8 @@ import { requireStaff } from '$lib/server/authz';
 import { MODERATORS } from '$lib/server/reports';
 import { decideHeld, heldPosts } from '$lib/server/post-holds';
 import { giveBack, take } from '$lib/server/moderation-holds';
+import { coverFromHeld, NOT_COVERED } from '$lib/server/cover';
+import { LEFT_ALONE_HERE } from '$lib/server/leave-distress';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -27,11 +29,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   } catch { return none; }
 };
 const SAY = {
+  ...LEFT_ALONE_HERE,
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is your own post, so a different moderator decides. Nothing changed.',
   gone: 'This post is not waiting any more. Someone decided it, or he deleted it. Nothing changed.', changed: 'He changed his words since you opened this page. Read them again below. Nothing changed.',
   taken: 'Another moderator is reading this one now. Nothing changed.',
   bad_request: 'To remove it, pick a rule. "Another rule" also needs a line to him. Nothing changed.'
 };
+const COVERED = 'Covered. Only he sees it now, with the help numbers. Nothing is held against him, and the review queue looks after him.';
 const Id = z.object({ id: z.string().uuid() });
 const Pick = z.object({ id: z.string().uuid(), seen: z.string().max(60), decision: z.enum(['approved', 'removed']), rule: z.string().max(40), toHim: z.string().max(300) });
 export const actions: Actions = {
@@ -45,6 +49,12 @@ export const actions: Actions = {
     const me = requireStaff(locals, MODS, 'moderator role'), p = Id.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(409, { message: SAY.gone });
     try { await giveBack(me.accountId, 'post', p.data.id); } catch { return fail(503, { message: 'MCSA could not save that. It goes back by itself when the time runs out.' }); }
     return { done: 'You gave it back. Another moderator can take it.' };
+  },
+  /** L978: with the review queue, so no rule lands on him: only he sees it, and the care goes on */
+  cover: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role'), p = Id.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(409, { message: SAY.gone });
+    let r; try { r = await coverFromHeld(me, p.data.id); } catch { return fail(503, { message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
+    return r.ok ? { done: COVERED } : fail(r.reason === 'forbidden' ? 403 : r.reason === 'cannot_check' ? 503 : 409, { message: NOT_COVERED[r.reason] });
   },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role'), f = await request.formData();

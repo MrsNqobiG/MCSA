@@ -3,6 +3,8 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { MODERATORS } from './reports';
 import { decideHeld, tellHeld } from './post-holds';
+import { leaveAlone } from './leave-distress';
+import { withReviewQueue } from './heavy-words';
 
 /**
  * F207 (MD-27) — many posts that say almost the same thing. The app counts and points them out; it holds nothing by itself. One press by a
@@ -12,7 +14,7 @@ import { decideHeld, tellHeld } from './post-holds';
 type Staff = { accountId: string; role: string };
 interface Row { id: string; account_id: string; handle: string; room: string; body: string; reply: boolean; created_at: Date }
 export interface BurstPost { id: string; author: string; handle: string; room: string; words: string; reply: boolean; at: string }
-export interface Found { key: string; posts: BurstPost[]; men: number; rooms: string[]; words: string; own: number }
+export interface Found { key: string; posts: BurstPost[]; men: number; rooms: string[]; words: string; own: number; /** L978: with the review queue, so left up */ care: number }
 
 /** every run of three words, with the case, the marks, the numbers and the web links' own letters taken out: those are what a spammer changes */
 export function runs(body: string): Set<string> {
@@ -49,25 +51,29 @@ async function lately(): Promise<Row[]> {
 /** The bursts that are up now, the largest first. A moderator's own posts are counted but left for somebody else. */
 export async function findBursts(me: Staff): Promise<Found[]> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
-  return groups(await lately()).map((g) => {
+  const all = groups(await lately()), has = await withReviewQueue(all.flat().map((r) => r.id)).catch(() => new Set<string>()); // L978: if it can't tell, the press is checked anyway
+  return all.map((g) => {
     const his = g.filter((r) => r.account_id === me.accountId).length, others = g.filter((r) => r.account_id !== me.accountId).map(shape);
-    return { key: g[0].id, posts: others, men: new Set(others.map((p) => p.author)).size, rooms: [...new Set(others.map((p) => p.room))], words: g[0].body, own: his };
+    return { key: g[0].id, posts: others, men: new Set(others.map((p) => p.author)).size, rooms: [...new Set(others.map((p) => p.room))], words: g[0].body, own: his, care: others.filter((p) => has.has(p.id)).length };
   }).filter((g) => g.posts.length).sort((a, b) => b.posts.length - a.posts.length);
 }
 
 /** One press: everything in the burst that holds this post waits for a person, the ones that came in since he opened the page too. */
-export async function holdBurst(me: Staff, postId: string): Promise<{ ok: true; held: number; burstId: string } | { ok: false; reason: 'forbidden' | 'gone' }> {
+export async function holdBurst(me: Staff, postId: string): Promise<{ ok: true; held: number; care: number; burstId: string } | { ok: false; reason: 'forbidden' | 'gone' | 'review_queue' | 'cannot_check' }> {
   if (!MODERATORS.has(me.role)) return { ok: false, reason: 'forbidden' };
   const mine = groups(await lately()).find((g) => g.some((p) => p.id === postId))?.filter((p) => p.account_id !== me.accountId) ?? [];
   if (!mine.length) return { ok: false, reason: 'gone' };
   const client = await getPool('operational').connect();
-  let held: { id: string; account_id: string }[] = [], burstId = '';
+  let held: { id: string; account_id: string }[] = [], burstId = '', care = 0;
   try {
     await client.query('BEGIN');
     // locked in one order, as every other writer locks one post at a time: words changed since they were compared are left alone
     held = (await client.query(
       `SELECT p.id, p.account_id FROM operational.posts p JOIN unnest($1::uuid[], $2::text[]) AS c(id, body) ON c.id = p.id
         WHERE NOT p.hidden AND p.deleted_at IS NULL AND p.body = c.body ORDER BY p.id FOR UPDATE OF p`, [mine.map((p) => p.id), mine.map((p) => p.body)])).rows;
+    const left = await leaveAlone(client, held.map((p) => p.id)); // L978: a post the review queue has is not hidden as spam
+    if (left === 'cannot_check') { await client.query('ROLLBACK'); return { ok: false, reason: left }; }
+    care = left.size; held = held.filter((p) => !left.has(p.id));
     if (held.length) {
       burstId = (await client.query(`INSERT INTO operational.spam_bursts (held_by) VALUES ($1) RETURNING id`, [me.accountId])).rows[0].id;
       const ids = held.map((p) => p.id);
@@ -76,14 +82,14 @@ export async function holdBurst(me: Staff, postId: string): Promise<{ ok: true; 
     }
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
-  if (!held.length) return { ok: false, reason: 'gone' };
+  if (!held.length) return { ok: false, reason: care ? 'review_queue' : 'gone' };
   await auditEvent(me.accountId, 'burst.held', { burstId, posts: held.length }); // how many, never whose or what
   const told = new Set<string>();
   for (const p of held) if (!told.has(p.account_id)) { told.add(p.account_id); void tellHeld(p.account_id, p.id); } // one line a man, not one a post
-  return { ok: true, held: held.length, burstId };
+  return { ok: true, held: held.length, care, burstId };
 }
 
-export interface HeldBurst { id: string; at: string; late: boolean; own: number; posts: (BurstPost & { holdId: string; seen: string })[] }
+export interface HeldBurst { id: string; at: string; late: boolean; own: number; posts: (BurstPost & { holdId: string; seen: string; care: boolean })[] }
 /** The bursts somebody held that still have posts waiting, the oldest first. */
 export async function heldBursts(me: Staff): Promise<HeldBurst[]> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
@@ -91,25 +97,27 @@ export async function heldBursts(me: Staff): Promise<HeldBurst[]> {
     `SELECT b.id AS burst, b.held_at, b.held_at < now() - make_interval(hours => $1) AS late, h.id AS hold, p.id, p.account_id, a.handle, r.name AS room, p.body, p.parent_id IS NOT NULL AS reply, p.created_at, COALESCE(p.edited_at::text, '') AS seen
        FROM operational.spam_bursts b JOIN operational.post_holds h ON h.burst_id = b.id JOIN operational.posts p ON p.id = h.post_id JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE h.state = 'waiting' AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY b.held_at, b.id, p.created_at, p.id LIMIT 1000`, [burst.flagAfterHours]);
-  const all = new Map<string, HeldBurst>();
+  const all = new Map<string, HeldBurst>(), has = await withReviewQueue(rows.map((r) => r.id)).catch(() => new Set<string>());
   for (const r of rows) {
     const b: HeldBurst = all.get(r.burst) ?? { id: r.burst, at: r.held_at.toISOString(), late: r.late, own: 0, posts: [] };
     all.set(r.burst, b);
-    if (r.account_id === me.accountId) b.own++; else b.posts.push({ ...shape(r), holdId: r.hold, seen: r.seen });
+    if (r.account_id === me.accountId) b.own++; else b.posts.push({ ...shape(r), holdId: r.hold, seen: r.seen, care: has.has(r.id) });
   }
   return [...all.values()].filter((b) => b.posts.length || b.own);
 }
 
 /** Removes the ones he read, each as one held post is removed: its own notice and its own second look. Words changed since are left waiting. */
 export async function removeBurst(me: Staff, picked: { holdId: string; seen: string }[], ruling: { rule: string; toHim?: string }):
-  Promise<{ ok: true; removed: number; changed: number; gone: number; taken?: number } | { ok: false; reason: 'forbidden' | 'bad_request' }> {
-  const n: { removed: number; changed: number; gone: number; taken?: number } = { removed: 0, changed: 0, gone: 0 }, told = new Set<string>();
+  Promise<{ ok: true; removed: number; changed: number; gone: number; taken?: number; care?: number; unsure?: number } | { ok: false; reason: 'forbidden' | 'bad_request' }> {
+  const n: { removed: number; changed: number; gone: number; taken?: number; care?: number; unsure?: number } = { removed: 0, changed: 0, gone: 0 }, told = new Set<string>();
   for (const p of picked) {
     const r = await decideHeld(me, p.holdId, 'removed', p.seen, ruling, told);
     if (r.ok) n.removed++;
     else if (r.reason === 'forbidden' || r.reason === 'bad_request') return { ok: false, reason: r.reason };
     else if (r.reason === 'changed') n.changed++;
     else if (r.reason === 'taken') n.taken = (n.taken ?? 0) + 1; // L839
+    else if (r.reason === 'review_queue') n.care = (n.care ?? 0) + 1; // L978
+    else if (r.reason === 'cannot_check') n.unsure = (n.unsure ?? 0) + 1;
     else n.gone++;
   }
   return picked.length ? { ok: true, ...n } : { ok: false, reason: 'bad_request' };

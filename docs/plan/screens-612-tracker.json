@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 170,
-    "partly": 93,
-    "demo": 230,
+    "works": 172,
+    "partly": 92,
+    "demo": 229,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -3256,10 +3256,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "nothing records sync times, so no switch; says what works now"
+      "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium pass 27 Dec 2026, production build)",
+      "note": "L1128: learns on this phone only, off by default; saves the calm tools the hour before while MCSA is open; 3 days and two weeks are stand-ins"
     },
     {
       "code": "ST-18",
@@ -3322,10 +3322,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real /api/me/export; no re-confirm step"
+      "evidence": "/settings/download-data — tests/e2e/passphrase-step.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts, tests/tier1/confirm-himself.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "real /api/me/export after his passphrase (SG3); an undo for a download is a question for the operator"
     },
     {
       "code": "ST-20",

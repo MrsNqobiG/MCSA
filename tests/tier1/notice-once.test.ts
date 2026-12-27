@@ -90,4 +90,28 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
     const x = await asked(); await owner.query('DELETE FROM operational.accounts WHERE id = $1', [x.mod.accountId]);
     expect(await x.b.decideBan(x.admin, x.id, true, '')).toEqual({ ok: true }); expect(await lineFor(x.man.accountId, 'ban')).toBe(1);
   });
+  it('a session the professional calls off: the man is told', async () => { const x = await session('confirmed'); await twice(() => x.bk.callOffBooking(x.pro.accountId, x.id, x.at), x.man.accountId, 'booking'); });
+  it('a session the professional answers: the man is told', async () => { const x = await session('requested'); await twice(() => x.bk.decideBooking(x.pro.accountId, x.id, 'confirmed'), x.man.accountId, 'booking'); });
+  it('a session the man cancels: the professional is told', async () => { const x = await session('confirmed'); await twice(() => x.bk.cancelBooking(x.man.accountId, x.id), x.pro.accountId, 'booking_for_you'); });
+  it('a session that is asked for, moved, offered or taken: the other one is told', async () => {
+    const [x, y, z] = [await session('requested'), await session('requested'), await one()], { bk } = x, slots = async (h: string) => { const a = await bk.availability(h); return a.ok ? a.days.flatMap((d) => d.times.filter((t) => !t.off).map((t) => ({ ...t, day: d.dow }))) : []; };
+    const s = (await slots(x.pro.handle)).slice(-1)[0]; await twice(() => bk.requestBooking(z.accountId, x.pro.handle, { mode: 'Text', day: s.day, time: s.time }), x.pro.accountId, 'booking_for_you'); vi.restoreAllMocks();
+    const m = (await slots(x.pro.handle)).slice(-1)[0]; await twice(() => bk.moveBooking(x.man.accountId, x.id, m), x.pro.accountId, 'booking_for_you'); vi.restoreAllMocks();
+    const o = (await slots(y.pro.handle)).slice(-1)[0]; await twice(() => bk.offerTime(y.pro.accountId, y.id, y.at, o.at), y.man.accountId, 'booking_offer'); vi.restoreAllMocks();
+    await twice(() => bk.acceptOffer(y.man.accountId, y.id, o.at), y.pro.accountId, 'booking_for_you');
+  });
+  it('a session whose line is lost is as it was, and its time too', async () => {
+    const x = await session('confirmed'), failed = failOnce('operational', /INTO operational\.notifications/);
+    expect(await press(() => x.bk.callOffBooking(x.pro.accountId, x.id, x.at))).toEqual({ error: true }); expect(failed()).toBe(1);
+    expect((await owner.query('SELECT status, decided_at, starts_at FROM operational.bookings WHERE id = $1', [x.id])).rows[0]).toEqual({ status: 'confirmed', decided_at: null, starts_at: new Date(x.at) });
+  });
+  it('a man whose account goes while his session is called off stops nothing', async () => {
+    const x = await session('confirmed'), c = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await c.connect();
+    try {
+      await c.query('BEGIN'); await c.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR UPDATE', [x.man.accountId]);
+      const off = press(() => x.bk.callOffBooking(x.pro.accountId, x.id, x.at)); await new Promise((r) => setTimeout(r, 300));
+      await c.query('DELETE FROM operational.accounts WHERE id = $1', [x.man.accountId]); await c.query('COMMIT');
+      expect(await off).toEqual({ got: { ok: false, reason: 'not_yours_or_done' } });
+    } finally { await c.end(); }
+  });
 });

@@ -3,7 +3,7 @@ import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 import pg from 'pg';
 
-/** G58: N46 with N45 (real, for a verified professional); ON-31, ST-17, BM-27 with BM-28 (nothing behind them, and they say so). */
+/** G58: N46 with N45 (real, for a verified professional); ST-17, BM-27 with BM-28 (nothing behind them, and they say so). */
 async function shell(page: Page, code: string) {
   await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
   expect(await page.locator('a, button').first().getAttribute('href'), 'help comes first').toBe('/help');
@@ -14,7 +14,6 @@ async function shell(page: Page, code: string) {
 test.use({ viewport: { width: 320, height: 640 } });
 
 const LINKS = [
-  { from: '/welcome/about', link: 'I was given an invite', code: 'ON-31', first: "This is a test version, so you don't need one." },
   { from: '/settings/phone-mode', link: 'When your signal drops', code: 'ST-17', first: 'there is nothing to switch on' },
   { from: '/better-man/courses', link: 'Course awards', code: 'BM-27', first: "Voting isn't built yet" }
 ];

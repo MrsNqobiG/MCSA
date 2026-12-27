@@ -8,7 +8,7 @@ describe('G60: decided on 24 Dec 2026', () => {
     ['bookings/sessions', 'three free sessions a year for each man, if sponsors fund them'],
     ['bookings/session', 'you and the professional agree how to talk'],
     ['better-man/courses/awards', "once you've finished it. Voting opens once a year"],
-    ['welcome/invite', 'Each code will work once'],
+    ['welcome/invite', 'Each code works once'],
     ['avatar/do-over', 'three brothers must say yes within 7 days'],
     ['avatar/do-over/vote', 'three yes votes in 7 days'],
     ['grootman/become', 'Three months as an active member']

@@ -1057,9 +1057,9 @@
       "note": "nothing records sync times, so no switch; says what works now"
     },
     "ON-31": {
-      "status": "demo",
-      "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec)"
+      "status": "works",
+      "evidence": "/welcome/invite, /admin/invites — tests/e2e/invites.spec.ts, tests/tier1/invites.test.ts (chromium pass 27 Dec 2026)",
+      "note": "one-use codes: a link fills it in or he types it; used up when he joins. Nobody needs one in this test version, so it never stops him"
     },
     "GM-01": {
       "status": "demo",

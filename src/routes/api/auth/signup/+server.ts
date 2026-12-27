@@ -6,6 +6,8 @@ import { signUpAgain } from '$lib/server/sign-up-again';
 import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
 import { limited } from '$lib/server/ratelimit';
+import { INVITE_COOKIE, plainCode, useInvite } from '$lib/server/invites';
+import { log } from '$lib/server/log';
 
 const Body = z.object({
   handle: z.string().min(3).max(24),
@@ -26,6 +28,12 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   if (!res.ok && res.reason === 'handle_taken' && parsed.data.role === 'member') res = (await signUpAgain(parsed.data)) ?? res; // L1107: his account was made, the answer never reached him
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
   setSessionCookie(cookies, res.sessionId);
+  // ON-31 (L1114): his invite is used up now he has an account. It can never cost him the account, or his recovery codes
+  const invite = plainCode(cookies.get(INVITE_COOKIE) ?? '');
+  if (invite) {
+    cookies.delete(INVITE_COOKIE, { path: '/' });
+    await useInvite(invite).catch(() => { log.error('invite_not_marked_used'); });
+  }
   // recovery codes leave the server here only; signUpAgain makes new ones, it never repeats these
   return json({ ok: true, handle: res.handle, recoveryCodes: res.recoveryCodes });
 };

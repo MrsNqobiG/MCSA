@@ -10,11 +10,13 @@
   import { loadMine } from '$lib/crews-client';
   import { read } from '$lib/recovered-client';
   let { fresh, pros, rooms, write, newDay }: { fresh: boolean; pros: () => void; rooms: () => void; write: () => void; newDay: () => void } = $props();
-  let open = $state(false), men = $state<number | null>(null), crews = $state<{ id: string; name: string }[]>([]), asked = false;
+  let open = $state(false), men = $state<number | null>(null), crews = $state<{ id: string; name: string }[]>([]), late = $state<{ id: string; name: string }[]>([]), ready = $state(false), asked = false;
   $effect(() => {
     if (!open || asked) return;
     asked = true; // only when he looks: no data spent for a closed row
-    void loadMine(fetch).then((r) => { if (r.state === 'ok') crews = r.crews; else asked = false; });
+    // F221: the links wait up to a second for his crews, then show without them. Crews that come later go below everything he can tap
+    setTimeout(() => { ready = true; }, 1000);
+    void loadMine(fetch).then((r) => { if (r.state !== 'ok') asked = false; else if (ready) late = r.crews; else crews = r.crews; ready = true; });
   });
   async function count() {
     // his own check-in may still be on its way: asked again twice, never a number before it has landed
@@ -35,7 +37,7 @@
 
 <details class="lk-card after" data-screen-code="MJ-22" bind:open>
   <summary>Want to talk about it?</summary>
-  <p class="lk-meta" role="status">{men ? `You're one of ${men} majita who checked in today.` : ''}</p>
+  {#if ready}
   <ul>
     <li><a href="/journal?start=1">Write it in my journal</a></li>
     {#each crews as c (c.id)}<li><a href="/crews/{c.id}?start=1">My crew: {c.name}</a></li>{/each}
@@ -49,6 +51,10 @@
     </ul>
   </details>
   <button class="lk-btn ghost" onclick={(e) => { open = false; e.currentTarget.closest('details')?.querySelector('summary')?.focus(); }}>Not now</button>
+  {/if}
+  {#if late.length}<ul>{#each late as c (c.id)}<li><a href="/crews/{c.id}?start=1">My crew: {c.name}</a></li>{/each}</ul>{/if}
+  <!-- F221: last, because it comes later than the rest: above the links it moved them under his finger -->
+  <p class="lk-meta" role="status">{men ? `You're one of ${men} majita who checked in today.` : ''}</p>
 </details>
 
 <style>

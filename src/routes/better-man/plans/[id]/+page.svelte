@@ -8,6 +8,7 @@
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
   import { THEMES, ifThen, tick, changeStep, setPaused, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
@@ -144,6 +145,7 @@
         {:else}
           <button type="button" class="lk-btn ghost wide" bind:this={changer} aria-disabled={busy} onclick={startEdit}>Change the step</button>
         {/if}
+        <HeavyOffer text={editing ? `${edit.when}\n${edit.will}` : ''} verb={null}/>
       {/if}
       <p class="meta">Days you showed up on this Plan: {daysShowedUp([g])}</p>
       {#if g.status === 'active'}

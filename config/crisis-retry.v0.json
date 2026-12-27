@@ -3,6 +3,8 @@
   "status": "proposal — operator to confirm the schedule; clinician to set lateTicketMaxAgeSeconds",
   "attemptsAtSeconds": [0, 5, 15, 45, 120, 300],
   "laterTries": "L945: while the app stays open and the request is still kept, one more try each time it passes an age step (src/lib/help-queue-age.js), up to a minute after it, before the monitor is told. The build's proposal: the operator owns the schedule.",
+  "statusAtSeconds": [5, 30, 90, 150, 300, 600],
+  "statusAtStatus": "F82 (N21): when his phone looks at where his request is, after it was sent and only while the help screen is up. The build's proposal.",
   "earlyTapMinutes": 10,
   "earlyTapStatus": "F63 (operator, 23 Dec: kept briefly, and he is asked first). How many minutes is the build's proposal, ⟦CLINICIAN-UNSIGNED⟧.",
   "jitterFraction": 0.2,

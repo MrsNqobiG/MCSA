@@ -72,7 +72,7 @@ describe('L410 never-cut-off seam', () => {
     // R8: A26 is drawn by src/lib/screens/NotifsScreen.svelte; the same two rows must wrap there
     const a26 = fs.readFileSync('src/lib/screens/NotifsScreen.svelte', 'utf8');
     const kit = fs.readFileSync('src/lib/look/look.css', 'utf8');
-    expect(phone).toContain('<NotifsScreen {v} />');
+    expect(phone).toContain("<LaterScreen load={() => import('../screens/NotifsScreen.svelte')} {v} />");
     expect(a26).toContain('<div class="lk-bar back wrap">');
     expect(a26).toMatch(/\.wrap \{ flex-wrap: wrap; \}/);
     expect(a26).toContain('<div class="lk-seg filters">');

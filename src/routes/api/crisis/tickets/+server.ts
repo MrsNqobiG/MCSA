@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { raiseTicket, ticketByRef } from '$lib/server/triage';
+import { raiseTicket, takeNameOff, ticketByRef } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
 import { ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
@@ -18,6 +18,8 @@ const Body = z.object({
   source: z.enum(['composer', 'checkin', 'help', 'dm', 'manual']),
   hint: z.enum(['not_safe', 'other_danger', 'heavy']).optional(),
   text: z.string().max(5000).optional(),
+  // N20: "I'm not <handle>": the man who pressed it is not the one signed in here. It goes, or stays, without that name.
+  notHim: z.boolean().optional(),
   // L91 DG1: a one-time uuid from the phone — the same request re-sent is one ticket. A bad or missing ref is never
   // a refusal: it is simply not used (the help path accepts every request).
   clientRef: z.string().max(64).optional(),
@@ -64,9 +66,12 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // F43 (operator, 23 Dec: "Yes, send it"): his session has ended. The same: at once, without a name, nothing recorded as
   // his consent. A session lookup that FAILED is not "signed out" (L93): the phone tries again, so he keeps his name.
   const asked = parsed.data.consented === true || parsed.data.askedNow === true;
-  if (asked && !locals.session && locals.sessionUnknown) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  // One he says is NOT his (N20) has no name to wait for: it goes at once.
+  const notHim = parsed.data.notHim === true, notChecked = !locals.session && !!locals.sessionUnknown;
+  const later = () => json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  if (asked && notChecked && !notHim) return later();
   const ageUnknown = parsed.data.attemptedSeconds === undefined && (parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
-  const nameless = shared || (asked && !locals.session);
+  const nameless = shared || notHim || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
@@ -84,7 +89,10 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   try {
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
+    const account = locals.session?.accountId;
+    if (notHim && !shared && ref && account) await takeNameOff(ref, account); // N20: it had gone under the name of the man signed in here
     const prior = asked && ref ? await ticketByRef(ref) : null;
+    if (prior?.raisedBy && notHim && notChecked) return later(); // the team has it already; the wrong name comes off once we can see whose sign-in this is
     if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
@@ -119,6 +127,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
+    // two copies at once: if the one with the name was stored first, the name comes off now
+    if (notHim && !shared && ref && account) await takeNameOff(ref, account);
     if (nameless) return sent(res.tier, false);
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
   } catch {

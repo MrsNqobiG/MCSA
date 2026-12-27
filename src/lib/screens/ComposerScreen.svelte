@@ -8,14 +8,15 @@
   // G25: the server's page shows this box before the app has started. On a slow connection he can already be typing: keep
   // his words (starting the app used to wipe them) and let the help card see them. Read here, before the box is redrawn.
   const early = typeof document === 'undefined' ? '' : (/** @type {HTMLTextAreaElement | null} */ (document.querySelector('[data-screen-label="A5 Composer + routing"] textarea'))?.value ?? '');
-  onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); });
+  let ready = $state(false); // G68: a room or Post tapped before the app has started was lost, so they wait
+  onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); ready = true; });
   const on = (/** @type {{ border?: string, bg?: string }} */ x) => x.border === 'var(--t-text)' || x.bg === 'var(--t-text)';
 </script>
 
 <div class="lk" data-screen-label="A5 Composer + routing">
   <div class="bar">
     <button class="lk-btn ghost sm" data-action="back" onclick={v.back}>Cancel</button>
-    <button class="lk-btn sm" data-action="share" onclick={v.share}>Post &amp; route</button>
+    <button class="lk-btn sm" disabled={!ready} data-action="share" onclick={v.share}>Post &amp; route</button>
   </div>
   <div class="lk-scroll body" tabindex="0">
     <div class="write">
@@ -23,11 +24,17 @@
       <textarea value={v.text} oninput={v.onText} placeholder="What's on your mind, mfethu?" rows={5}></textarea>
     </div>
     {#if v.distress}
-      <div data-plain="" class="heavy">
+      <div data-plain="" class="heavy" data-host={v.homeCard && 'home-card'}>
+        {#if v.homeCard}
+          <!-- HP-14: numbers first, then a person, the Fireside, Not now. His post is not held. -->
+          <div>{v.homeCard.lead}</div>
+          <ul class="nums">{#each v.homeCard.lines as l (l.href)}<li><a href={l.href} rel={l.href.startsWith('https:') ? 'noopener noreferrer' : undefined}><span>{l.name}</span> <b>{l.number}</b></a></li>{/each}</ul>
+        {/if}
         <div>{v.routeBody}</div>
         <div class="hb">
           <button class="talk" data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
-          <button class="later">Not now</button>
+          {#if v.homeCard}<button class="later" data-action="cardRoom" onclick={v.homeCard.openRoom}>{v.homeCard.room}</button>{/if}
+          <button class="later" data-action="cardNotNow" onclick={v.cardNotNow}>Not now</button>
         </div>
         {#if v.routeNote}<div class="note">{v.routeNote}</div>{/if}
       </div>
@@ -36,7 +43,7 @@
       <div class="lbl" role="heading" aria-level="1">Which room?</div>
       <div class="rooms">
         {#each v.roomPicks as r}
-          <button class="pick room" aria-pressed={on(r)} data-action="r.pick" onclick={r.pick}>
+          <button class="pick room" disabled={!ready} aria-pressed={on(r)} data-action="r.pick" onclick={r.pick}>
             <span class="faces">{#each r.avs as a}<img src={a} alt="" width="22" height="22" />{/each}</span>
             <span class="rn">{r.name}</span>
           </button>
@@ -80,6 +87,8 @@
   textarea::placeholder { color: var(--t-line); }
   textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
   .heavy { margin-left: 56px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); box-shadow: inset 0 0 0 2px var(--t-text); display: flex; flex-direction: column; gap: 10px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .nums { list-style: none; margin: 0; padding: 0; }
+  .nums a { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; border-top: 1px solid var(--t-text); color: inherit; text-decoration: none; }
   .hb { display: flex; flex-wrap: wrap; gap: 8px; }
   .talk { min-height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   .later { min-height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: transparent; color: var(--t-text); box-shadow: inset 0 0 0 1.5px var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }

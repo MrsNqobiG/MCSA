@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { settled } from './targets';
 import pg from 'pg';
 
 /** F23 (N14, PF-01, A15, N100, N101): what a man picks to show is what another man gets, and a milestone reaches his crew only when he sends it. */
@@ -17,6 +18,7 @@ async function man(browser: Browser, baseURL: string) {
 }
 const sql = async (q: string, args: unknown[]) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query(q, args)).rows; } finally { await db.end(); } };
 async function clean(page: Page) {
+  await settled(page); // F79: the screen as it stands, not while it eases in (Safari on CI read a button mid-fade)
   // F134: the screen eases in over 180 ms (look.css) and is read as it stands, not half-way (as look-modes.spec.ts, F106).
   // On the Safari engine in CI the scan caught the brother's profile mid-ease: its first button read under 4.5:1.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))));

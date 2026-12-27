@@ -3,8 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 /** A phone's clock can jump (a flat battery, a hand-set date). How long ago he pressed is then nonsense, and that must never
  *  be why his request for a person, or a heavy check-in, is refused: the phone deletes what our server refuses. */
 const raise = vi.hoisted(() => vi.fn(async (..._a: unknown[]): Promise<unknown> => { throw new Error('past the check'); }));
+const prior = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null));
 const store = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ ok: true })));
-vi.mock('$lib/server/triage', async (orig) => ({ ...(await orig<object>()), raiseTicket: raise, ticketByRef: async () => null }));
+vi.mock('$lib/server/triage', async (orig) => ({ ...(await orig<object>()), raiseTicket: raise, ticketByRef: prior }));
 vi.mock('$lib/server/checkin', () => ({ storeCheckin: store }));
 vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: async () => ({ ok: true, raisedBy: 'a' }) }));
 const session = { accountId: 'a', handle: 'synthetic_man' };
@@ -60,6 +61,19 @@ describe('a clock that jumped', () => {
       expect((raise.mock.calls[0][0] as { meta: object }).meta, 'pressed now, no age given: nothing is said about its age').not.toHaveProperty('ageUnknown');
       expect((await press({ consented: true }, session))[0], 'we do know him').toBe(200);
     } finally { raise.mockReset(); raise.mockImplementation(async () => { throw new Error('past the check'); }); }
+  });
+  it('"I\'m not <name>" while we can not check who is signed in: it goes at once without a name; if the team has it under that name, the phone asks again until the name is off', async () => {
+    raise.mockResolvedValue(ok);
+    try {
+      const { POST } = await import('../../src/routes/api/crisis/tickets/+server');
+      const press = async () => { const r = await POST({ request: new Request('https://mcsa.test/x', { method: 'POST', body: JSON.stringify({ source: 'help', hint: 'not_safe', consented: true, notHim: true, clientRef: '00000000-0000-4000-8000-000000000001' }) }), locals: { session: null, sessionUnknown: true }, getClientAddress: () => '198.51.100.9' } as never); return [r.status, (await r.json()).line, raise.mock.calls.length]; };
+      expect(await press(), 'no name to wait for').toEqual([200, 'sentNoReply', 1]);
+      expect(raise.mock.calls[0][0]).toMatchObject({ raisedBy: null });
+      prior.mockResolvedValue({ raisedBy: 'a', tier: 1 });
+      expect(await press(), 'never "sent" while his page still says the wrong name').toEqual([503, undefined, 1]);
+      prior.mockResolvedValue({ raisedBy: null, tier: 1 });
+      expect(await press(), 'there already, without a name: not raised twice').toEqual([200, 'sentNoReply', 1]);
+    } finally { prior.mockReset(); prior.mockResolvedValue(null); raise.mockReset(); raise.mockImplementation(async () => { throw new Error('past the check'); }); }
   });
   it('his one-time number goes with it only when it is one', async () => {
     raise.mockResolvedValue(ok);

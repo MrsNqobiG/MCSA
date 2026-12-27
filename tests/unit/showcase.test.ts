@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/showcase.v0.json';
-import { showcaseOn } from '../../src/lib/server/showcase';
+import { demoRequests, showcaseOn } from '../../src/lib/server/showcase';
 
 describe('demo-only switch', () => {
   it('off in a normal build: no SHOWCASE, or SHOWCASE without the demo rules mode', () => {
@@ -36,5 +36,15 @@ describe('cards', () => {
   });
   it('no passphrase and no phone number on any card', () => {
     expect(JSON.stringify(cfg)).not.toMatch(/passphrase [A-Za-z0-9_-]{8,}|\b0\d{2} ?\d{3} ?\d{4}\b/);
+  });
+});
+
+describe('X-29: when a help request is a demo request', () => {
+  it('only on the demo rules with no real alerts: never on a live site, never where a real alert goes out', () => {
+    expect(demoRequests({ CLINICAL_RULES_MODE: 'demo' })).toBe(true);
+    expect(demoRequests({ CLINICAL_RULES_MODE: 'demo', ALERT_SENDER: 'fake' })).toBe(true);
+    expect(demoRequests({ CLINICAL_RULES_MODE: 'demo', ALERT_SENDER: 'push' })).toBe(false);
+    expect(demoRequests({ CLINICAL_RULES_MODE: 'enforce', ALERT_SENDER: 'none' })).toBe(false);
+    expect(demoRequests({})).toBe(false);
   });
 });

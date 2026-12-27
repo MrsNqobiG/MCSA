@@ -9,6 +9,7 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { THEMES, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, type LookBack } from '$lib/goals.js';
   import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
@@ -224,6 +225,7 @@
                   {/if}
                 </div>
               {/if}
+              <HeavyOffer text={editing === r.id ? `${edit.when}\n${edit.will}` : ''} verb={null}/>
               <p class="more"><a href="/better-man/plans/{r.id}">Guided journal and co-signers<span class="sr">{' for '}{r.goal.title}</span></a></p>
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
@@ -286,6 +288,7 @@
     {:else}
       <button type="button" class="lk-btn wide" onclick={openForm}>Set a goal</button>
     {/if}
+    <HeavyOffer text={`${form.title}\n${form.when}\n${form.will}`} verb={null}/>
   {/if}
 
   <p class="links"><a href="/">Back to the app</a> <a href="/journal">Journal</a> <a href="/tools">Tools</a></p>

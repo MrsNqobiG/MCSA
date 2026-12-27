@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 251,
+    "works": 252,
     "partly": 179,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 76,
+    "not-found": 75,
     "stub": 3,
     "not-started": 31,
     "blocked": 9,
@@ -3872,10 +3872,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/pay — tests/e2e/grootman-ended.spec.ts",
+      "note": "F365: says that grootmen are paid, that nothing is paid yet, what is not settled, and how to ask. What counts, the rates and the money are the operator's, so there is no history to show"
     },
     {
       "code": "GM-30",
@@ -3916,10 +3916,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts",
-      "note": "F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own"
+      "evidence": "/grootman/ended/[id] — tests/e2e/grootman-ended.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149, F365: the notice opens it: no reason, what changes, how many he walks with, the team. Their messages stay open as between any two men (F149); the list wanted them closed"
     },
     {
       "code": "GM-33",

@@ -239,7 +239,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'taskAnswer': return ref ? `/grootman/task/${encodeURIComponent(ref)}` : null;
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
-    case 'grootPaused': case 'grootRoleEnded': case 'grootOpenAgain': case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
+    case 'grootPaused': case 'grootRoleEnded': case 'grootOpenAgain': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
+    case 'grootEnded': return ref ? `/grootman/ended/${encodeURIComponent(ref)}` : '/grootman';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';

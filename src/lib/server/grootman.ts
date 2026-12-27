@@ -83,6 +83,15 @@ export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
   return r.rows.map(shareOf);
 }
 
+/** F365 (GM-32): one pairing of his that has ended. `again`: they walk together once more. Null: not his, or no such pairing. No reason is stored, so none can be told. */
+export async function endedPair(grootmanId: string, mentorshipId: string): Promise<{ handle: string; again: boolean; men: number } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(mentorshipId)) return null;
+  const r = (await getPool('operational').query(
+    `SELECT a.handle, m.status = 'active' AS again, (SELECT count(*)::int FROM operational.mentorship x WHERE x.grootman_id = $1 AND x.status = 'active') AS men
+       FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id AND a.deletion_requested_at IS NULL WHERE m.id::text = lower($2) AND m.grootman_id = $1`, [grootmanId, mentorshipId])).rows[0];
+  return r ?? null;
+}
+
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
 export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId' | 'mentorshipId' | 'by'>[]; answersGiven: { to: string; answer: 'cosigned' | 'declined' | null; answeredAt: string; suggestion: string | null }[] }> {

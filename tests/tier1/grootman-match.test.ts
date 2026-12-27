@@ -89,6 +89,10 @@ describe.skipIf(!HAVE_DB)('a man asks for a grootman', () => {
     expect(await gm.sharedForGrootman(g.id)).toEqual([]);
     await expect.poll(() => heard(g, 'grootEnded')).toBe(1);
     expect((await seen(m))!.free.map((f) => f.handle)).not.toContain(g.handle); // never the man he just left
+    // F365 (GM-32): the notice opens the page about that pairing; only the grootman it is about can read it, and no reason exists to show
+    const { listNotifications } = await import('../../src/lib/server/notifications'), href = (await listNotifications(g.id)).find((n) => n.why === 'grootEnded')!.href!, pairId = href.split('/').pop()!, stranger = await grootman();
+    expect(href).toBe(`/grootman/ended/${pairId}`); expect(await gm.endedPair(g.id, pairId)).toEqual({ handle: m.handle, again: false, men: 0 });
+    for (const who of [m.id, stranger.id]) expect(await gm.endedPair(who, pairId)).toBeNull(); expect(await gm.endedPair(g.id, 'nonsense')).toBeNull();
   });
 
   it('three places: walking with, and asked about, both count; two admins at once cannot overfill him', async () => {

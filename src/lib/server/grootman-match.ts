@@ -27,7 +27,7 @@ async function inTurn<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
     return r;
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
-const tell = (who: string, why: Why & keyof typeof lines, text: string, from: string | null = null) => void notify(who, 'Mentions', text, null, why, from).catch(() => {});
+const tell = (who: string, why: Why & keyof typeof lines, text: string, from: string | null = null, ref: string | null = null) => void notify(who, 'Mentions', text, ref, why, from).catch(() => {});
 const handleOf = async (c: Pick<PoolClient, 'query'>, id: string): Promise<string> => (await c.query('SELECT handle FROM operational.accounts WHERE id = $1', [id])).rows[0]?.handle ?? '';
 
 /** neither man has blocked the other, and the grootman's role is not paused (F160): either, while they are deciding, hides the offer from both */
@@ -49,13 +49,13 @@ export async function myAsk(memberId: string): Promise<Ask | null> {
 /** He asks. If a grootman walks with him now, that pairing ends at once, and the grootman is told only that it ended. */
 export async function askForGrootman(memberId: string, language: string | null): Promise<void> {
   const ended = await inTurn(async (c) => {
-    const old = (await c.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1 AND status = 'active' RETURNING grootman_id`, [memberId])).rows as { grootman_id: string }[];
+    const old = (await c.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1 AND status = 'active' RETURNING id, grootman_id`, [memberId])).rows as { id: string; grootman_id: string }[];
     await c.query(`INSERT INTO operational.grootman_asks (member_id, language) VALUES ($1, $2)
       ON CONFLICT (member_id) WHERE closed_at IS NULL DO UPDATE SET language = EXCLUDED.language`, [memberId, language]);
     return { old, me: await handleOf(c, memberId) };
   });
   await auditEvent(memberId, 'grootman.asked', { ended: ended.old.length });
-  for (const o of ended.old) tell(o.grootman_id, 'grootEnded', lines.grootEnded(ended.me)); // from nobody: a mute must not hide that it is over
+  for (const o of ended.old) tell(o.grootman_id, 'grootEnded', lines.grootEnded(ended.me), null, o.id); // from nobody: a mute must not hide that it is over
 }
 
 /** He takes it back. False: he was not waiting. */

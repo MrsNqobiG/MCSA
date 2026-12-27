@@ -92,6 +92,7 @@
   {#if data.his}<p><a class="back" href="/grootman/rules">{data.rules === 'read' ? 'Grootman rules' : data.rules === 'changed' ? 'The grootman rules changed: please read them' : 'Please read the grootman rules'}</a></p>
   <p><a class="back" href="/grootman/crews">Crews I guide</a></p>
   <p><a class="back" href="/grootman/awards">Your grootman award</a></p>
+  <p><a class="back" href="/grootman/pay">Your pay</a></p>
   <p><a class="back" href="/grootman/support">Support for you</a></p>
   <p><a class="back" href="/grootman/record">What's recorded about you</a></p>{/if}
 

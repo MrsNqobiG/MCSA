@@ -1112,9 +1112,9 @@
       "note": "F151: one tap, 24 hours to undo (a stand-in); the team sees his men first; each man is told and can ask for another"
     },
     "GM-32": {
-      "status": "partly",
-      "evidence": "the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts",
-      "note": "F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own"
+      "status": "works",
+      "evidence": "/grootman/ended/[id] — tests/e2e/grootman-ended.spec.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149, F365: the notice opens it: no reason, what changes, how many he walks with, the team. Their messages stay open as between any two men (F149); the list wanted them closed"
     },
     "N24": {
       "status": "works",
@@ -2164,6 +2164,11 @@
       "status": "works",
       "evidence": "/expert/tool-use, /expert/tool-use/[id] — tests/tier1/tool-share.test.ts, tests/e2e/tool-share.spec.ts, tests/unit/tool-count.test.ts",
       "note": "F364: counts per tool and per week, as the man sent them; no pattern, score or warning. Waits for the clinician's, the lawyer's and the regulatory adviser's signature (gate tool-share-regulator)"
+    },
+    "GM-29": {
+      "status": "partly",
+      "evidence": "/grootman/pay — tests/e2e/grootman-ended.spec.ts",
+      "note": "F365: says that grootmen are paid, that nothing is paid yet, what is not settled, and how to ask. What counts, the rates and the money are the operator's, so there is no history to show"
     }
   }
 }

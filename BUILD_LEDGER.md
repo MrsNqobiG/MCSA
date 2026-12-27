@@ -8261,6 +8261,8 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+
 ### G79 — A brighter, warmer dark mode (25 Dec 2026)
 - **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
 - **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
@@ -8270,7 +8272,6 @@ GUARD: `tests/e2e/profile-scene.spec.ts`
 - **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
 - axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
 GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
-
 ## G67 — Send waits until it works, and words typed early are kept (23 Dec 2026; first numbered L747, which main also uses)
 Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
 **DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
@@ -8296,6 +8297,8 @@ GUARD: `tests/e2e/early-tap.spec.ts`, `tests/e2e/send-early-tap.spec.ts`
 - The size limits are `main`'s (first visit 140 kB). `tests/e2e/early-tap.spec.ts` has no list of known gaps: `main`'s last two, the room and the sticker sheet, are the ones fixed here.
 - `main` at `39c432fe` (PRs 86 to 89) is in too. Only this ledger and `tests/tier1/reports.test.ts` clashed; the test is `main`'s (F138).
 GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no box or button is there before it works), `tests/e2e/early-tap.spec.ts`
+
+
 
 ### G84 — `main` at `74b2afe6` (PRs 85, 92, 94, 95, 96) brought into the demo pages branch (25 Dec 2026)
 - **Two files clashed:** the ledger (both sides kept) and `tests/tier1/reports.test.ts` (`main`'s, whole: the same fix, made on both sides).
@@ -8324,6 +8327,8 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+
 ### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
 - **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
 - **SEEN:** Chromium on PR 74 (`dcbe4c99`): 2 of 1,439 failed, `recovered-batch-2.spec.ts:116` (ON-03, "none" and "partly"), 2.277 px against a limit of 2.
@@ -8336,7 +8341,6 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way wh
 - **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
 - **FIX:** "Do-over" and "Do-over vote" now say three.
 GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
-
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
@@ -8357,6 +8361,40 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+### G79 — A brighter, warmer dark mode (25 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
+- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
+- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
+- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
+- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
+- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
+- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
+GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
+
+### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
+- **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
+- **SEEN:** Chromium on PR 74 (`dcbe4c99`): 2 of 1,439 failed, `recovered-batch-2.spec.ts:116` (ON-03, "none" and "partly"), 2.277 px against a limit of 2.
+- **CAUSE:** the test took the button's place before the press and again while it was held down. The press itself moves it 1.55 px (the comment said under 1), so half a pixel was left. The page is steady: at the test's width the link moves 0.00 px in all five states.
+- **FIX:** the test takes the press out of the sum. Same limit of 2 px; the largest move in 25 runs is now 0.16. With the old fault put back (the list missing until the check ends) all five still fail, by about 1,330 px.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way when the check ends")
+### G124 — An avatar change needs three yes votes in 7 days, not five (26 Dec 2026)
+- **Limits first:** words on two demo pages, the tracker note and the decisions file. No request or vote exists on the server, and the pages still say so.
+- **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
+- **FIX:** "Do-over" and "Do-over vote" now say three.
+GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
+
+### G103 — Five more demo pages: a live talk, a recorded talk, sharing a story, session messages, research codes (26 Dec 2026)
+- **Limits first:** these are demos. Nothing plays, nothing is sent or kept, no consent is recorded, and the content is made up. Not tried on a real phone. The words are COPY-UNREVIEWED; those on sharing a story ("Leave out how anyone was hurt") are also CLINICIAN-UNSIGNED.
+- `/demo/live-talk` (BM-17), `/demo/recorded-talk` (BM-18), `/demo/share-story` (BM-43), `/demo/session-messages` (MS-23) and `/admin/demo/research-codes` (RS-06). The story page has no box to type a story in: nobody would read it.
+- **DEFECT (on the demo pages already built):** beside a long answer the short word on the left broke in half at 320 px: "You" into "Yo" and "u" on `/grootman/demo/talk`. A word there now stays whole, at 200% text too.
+- **Tracker rows still "not found" (57):** help, care, worried flags, the Net, the helpline list and USSD help (the Crisis builder's, some waiting for the operator on keeping a phone number); SMS reminders (ST-09), for the same reason; and X-21 (short messages after a tap), which is a behaviour and not a page. Rows marked "stub" or "test-only" have not been checked again here.
+GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spec.ts` (no word broken in two)
+
+### G104 — The admin demo pages move to /admin/demos (26 Dec 2026)
+- **Limits first:** the other builder's branches are not merged here; this was seen by putting a page of theirs beside mine and building.
+- **DEFECT (near-miss):** `build/demo-controls` puts the real demo switch (AD-16) at `/admin/demo`, where this list of demo pages was. The files have different names, so git reports no clash, and the app builds without a word. The switch would have taken the address and "Pages to try" would have opened it.
+- **FIX:** the list and its pages are at `/admin/demos`. Older entries above still say `/admin/demo/…`.
+GUARD: `tests/unit/demo-pages.test.ts` (G104)
 
 ### L795 — A slow log-out clears only what it began with (2026-12-26)
 **Limits first.** While the phone is still deleting the last man's journal, the next man on the same place is told it can't open; nothing of either man is shown. If the phone can't tell whose old clearing is owed, nothing is deleted and that place stays another man's (from versions before this one). If the browser never finishes a delete, the clearing stays written down. Blocked phone storage: the whole phone is cleared at log-out, as before. Tested in browsers, not on a real phone.

@@ -36,7 +36,7 @@ test('ON-21: sends nothing, keeps his words, and keeps the way to help while the
   await expect(box).toHaveValue('Short beard and glasses');
   const help = page.getByRole('complementary', { name: 'Help is available' });
   await expect(help).toHaveCount(0);
-  await box.fill(`Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`);
+  await box.fill(`Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v2.json', 'utf8')).categories.distress.en[0]}`);
   await send.click();
   await expect(help.getByRole('link')).toHaveAttribute('href', '/help');
   await shell(page, 'ON-21');

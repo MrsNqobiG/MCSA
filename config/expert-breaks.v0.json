@@ -1,5 +1,6 @@
 {
   "version": "v0",
-  "source": "PR-43: the operator and the clinical lead set when a break is offered (OPEN). null = no number set: nothing is offered, and the page says so.",
-  "offerAfter": { "hoursOnCall": null, "reviewedToday": null }
+  "status": "⟦CLINICIAN-UNSIGNED⟧ F348 (27 Dec 2026): our recommendation, from no study. The clinical lead sets both numbers. null = nothing is offered for that one.",
+  "source": "PR-43: a break is offered at a limit. It is an offer: it never takes him off call and never holds a help request back.",
+  "offerAfter": { "hoursOnCall": 8, "reviewedToday": 10 }
 }

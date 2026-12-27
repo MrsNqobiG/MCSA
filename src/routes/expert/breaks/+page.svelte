@@ -32,7 +32,7 @@
     <h2>A break</h2>
     {#if !d.paused}<p>The queue holds. While you are away, new men can't ask you for a session or a question, and your colleagues can take what waits on /review.</p>{/if}
     <p>{#if d.onCall}<b>A break does not take you off call.</b> Urgent tickets still reach you, and the ones you hold stay with you. To hand those over, switch off call on your desk first.{:else}Tickets you hold stay with you.{/if}</p>
-    {#if !d.limitSet}<p>No number is set yet for when MCSA offers you a break. Take one when you need it.</p>{/if}
+    {#if d.limitSet}<p>MCSA offers you one after {[d.limits.hoursOnCall && `${d.limits.hoursOnCall} hours on call`, d.limits.reviewedToday && `${d.limits.reviewedToday} posts reviewed in a day`].filter(Boolean).join(' or ')}. Take one sooner if you need it.</p>{:else}<p>No number is set yet for when MCSA offers you a break. Take one when you need it.</p>{/if}
     <form method="POST" action={d.paused ? '?/back' : '?/rest'}><button>{d.paused ? "I'm back" : 'Take a break'}</button></form>
   {/if}
   <a class="back" href="/staff/record">My record</a>

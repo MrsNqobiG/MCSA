@@ -77,6 +77,13 @@ export async function whatIDid(me: string): Promise<Done[]> {
             (SELECT count(*) FROM operational.staff_shifts s WHERE s.account_id = $1 AND s.ended_at IS NOT NULL)::int AS shifts`, [me])).rows[0];
   return ([['Sessions you held', r.sessions], ['Men you held them with', r.men], ['Reports you decided', r.reports], ['Shifts you worked', r.shifts]] as [string, number][]).filter(([, n]) => n > 0).map(([label, n]) => ({ label, n }));
 }
+/** N105 (F349): what a letter of thanks may say. Only somebody whose role has ended; since when, only where a person's yes is on record. */
+export async function letterFacts(me: string): Promise<{ was: string; from: string | null; until: string; sessions: number } | null> {
+  const left = await myStepBack(me); if (!left?.done) return null;
+  const r = (await getPool('operational').query(`SELECT a.role, (SELECT min(decided_at) FROM operational.verification_decisions d WHERE d.account_id = a.id AND d.decision = 'verified') AS since FROM operational.accounts a WHERE a.id = $1`, [me])).rows[0];
+  if (r?.role !== 'member') return null;
+  return { was: left.was, from: left.was === WAS.expert ? r.since?.toISOString() ?? null : null, until: left.on, sessions: left.was === WAS.expert ? (await whatIDid(me)).find((d) => d.label === 'Sessions you held')?.n ?? 0 : 0 };
+}
 /** his data copy */
 export async function staffStepBacks(me: string) { return (await getPool('operational').query('SELECT was, asked_at, takes_effect_at, done_at FROM operational.staff_step_backs WHERE account_id = $1 ORDER BY asked_at', [me])).rows; }
 /** for the admins' list: who is on the way out, and when */

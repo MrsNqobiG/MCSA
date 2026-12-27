@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 229,
-    "partly": 175,
+    "works": 231,
+    "partly": 173,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -4840,10 +4840,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
       "evidence": "/expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts",
-      "note": "F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead)"
+      "note": "F209: his own day, on call since, and a break that keeps him on call. F348: a break is offered after 8 hours on call or 10 posts in a day (stand-ins): waits for the clinician's signature"
     },
     {
       "code": "PR-44",
@@ -4895,10 +4895,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
       "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
-      "note": "F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown"
+      "note": "F190: thanks, sessions held and men helped, for him only. F349: a letter of thanks he prints or saves as a PDF; a person signs it. Hours on call are not kept, so they are not shown"
     },
     {
       "code": "PR-47",

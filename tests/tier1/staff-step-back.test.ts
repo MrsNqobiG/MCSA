@@ -36,6 +36,14 @@ describe.skipIf(!HAVE_DB)('stepping back from a staff role', () => {
     expect(await rr.myRoleEnded(pro.id)).toEqual([]); // nobody took it away
   });
 
+  it('F349: a letter only once the role has ended, with what is on record and nothing else', async () => {
+    const [pro, mod, man, back] = [await one('expert', 'verified'), await one('moderator'), await one('member'), await one('expert', 'verified')]; await owner.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note, decided_at) VALUES ($1, $2, 'verified', 'synthetic', now() - interval '90 days')`, [pro.id, mod.id]);
+    await owner.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at, status) VALUES ($1, $2, 'Text', 'Thu 18', '10:00', now() - interval '3 days', 'confirmed')`, [man.id, pro.id]);
+    for (const x of [pro, mod, back]) expect(await b.stepBackAsStaff(x.id)).toBe('ok'); expect(await b.letterFacts(pro.id), 'still in the window').toBeNull(); expect(await b.letterFacts(man.id)).toBeNull(); for (const x of [pro, mod, back]) await later(x.id); await b.finishStaffStepBacks();
+    const l = (await b.letterFacts(pro.id))!; expect(l).toMatchObject({ was: 'professional', sessions: 1 }); expect(new Date(l.until).getTime() - new Date(l.from!).getTime()).toBeGreaterThan(80 * 86_400_000); expect(await b.letterFacts(mod.id)).toMatchObject({ was: 'moderator', from: null, sessions: 0 });
+    await owner.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'verified' WHERE id = $1`, [back.id]); expect(await b.letterFacts(back.id), 'he came back').toBeNull();
+  });
+
   it('an admin is always left', async () => {
     const [x, y] = [await one('admin'), await one('admin')], c = owner as unknown as import('pg').PoolClient;
     await owner.query('BEGIN'); // rolled back: tests beside this one never see these two as the only admins

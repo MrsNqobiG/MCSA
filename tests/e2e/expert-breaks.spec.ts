@@ -19,7 +19,7 @@ test('his day, a break that keeps him on call, and back', async ({ page, browser
     await sql.query(`INSERT INTO operational.on_call (account_id, active) SELECT id, true FROM operational.accounts WHERE handle = $1 ON CONFLICT (account_id) DO UPDATE SET active = true`, [me]);
     await page.goto('/expert'); await page.getByRole('link', { name: 'Your day, and a break' }).click();
     const main = page.locator('main[data-screen-code="PR-43"]');
-    await expect(main).toContainText('Posts reviewed'); await expect(main).toContainText('A break does not take you off call.'); await clean(page);
+    await expect(main).toContainText('Posts reviewed'); await expect(main).toContainText('A break does not take you off call.'); await expect(main).toContainText('after 8 hours on call or 10 posts reviewed in a day'); await expect(main).not.toContainText('That is a lot for one day'); await clean(page);
     await page.getByRole('button', { name: 'Take a break' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('You are on a break'); await clean(page); expect(await row()).toEqual({ paused: true, on_call: true });
     await page.getByRole('button', { name: "I'm back" }).click();

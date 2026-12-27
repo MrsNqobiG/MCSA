@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 229 |
-| partly works | 175 |
+| works (checked) | 231 |
+| partly works | 173 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 21 | 21 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 23 | 19 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -517,12 +517,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-53 | Pro huddle | [D] NEW | partly works | set by hand | /expert/huddle — tests/tier1/staff-huddle.test.ts — F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
 | PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes |
-| PR-43 | Exposure and breaks | [D] keep | partly works | set by hand | /expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts — F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead) |
+| PR-43 | Exposure and breaks | [D] keep | works (checked) | set by hand | /expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts — F209: his own day, on call since, and a break that keeps him on call. F348: a break is offered after 8 hours on call or 10 posts in a day (stand-ins): waits for the clinician's signature |
 | PR-44 | Awards and ratings (professional view) | [P] changed | partly works | set by hand | /expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts — F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided) |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
 | PR-45 | Pause or step back | [P] changed | partly works | set by hand | /expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts — F166, F190: the pause, coming back, and stepping back for good with an undo window. A ticket he holds is not handed over at once: it goes back when its time runs out (the Crisis builder's) |
 | PR-46 | Hand over open work | [P] keep | partly works | set by hand | /expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts — F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked |
-| N105 | Goodbye (professional) | [P] changed | partly works | set by hand | /staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts — F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown |
+| N105 | Goodbye (professional) | [P] changed | works (checked) | set by hand | /staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts — F190: thanks, sessions held and men helped, for him only. F349: a letter of thanks he prints or saves as a PDF; a person signs it. Hours on call are not kept, so they are not shown |
 | PR-47 | Suspended, lapsed or removed | [P] keep | partly works | set by hand | /staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183, F189: removed, why, what it changes, and a second look by an admin who did not decide it. Suspended, lapsed and below a rating threshold are not built: nobody has decided what happens then |
 | PR-54 | A report about you | [P] NEW | partly works | set by hand | /expert/reports, /moderate/report/[id], /ask-expert/report — tests/tier1/report-account.test.ts, tests/e2e/report-account.spec.ts — F218: a moderator asks for his side, he answers once, both are read before a decision. Not built: the verified-mark line (operator decides), a second look at the decision itself, a second person who decides |
 

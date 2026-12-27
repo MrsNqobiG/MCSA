@@ -4,6 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME, FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
+  const letter = $derived(form && 'letter' in form ? form.letter : undefined), day = (at: string) => FMT_DAY.format(new Date(at));
 </script>
 
 <!-- PR-45 Step back, N105 and N106 Goodbye (F190). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
@@ -21,6 +22,20 @@
       <h2>What you did here</h2>
       <dl>{#each data.did as d (d.label)}<div><dt>{d.label}</dt><dd>{d.n}</dd></div>{/each}</dl>
       <p>Only you see this.</p>
+    {/if}
+    {#if letter}
+      <section class="letter" aria-label="Your letter" data-letter>
+        <h2>Men's Conference SA</h2>
+        <p>{day(new Date().toISOString())}</p>
+        <p>To {letter.name}</p>
+        <p>Thank you for the time you gave to the men of Men's Conference SA as {letter.was}{letter.from ? `, from ${day(letter.from)} to ${day(letter.until)}` : `, until ${day(letter.until)}`}.{letter.sessions ? ` In that time you held ${letter.sessions === 1 ? '1 session' : `${letter.sessions} sessions`} with men who asked for one.` : ''} It mattered.</p>
+        <p>Signed for Men's Conference SA:</p>
+        <p class="sign">Name and date</p>
+      </section>
+      <p class="off">To keep it, use Print in your browser and pick "Save as PDF". It is not saved here. Somebody from the team signs it: <a href="/settings/contact">ask them</a>.</p>
+    {:else}
+      <h2>A letter of thanks</h2>
+      <form method="POST" action="?/letter" class="fields"><label>The name for the letter (we don't keep it)<input name="name" required maxlength="80" autocomplete="name" value={form && 'typed' in form ? form.typed : ''} /></label><button>Make the letter</button></form>
     {/if}
     <h2>Anything we could do better?</h2>
     <a class="back" href="/settings/contact">Tell the team</a>
@@ -44,6 +59,13 @@
 </main>
 
 <style>
+  .letter { border: 1px solid var(--line); border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+  .sign { border-top: 1px solid currentColor; margin-top: 40px; padding-top: 6px; }
+  @media print {
+    :global(body:has(.letter) *) { visibility: hidden; }
+    .letter, .letter :global(*) { visibility: visible !important; }
+    .letter { position: absolute; inset: 0 0 auto 0; border: 0; color: #000; background: #fff; }
+  }
   dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
   dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
   dd { margin: 0; font-weight: 700; }

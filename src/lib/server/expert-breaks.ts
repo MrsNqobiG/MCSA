@@ -24,8 +24,8 @@ export interface Limits { hoursOnCall: number | null; reviewedToday: number | nu
 export const offered = (hours: number | null, reviewed: number, at: Limits = cfg.offerAfter): boolean =>
   (at.hoursOnCall !== null && hours !== null && hours >= at.hoursOnCall) || (at.reviewedToday !== null && reviewed >= at.reviewedToday);
 
-export async function myLoad(me: string, limits: Limits = cfg.offerAfter): Promise<{ today: Today; onCall: boolean; since: string | null; hours: number | null; paused: string | null; offered: boolean; limitSet: boolean }> {
+export async function myLoad(me: string, limits: Limits = cfg.offerAfter): Promise<{ today: Today; onCall: boolean; since: string | null; hours: number | null; paused: string | null; offered: boolean; limitSet: boolean; limits: Limits }> {
   const [t, on, paused] = await Promise.all([today(me), onCallState(me), pausedSince(me)]);
   const since = on?.active ? await onCallSince(me) : null, hours = since ? Math.floor((Date.now() - since.getTime()) / 3_600_000) : null;
-  return { today: t, onCall: !!on?.active, since: since?.toISOString() ?? null, hours, paused, offered: !paused && offered(hours, t.reviewed, limits), limitSet: limits.hoursOnCall !== null || limits.reviewedToday !== null };
+  return { today: t, onCall: !!on?.active, since: since?.toISOString() ?? null, hours, paused, offered: !paused && offered(hours, t.reviewed, limits), limitSet: limits.hoursOnCall !== null || limits.reviewedToday !== null, limits };
 }

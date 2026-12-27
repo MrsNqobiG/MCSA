@@ -39,7 +39,9 @@ describe.skipIf(!HAVE_DB)("F209: a professional's day and his break (Tier 1)", (
 
   it('a break leaves him on call; it is offered only at a number somebody set, and never while he is on one', async () => {
     const me = await pro(); await bk.setOnCall(me, true); await audit.auditEvent(me, 'review.marked_reviewed', {});
-    expect(await day.myLoad(me)).toMatchObject({ offered: false, limitSet: false }); // the shipped config: no number is set
+    expect(await day.myLoad(me)).toMatchObject({ offered: false, limitSet: true, limits: { hoursOnCall: 8, reviewedToday: 10 } }); // F348: the shipped numbers, waiting for the clinician
+    for (let i = 0; i < 9; i++) await audit.auditEvent(me, 'review.marked_reviewed', {}); expect(await day.myLoad(me)).toMatchObject({ offered: true, onCall: true, today: { reviewed: 10 } });
+    expect(await day.myLoad(me, NONE)).toMatchObject({ offered: false, limitSet: false });
     expect(await day.myLoad(me, { hoursOnCall: null, reviewedToday: 1 })).toMatchObject({ offered: true, limitSet: true });
     await rest.pause(me);
     expect(await day.myLoad(me, { hoursOnCall: null, reviewedToday: 1 })).toMatchObject({ offered: false, onCall: true, paused: expect.any(String) });

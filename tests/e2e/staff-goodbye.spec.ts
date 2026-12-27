@@ -28,6 +28,10 @@ test('one tap, undo, one tap again, and the goodbye', async ({ page, browser, ba
     } finally { await db.end(); }
     const kept = (await page.context().cookies()).find((c) => c.httpOnly)!; await page.context().addCookies([{ ...kept, value: sid }]);
     await page.goto('/staff/goodbye'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thank you'); await expect(page.locator('main')).toContainText('You stopped as professional on'); await clean(page);
+    // F349 (N105): a letter with the name he types; printed, it stands alone; nothing of it is kept
+    const nm = page.getByLabel(/^The name for the letter/), make = page.getByRole('button', { name: 'Make the letter' }); await nm.fill('<b>1</b>'); await make.click(); await expect(page.getByRole('alert')).toContainText('letters only'); await expect(nm).toHaveValue('<b>1</b>');
+    await nm.fill('Synthetic Person'); await make.click(); const letter = page.locator('[data-letter]'); await expect(letter).toContainText('To Synthetic Person'); await expect(letter).toContainText('as professional'); await clean(page);
+    await page.emulateMedia({ media: 'print' }); await expect(letter).toBeVisible(); await expect(page.getByRole('heading', { level: 1 })).toBeHidden(); await page.emulateMedia({ media: 'screen' }); await page.goto('/staff/goodbye'); await expect(page.locator('main')).not.toContainText('Synthetic Person');
     expect((await page.request.get('/expert/bookings')).status()).toBe(403);
   } finally { await ac.close(); }
 });

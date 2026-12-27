@@ -8408,3 +8408,11 @@ GUARD: `tests/e2e/not-him-log-out.spec.ts`
 - **FIX:** 13 of them wait until the phone itself keeps something as his: his copy of Home, read with the phone's own key, and the store is never made by looking.
 - **G81 is stricter:** its two tests press while a slow phone is still working out whose it is. They wait only for `/api/me`, and now fail if that work was over by the time he pressed. The report one runs again with another man's copy of Home still on the phone. Each checks that what he did is kept as his, is still there when the work is done, and goes as his.
 GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+## L889 — the two "no signal" test helpers were slow enough to make tests skip, and one let a held request through after the cut (27 Dec 2026)
+**Limits first:** tests only, no app code. The 20 files that use the two helpers ran here in Chromium; Firefox and WebKit, which the helpers were built for, not yet.
+- **DEFECT (test):** one test in each of two full runs did not run (`offline-pages.spec.ts`, `sw-proxy-errors.spec.ts`): the service worker was not ready within the 8 s they wait. The app is not slow: straight to it an install (485 files) takes 1.1 to 1.5 s. Through `tests/e2e/gate.ts` it took 4.6 to 5.4 s and through `tests/e2e/signal.ts` 5.0 to 6.6 s on a free machine, more on a busy one, because small pieces waited for the ones before.
+- **FIX, no limit raised:** `gate.ts` talks to the app over one HTTP/2 connection, as a browser does: 1.7 s. (Using its HTTP/1.1 connections again made no difference.) `signal.ts` passes everything on at once (`noDelay`): 1.2 to 1.4 s.
+- **DEFECT (test), found by the new test, there since G23:** a request `gate.ts` was holding back still went to the app after the signal was cut, so a "no signal" test could see something arrive. Now it never goes, not when the signal is back either, and a cut ends what is on its way at the app too.
+- **No test was misled by it:** none of the 9 files that use the gateway holds a request back before a cut. The only delay is in `sw-proxy-errors.spec.ts` ("a slow staff page"), which never cuts the signal. All were run again all the same.
+GUARD: `tests/unit/gate.test.ts` (the held request failed first), `scripts/audit/e2e-skips.mjs`

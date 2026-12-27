@@ -7,7 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import Flame from '$lib/look/Flame.svelte';
+  import Hearth from '$lib/look/Hearth.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -77,7 +77,7 @@
   <main class="crew-page lk-open" data-screen-code="N89" data-state={got?.state ?? 'loading'}>
     {#if crew}
       <header class="head">
-        <div class="hearth"><Flame level={crew.huddle?.state === 'live' ? 1 : 0.72}/></div>
+        <Hearth level={crew.huddle?.state === 'live' ? 1 : 0.72}/>
         <h1>{crew.name}</h1>
         <p class="lede">{crew.theme} · {crew.language} · {crew.time}</p>
       </header>
@@ -152,17 +152,12 @@
   .crew-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
-  /* the crew's own fire, dark in both themes; the name and the words under it sit on the plain dark, clear of the glow */
-  .head { margin: 14px -22px 0; padding: 18px 22px 24px; display: flex; flex-direction: column; gap: 8px; background: radial-gradient(75% 130px at 50% 104px, color-mix(in srgb, var(--z-glow) 46%, var(--z-ink)), var(--z-ink)); }
-  :global([data-theme="dark"]) .head { background: radial-gradient(75% 130px at 50% 104px, color-mix(in srgb, var(--z-glow) 46%, var(--z-ink)), transparent); }
-  .hearth { --h: 128px; --fire-h: 112px; --fire-y: 14%; position: relative; height: var(--h); }
-  .head h1 { margin: 0; color: var(--z-paper); overflow-wrap: anywhere; }
-  .head .lede { color: color-mix(in srgb, var(--z-paper) 82%, var(--z-ink)); }
-  .head + .panel { border-top: 0; padding-top: 6px; }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .head { display: flex; flex-direction: column; gap: 6px; }
+  .head h1 { margin: 0; overflow-wrap: anywhere; }
   .panel .goal { font: 500 min(calc(34px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); font-synthesis: none; text-wrap: balance; }
   .goal strong { font-weight: inherit; }
-  .go { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; font-weight: 700; text-decoration: underline; }
+  .go { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; font-weight: 700; text-decoration: underline; }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .chat, .men { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }

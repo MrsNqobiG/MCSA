@@ -146,10 +146,10 @@ describe('the session lookup failed: that is not "signed out"', () => {
     const m = await import('../../src/lib/server/metrics'), o = { method: 'POST', origin: 'https://mcsa.test' };
     m.snapshotAndReset();
     await ask('/api/crisis/tickets'); await ask('/api/consent', o);
-    const count = () => (m.snapshotAndReset() as unknown as { ticketEndpoint: { calls: number; errors: number } }).ticketEndpoint;
-    expect(count()).toMatchObject({ calls: 0, errors: 0 });
+    const count = () => (m.snapshotAndReset() as unknown as { ticketEndpoint: { requests: number; errors: number } }).ticketEndpoint;
+    expect(count()).toMatchObject({ requests: 0, errors: 0 });
     await ask('/api/crisis/tickets', { ...o, answer: () => new Response('', { status: 500 }) });
-    expect(count()).toMatchObject({ calls: 1, errors: 1 });
+    expect(count()).toMatchObject({ requests: 1, errors: 1 });
   });
   const post = { method: 'POST', origin: 'https://mcsa.test', answer: out };
   it('log-out ends the session by the cookie itself', async () => {

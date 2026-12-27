@@ -20,7 +20,8 @@
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.saved}<p class="box" role="status">Saved. His next check is due in {data.months} months.</p>{/if}
   {#if data.removed}<p class="box" role="status">Done. The role is taken away, and the other admins are told.</p>{/if}
-  {#if data.looked}<p class="box" role="status">Answered, and he is told.{data.looked === 'approval' ? ' Another admin must now agree to give the role back.' : data.looked === 'check' ? ' He is on the list of professionals whose papers a person checks.' : ''}</p>{/if}
+  {#if data.paused}<p class="box" role="status">{data.paused === 'open' ? 'Done. The access is paused, and the other admins are told. It has no end date: an admin ends it below.' : data.paused === 'back' ? 'Done. The access is back, and the moderator is told.' : 'Done. The role has ended, and the person is told.'}</p>{/if}
+  {#if data.looked}<p class="box" role="status">Answered, and he is told.{data.looked === 'back' ? ' The access is back.' : data.looked === 'approval' ? ' Another admin must now agree to give the role back.' : data.looked === 'check' ? ' He is on the list of professionals whose papers a person checks.' : ''}</p>{/if}
   {#if data.down}
     <p class="box" role="alert">The list could not be loaded. Open this page again in a moment.</p>
   {:else}
@@ -51,7 +52,11 @@
         {#if data.leaving[s.id]}<span><b>Steps back on {day(data.leaving[s.id])}.</b></span>{/if}
         {#if s.quiet}<span><b>Not used in {data.quietDays} days.</b> Ask if this person still needs it.</span>{/if}
         {#if s.id === data.me}<span>This is you. Only another admin can take your role away.</span>
-        {:else}<details><summary>Take the role away from {s.handle}</summary>
+        {:else}{#if s.role === 'moderator'}<details><summary>Pause the access of {s.handle}</summary>
+          <form method="POST" action="?/pause" class="fields"><input type="hidden" name="id" value={s.id} />
+            <p>This happens at once. {s.handle} is signed out, opens no staff page and gets no staff alerts. What {s.handle} was busy with is free for the others. The other admins are told. Only a different admin can give the access back.</p>
+            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Pause the access</button></form></details>{/if}
+          <details><summary>Take the role away from {s.handle}</summary>
           <form method="POST" action="?/remove" class="fields"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="was" value={s.role} />
             <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. Giving it back needs two admins.</p>
             <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Take the role away</button></form></details>{/if}
@@ -59,13 +64,18 @@
     {/each}
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>
     <a class="back" href="/admin/supervision">Who supervises the professionals</a>
-    <h2>Roles taken away</h2>
-    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span>{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
+    <h2>Paused, and roles taken away</h2>
+    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span>{#if t.pause === 'open'}<span><b>Access is paused.</b></span>
+        <details><summary>End the pause of {t.handle}</summary><form method="POST" action="?/endPause" class="fields"><input type="hidden" name="id" value={t.id} />
+          {#if t.mine}<p>You paused {t.handle}, so only a different admin can give the access back. You can end the role.</p>{/if}
+          <fieldset><legend>What happens?</legend>{#if !t.mine}<label class="tick"><input type="radio" name="outcome" value="back" required /> Give the access back</label>{/if}<label class="tick"><input type="radio" name="outcome" value="ended" required /> End the role</label></fieldset>
+          <label>Why ({t.handle} can read this)<input name="reason" required maxlength={data.most} /></label><button aria-label="Save for {t.handle}">Save</button></form></details>
+        {:else if t.pause}<span>{t.pause === 'back' ? 'It was a pause. The access was given back.' : 'It was a pause. It is over.'}</span>{/if}{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
         {#if t.look.outcome}<span><b>{t.look.outcome === 'stays' ? 'The decision stays.' : 'The decision changes.'}</b> {t.look.answer}{t.look.answeredBy ? ` (${t.look.answeredBy})` : ''}</span>
         {:else if t.look.mine}<span>You took this role away, so a different admin answers.</span>
         {:else}<form method="POST" action="?/look" class="fields"><input type="hidden" name="id" value={t.id} />
           <fieldset><legend>What do you decide about {t.handle}?</legend><label class="tick"><input type="radio" name="outcome" value="stays" required /> It stays</label><label class="tick"><input type="radio" name="outcome" value="changes" required /> It changes</label></fieldset>
-          <p>{t.was === 'professional' ? 'If it changes, a person checks the papers again before anything opens.' : 'If it changes, yet another admin must agree to give the role back.'}</p>
+          <p>{t.pause === 'open' ? 'If it changes, the access is back at once.' : t.was === 'professional' ? 'If it changes, a person checks the papers again before anything opens.' : 'If it changes, yet another admin must agree to give the role back.'}</p>
           <label>Why (he reads this)<input name="reason" required maxlength={data.most} /></label><button aria-label="Send the answer to {t.handle}">Send the answer</button></form>{/if}</div>{/if}</li>{/each}</ul>{:else}<p>None.</p>{/if}
   {/if}
   <a class="back" href="/admin/roles">What each role can see</a>

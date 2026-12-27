@@ -4908,7 +4908,7 @@
       "section": "§8 Professional (pro) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
+      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts, tests/tier1/access-pause.test.ts",
       "note": "F183, F189: removed, why, what it changes, and a second look by an admin who did not decide it. Suspended, lapsed and below a rating threshold are not built: nobody has decided what happens then"
     },
     {
@@ -5348,8 +5348,8 @@
       "section": "§9 Moderators",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open)"
+      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts, tests/tier1/access-pause.test.ts",
+      "note": "F183: the role ended, and why. L982: a moderator's access paused, and given back by a different admin. He can't open his old staff record (open)"
     },
     {
       "code": "N106",
@@ -5381,7 +5381,7 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
+      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts, tests/tier1/access-pause.test.ts",
       "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not"
     },
     {

@@ -79,6 +79,9 @@ export const lines = {
   banOver: () => 'You can take part in the community again.',
   banLookAnswered: () => 'Your second look has an answer.',
   roleEnded: () => 'Your staff role has ended. Open this to see why.',
+  accessPaused: () => 'Your access as a moderator is paused. Open this to see why.',
+  accessBack: () => 'Your access as a moderator is back. Sign in again to use it.',
+  accessPausedBy: () => "Another admin paused a moderator's access. Look at it under Who has access.",
   roleTaken: () => 'Another admin took a staff role away. Look at it under Who has access.',
   roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
   staffLeaving: () => 'Somebody on the team is stepping back. See Who has access.',
@@ -235,7 +238,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'ban': return '/banned';
     case 'outsideNoted': return '/moderate/outside';
     case 'banAsked': case 'banLook': case 'banDecided': return '/moderate/bans';
-    case 'roleEnded': case 'lookAnswered': return '/staff/ended';
+    case 'roleEnded': case 'accessPaused': case 'accessBack': case 'lookAnswered': return '/staff/ended';
     case 'expert_file': return '/expert/check';
     case 'pass_on': return ref ? `/bookings/pass-on/${ref}` : '/bookings';
     case 'passed_to_you': return '/expert/referrals';
@@ -245,7 +248,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'side_given': return '/moderate'; // he gives his reason there first: every reading is logged with one
     case 'breakGlass': return '/admin/break-glass';
     case 'staffThanks': return '/staff/goodbye';
-    case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';
+    case 'roleTaken': case 'accessPausedBy': case 'staffLeaving': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
     case 'inviteWrong': return '/admin/invites';
     case 'thanked': return '/expert/thanks';

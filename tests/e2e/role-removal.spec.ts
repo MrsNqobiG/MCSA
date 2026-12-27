@@ -37,3 +37,20 @@ test('the role ends at once, for him and for men', async ({ page, browser, baseU
     expect((await ec.request.get('/expert/bookings', { maxRedirects: 0 })).status()).not.toBe(200); // nothing opens until a person has checked him
   } finally { await ec.close(); }
 });
+
+test('MD-25: a paused moderator reads why, asks once, and a different admin gives the access back', async ({ page, browser, baseURL }) => {
+  test.setTimeout(120_000); await page.setViewportSize({ width: 320, height: 640 }); test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  const { default: pg } = await import('pg'), { randomBytes } = await import('node:crypto'), me = 'pm_' + randomBytes(4).toString('hex'), db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), mc = await browser.newContext({ viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, baseURL, serviceWorkers: 'block' }), m = await mc.newPage(); await db.connect();
+  const signIn = async () => { const sid = randomBytes(32).toString('base64url'); await db.query(`INSERT INTO operational.sessions (id, account_id, expires_at) SELECT $1, id, now() + interval '1 hour' FROM operational.accounts WHERE handle = $2`, [sid, me]); const c = (await mc.cookies()).find((x) => x.httpOnly) ?? (await page.context().cookies()).find((x) => x.httpOnly)!; await mc.addCookies([{ ...c, value: sid }]); };
+  try {
+    const first = await signInAsSyntheticAdmin(page); expect(first).toBeTruthy(); await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash, mfa_totp_enc) VALUES ($1, 'moderator', 'x', 'x')`, [me]); await signIn(); expect((await mc.request.get('/moderate/bans')).status()).toBe(200);
+    await page.goto('/admin/access'); const row = page.locator('li', { hasText: `Pause the access of ${me}` }); await row.getByText(`Pause the access of ${me}`).click(); await clean(page);
+    await row.getByLabel('Why').fill('synthetic: we look into something'); await row.getByRole('button', { name: 'Pause the access' }).click(); await expect(page.getByRole('status')).toContainText('The access is paused');
+    const held = page.locator('li', { hasText: `End the pause of ${me}` }); await held.getByText(`End the pause of ${me}`).click(); await expect(held).toContainText('only a different admin'); await expect(held.getByLabel('Give the access back')).toHaveCount(0); await clean(page);
+    expect((await mc.request.get('/staff/ended')).status()).toBe(401); await signIn(); expect((await mc.request.get('/moderate/bans')).status()).toBe(403);
+    await m.goto('/staff/ended'); await expect(m.locator('main')).toContainText('An admin paused your access as a moderator'); await expect(m.locator('main')).toContainText('synthetic: we look into something'); await expect(m.locator('main')).not.toContainText(first as string); await expect(m.locator('main')).toContainText('handed to the other moderators'); await clean(m);
+    await page.context().clearCookies(); expect(await signInAsSyntheticAdmin(page)).toBeTruthy(); await page.goto('/admin/access'); await held.getByText(`End the pause of ${me}`).click();
+    await held.getByLabel('Give the access back').check(); await held.getByLabel('Why').fill('synthetic: all clear'); await held.getByRole('button', { name: `Save for ${me}` }).click(); await expect(page.getByRole('status')).toContainText('The access is back'); await clean(page);
+    await signIn(); expect((await mc.request.get('/moderate/bans')).status()).toBe(200); await m.goto('/staff/ended'); await expect(m.locator('main')).toContainText('Your access came back'); await clean(m);
+  } finally { await mc.close(); await db.query('DELETE FROM operational.accounts WHERE handle = $1', [me]); await db.end(); }
+});

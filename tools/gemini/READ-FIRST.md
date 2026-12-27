@@ -48,7 +48,7 @@ The operator's rule, word for word: "nothing should be less than peak mastery". 
 
 The operator approved a small kit so screens get built faster and still look hand-made. Use it on every member, expert and moderator screen. Never on /help, A7, A8, the crisis card or the heavy-day card: those stay plain.
 
-- Import only from `$lib/look/kit/index.js`: `Sheet`, `ConfirmDialog`, `Tabs`, `Menu` (an action sheet for "more" actions), `Picker` (the phone's own list), `Toggle`, `Field`, `SubmitButton`, `Toaster` and `toast()`. Forms use `kitForm()` from `$lib/look/kit/form.js` on the page and `readForm()` from `$lib/server/forms.ts` in the action, with one zod schema in a `schema.ts` beside the route.
+- Import only from `$lib/look/kit/index.js`: `Sheet`, `ConfirmDialog`, `Tabs` and `Menu` (an action sheet for "more" actions; each from its own file, `$lib/look/kit/Tabs.svelte`), `Picker` (the phone's own list), `Toggle`, `Field`, `SubmitButton`, `Toaster` and `toast()`. Forms use `kitForm()` from `$lib/look/kit/form.js` on the page and `readForm()` from `$lib/server/forms.ts` in the action, with one zod schema in a `schema.ts` beside the route.
 - Never import `bits-ui`, `sveltekit-superforms`, `@internationalized/date` or `lucide-static` directly, and never add a package. `tests/unit/ui-kit.test.ts` fails the build if you do.
 - Icons: `<Icon name="..." />` from `$lib/look/Icon.svelte`. To add one, put its Lucide name in `config/ui-icons.v0.json` and say "regenerate icons" in your notes. Don't hand-write the data file.
 - Native pages wrap their content in `<div class="phone lk lk-page">` (or `LookPage`), with `HelpLink` before it and outside it.

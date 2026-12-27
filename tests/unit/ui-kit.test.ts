@@ -14,6 +14,12 @@ const KIT = 'src/lib/look/kit/';
 const kitFiles = walk(KIT);
 
 describe('the libraries are reached only through the kit', () => {
+  it('a piece of the kit that no saved page uses is not in the list every page imports: each phone would save it (L1124)', () => {
+    const list = read(KIT + 'index.js'), named = [...list.matchAll(/default as (\w+)/g)].map((m) => m[1]);
+    expect(named.length).toBeGreaterThan(5);
+    const pages = code.filter((f) => !f.startsWith('src/routes/showcase/')).map(read).flatMap((t) => t.match(/import \{[^}]*\} from '\$lib\/look\/kit\/index\.js'/g) ?? []).join('\n');
+    expect(named.filter((n) => !new RegExp(`\\b${n}\\b`).test(pages))).toEqual([]);
+  });
   const LIBS = /from\s+['"](bits-ui|sveltekit-superforms(\/[\w-]+)?|@internationalized\/date|lucide-static)['"]/;
   for (const f of code) {
     if (f.startsWith(KIT) || f === 'src/lib/server/forms.ts') continue;

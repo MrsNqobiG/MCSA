@@ -174,6 +174,10 @@ export function whose() {
 export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
 /** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. `left`: a log-out was heard here on Home, and nobody has come since (F285). @type {{ man: string | null, left: boolean }} */
 export const thisPage = { man: null, left: false };
+let leaving = false;
+/** This page is not for whoever is at the phone now: after a log-out it leaves for the first page, for another man it opens again as his. Once: a second
+ *  order to leave would call off the first (L949: the layout and private-store.js both hear the Back button). @param {boolean} out */
+export const leavePage = (out) => { if (leaving) return; leaving = true; if (out) location.replace('/'); else location.reload(); };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.

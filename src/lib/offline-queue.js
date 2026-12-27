@@ -419,11 +419,10 @@ export function helpAgesOf(items, now) {
 export async function keptHelpAges() {
   const list = indexedDB.databases ? await indexedDB.databases() : null;
   if (list && !list.some((d) => d.name === DB)) return [];
-  const db = await openExisting();
+  let db;
+  try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return []; throw e; }
   try {
-    const k = await key(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db); // F276: whoever only looks makes no key
     /** @type {{ id: number, ageSeconds: number }[]} */
     const out = [];
     for (const it of items) {

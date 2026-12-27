@@ -30,7 +30,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -68,8 +68,9 @@ export function createHelpRequester(deps) {
       return;
     }
     run.attempt++;
+    if (ctrl.signal.aborted) run.unsure = true; // this one may have arrived: a later try that surely failed doesn't change that
     // nothing is kept, so the line must not blame his signal for our fault, nor say "not sent" when it may have been
-    deps.setState(run.kept ? 'queued' : heard ? 'notTaken' : ctrl.signal.aborted ? 'notSure' : 'notSaved');
+    deps.setState(run.kept ? 'queued' : run.unsure ? 'notSure' : heard ? 'notTaken' : 'notSaved');
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
@@ -178,7 +179,7 @@ export function createHelpRequester(deps) {
       if (!was) return; // not kept yet: start() sees it
       run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
-      if (!run.busy) deps.setState('notSaved');
+      if (!run.busy) deps.setState(run.unsure ? 'notSure' : 'notSaved');
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

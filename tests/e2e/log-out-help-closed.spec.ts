@@ -172,9 +172,11 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
-  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
+  await expect(page.locator('.phone')).toContainText(onItsWay ? "We can't tell if it was sent, and this phone could not keep it." : 'Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 }); // L946: no answer in time is not "not sent"
 }
-const pastTheLastTry = async (page: Page) => { for (let i = 0; i < 40; i++) await page.clock.runFor(15_000); };
+// the line fails at once in these tests; a longer step would also run the try's own 12-second limit out before the browser could say so
+const step = async (page: Page) => { await page.clock.runFor(5000); await page.waitForTimeout(25); };
+const pastTheLastTry = async (page: Page) => { for (let i = 0; i < 120; i++) await step(page); };
 const onHelp = async (page: Page) => { expect(new URL(page.url()).search).toContain('screen=help'); await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); };
 test('logged out in another tab with his request waiting on HELP: "Not sent" and the numbers stay past the last try, it goes when signal is back, and he leaves only when he leaves HELP', async ({ page, context }) => {
   await askedThenOut(page, context); await pastTheLastTry(page);
@@ -217,7 +219,7 @@ test('F305: logged out in another tab, then he asks for a person and goes back f
 });
 test('F305: the same, and signal never comes: after the last try he is taken to the numbers and told it did not go, and the page leaves when he does', async ({ page, context }) => {
   await outThenAsks(page, context);
-  for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000);
+  for (let i = 0; i < 120 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await step(page);
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
 });

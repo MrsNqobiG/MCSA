@@ -62,12 +62,14 @@ test('a real log-out in another tab: his page is opened again on Back', async ({
   const tab = await context.newPage();
   await tab.goto('/?screen=home');
   await expect.poll(() => tab.evaluate((k) => localStorage.getItem(k), MARK)).toBeTruthy(); // his marker is there
+  // a page the browser keeps for Back is asleep, so it hears nothing of the log-out while it happens (a page still open leaves at once)
+  await page.addInitScript(() => { const real = window.addEventListener.bind(window) as (...x: unknown[]) => void; window.addEventListener = ((...x: unknown[]) => { if (x[0] !== 'storage') real(...x); }) as typeof window.addEventListener; });
   await page.goto('/settings/contact');
   await page.waitForLoadState('networkidle');
   await tab.goto('/?screen=settings');
   await tab.locator('[data-action="logOut"]').click();
   await tab.locator('[data-action="logOutNow"]').click();
-  await expect(tab.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible();
+  await expect(tab.locator('.phone[data-screen="landing"]')).toBeVisible(); // MCSA answered, so he is out and on the first page
   await Promise.all([page.waitForEvent('load'), back(page)]);
   expect(await same(page)).toBe(false);
 });

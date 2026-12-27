@@ -110,3 +110,55 @@ test('a man who is not signed in is told to sign in, and sees no made-up days', 
   await page.locator(A24).getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();
 });
+
+test('L968: the answer to Confirm is lost: booked, not booked and not known are said apart, and pressing again books once', async ({ page, browser }) => {
+  const handle = await open(page, browser);
+  let mode: 'lost' | 'dark' | 'open' = 'dark', posts = 0;
+  await page.route('**/api/bookings', async (r) => {
+    if (r.request().method() !== 'POST') return mode === 'dark' ? r.abort() : r.continue();
+    posts++;
+    if (mode !== 'open') await r.fetch(); // it really reaches the server, and only the answer is lost
+    return mode === 'open' ? r.continue() : r.abort();
+  });
+  const said = page.locator('[data-host-screen="booking"]');
+  const press = async () => {
+    await days(page).nth(4).click();
+    await page.locator('[data-action="bt.pick"]:not([disabled])').first().click();
+    await page.getByRole('button', { name: 'Confirm session' }).click();
+  };
+  await toBooking(page, handle);
+  await press();
+  await expect(said).toContainText("we can't say if that was saved");
+  await expect(said.getByRole('link', { name: 'See my bookings' })).toHaveAttribute('href', '/bookings');
+  await said.getByRole('button', { name: 'Sharp' }).click();
+  await press(); // another time: the first is still not known, so nothing is sent
+  await expect(said).toContainText("we can't say if that was saved");
+  expect(posts).toBe(1);
+  await said.getByRole('button', { name: 'Sharp' }).click();
+  mode = 'open';
+  await press(); // the signal is back: his first request is found, and no second one is made
+  await expect(said).toContainText('Your request from before did arrive');
+  expect(posts).toBe(1);
+  expect((await (await page.request.get('/api/bookings')).json()).bookings).toHaveLength(1);
+  await said.getByRole('button', { name: 'Sharp' }).click();
+  mode = 'lost';
+  await press(); // a second session he does want: the answer is lost, the list can be read
+  await expect(said).toContainText('your request is there');
+  await said.getByRole('link', { name: 'See my bookings' }).click();
+  await expect(page.locator('main[data-screen-code="N29"]')).toContainText(handle);
+});
+test('L968: nothing reached the server: it says it was not booked, and one more press books it', async ({ page, browser }) => {
+  const handle = await open(page, browser);
+  let cut = true;
+  await page.route('**/api/bookings', (r) => (cut && r.request().method() === 'POST' ? r.abort() : r.continue()));
+  await toBooking(page, handle);
+  for (const words of ["it wasn't booked. Try again.", 'Asked.']) {
+    await days(page).nth(4).click();
+    await page.locator('[data-action="bt.pick"]:not([disabled])').last().click();
+    await page.getByRole('button', { name: 'Confirm session' }).click();
+    await expect(page.locator('[data-host-screen="booking"]')).toContainText(words);
+    await page.getByRole('button', { name: 'Sharp' }).click();
+    cut = false;
+  }
+  expect((await (await page.request.get('/api/bookings')).json()).bookings).toHaveLength(1);
+});

@@ -8417,3 +8417,12 @@ GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 - The sample professionals keep their labelled sample days, and `logic.js` is untouched. Older database tests that sent the made-up numbers now send the weekday alone.
 - **RED first:** the 6 new browser tests all failed on `f0496a3d` and pass here.
 GUARD: `tests/e2e/booking-own-days.spec.ts`, `tests/tier1/booking-times.test.ts`, `tests/unit/wire-screens.test.ts`
+
+## L968 — no answer after Confirm: his bookings are read before anything is said (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. The new wording is ⟦COPY-UNREVIEWED⟧. That a request got no answer is kept in memory only: after closing or reloading the app it is not looked up first, though the same time still can't be booked twice (0026). A request can, rarely, still arrive after his bookings were read; that is why it is looked up again before the next one is sent.
+- **DEFECT (seen in L967):** when no answer came back after he pressed Confirm, or the server broke off half-way, A24 said "Could not send that", though it may have been saved. He could then pick another time and hold two bookings without knowing.
+- **FIX, as HP-28 does for a cancel:** his bookings are read first. If the request is there, it says so. If not, it says it wasn't booked. If they can't be read either, it says we can't say, in HP-28's own words, with a link to his bookings.
+- **Pressing again:** a request that never got a clear answer is looked up before another goes to that professional. If it did arrive, or that can't be known, nothing is sent. The button says "Asking…" while one is on its way, and a second press then does nothing.
+- "That time was just taken" is no longer said when it was his own request that took it.
+- **RED first:** both browser tests failed on `90a41e6e` and pass here.
+GUARD: `tests/unit/ask-to-book.test.ts`, `tests/e2e/booking-own-days.spec.ts`, `tests/unit/wire-screens.test.ts`

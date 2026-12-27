@@ -374,14 +374,22 @@ import { createRequestWatch } from './request-watch.js';
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
+      if (logic.state.x_booking) return; // one at a time
+      logic.setState({ x_booking: true });
+      const ex = b.expertHandle.toLowerCase(), c = copyOverrides.additions;
       try {
-        const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : r?.reason === 'other_date' ? copyOverrides.additions.bookingDaysChanged.value : copyOverrides.additions.bookingFailed.value;
+        // L968: only the server's own answer is an answer; without one his bookings are read before anything is said
+        const { askToBook } = await import('./phone-errands');
+        const r = await askToBook(fetch, b, unsureAsk.get(ex) ?? null);
+        if (r.unsure) unsureAsk.set(ex, r.unsure); else unsureAsk.delete(ex);
+        bookSee = !!r.see;
+        bookNotice = r.say ?? (r.ok ? c.bookingRequested.value : r.reason === 'slot_taken' ? c.bookingSlotTaken.value : r.reason === 'other_date' ? c.bookingDaysChanged.value : c.bookingFailed.value);
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
-        if (logic.state.x_pick) logic.setState({ x_pick: { ...logic.state.x_pick, at: null } }); // the day stays, the time is asked again
+        logic.setState({ x_pick: { ...logic.state.x_pick, at: null } }); // the day stays, the time is asked again
         loadAvailability(b.expertHandle);
       }
-      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+      catch { bookSee = false; bookNotice = c.bookingFailed.value; } // that part of the app could not be fetched, so nothing was sent
+      finally { logic.setState({ x_booking: false }); }
     },
     // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
     loadRoomPrefs: (/** @type {string} */ roomId) => {
@@ -835,7 +843,9 @@ import { createRequestWatch } from './request-watch.js';
     } catch { if (n === roomReads[roomId] && !Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
-  let bookNotice = $state('');
+  let bookNotice = $state(''), bookSee = $state(false);
+  /** L968: the request to each professional that never got a clear answer; in memory only @type {Map<string, any>} */
+  const unsureAsk = new Map();
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
   // U9: A17's list, with its state shown on screen (never a silent blank)
@@ -1194,7 +1204,7 @@ import { createRequestWatch } from './request-watch.js';
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button>{#if bookSee}<a class="secondary" href="/bookings" data-sveltekit-reload>See my bookings</a>{/if}</div>
     </div>
   {/if}
 

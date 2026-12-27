@@ -385,6 +385,16 @@ describe('A24 Book a session: real days and times for a real expert', () => {
     expect(v().bookNote).toBeUndefined();
     expect(v().bookLabel).toBe('Pick a time');
   });
+  it('L968: while a request is on its way the button says so, and a second press sends nothing', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', x_avail: { Counsel_Z: avail } });
+    v().bookDays[1].pick(); v().bookTimes[4].pick();
+    logic.setState({ x_booking: true });
+    calls.length = 0;
+    expect(v().bookLabel).toBe('Asking…');
+    v().confirmBooking();
+    expect(calls).toEqual([]);
+  });
   it('a demo expert keeps the design\'s sample days, and Confirm books nothing', () => {
     const { logic, calls, v } = harness({ start: 'book' });
     logic.setState({ expertId: 'mokoena', bookTime: 1 });

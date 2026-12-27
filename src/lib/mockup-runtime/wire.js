@@ -383,12 +383,12 @@ export function wire(logic, host) {
         label: t.time, off: t.off, ...(t.off ? BOOK.off : t === calTime ? BOOK.on : BOOK.free),
         pick: () => { if (!t.off) logic.setState({ x_pick: { ex: realEx, date: calDay.date, at: t.at } }); }
       }));
-      Object.assign(v, calTime ? BOOK.ready : BOOK.notYet);
+      Object.assign(v, calTime && !s.x_booking ? BOOK.ready : BOOK.notYet, s.x_booking ? { bookLabel: copyOverrides.additions.bookingAsking.value } : {});
       if (pick && (pick.date !== calDay.date || (pick.at && !calTime))) v.bookNote = copyOverrides.additions.bookingDaysLost.value;
     }
     v.confirmBooking = () => {
       // a real one: only a time that is open on his own calendar, with the exact moment he saw
-      if (realEx) { if (host && calTime) host.requestBooking({ expertHandle: realEx, mode: s.bookMode ?? 'Call', day: calDay.dow + ' ' + calDay.d, time: calTime.time, at: calTime.at }); return; }
+      if (realEx) { if (host && calTime && !s.x_booking) host.requestBooking({ expertHandle: realEx, mode: s.bookMode ?? 'Call', day: calDay.dow + ' ' + calDay.d, time: calTime.time, at: calTime.at }); return; }
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
       if (host) host.reportDemo(); // a demo expert: nothing to book
     };

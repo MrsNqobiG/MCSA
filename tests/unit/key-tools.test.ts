@@ -20,6 +20,7 @@ describe('tools/rekey-fields.mjs: how it ends', () => {
     ['finished, but its last line is not on record', `throw Object.assign(new Error('SECRET'), { code: '57P01', counts, finished: true });`, ['the run finished (values were re-sealed): VERDICT', 'write down this run and its counts yourself'], ['stopped part way', 'no field value was read']],
     ['stopped part way', `throw Object.assign(new Error('SECRET'), { code: '57P01', counts });`, ['stopped part way: what was re-sealed stays so', 'failed (57P01)'], ['the run finished', 'no field value was read']],
     ['another run is going', `throw Object.assign(new Error('SECRET'), { code: 'ALREADY_RUNNING' });`, ['another run is going; nothing was read'], ['part way', 'no field value was read or changed']],
+    ['a security lockdown is on', `throw Object.assign(new Error('SECRET'), { code: 'LOCKDOWN' });`, ['a security lockdown is on', 'two admins must end it', 'no field value was read or changed'], ['part way']],
     ['the old form is still written', `throw Object.assign(new Error('SECRET'), { code: 'OLD_FORMAT_WRITER' });`, ['FIELD_WRITE_FORMAT is not mcs2'], ['part way']],
     ['the settings are refused', `throw new Error('REFUSING TO START: X');`, ['REFUSING TO START: X', 'no field value was read or changed'], ['part way']]
   ])('%s', (_name, body, says, never) => {

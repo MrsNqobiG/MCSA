@@ -12,6 +12,8 @@ import { sealMood } from './mood-cipher';
  *  - Counting is the default; only `apply` writes. Both decrypt every value, so both need a reason and who asked, both are
  *    in the audit log BEFORE the first value is read, and both raise the monitor's bulk-decryption alert. No audit store: no run.
  *    They are not `clinical.decrypt` entries: those count towards the lockdown that stops experts reading live requests.
+ *  - It passes the staff reading limit (operator, 27 Dec: "Yes, that tool only"; CLAUDE.md §12.5) and nothing else does: no
+ *    page, job, route or account can start it. A security lockdown still stops it, before a run and before each page of values.
  *  - One run at a time. Each write is a compare-and-swap on the value that was read: a value the app changed meanwhile is
  *    left as the app left it (counted, never overwritten with older words).
  *  - A value that does not open is left untouched and counted. Its content, row and account are never logged.
@@ -102,6 +104,7 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
         WHERE ${c.column} IS NOT NULL AND ($1::text IS NULL OR ${c.key} > $1::uuid) ORDER BY ${c.key} LIMIT $2`,
       [after, batch]
     );
+    if (rows.length) await noLockdown(); // read again for every page: one can begin during a run
     for (const row of rows) {
       const ref = row.ref.toLowerCase();
       if (isCurrent(c.purpose, ref, row.v)) { counts.current++; continue; }
@@ -131,6 +134,8 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
 
 /** A refusal the tool can print: the code says which, and never holds a value. */
 const refuse = (code: string) => Object.assign(new Error(code), { code });
+/** If it can't tell, it throws: nothing is opened. Read here, not through security/lockdown.ts: the server start takes this file, and nothing on the help path may load that one. */
+const noLockdown = async () => { if ((await getPool('operational').query(`SELECT 1 FROM operational.lockdowns WHERE ended_at IS NULL`)).rowCount) throw refuse('LOCKDOWN'); };
 /** Written directly, not through auditEvent(): that one never fails, and a run nobody can trace must not happen. */
 const audit = (event: string, meta: object) => getPool('audit').query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ('system', $1, $2)`, [event, JSON.stringify(meta)]);
 
@@ -141,6 +146,7 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
   const lock = await getPool('operational').connect();
   try {
     if (!(await lock.query(`SELECT pg_try_advisory_lock(hashtext('mcsa.job.field-reseal')) AS got`)).rows[0].got) throw refuse('ALREADY_RUNNING');
+    await noLockdown();
     const mode = opts.apply ? 'apply' : 'count';
     await audit('field.reseal_started', { mode, reason, by });
     const counts = Object.fromEntries(COLUMNS.map((c) => [c.purpose, zero()])) as AllCounts;

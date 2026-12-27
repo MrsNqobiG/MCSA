@@ -347,6 +347,61 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect(keyIdOf((await rows.raw()).ticket), 'nothing written').toBeNull();
   }, 60_000);
 
+  describe('in a security lockdown nothing is opened (operator, 27 Dec: this tool may pass the reading limit, and nothing more)', () => {
+    let owner: pg.Pool;
+    const lockdown = () => owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic')`);
+    const end = async () => {
+      await owner.query(`INSERT INTO operational.lockdown_unlocks (lockdown_id, admin_id, reason) SELECT l.id, gen_random_uuid(), 'test cleanup (synthetic)' FROM operational.lockdowns l, generate_series(1, 2) WHERE l.ended_at IS NULL`);
+      await owner.query(`UPDATE operational.lockdowns SET ended_at = now() WHERE ended_at IS NULL`);
+    };
+    beforeAll(() => { owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER }); return async () => { await end(); await owner.end(); }; });
+
+    it('one is on: neither a count nor a run starts, and no start is recorded', async () => {
+      const rows = await oldRows(), before = await rows.raw(), last = await lastAudit();
+      await lockdown();
+      try { for (const apply of [false, true]) await expect(reseal.resealAll({ ...why, apply })).rejects.toMatchObject({ code: 'LOCKDOWN' }); } finally { await end(); }
+      expect(await auditSince(last)).toEqual([]);
+      expect(await rows.raw()).toEqual(before);
+      await expect(reseal.resealAll(why), 'it is over, and the refused run left no lock').resolves.toBeTruthy();
+    });
+
+    it('one begins during a run: it stops before the next page of values, and says how far it came', async () => {
+      await oldRows(); const rows = await oldRows();
+      const last = await lastAudit(); let writes = 0;
+      try {
+        const e = await reseal.resealAll({ ...why, apply: true, batchSize: 1, beforeWrite: async () => { if (!writes++) await lockdown(); } }).catch((x) => x);
+        expect(e).toMatchObject({ code: 'LOCKDOWN', counts: expect.anything() });
+        expect(writes, 'the page it had already read, and no more').toBe(1);
+      } finally { await end(); }
+      expect((await auditSince(last)).map((r) => r.event_type)).toEqual(['field.reseal_started', 'field.reseal_stopped']);
+      await reseal.resealAll({ ...why, apply: true });
+      expect(keyIdOf((await rows.raw()).ticket), 'run again after it: finished').toBe(1);
+    }, 60_000);
+
+    it('it can not tell whether one is on: nothing is opened', async () => {
+      const last = await lastAudit();
+      const { getPool } = await import('../../src/lib/server/db');
+      vi.doMock('../../src/lib/server/db', () => ({ getPool: (s: never) => { const p = getPool(s); return new Proxy(p, { get: (t, k) => (k === 'query' ? (sql: string, a?: never) => (/lockdowns/.test(sql) ? Promise.reject(new Error('synthetic outage')) : t.query(sql, a)) : k === 'connect' ? () => t.connect() : Reflect.get(t, k)) }); } }));
+      try { await expect((await withSettings({})).tool.resealAll(why)).rejects.toThrow('synthetic outage'); } finally { vi.doUnmock('../../src/lib/server/db'); settingsBack(); }
+      expect(await auditSince(last)).toEqual([]);
+    });
+  });
+
+  it('a run lifts nobody else: staff are held at the same limit straight after it, and no page, job or route can start one', async () => {
+    const guard = await import('../../src/lib/server/decrypt-guard');
+    const limit = (await import('../../config/monitor.v0.json')).default.detectors.decrypt_volume.hardCeilingPerActor;
+    const staff = { accountId: await join('expert'), role: 'moderator' };
+    guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER); // everybody's reads together are another rule
+    const held = async () => { for (let n = 0; n <= limit; n++) { const d = await guard.beforeDecrypt(staff as never, { kind: 'registration', subject: randomUUID(), reason: 'synthetic' } as never); if (!d.ok) return [n, d.held]; } return 'never held'; };
+    await reseal.resealAll(why);
+    const [n, isHeld] = await held().finally(() => guard._setOverallCeilingForTests(null)) as [number, boolean];
+    expect([n <= limit, isHeld]).toEqual([true, true]);
+    const fs = await import('node:fs');
+    const files = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|js|svelte)$/.test(f)).map((f) => 'src/' + f);
+    expect(files.filter((f) => /resealAll/.test(fs.readFileSync(f, 'utf8')))).toEqual(['src/lib/server/field-reseal.ts']);
+    expect(files.filter((f) => /import\s[^;]*field-reseal/.test(fs.readFileSync(f, 'utf8'))), 'the server takes only the key check from it').toEqual(['src/hooks.server.ts']);
+  }, 60_000);
+
   it('it fails part way: the audit log and the caller are told how far it came', async () => {
     const rows = await oldRows(), last = await lastAudit();
     const run = reseal.resealAll({ ...why, apply: true, beforeWrite: async (purpose) => { if (purpose === 'clinical.checkin.mood') throw Object.assign(new Error('quotes a value: heavy'), { code: '57P01' }); } });

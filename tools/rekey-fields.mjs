@@ -43,7 +43,7 @@ try {
   end(v.code, v.line);
 } catch (err) {
   // a code only (ECONNREFUSED, 42501 ...): a message could quote a value. The settings check's own message names settings, never their content
-  const why = { REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read', OLD_FORMAT_WRITER: 'this server still writes the old form (FIELD_WRITE_FORMAT is not mcs2); nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
+  const why = { LOCKDOWN: 'a security lockdown is on, and it stops this tool too; two admins must end it first', REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read', OLD_FORMAT_WRITER: 'this server still writes the old form (FIELD_WRITE_FORMAT is not mcs2); nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
   if (err?.finished) console.error(`${table(err.counts)}\nthe run finished (${a.apply ? 'values were re-sealed' : 'nothing was changed'}): ${tool.verdict(err.counts, a.apply === true, tool.readsOldFormat()).line}\nits last line may be missing from the audit log: write down this run and its counts yourself`);
   else if (err?.counts) console.error(`${table(err.counts)}\nstopped part way: what was re-sealed stays so, and it is safe to run again`);
   else if (!['REASON_REQUIRED', 'ALREADY_RUNNING', 'OLD_FORMAT_WRITER'].includes(err?.code)) console.error('no field value was read or changed');

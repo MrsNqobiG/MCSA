@@ -1069,3 +1069,11 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 ## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
 - Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
 - This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.
+
+## 27 Dec 2026 — The key-change tool may skip the staff reading limit (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **Asked:** "May the key-change tool skip the staff reading limit, always logged and with an alert each time?" **Answer: "Yes, that tool only".**
+- **What it is:** a written exception under CLAUDE.md §12.5 to "decryption gated, rate-limited and logged" (§2), for `tools/rekey-fields.mjs` only (L942). No page, job, route or staff account gets it, and there is no general switch for it.
+- **Every use is in the audit log before the first value is read;** if that can't be written, the tool doesn't start. Every use raises the bulk-decryption alert.
+- **Not asked, so not allowed:** a security lockdown still stops the tool.
+- This is not a yes to merge.

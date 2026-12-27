@@ -1,6 +1,6 @@
 # Moderator area: where the work stopped (27 Dec 2026, evening)
 
-**Started again the same night, on the operator's word. Both red ones below are mended.**
+**Started again the same night, on the operator's word. Both red ones below are mended, and every check that was stopped here has been run since: units, database tests, audits and the browser files named below pass. Main stays out until small batch 4 has landed. What the branch carries: `moderator-area-what-it-carries.md`.**
 
 WIP, paused. No merges. Nothing restarts until the operator says so. `4759dddd` is the last commit with every check run on it; everything after it is work in progress.
 

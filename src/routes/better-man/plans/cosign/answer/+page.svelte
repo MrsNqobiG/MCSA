@@ -9,8 +9,9 @@
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { changeGoal } from '$lib/goals-store.js';
   import { ifThen } from '$lib/goals.js';
-  import { planIdOf, cosignState, useTweak, stillAsked, PLANS_COPY } from '$lib/plans.js';
+  import { planIdOf, cosignState, useTweak, stillAsked } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { endedForOwner } from '$lib/share-ended';
 
   let { data } = $props();
   let report = $state(false);
@@ -68,7 +69,7 @@
       <a class="lk-btn ghost" href="/better-man/plans/{row.id}">Keep mine</a>
     </div>
   {:else if cs.state === 'declined' || cs.state === 'gone'}
-    <p class="big">{cs.state === 'gone' ? PLANS_COPY.cosign.goneNote : `${who} can't co-sign this one. Your Plan carries on.`}</p>
+    <p class="big">{cs.state === 'gone' ? endedForOwner('plan') : `${who} can't co-sign this one. Your Plan carries on.`}</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Pick someone else</a>
   {:else if cs.state === 'waiting'}
     <p>No answer yet. Your Plan has already started.</p>
@@ -77,7 +78,7 @@
     <p>There's no co-sign request for this Plan.</p>
     <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {/if}
-  {#if row && cs.state !== 'none' && cs.state !== 'waiting'}
+  {#if row && cs.state !== 'none' && cs.state !== 'waiting' && cs.state !== 'gone'}
     {#if cs.state === 'tweak' && !stillAsked(cs)}<a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Pick someone else</a>{/if}
     <form method="POST" action="/better-man/plans/cosign/sent?/cancel&plan={row.id}">
       <input type="hidden" name="shareId" value={cs.share.shareId} />

@@ -3,13 +3,14 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { answerAsk, openAsk, type Answer } from '$lib/server/plan-backers';
 import { limited } from '$lib/server/ratelimit';
+import { endedForSupporter } from '$lib/share-ended';
 
 /** F12 · N117, a brother's view. openAsk finds only what was sent to HIM and is still his to answer; anything else is a 404. */
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(`/cosign/${params.id}`)}`);
   setHeaders({ 'cache-control': 'no-store' });
   const ask = await openAsk(locals.session.accountId, params.id);
-  if (!ask) throw error(404, 'This request is not here any more. He may have cancelled it.');
+  if (!ask) throw error(404, endedForSupporter('plan'));
   return { ask };
 };
 
@@ -21,7 +22,7 @@ async function answer(locals: App.Locals, id: string, a: Answer, said: string) {
   try {
     const r = await answerAsk(locals.session.accountId, id, a);
     if (r.ok) return { bad: false, line: '', message: said };
-    return fail(r.reason === 'not_found' ? 404 : 409, { bad: true, line, message: r.reason === 'not_found' ? 'This request is not here any more.' : 'You have already answered this one.' });
+    return fail(r.reason === 'not_found' ? 404 : 409, { bad: true, line, message: r.reason === 'not_found' ? endedForSupporter('plan') : 'You have already answered this one.' });
   } catch { return fail(503, { bad: true, line, message: 'MCSA could not save that. Try again.' }); }
 }
 

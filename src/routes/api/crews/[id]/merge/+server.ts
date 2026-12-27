@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { limited } from '$lib/server/ratelimit';
 import { crewMan, crewNo as no } from '$lib/server/crew-http';
 import { joinThem, mergeOffer, stayAsWeAre } from '$lib/server/crew-huddles';
+import { leavingNo } from '$lib/server/leaving';
 
 /** MJ-20 — a crew like his that he could move to, when his own is small. No offer is an ordinary answer. */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
@@ -19,6 +20,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   const b = Answer.safeParse(await request.json().catch(() => null));
   if (!b.success) return no('bad_request');
   if ('stay' in b.data) return (await stayAsWeAre(me.id, params.id)) ? json({ ok: true }) : no('not_found');
+  const leaving = (await leavingNo(me.id)); // L834
+  if (leaving) return leaving;
   const r = await joinThem(me.id, params.id, b.data.to);
   return r.ok ? json(r) : no(r.reason);
 };

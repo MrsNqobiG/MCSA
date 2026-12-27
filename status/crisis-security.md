@@ -1,3 +1,10 @@
+# Crisis and security: 27 Dec 2026, late (cloud session) — key branch gate 4 = BLOCK; its fixes are committed; stuck-request phone alerts built
+- **Limits first:** nothing of mine is gated clean, pushed or merged. `wip/field-key-rotation-main` (L942): gate 4 said **BLOCK**, 59 findings, most of them documents that said more than is true. `claude/session-lookup-honest`: gate 2 **BLOCK** stands. Firefox cannot run here.
+- Key branch after the fixes: 3,460 tests passed, 1 failed (its own test read a clock digit as a key number; fixed, passes alone); audits 27 of 27; 91.6% of changed statements. Test-strength measure, all browsers and gate 5 come next.
+- **Stuck-request alerts to phones ("Yes, build it"): built** as L951 on `wip/stuck-phone-alerts`, local, on top of the sign-in branch, migration 0191. 57 of 57 of its tests passed. **Not gated**: full run, three browsers and the gate still to come. It rings nobody until a person is named for the main and backup number.
+- **Before launch, new check in L942:** a named person (not an AI) holds the offline copy of the keys, and a second can reach it. The holder is still open with the operator.
+- **Still open:** may the key-change tool skip the staff reading limit, always logged and alerting?
+
 # Crisis and security: 27 Dec 2026, afternoon (cloud session) — both branches have the log-out fix from main; key branch gate 4 running
 - **Limits first:** nothing of mine is gated clean, pushed or merged. The last verdicts stand until a new one: `wip/field-key-rotation-main` (L942) gate 3 **BLOCK**, `claude/session-lookup-honest` gate 2 **BLOCK**. Firefox cannot run here.
 - Main `cba102d6` is merged into both, local only. Key branch after it: 3,445 tests passed; audits 27 of 27; 94.0% of changed statements; Chromium and phone Chrome 293 of 293; WebKit 292, one page crash.

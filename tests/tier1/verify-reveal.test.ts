@@ -86,6 +86,19 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
     expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('This number cannot be opened')]);
   });
 
+  it('L942: nobody is verified on a number nobody can check; a "no" stays open, and a good number still passes', async () => {
+    const e = await pendingExpert(), good = await pendingExpert(), m = { ...mod(), accountId: await pendingExpert() }; // the decision names a real account
+    const now = async (id: string) => [(await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [id])).rows[0].expert_status, (await owner.query(`SELECT decision FROM operational.verification_decisions WHERE account_id = $1`, [id])).rows.map((r) => r.decision)];
+    const [was] = await now(e);
+    await owner.query(`UPDATE operational.expert_profiles SET registration_number_enc = $2 WHERE account_id = $1`, [e, randomBytes(60)]);
+    expect(await ex.decideVerification(m, e, 'verified', 'synthetic')).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await now(e), 'nothing kept').toEqual([was, []]);
+    expect((await ex.decideVerification(m, e, 'declined', 'synthetic')).ok).toBe(true);
+    expect(await now(e)).toEqual(['declined', ['declined']]);
+    expect((await ex.decideVerification(m, good, 'verified', 'synthetic')).ok).toBe(true);
+    expect(await now(good)).toEqual(['verified', ['verified']]);
+  });
+
   it('only verification staff, only an expert waiting for review, and never without a reason', async () => {
     const e = await pendingExpert();
     expect(await ex.revealRegistration({ accountId: randomUUID(), role: 'member' }, e, 'x')).toEqual({ ok: false, reason: 'forbidden' });

@@ -30,6 +30,11 @@ describe('co-sign state from the server shares (matched by title, as /goals does
     const c = cosignState(plan(), [lost]);
     expect([c.state, stillAsked(c)]).toEqual(['unknown', false]);
     expect(cosignState(plan(), [{ ...lost, title: plan().title }]).state, 'the words in place of a lost name are not a name').toBe('unknown');
+    expect(cosignState(plan(), [{ ...base, title: 'Another Plan', cosignedAt: null, tweak: null }]).state, 'every name could be read: none is his').toBe('none');
+    expect([...['waiting', 'cosigned', 'tweak', 'declined', 'none', 'unknown'].map((state) => stillAsked({ state, share: { ...base, brother: true, by: 'x' } } as never)), stillAsked({ state: 'waiting', share: { ...base, brother: true, by: null } } as never)]).toEqual([true, true, true, false, false, false, false]);
+    // a brother's copy is known by its number only: none on either side is no match
+    expect(cosignState({ title: base.title }, [{ ...base, brother: true, by: 'x', cosignedAt: null, tweak: null }]).state).toBe('none');
+    expect(cosignState({ title: 'x', ref: 'r1' }, [{ ...base, brother: true, ref: 'r2', by: 'x', cosignedAt: null, tweak: null }]).state).toBe('none');
     expect(cosignState(plan(), [lost, { ...base, cosignedAt: null, tweak: null }]).state, 'its own copy is found').toBe('waiting');
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, tweakLost: true }]).state).toBe('tweak');
   });

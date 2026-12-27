@@ -6,7 +6,7 @@ import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, 
 import { canOpen, open } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
-import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
+import { canBeTold } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { log } from '$lib/server/log';
@@ -80,7 +80,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
-    noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone && !d.lost), // SG4
+    noAlerts: !(await canBeTold(me.accountId)), // SG4
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }

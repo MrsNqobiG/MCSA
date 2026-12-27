@@ -118,13 +118,19 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     await owner.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, true)`, [id]);
     const handle = (await owner.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [id])).rows[0].handle;
     const listed = async () => (await push.unreachable()).some((u) => u.handle === handle && u.why === 'on call');
-    expect(await listed()).toBe(true);
+    expect([await listed(), await push.canBeTold(id)]).toEqual([true, false]);
     await add(id);
-    expect(await listed()).toBe(false);
+    expect([await listed(), await push.canBeTold(id)]).toEqual([false, true]);
+    const key = process.env.VAPID_PUBLIC_KEY; process.env.VAPID_PUBLIC_KEY = '';
+    try { expect(await push.canBeTold(id), 'alerts are not set up on this server').toBe(false); } finally { process.env.VAPID_PUBLIC_KEY = key; }
     answer = () => 410;
     expect(await push.pushTo(id, 'x')).toBe(false);
     expect((await push.devicesOf(id))[0].gone).toBe(true);
-    expect(await listed()).toBe(true);
+    expect([await listed(), await push.canBeTold(id)]).toEqual([true, false]);
+    await add(id); await owner.query(`UPDATE operational.staff_alert_devices SET sub_enc = 'junk' WHERE account_id = $1 AND gone_at IS NULL`, [id]);
+    expect([await listed(), await push.canBeTold(id)], 'one dropped, one whose address is lost: nothing reaches him').toEqual([true, false]);
+    answer = () => 201; await add(id); expect([await listed(), await push.canBeTold(id)], 'one good phone among them is enough').toEqual([false, true]);
+    await owner.query(`UPDATE operational.staff_alert_devices SET gone_at = now() WHERE account_id = $1`, [id]);
     calls = []; expect(await push.pushTo(id, 'x')).toBe(false); expect(calls).toHaveLength(0);
     await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [id]);
   });

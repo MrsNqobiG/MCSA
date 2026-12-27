@@ -100,6 +100,20 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     try { expect(await ask(opens, dark)).toEqual(LOST); expect(await ask(vi.fn(() => true), dark)).toEqual({ ok: true }); } finally { guard._blindOperationalForTests(false); }
   });
 
+  it('L942: "has he opened this question?": yes from this server or from the record, never for another man, question or a read that failed', async () => {
+    const who = staff('expert'), [q, lostQ, old] = [randomUUID(), randomUUID(), randomUUID()], read = (subject: string, opens?: () => boolean) => guard.beforeDecrypt(who, { kind: 'question', subject, opens });
+    expect(await guard.hasOpened(who.accountId, q)).toBe(false);
+    expect(await read(q)).toEqual({ ok: true }); // no check asked for: as before
+    expect(await read(lostQ, () => false)).toMatchObject({ lost: true });
+    const log = vi.spyOn(pg.Pool.prototype, 'query');
+    try { expect(await guard.hasOpened(who.accountId.toUpperCase(), q.toUpperCase())).toBe(true); expect(log, 'known here: the record is not asked').not.toHaveBeenCalled(); } finally { log.mockRestore(); }
+    expect([await guard.hasOpened(who.accountId, lostQ), await guard.hasOpened(staff().accountId, q)]).toEqual([false, false]);
+    // opened before this server started
+    const { auditEvent } = await import('../../src/lib/server/audit');
+    const before = staff('expert').accountId; await auditEvent(before, 'question.decrypt', { questionId: old }); await auditEvent(before, 'question.not_opened', { questionId: q });
+    expect([await guard.hasOpened(before, old), await guard.hasOpened(before, old.toUpperCase()), await guard.hasOpened(before, q)]).toEqual([true, true, false]);
+  });
+
   it('reads older than the window do not count', async () => {
     const ex = staff();
     await reads(ex.accountId, LIMIT + 5, dv.windowSeconds + 60);

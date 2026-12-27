@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 
@@ -27,6 +27,21 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
     expect(await c.deleteNote(b, { id: (await c.myNotes(a))[0].id })).toBe(false);
     expect(await c.deleteNote(b, { ref: n.ref })).toBe(false);
     expect(JSON.stringify((await rights.exportData(a)).whatYouWroteToTheTeam)).toContain(n.words);
+  });
+
+  it('L942: the desk shows fifty of each at most, so lost notes never fill it; it opens also when the record of who was told cannot be read', async () => {
+    const a = await man(), admin = { accountId: await man(), role: 'admin' }, { seal } = await import('../../src/lib/server/crypto');
+    const add = async (lost: boolean) => { const n = randomUUID(); await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref, captured_at) VALUES ($1, $2, 'idea', $3, $4, '2001-01-01')`, [n, a, lost ? randomBytes(60) : seal('contact.note.body', n, 'SYNTH'), randomUUID()]); return n; };
+    try {
+      for (let i = 0; i < 51; i++) await add(true);
+      const first = await c.contactDesk(admin);
+      expect([first.lost.length, first.lost.every((n) => !n.told)]).toEqual([50, true]);
+      for (let i = 0; i < 51; i++) await add(false);
+      expect((await c.contactDesk(admin)).notes).toHaveLength(50);
+      const pool = (await import('../../src/lib/server/db')).getPool('audit'), real = pool.query.bind(pool);
+      const down = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p: unknown[]) => (/lost_told/.test(sql) ? Promise.reject(new Error('down')) : real(sql, p))) as never);
+      try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); } finally { down.mockRestore(); }
+    } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
   });
 
   it('two sent at the same moment never pass five waiting', async () => {

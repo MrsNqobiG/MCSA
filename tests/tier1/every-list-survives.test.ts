@@ -117,6 +117,7 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     expect((await pb.myBackers(man)).map((x) => [x.title, x.tweak, x.tweakLost])).toEqual([['SYNTH good', null, false], [LOST(), null, false], ['SYNTH no step', null, true]]);
     expect((await pb.askedOfMe(brother)).map((x) => `${x.title} ${x.step}`).sort()).toEqual([`${LOST()} SYNTH step`, 'SYNTH good SYNTH step', `SYNTH no step ${LOST()}`].sort());
     expect((await pb.openAsk(brother, noTitle))?.title).toBe(LOST());
+    expect([(await pb.openAsk(brother, good))?.lost, (await pb.openAsk(brother, noTitle))?.lost, (await pb.openAsk(brother, noStep))?.lost], 'one lost part is enough').toEqual([false, true, true]);
     const { actions } = await import('../../src/routes/cosign/[id]/+page.server');
     for (const id of [noTitle, noStep]) {
       await expect(pb.answerAsk(brother, id, { as: 'cosigned' })).rejects.toBeInstanceOf(crypto.NotReadable);

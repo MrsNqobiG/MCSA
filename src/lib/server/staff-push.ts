@@ -130,6 +130,9 @@ export async function devicesOf(accountId: string): Promise<Device[]> {
   return rows.map((r) => ({ id: r.id, label: r.label, added: r.created_at.toISOString(), gone: r.gone, lost: !opens(r as Row), sent: r.sent_at?.toISOString() ?? null, accepted: r.accepted, shown: r.shown, opened: r.opened }));
 }
 
+/** Whether any phone of his can be told that someone is waiting. */
+export const canBeTold = async (accountId: string): Promise<boolean> => !!pushPublicKey() && (await devicesOf(accountId)).some((d) => !d.gone && !d.lost);
+
 /** For the admin: everyone the ladder would alert now who has no working phone. Handles only. */
 export async function unreachable(): Promise<{ handle: string; why: 'on call' | 'backup' | 'escalation' }[]> {
   const { rows } = await getPool('operational').query(

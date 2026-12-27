@@ -110,7 +110,7 @@ describe('a new release on his phone', () => {
   it('clears out old copies only: today\'s card, app and pictures stay; a store that hangs holds no page up', async () => {
     names = ['mcsa-old-shell', 'something else'];
     expect((await step('activate')).did).toEqual(['gone mcsa-old-shell', 'gone something else']);
-    expect(self.clients.claim).toHaveBeenCalledOnce();
+    expect((self as unknown as { clients: { claim: unknown } }).clients.claim).toHaveBeenCalledOnce();
     const kept: string[] = [];
     vi.stubGlobal('caches', { match: async () => undefined, open: async (c: string) => { kept.push(c); return { match: async () => undefined, put: async () => {}, add: async () => {}, addAll: async () => {} }; } });
     let end: Promise<unknown> | undefined; on.install({ waitUntil: (p: Promise<unknown>) => { end = p; } }); await end;

@@ -146,14 +146,16 @@ describe('the session lookup failed: that is not "signed out"', () => {
     const m = await import('../../src/lib/server/metrics'), o = { method: 'POST', origin: 'https://mcsa.test' };
     m.snapshotAndReset();
     await ask('/api/crisis/tickets'); await ask('/api/consent', o);
-    const none = JSON.stringify(m.snapshotAndReset());
+    const count = () => (m.snapshotAndReset() as unknown as { ticketEndpoint: { calls: number; errors: number } }).ticketEndpoint;
+    expect(count()).toMatchObject({ calls: 0, errors: 0 });
     await ask('/api/crisis/tickets', { ...o, answer: () => new Response('', { status: 500 }) });
-    expect(JSON.stringify(m.snapshotAndReset())).not.toBe(none);
+    expect(count()).toMatchObject({ calls: 1, errors: 1 });
   });
   const post = { method: 'POST', origin: 'https://mcsa.test', answer: out };
   it('log-out ends the session by the cookie itself', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
+    expect(auth.getSession).toHaveBeenCalledWith('s1');
     expect([auth.signOut.mock.calls, res.status, await res.json(), cookies.gone]).toEqual([[['s1']], 200, { ok: true }, true]);
   });
   it('and if that fails too, it says so and leaves the cookie, so the phone asks again', async () => {

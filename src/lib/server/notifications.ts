@@ -82,6 +82,8 @@ export const lines = {
   lessonLive: () => 'Your lesson is live. Men can read it now.',
   talkReturned: () => 'Your live talk came back with a note.',
   talkPlanned: () => 'Your live talk has a time. Men can see it now.',
+  qualityAsked: () => 'The team asks how your work here goes. Open this to answer.', // F358
+  qualityAnswered: () => 'A professional answered what you asked.',
   thanked: () => 'The team thanked you.',
   powerCut: () => 'A power cut is planned during one of your shifts.',
   rotaAsked: () => 'You are on the plan for a shift. Say if you can do it.',
@@ -250,6 +252,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
     case 'inviteWrong': return '/admin/invites';
+    case 'quality_asked': return '/expert/check-in';
+    case 'quality_answered': return '/admin/sessions/check-in';
     case 'thanked': return '/expert/thanks';
     case 'talk': return '/expert/talks';
     case 'supervisionGiven': case 'supervisionEnded': case 'supervisionFlag': case 'supervisionTime': return '/expert/supervision';

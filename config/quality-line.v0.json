@@ -1,0 +1,6 @@
+{
+  "version": "v0",
+  "status": "⟦OPERATOR-UNDECIDED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F358 (PR-44, N112). When an admin is told to look: this many 'not good' in the newest full group of ten. Our recommendation, not a measured value. It shows admins a line and does nothing else: nobody is taken off anything by a number.",
+  "notGoodInTen": 4
+}

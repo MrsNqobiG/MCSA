@@ -1202,14 +1202,14 @@
       "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator)"
     },
     "PR-42": {
-      "status": "partly",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "status": "works",
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/record-notices.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164, F165, F356: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read and when, what the system watches, and the way to ask for a correction. Flexes stay hidden for professionals until the lawyer checks the HPCSA rules, as the list says"
     },
     "MD-22": {
       "status": "partly",
       "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+      "note": "F164, F165, F356: his own entries in plain words, the reason he gave, when his reading was stopped, the notice he read and when, and a link to what the system watches; no Flexes"
     },
     "MD-21": {
       "status": "partly",
@@ -1363,8 +1363,8 @@
     },
     "PR-46": {
       "status": "partly",
-      "evidence": "/expert/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts",
-      "note": "F182: sessions only. Several men are told at once and a colleague can be named; the man books, or not. No handover note. Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked"
+      "evidence": "/expert/handover, /bookings/handover — tests/e2e/expert-handover.spec.ts, tests/tier1/expert-handover.test.ts, tests/e2e/handover-note.spec.ts, tests/tier1/handover-note.test.ts",
+      "note": "F182, F357: sessions, and a handover note the man reads first and only he passes on (waits for the clinician's and the lawyer's signatures). Tickets go back from the desk; care conversations are the Crisis builder's; questions stay with the one he asked"
     },
     "N72": {
       "status": "partly",
@@ -1453,8 +1453,8 @@
     },
     "N112": {
       "status": "partly",
-      "evidence": "/admin/sessions — tests/tier1/booking-followups.test.ts",
-      "note": "F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided"
+      "evidence": "/admin/sessions — tests/tier1/booking-followups.test.ts, tests/tier1/quality-checkin.test.ts",
+      "note": "F21, F358: ratings and thanks per professional, in full groups of ten, admins only, and a list of who to check in with. The line for that list (4 of 10) is our recommendation. The line below which he cannot go on is not decided"
     },
     "N85": {
       "status": "works",
@@ -1487,9 +1487,9 @@
       "note": "F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app"
     },
     "PR-54": {
-      "status": "partly",
-      "evidence": "/expert/reports, /moderate/report/[id], /ask-expert/report — tests/tier1/report-account.test.ts, tests/e2e/report-account.spec.ts",
-      "note": "F218: a moderator asks for his side, he answers once, both are read before a decision. Not built: the verified-mark line (operator decides), a second look at the decision itself, a second person who decides"
+      "status": "works",
+      "evidence": "/expert/reports, /moderate/report/[id], /messages/notices — tests/tier1/report-account.test.ts, tests/e2e/report-account.spec.ts",
+      "note": "F218, F356: a moderator asks for his side, he answers once, both are read before a decision, and he reads how it ended. If something of his was changed he can ask for a second look, read by somebody who did not decide it. His verified mark stays up unless an admin takes his role away (operator, 25 Dec)"
     },
     "MD-26": {
       "status": "partly",
@@ -1678,8 +1678,8 @@
     },
     "PR-44": {
       "status": "partly",
-      "evidence": "/expert/thanks, /admin/thanks — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts",
-      "note": "F247: thanks and awards from the team, his own month and fullest month for him alone, and where ratings go. Not built: a quality check-in from staff and the line below which he can't go on (not decided)"
+      "evidence": "/expert/thanks, /admin/thanks, /expert/check-in, /admin/sessions/check-in — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts, tests/tier1/quality-checkin.test.ts, tests/e2e/quality-checkin.spec.ts",
+      "note": "F247, F358: thanks and awards from the team, his own month and fullest month for him alone, where ratings go, and a check-in from staff he answers once. Not built: the line below which he can't go on (not decided)"
     },
     "X-10": {
       "status": "partly",

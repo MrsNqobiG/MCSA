@@ -224,6 +224,8 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
   { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44
+  { name: '/expert/check-in (signed in)', url: '/expert/check-in', group: 'staff' }, // F358, PR-44
+  { name: '/admin/sessions/check-in (signed in)', url: '/admin/sessions/check-in', group: 'staff' }, // F358, PR-44
   { name: '/admin/thanks (signed in)', url: '/admin/thanks', group: 'staff' }, // F247, PR-44
   { name: '/expert/registration (signed in)', url: '/expert/registration', group: 'staff' }, // F253, PR-05
   { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38

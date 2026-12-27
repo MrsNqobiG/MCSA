@@ -29,6 +29,7 @@
     {#if data.first}<p>{data.first.n} answers. {data.first.yes} said it was their first time talking to a professional.</p><p>What nearly stopped them: {list(data.first.stopped, AFTER.stopped) || 'no answers'}.</p>
     {:else}<p>Fewer than {data.groupOf} answers so far.</p>{/if}
   </section>
+  <p><a class="back" href="/admin/sessions/check-in">Check in with a professional</a></p>
   <p><a class="back" href="/admin">Admin home</a></p>
 </main>
 </LookPage>

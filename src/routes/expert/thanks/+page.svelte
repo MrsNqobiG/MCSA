@@ -22,7 +22,8 @@
     {:else}<p>You have not held a session yet.</p>{/if}
   {/if}
   <h2>What men say</h2>
-  <p>Men can rate a session. Only MCSA staff see those ratings, in groups of ten, and men never do. If staff think you need support, they contact you.</p>
+  <p>Men can rate a session. Only MCSA staff see those ratings, in groups of ten, and men never do. If staff think you need support, they ask you how it goes.</p>
+  <a class="back" href="/expert/check-in">What the team asked you</a>
   <p>Awards for professionals come from the team, never from men’s votes.</p>
   <a class="back" href="/expert/profile">Your profile</a>
 </main>

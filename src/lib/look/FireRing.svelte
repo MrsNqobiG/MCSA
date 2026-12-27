@@ -16,7 +16,8 @@
   let front = $state(/** @type {string | null} */ (null)); // his post, not his seat: the list can change under him
   let said = $state('');
   const i = $derived(n ? Math.max(0, frontOf(at, n)) : 0);
-  const p = $derived(men[i]);
+  let held = $state(/** @type {string | null} */ (null)); // while his finger turns the ring the words stay as they are: new words then would lay the page out again under his thumb (G129)
+  const p = $derived(men.find((m) => m.id === held) ?? men[i]);
   const words = $derived(p ? short(p.text) : { text: '', cut: false });
   const stopTurning = () => { cancelAnimationFrame(frame); frame = 0; };
   $effect.pre(() => { // new posts came, or one went: the man in front stays in front if he is still here
@@ -50,10 +51,10 @@
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
     if (!dragged && Math.abs(dx) < 8) return;
-    if (!dragged) { dragged = true; stopTurning(); stage.setPointerCapture(e.pointerId); }
+    if (!dragged) { dragged = true; held = p.id; stopTurning(); stage.setPointerCapture(e.pointerId); }
     at = drag.at - dx / 96;
   }
-  function up(/** @type {PointerEvent} */ e) { if (drag && e.pointerId === drag.id) { drag = null; if (dragged) go(settle(at, n)); } }
+  function up(/** @type {PointerEvent} */ e) { if (drag && e.pointerId === drag.id) { drag = null; held = null; if (dragged) go(settle(at, n)); } }
   function key(/** @type {KeyboardEvent} */ e) {
     if (n < 2 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
@@ -83,7 +84,7 @@
 </div>
 
 {#if p}
-  <div class="say" data-ring-post={p.id}>
+  <div class="say" class:turning={held !== null} data-ring-post={p.id}>
     <div class="who">
       <span class="tx"><button class="name" data-action="ring.member" onclick={p.openMember}>{p.name}</button>{#if p.expert}<span class="verified">Verified</span>{/if}<span class="lk-meta">{p.room}, {p.time}</span></span>
       {#if n > 1}<button class="arrow" data-action="ring.back" aria-label="Previous post" onclick={() => step(-1)}><Icon name="back" size={24} /></button><button class="arrow on" data-action="ring.next" aria-label="Next post" onclick={() => step(1)}><Icon name="back" size={24} /></button>{/if}
@@ -110,6 +111,7 @@
   .man img { display: block; width: 100%; height: 100%; border-radius: 50%; opacity: calc(1 - var(--dim)); }
   .man.front { box-shadow: 0 0 0 3px var(--t-page), 0 0 0 5px var(--w-ember); }
   .say { padding: 6px var(--lk-m) 14px; }
+  .say.turning { opacity: 0.45; } /* opacity only: nothing is laid out again */
   .hold { min-height: calc(222px * var(--lk-a)); }
   .who { display: flex; align-items: center; min-height: 48px; }
   .tx { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }

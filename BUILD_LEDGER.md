@@ -9137,6 +9137,15 @@ GUARD: `tests/tier1/share-ended.test.ts`, `tests/tier1/deletion-covers.test.ts`
 - **To check at the first deployment:** a 5 MB paper on a slow line through Render.
 GUARD: `tests/tier1/upload-size-real.test.ts` (reads the limit from the Dockerfile; 4 of 5 failed before) and `tests/unit/paper-time.test.ts`
 
+### L1091 — a test wrote over the app's own note, so a log-out sometimes looked unfinished (27 Dec 2026)
+**Limits first:** Chromium was not run for this change (the note is written in Firefox only). Test only; no app change, no longer wait, no check loosened.
+- Run at `85e14595`: the same moment forced fails 3 of 3 with the old helper and passes 3 of 3 with this one (Firefox); the test itself 40 of 40 (Firefox); the whole file 53 of 53 in Firefox 53 of 53 in WebKit and 53 of 53 in mobile Safari.
+- The test at line 354 ("the first thing he ever keeps") fails for the same cause: GitHub's Firefox once at `9361554e`; here 1 of 60 at `cba102d6` and 1 of 60 at `9361554e` with the old helper, 0 of 60 and 0 of 60 with this one. Forced at `9361554e`: old helper 2 of 2 fail, this one 3 of 3 pass (runs where Home was left before the store existed are not counted: 1 and 3).
+- FINDING: `slow-log-out.spec.ts` (F279, "he saves in one tab") failed in PR 162's Firefox run, still owed after 15 s. Here: `cba102d6` 1 of 80 failed, `3cb269b9` 0 of 80; a longer-looking copy on `cba102d6` 2 of 120.
+- Cause: the test left Home while Firefox was still opening `mcsa-queue`. The app noted that for the tab; the test's `leftOpen()` then replaced the note with its own. The queue was deleted instead of emptied, and the delete waited for the dead page (not over after 62 s, nor 20 s after the app was opened again).
+- Now `leftOpen()` adds to the note, as the app does.
+GUARD: `tests/e2e/slow-log-out.spec.ts`
+
 ### L965 — The live-banner test holds when others also send a help request (27 Dec 2026)
 Test only. Asked for by the supervisor session, after "a request starts waiting: the banner shows while he watches" failed on PR 138 in Chromium.
 - **DEFECT, in the test:** it expected that no help request had arrived since the list was loaded. Another spec file on the same database can really send one in those seconds. The banner is then right and the test was wrong. Reproduced: a request sent between the claim and the list's first live update gives the same failure.
@@ -9184,3 +9193,4 @@ GUARD: `tests/e2e/booking-own-days.spec.ts`, `tests/tier1/booking-times.test.ts`
 - "That time was just taken" is no longer said when it was his own request that took it.
 - **RED first:** both browser tests failed on `90a41e6e` and pass here.
 GUARD: `tests/unit/ask-to-book.test.ts`, `tests/e2e/booking-own-days.spec.ts`, `tests/unit/wire-screens.test.ts`
+

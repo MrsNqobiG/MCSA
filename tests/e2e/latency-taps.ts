@@ -27,6 +27,10 @@ const worst = async (page: Page) => {
   };
 };
 
+/** L850: the browser reports a tap when it gets to it, later on a busy machine. Asked only after the 0.3 s there always was, so no measured tap is
+ *  disturbed; a tap never reported still fails, and the limit is unchanged. */
+const reported = async (page: Page) => { await page.waitForTimeout(300); await expect.poll(async () => (await worst(page)).ms, { message: 'Event Timing reported the tap' }).toBeGreaterThan(0); };
+
 /** Chromium only */
 export async function slowDown(page: Page, rate: number) {
   const cdp = await page.context().newCDPSession(page);
@@ -41,7 +45,7 @@ export async function tapNotSafe(page: Page) {
   await observe(page);
   await button.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300); // let the entry for the tap arrive
+  await reported(page);
   return worst(page);
 }
 
@@ -54,7 +58,7 @@ export async function tapNotSafeWarm(page: Page) {
   await observe(page);
   await button.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await reported(page);
   return worst(page);
 }
 
@@ -66,6 +70,6 @@ export async function tapHelpFromHome(page: Page) {
   await observe(page);
   await help.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await reported(page);
   return worst(page);
 }

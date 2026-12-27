@@ -30,7 +30,7 @@ test('the admin page says who urgent requests go to when nobody takes them, at 3
   await page.goto('/admin/unreachable'); await expect(page.getByRole('heading', { name: 'Requests nobody can reach' })).toBeVisible();
   const who = page.locator('[data-lead-name]');
   if (state !== 'ok') { await expect(who).toHaveCount(0); return; }
-  const handle = (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string; // the lead under test is this admin
+  const handle = String(process.env.EXPECT_LEAD_HANDLE); // the account the server was started with
   await expect(who).toHaveText(`Clinical lead: ${handle}. This names who is alerted. It signs nothing.`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll').toBe(true);
   await page.goto('/admin'); await expect(page.locator('main')).not.toContainText(handle);

@@ -89,7 +89,7 @@ export default defineConfig({
     // vite.config.ts serves HTTPS only when E2E_TLS_DIR is set. L95: the limits are shared across processes now, so
     // the whole suite's sign-ups from one address count together; the test server scales the auth/write limits
     // (production refuses this setting — src/lib/server/env.ts). The help path has no limit to scale.
-    env: { E2E_TLS_DIR: CERT_DIR, RATE_LIMIT_MULTIPLIER: '10', ALERT_SENDER: 'fake', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'https://example.org' }, // L101: alerts go through the fake sender (real senders are a §12.3 stop)
+    env: { E2E_TLS_DIR: CERT_DIR, RATE_LIMIT_MULTIPLIER: '20', ALERT_SENDER: 'fake', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'https://example.org' }, // L101: alerts go through the fake sender (real senders are a §12.3 stop)
     // L77: never attach to a server that is already running — a test run must own a fresh server for its fresh
     // database (the limiters are in-memory). A still-closing server from the previous project once contaminated a
     // whole run (429s, a missing room); now a busy port fails the run loudly instead.

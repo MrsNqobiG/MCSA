@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { signUp } from '$lib/server/identity';
+import { signUpAgain } from '$lib/server/sign-up-again';
 import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
 import { limited } from '$lib/server/ratelimit';
@@ -21,9 +22,10 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   // Per-IP, and deliberately generous: on SA mobile networks (carrier-grade NAT) thousands of
   // men share one address, so a tight per-IP cap would lock out a whole township at once.
   if (await limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
-  const res = await signUp(parsed.data);
+  let res = await signUp(parsed.data);
+  if (!res.ok && res.reason === 'handle_taken' && parsed.data.role === 'member') res = (await signUpAgain(parsed.data)) ?? res; // L1107: his account was made, the answer never reached him
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
   setSessionCookie(cookies, res.sessionId);
-  // recovery codes leave the server exactly once — here
+  // recovery codes leave the server here only; signUpAgain makes new ones, it never repeats these
   return json({ ok: true, handle: res.handle, recoveryCodes: res.recoveryCodes });
 };

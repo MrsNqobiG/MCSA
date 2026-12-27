@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 162 |
-| partly works | 83 |
+| works (checked) | 163 |
+| partly works | 82 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 20 | 12 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 21 | 11 | 5 | 0 | 3 | 2 | 2 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -68,8 +68,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-11 | Pick your avatar | [D] keep | partly works | set by hand | /avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more' |
 | ON-12 | Ready-made avatars | [D] keep | works (checked) | set by hand | /avatar/gallery — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: saved and read back on a second phone; the ten pictures of the repo, as placeholder art |
 | ON-13 | Pick your scene | [D] keep | works (checked) | set by hand | /avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays |
-| N2 | Pick your handle and passphrase | [B] changed | partly works | set by hand | the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — asked when he joins, not at his first post, booking or crew |
-| N3 | Your spare keys (recovery codes) | [B] keep | partly works | set by hand | the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — the codes are shown once and can be confirmed; Copy all and read-aloud not checked |
+| N2 | Pick your handle and passphrase | [B] changed | partly works | set by hand | the join panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16) — L1107: free or taken as he types, show and hide, strength hint. Still asked when he joins, not at his first post, booking or crew; heavy words in a handle offer no help (words come from the clinician’s list, on the server) |
+| N3 | Your spare keys (recovery codes) | [B] keep | works (checked) | set by hand | the codes panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16) — L1107: Copy all, read-aloud; if the answer is lost, the same handle and passphrase within 10 minutes give five new codes (the first five are only kept as hashes, so they cannot be shown twice) |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-15 | Your first crew | [D] changed | works (checked) | set by hand | /crews/first — tests/e2e/crews.spec.ts (22 Dec 2026) |

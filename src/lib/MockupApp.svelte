@@ -267,6 +267,8 @@
   // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere. F44: the panel
   // itself (DescribePanel.svelte) is fetched when he gets there; this stays, so his words are still here after a look at Help
   let describe = $state(/** @type {{ text: string, result: { matched: boolean, picks: { n: number, src: string, alt: string }[] } | null, choice: number | null }} */ ({ text: '', result: null, choice: null }));
+  const joinSteps = () => import('./JoinSteps.svelte').then((m) => m.default);
+  let joinLoad = $state(/** @type {null | ReturnType<typeof joinSteps>} */ (null));
   const describePanel = () => import('./DescribePanel.svelte').then((m) => m.default);
   let describeLoad = $state.raw(/** @type {ReturnType<typeof describePanel> | null} */ (null));
   $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
@@ -358,7 +360,7 @@
       await loadFeed();
       if (logic.state.x_feed === 'ready') /** @type {HTMLElement | null} */ (shell)?.focus({ preventScroll: true }); // the button he pressed is gone
     },
-    requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
+    requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; joinLoad ??= joinSteps(); },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
     saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
@@ -1218,44 +1220,12 @@
   {/if}
 
   <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" bind:this={credInput} onchange={uploadCredential} hidden aria-hidden="true" tabindex="-1" data-host="credential-picker" />
-  {#if join && !codes && (v.screenId === 'consent' || v.screenId === 'pro1')}
-    <form class="panel" onsubmit={submitJoin} data-host-screen="join">
-      <div class="head">
-        <h1>Pick your handle.</h1>
-        <p>This is your name in the rooms. Not your real one — no phone, no email.</p>
-      </div>
-      <label>Handle
-        <input name="handle" bind:value={handle} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required />
-      </label>
-      <label>Passphrase
-        <input name="passphrase" type="password" bind:value={passphrase} autocomplete="new-password" minlength="8" required />
-        <span class="hint">At least 8 characters. A few words works well.</span>
-      </label>
-      {#if error}<p class="error" role="alert">{error}</p>{/if}
-      <div class="foot">
-        <button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Create my handle'}</button>
-        <a class="quiet" href="/signin">Already have a handle? Sign in</a>
-      </div>
-    </form>
-  {/if}
-
-  {#if codes && (v.screenId === 'consent' || v.screenId === 'pro1')}
-    <div class="panel" data-host-screen="codes">
-      <div class="head">
-        <h1>Keep these safe.</h1>
-        <p>Forget your passphrase and any one of these gets you back in — once each. We can't reset it for you, because we don't know who you are. Screenshot them or write them down.</p>
-      </div>
-      <ol class="codes">
-        {#each codes as c (c)}<li>{c}</li>{/each}
-      </ol>
-      <label class="check">
-        <input type="checkbox" bind:checked={saved} />
-        <span>I've saved my codes</span>
-      </label>
-      <div class="foot">
-        <button class="primary" disabled={!saved} onclick={finishCodes}>Sharp. Let's set you up</button>
-      </div>
-    </div>
+  {#if (join || codes) && (v.screenId === 'consent' || v.screenId === 'pro1')}
+    <!-- L1107: a file of its own, fetched when he joins; the codes can only show once it is here -->
+    {#await joinLoad}<div class="panel" role="status">Loading…</div>
+    {:then Join}{#if Join}<Join bind:handle bind:passphrase bind:saved {error} {busy} {codes} submit={submitJoin} finish={finishCodes} />{/if}
+    {:catch}<div class="panel" role="alert"><p>This page didn't load. Try again when you have signal. Help still works.</p><button type="button" class="primary" onclick={() => (joinLoad = joinSteps())}>Try again</button></div>
+    {/await}
   {/if}
 
   {#if rep && !onHelp()}<div class="panel" data-host-screen="report"><Report {rep} who={myHandle} close={() => (rep = null)} /></div>{/if}
@@ -1373,7 +1343,6 @@
   }
   /* L150 */
   :global(.phone[data-screen="avatar"] [data-screen-label^="A3"]) { visibility: hidden; }
-  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .head h1 {
     font-size: 30px;
@@ -1395,33 +1364,6 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--muted);
-  }
-  input:not([type='checkbox']) {
-    height: 52px;
-    border: 1.5px solid var(--wash);
-    border-radius: 14px;
-    padding: 0 14px;
-    font-size: 17px;
-    font-family: inherit;
-    color: var(--ink);
-    background: var(--white);
-  }
-  input:focus-visible {
-    outline: 2.5px solid var(--ink);
-    outline-offset: 1px;
-  }
-  .hint {
-    font-weight: 400;
-    font-size: 12.5px;
-    color: var(--line);
-  }
-  .error {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--paper);
-    border: 1.5px solid var(--ink);
-    font-size: 14px;
   }
   .foot {
     margin-top: auto;
@@ -1445,8 +1387,6 @@
     color: var(--muted);
     cursor: default;
   }
-  .more { margin-top: 10px !important; font-size: 14px !important; }
-  .field { display: flex; flex-direction: column; gap: 6px; }
   .ghost {
     height: 48px;
     border: 1.5px solid var(--ink);
@@ -1459,46 +1399,6 @@
     cursor: pointer;
   }
   .link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
-  .quiet {
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  .codes {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .codes li {
-    font-family: ui-monospace, Menlo, monospace;
-    font-size: 18px;
-    letter-spacing: 0.06em;
-    text-align: center;
-    padding: 12px;
-    border-radius: 12px;
-    background: var(--paper);
-    user-select: all;
-  }
-  .check {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-  .check input {
-    width: 24px;
-    height: 24px;
-    accent-color: var(--ink);
-  }
   /* 48px touch target (§9) around the mock-up's 20px badge; sits in the empty status-bar zone */
   .help-badge {
     position: absolute;

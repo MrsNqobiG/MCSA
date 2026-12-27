@@ -918,13 +918,13 @@
     },
     "N2": {
       "status": "partly",
-      "evidence": "the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
-      "note": "asked when he joins, not at his first post, booking or crew"
+      "evidence": "the join panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16)",
+      "note": "L1107: free or taken as he types, show and hide, strength hint. Still asked when he joins, not at his first post, booking or crew; heavy words in a handle offer no help (words come from the clinician’s list, on the server)"
     },
     "N3": {
-      "status": "partly",
-      "evidence": "the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
-      "note": "the codes are shown once and can be confirmed; Copy all and read-aloud not checked"
+      "status": "works",
+      "evidence": "the codes panel — tests/e2e/join-steps.spec.ts, tests/tier1/sign-up-again.test.ts (pass 27 Dec 2026, Postgres 16)",
+      "note": "L1107: Copy all, read-aloud; if the answer is lost, the same handle and passphrase within 10 minutes give five new codes (the first five are only kept as hashes, so they cannot be shown twice)"
     },
     "X-02": {
       "status": "partly",

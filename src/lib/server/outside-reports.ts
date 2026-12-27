@@ -2,9 +2,8 @@ import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
-import { decryptRate } from './decrypt-guard';
+import { decryptRate, readsShut } from './decrypt-guard';
 import { limited } from './ratelimit';
-import { activeLockdown } from './security/lockdown';
 import { lines, notifyIn } from './notifications';
 
 /**
@@ -13,7 +12,7 @@ import { lines, notifyIn } from './notifications';
  * post, or the report it came from, and he is not told. Who must report, by when, what he may be told and how long this is kept: OPEN (lawyer).
  */
 export const KINDS = ['child', 'vulnerable', 'sexual', 'child_images'] as const;
-export type Kind = (typeof KINDS)[number];
+type Kind = (typeof KINDS)[number];
 export const FACTS_MOST = 2000, WHY_MOST = 600, BY_MOST = 120;
 type Me = { accountId: string; role: string };
 type No<R extends string> = { ok: false; reason: R };
@@ -57,7 +56,7 @@ export async function openOutside(me: Me, id: string, reason: string): Promise<{
   const why = text(reason, 200); if (!why) return no('bad_request');
   const r = UUID.test(id) && (await op().query(`SELECT o.*, n.handle AS by, d.handle AS decider FROM operational.outside_reports o LEFT JOIN operational.accounts n ON n.id = o.noted_by LEFT JOIN operational.accounts d ON d.id = o.decided_by WHERE o.id = $1`, [id])).rows[0];
   if (!r) return no('not_found');
-  if (await activeLockdown()) return no('locked'); // like a registration number: not the road to help, so it waits
+  if (await readsShut()) return no('locked'); // like a registration number: not the road to help, so it waits
   const rate = decryptRate(); if (await limited(`outside:${me.accountId}`, rate.perWindow, rate.windowSeconds * 1000)) return no('too_many');
   await auditEvent(me.accountId, 'outside.decrypt', { id, reason: why }); // written down first: no record, no facts
   const open = (b: Buffer | null) => (b ? decryptField(b) : null);

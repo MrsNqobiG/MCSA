@@ -1,8 +1,9 @@
 import { fail } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice } from '$lib/server/staff-push';
-import { LINE, saveSettings, settingsOf } from '$lib/server/moderator-alerts';
+import { KINDS, LINE, saveSettings, settingsOf } from '$lib/server/moderator-alerts';
 import { limited } from '$lib/server/ratelimit';
 
 // plain page: the app's own code is not loaded here
@@ -10,6 +11,7 @@ export const csr = false;
 
 /** MD-24 (L979). His own phones and his own settings only. */
 const mod = (locals: App.Locals) => requireStaff(locals, ['moderator', 'admin'], 'moderator role').accountId;
+const hourOf = z.number().int().min(0).max(23).nullable(), Choices = z.object({ kinds: z.array(z.enum(KINDS)).max(3), from: hourOf, to: hourOf });
 const LOST = 'MCSA could not save that. Try again.';
 const idOf = (f: FormData) => { const id = String(f.get('id') ?? ''); return /^[0-9a-f-]{36}$/i.test(id) ? id : null; };
 const parse = (v: unknown) => { try { return JSON.parse(String(v)) as unknown; } catch { return null; } };
@@ -24,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 export const actions: Actions = {
   save: async ({ locals, request }) => {
     const me = mod(locals), f = await request.formData(), from = hour(f.get('from')), to = hour(f.get('to')), kinds = f.getAll('kind').map(String);
-    let ok; try { ok = await saveSettings(me, { kinds, from, to }); } catch { return fail(503, { message: LOST, kept: { kinds, from, to } }); }
+    p = Choices.safeParse({ kinds, from, to }); let ok; try { ok = p.success && (await saveSettings(me, p.data)); } catch { return fail(503, { message: LOST, kept: { kinds, from, to } }); }
     return ok ? { done: 'Saved.' } : fail(400, { message: 'For quiet hours, pick two different times, or none at all. Nothing was saved.', kept: { kinds, from, to } });
   },
   add: async ({ locals, request }) => {

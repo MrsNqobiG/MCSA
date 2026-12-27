@@ -14,7 +14,7 @@ describe.skipIf(!HAVE_DB)('N55: a report outside MCSA', () => {
   const log = async (type: string, id: string) => (await db.query(`SELECT actor, meta FROM audit.log WHERE event_type = $1 AND meta->>'id' = $2`, [type, id])).rows;
   const session = (id: string, role: string) => ({ session: { accountId: id, sessionId: 's', handle: 'x', role, expertStatus: role === 'expert' ? 'verified' : 'none', mfaEnrolled: true } });
   beforeAll(async () => {
-    [out, page, one] = await Promise.all([import(/* @vite-ignore */ '../../src/lib/server/outside-reports.ts' as string), import(/* @vite-ignore */ '../../src/routes/moderate/outside/+page.server.ts' as string), import(/* @vite-ignore */ '../../src/routes/moderate/outside/[id]/+page.server.ts' as string)]);
+    [out, page, one] = await Promise.all([import('../../src/lib/server/outside-reports'), import('../../src/routes/moderate/outside/+page.server'), import('../../src/routes/moderate/outside/[id]/+page.server')]);
     db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); [a, b, admin, man] = [await account('moderator'), await account('moderator'), await account('admin'), await account('member')];
     return async () => { await db.query(`DELETE FROM operational.outside_reports WHERE noted_by IN (SELECT id FROM operational.accounts WHERE handle LIKE 'or\\_%') OR noted_by IS NULL`); await db.query(`DELETE FROM operational.reports WHERE reporter_account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE 'or\\_%')`); await db.query(`DELETE FROM operational.accounts WHERE handle LIKE 'or\\_%'`); await db.end(); };
   });

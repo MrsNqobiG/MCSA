@@ -8,15 +8,15 @@ if (!HAVE_DB) console.error('TIER-1 moderator alerts SKIPPED: database not confi
 const at = (h: number) => new Date(`2026-12-27T${String((h + 22) % 24).padStart(2, '0')}:30:00Z`); // h:30 in South Africa
 
 describe.skipIf(!HAVE_DB)('MD-24: alerts for moderators', () => {
-  let alerts: any, push: any, reports: any, db: pg.Client; const saved = { ...process.env }, ALL = ['report', 'held', 'look'];
+  let alerts: typeof import('../../src/lib/server/moderator-alerts'), push: typeof import('../../src/lib/server/staff-push'), reports: typeof import('../../src/lib/server/reports'), db: pg.Client; const saved = { ...process.env }, ALL = ['report', 'held', 'look'];
   const account = async (role = 'moderator') => (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash, mfa_totp_enc) VALUES ($1, $2, 'x', 'x') RETURNING id`, ['al_' + randomBytes(5).toString('hex'), role])).rows[0].id as string;
   const phone = async (id: string) => { const e = createECDH('prime256v1'); e.generateKeys(); expect(await push.addDevice(id, { subscription: { endpoint: `https://fcm.googleapis.com/send/${randomBytes(9).toString('hex')}`, keys: { p256dh: e.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }, userAgent: 'Android' })).toBe('added'); };
   const sent = async (id: string) => (await db.query('SELECT sent_at IS NOT NULL AS yes FROM operational.staff_alert_devices WHERE account_id = $1', [id])).rows[0]?.yes as boolean;
   const again = (id: string) => db.query('UPDATE operational.staff_alert_devices SET sent_at = NULL WHERE account_id = $1', [id]);
-  const ready = async (kinds = ALL, from: number | null = null, to: number | null = null, role = 'moderator') => { const id = await account(role); await phone(id); expect(await alerts.saveSettings(id, { kinds, from, to })).toBe(true); return id; };
+  const ready = async (kinds: string[] = ALL, from: number | null = null, to: number | null = null, role = 'moderator') => { const id = await account(role); await phone(id); expect(await alerts.saveSettings(id, { kinds, from, to })).toBe(true); return id; };
   beforeAll(async () => {
     process.env.ALERT_SENDER = 'fake';
-    [alerts, push, reports] = await Promise.all(['moderator-alerts', 'staff-push', 'reports'].map((f) => import(/* @vite-ignore */ `../../src/lib/server/${f}.ts`)));
+    [alerts, push, reports] = await Promise.all([import('../../src/lib/server/moderator-alerts'), import('../../src/lib/server/staff-push'), import('../../src/lib/server/reports')]);
     db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); await (await import('../../src/lib/server/posts')).ensureRooms();
     return async () => { await db.query(`DELETE FROM operational.reports WHERE reporter_account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE 'al\\_%')`); await db.query(`DELETE FROM operational.accounts WHERE handle LIKE 'al\\_%'`); await db.end(); process.env = saved; };
   });
@@ -59,7 +59,7 @@ describe.skipIf(!HAVE_DB)('MD-24: alerts for moderators', () => {
     await db.query('UPDATE operational.posts SET is_demo = true WHERE id = $1', [p]); await reports.fileReport(man, { kind: 'post', ref: p, roomId: 'father', reason: 'synthetic' }); await settle(); expect(await sent(m)).toBe(false);
   });
   it('on the real roads: a report about a moderator, his own held post and his own second look tell the others, never him', async () => {
-    const [holds, notices] = await Promise.all(['post-holds', 'notices'].map((f) => import(/* @vite-ignore */ `../../src/lib/server/${f}.ts`)));
+    const [holds, notices] = await Promise.all([import('../../src/lib/server/post-holds'), import('../../src/lib/server/notices')]);
     await db.query('DELETE FROM operational.moderator_alerts'); const his = await ready(), other = await ready(), mate = await account('member'), handle = (await db.query('SELECT handle FROM operational.accounts WHERE id = $1', [his])).rows[0].handle;
     const p = (await db.query(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'father', 'synthetic') RETURNING id`, [his])).rows[0].id as string;
     const n = (await db.query(`INSERT INTO operational.staff_notices (account_id, kind, target_kind, target_ref, reason) VALUES ($1, 'removal', 'post', $2, 'synthetic') RETURNING id`, [his, p])).rows[0].id as string;

@@ -57,6 +57,9 @@ export function decryptRate(): { perWindow: number; windowSeconds: number; setBy
   return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
 }
 
+/** L980: other private words (outside-reports.ts) stay shut in a lockdown too. They are not care, so nothing goes ahead when this can't be read: it throws. */
+export const readsShut = async (): Promise<boolean> => (await activeLockdown()) !== null;
+
 type Staff = { accountId: string; role: string };
 
 // this process's own record of reads it granted, per account (timestamps, ms), and a per-account queue

@@ -38,12 +38,13 @@ describe('the generator writes theme variables, not fixed colours', () => {
 });
 
 describe('light by default (operator, 11 Nov), with a ready dark option', () => {
-  it('the default is the light column, the dark option the website\'s dark palette, each dark value cited to it', () => {
+  it('the default is the light column, the dark option the recorded dark one, each value cited', () => {
     const web = fs.existsSync('../../../../mcsaworld/src/app/globals.css') ? fs.readFileSync('../../../../mcsaworld/src/app/globals.css', 'utf8').toLowerCase() : null;
+    const gone = Object.values(theme.darkDeparture.tokens); // operator, 25 Dec: the app's own dark values, listed one by one in website-palette.test.ts
     for (const { name, dark, light } of theme.map) {
       expect(read(block('.phone'), name)).toBe(light);
       expect(read(block('[data-theme="dark"] .phone'), name)).toBe(dark);
-      if (web) expect(web, `${dark} comes from the website`).toContain(dark.toLowerCase());
+      if (web && !gone.includes(dark)) expect(web, `${dark} comes from the website`).toContain(dark.toLowerCase());
     }
   });
   it('a dark option exists, and the old light-only selector is gone', () => {

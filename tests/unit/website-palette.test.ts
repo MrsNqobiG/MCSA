@@ -13,14 +13,17 @@ const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); const f = (
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const MODES = [['light', '.phone'], ['dark', '[data-theme="dark"] .phone']] as const;
 const W = theme.website as Record<string, { dark: string; light: string }>;
+// operator, 25 Dec: the app's own dark values, recorded in the theme file next to the website's dark column
+const GONE = theme.darkDeparture as { why: string; approved: string; tokens: Record<string, string> };
+const own = (n: string, mode: 'light' | 'dark') => (mode === 'dark' && GONE.tokens[n]) || W[n][mode];
 
 describe('every website token, both modes', () => {
   it('has all thirteen of DESIGN.md §2', () => {
     expect(Object.keys(W).sort()).toEqual(['copper', 'copper-deep', 'ember', 'ember-text', 'glow', 'ink', 'ink-2', 'ink-3', 'ink-4', 'muted', 'on-ember', 'paper', 'sand']);
   });
   for (const [mode, sel] of MODES) {
-    it(`${mode}: each --w- token in the generated CSS is the website's value`, () => {
-      for (const [n, v] of Object.entries(W)) expect(val(block(sel), `w-${n}`), n).toBe(v[mode].toLowerCase());
+    it(`${mode}: each --w- token in the generated CSS is the website's value${mode === 'dark' ? ', or the recorded departure' : ''}`, () => {
+      for (const [n, v] of Object.entries(W)) expect(val(block(sel), `w-${n}`), n).toBe((mode === 'dark' ? own(n, mode) : v[mode]).toLowerCase());
     });
   }
   it.skipIf(!web)('each value is the website file\'s own (dark in @theme, light in [data-theme="light"])', () => {
@@ -37,7 +40,8 @@ describe('every website token, both modes', () => {
   it('each role takes a website token, in both modes, with one recorded departure (light muted → sand, for AA)', () => {
     const tokens = new Set(Object.values(W).flatMap((v) => [v.dark.toLowerCase(), v.light.toLowerCase()]));
     for (const m of theme.map as Array<{ name: string; dark: string; light: string; lightDeparture?: { why: string; approved: string } }>) {
-      expect(tokens.has(m.dark.toLowerCase()), `${m.name} dark`).toBe(true);
+      const app = new Set([...Object.keys(W)].map((n) => own(n, 'dark').toLowerCase()));
+      expect(app.has(m.dark.toLowerCase()), `${m.name} dark`).toBe(true); // the app's dark column: no value typed for one role only
       // R1: a light value off the website's column is allowed only as a recorded departure with the operator's approval
       if (!tokens.has(m.light.toLowerCase())) expect(m.lightDeparture?.why && m.lightDeparture?.approved, `${m.name} light: unrecorded departure`).toBeTruthy();
     }
@@ -48,6 +52,49 @@ describe('every website token, both modes', () => {
     const L = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const surface = map.find((m) => m.name === 'surface')!.light, page = map.find((m) => m.name === 'page')!.light;
     expect(L(surface)).toBeGreaterThan(L(page));
+  });
+});
+
+describe('the brighter dark mode (operator, 25 Dec)', () => {
+  const dark = block('[data-theme="dark"] .phone');
+  it('is exactly the recorded list, with his words; the website\'s own dark column is kept', () => {
+    expect(GONE.approved).toMatch(/operator, 25 Dec 2026.*Yes, build it/);
+    expect(GONE.why).toBeTruthy();
+    expect(GONE.tokens).toEqual({ 'ink-2': '#281b13', 'ink-3': '#38281d', 'ink-4': '#4a3526', paper: '#fbf4ea', sand: '#e6d7c4', muted: '#cdbcaa', ember: '#d3946a', glow: '#e8b084', copper: '#a87048', 'copper-deep': '#7d5136', 'ember-text': '#e8b084' });
+    expect(Object.fromEntries(Object.entries(W).map(([n, v]) => [n, v.dark]))).toEqual({ ink: '#0c0806', 'ink-2': '#140e0a', 'ink-3': '#1d1510', 'ink-4': '#2a1f17', paper: '#f3eadf', sand: '#d8c8b4', muted: '#a8988a', ember: '#a6724e', glow: '#cf9c74', copper: '#8a5b3b', 'copper-deep': '#66412a', 'on-ember': '#0c0806', 'ember-text': '#cf9c74' });
+  });
+  it('a dark card can be told from the page (at least 1.15:1), and each step above it from the one below', () => {
+    expect(ratio(val(dark, 't-surface'), val(dark, 't-page'))).toBeGreaterThanOrEqual(1.15);
+    expect(ratio(val(dark, 't-wash'), val(dark, 't-surface'))).toBeGreaterThanOrEqual(1.15);
+    expect(ratio(val(dark, 't-soft'), val(dark, 't-wash'))).toBeGreaterThanOrEqual(1.15);
+  });
+  it('type on photographs keeps the website\'s dark column', () => {
+    for (const n of ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text']) expect(val(block('.phone'), `z-${n}`), n).toBe(W[n].dark);
+  });
+  it('words over the warm light at the top of a screen are still 4.5:1 where it is strongest (axe can\'t read a gradient)', () => {
+    const look = fs.readFileSync('src/lib/look/look.css', 'utf8');
+    const lamp = look.match(/--lk-lamp: radial-gradient\([^;]*color-mix\(in srgb, var\(--w-ember\) (\d+)%, transparent\), transparent \d+%\);/);
+    expect(lamp).toBeTruthy();
+    const part = Number(lamp![1]) / 100, rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const e = rgb(val(dark, 'w-ember')), p = rgb(val(dark, 't-page'));
+    const lit = '#' + e.map((c, i) => Math.round(c * part + p[i] * (1 - part)).toString(16).padStart(2, '0')).join('');
+    for (const n of ['t-text', 't-muted', 't-line', 't-accent', 'w-sand', 'w-glow', 'w-ember-text']) expect(ratio(val(dark, n), lit), `${n} on ${lit}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it('a see-through layer behind a sheet stays see-through: the light is a variable, never a background of its own', () => {
+    const look = fs.readFileSync('src/lib/look/look.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = look.match(/\[data-theme="dark"\] \.lk \{[^}]*\}/)![0];
+    expect(rule).not.toMatch(/[^-]background/);
+    expect(rule).not.toMatch(/url\(|blur|animation|transition/);
+  });
+  it('no help surface changes: help and crisis keep the accents they had, a plain help card in a dark screen its old values', () => {
+    const at = css.indexOf('[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {');
+    expect(at).toBeGreaterThan(css.indexOf('[data-theme="dark"] .phone {'));
+    const accents = css.slice(at, css.indexOf('}', at));
+    for (const n of Object.keys(GONE.tokens)) expect(val(accents, `w-${n}`), n).toBe(W[n].dark);
+    const card = block('[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain]');
+    const before = { page: 'ink', surface: 'ink-2', text: 'paper', muted: 'muted', line: 'muted', accent: 'ember-text', tint: 'copper-deep', wash: 'ink-3', soft: 'ink-4' };
+    for (const [role, n] of Object.entries(before)) expect(val(card, `t-${role}`), role).toBe(W[n].dark);
+    expect(card).toContain('color: var(--t-text);');
   });
 });
 

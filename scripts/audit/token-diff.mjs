@@ -19,6 +19,8 @@ const allowed = new Set(
     // L421 (operator 10 Nov, "make it look like the website"): the website's thirteen tokens, both modes, from the same
     // recorded file (Projects/mcsaworld DESIGN.md §2). Still a closed list: anything else fails.
     ...Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).website ?? {}).flatMap((t) => [t.dark, t.light]),
+    // operator, 25 Dec: the app's own dark values, each recorded there with his words (tests/unit/website-palette.test.ts)
+    ...Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).darkDeparture?.tokens ?? {}),
     // L426: the help and crisis screens' own plain palette, from the same recorded file
     ...Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).plain ?? {}).filter(([k]) => k !== 'why').map(([, v]) => v)
   ].map((c) => c.toLowerCase())

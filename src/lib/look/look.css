@@ -14,6 +14,7 @@
   --lk-radius-card: 3px; /* operator, 11 Nov: "the cards to have the same corner rounding as buttons" */
   --lk-lift: 0 1px 2px color-mix(in srgb, var(--w-copper-deep) 8%, transparent), 0 10px 30px -14px color-mix(in srgb, var(--w-copper-deep) 30%, transparent);
   --lk-lift-hi: 0 2px 4px color-mix(in srgb, var(--w-copper-deep) 10%, transparent), 0 24px 48px -22px color-mix(in srgb, var(--w-copper-deep) 42%, transparent);
+  --lk-lamp: none;
   --lk-wash: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--w-glow) 22%, transparent), transparent 60%);
   --lk-display: "Cormorant Garamond", Georgia, serif;
   --lk-hand: "Caveat Brush", "Cormorant Garamond", Georgia, serif;
@@ -25,7 +26,7 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  background: var(--t-page);
+  background: var(--lk-lamp) var(--t-page); /* through a variable, so a see-through layer (.lk-layer) stays see-through in dark mode */
   color: var(--t-text);
   font-size: calc(15px * var(--lk-a));
   line-height: 1.55;
@@ -33,9 +34,13 @@
 /* operator, 11 Nov: the handwritten face is Best experience only; in Offline-ready and Battery saver the line falls back to
    the display serif, so the browser never requests the Caveat Brush file there (the 80 KB font budget holds). */
 html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
+/* operator, 25 Dec: a brighter, warmer dark mode. A thin warm edge and a light top line lift each card off the page, with one
+   warm light at the top of the screen. No picture, no blur, nothing moves. */
 [data-theme="dark"] .lk {
-  --lk-lift: inset 0 1px 0 color-mix(in srgb, var(--w-paper) 4%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--w-ink) 90%, transparent);
-  --lk-lift-hi: inset 0 1px 0 color-mix(in srgb, var(--w-paper) 6%, transparent), 0 24px 60px -20px color-mix(in srgb, var(--w-ink) 95%, transparent);
+  --lk-hair: color-mix(in srgb, var(--w-glow) 26%, transparent);
+  --lk-lift: inset 0 0 0 1px color-mix(in srgb, var(--w-glow) 20%, transparent), inset 0 1px 0 color-mix(in srgb, var(--w-paper) 14%, transparent), 0 18px 36px -20px black;
+  --lk-lift-hi: inset 0 0 0 1px color-mix(in srgb, var(--w-glow) 34%, transparent), inset 0 1px 0 color-mix(in srgb, var(--w-paper) 18%, transparent), 0 24px 56px -20px black;
+  --lk-lamp: radial-gradient(130% 340px at 88% -40px, color-mix(in srgb, var(--w-ember) 38%, transparent), transparent 72%);
 }
 /* resets carry zero specificity (:where), so every kit class and screen style wins over them (review: ".lk button" was
    overriding the primary button's on-ember text colour and its label font) */
@@ -179,7 +184,7 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
    src/lib/look/LookPage.svelte) and the shared names those pages already use (h1, .sub, label, input, .primary, .ghost,
    .quiet, .err, .codes), so a page needs no look of its own. Every size follows his text-size setting (--lk-a). The
    help link stays OUTSIDE the shell and plain (LOCKED). */
-.lk.lk-page { position: static; inset: auto; display: block; min-height: 100vh; isolation: auto; background: var(--t-page); }
+.lk.lk-page { position: static; inset: auto; display: block; min-height: 100vh; isolation: auto; } /* its background is .lk's, so dark mode's light is on these pages too */
 .lk-page main { max-width: 480px; margin-inline: auto; padding: calc(8px * var(--lk-a)) 22px 48px; display: flex; flex-direction: column; gap: var(--rel-md); }
 .lk-page h1 { margin: 22px 0 0; font: 500 calc(40px * var(--lk-a)) / 1.02 var(--lk-display); letter-spacing: -0.01em; color: var(--t-text); overflow-wrap: break-word; font-synthesis: none; }
 .lk-page h2 { margin: 18px 0 0; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
@@ -199,6 +204,8 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-page .codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lk-page .codes li { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); text-align: center; font: 500 calc(18px * var(--lk-a)) / 1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; user-select: all; }
 .lk-page a:not(:is(.primary, .ghost, .quiet, .lk-btn, .lk-row, .help-link)) { color: var(--w-ember-text); text-underline-offset: 3px; }
+/* dark: a link inside a sentence is under 3:1 against the words around it, so colour alone does not show it */
+[data-theme="dark"] .lk-page p:not([data-plain] *) > a:not(:is(.primary, .ghost, .quiet, .lk-btn, .lk-row, .help-link)) { text-decoration: underline; }
 @media (prefers-reduced-motion: no-preference) {
   .lk-page :is(.primary, .ghost, form > button:not([class])) { transition: transform 0.15s var(--w-ease-house), filter 0.2s var(--w-ease-house); }
   .lk-page :is(.primary, .ghost, form > button:not([class])):active { transform: translateY(1px) scale(0.98); }

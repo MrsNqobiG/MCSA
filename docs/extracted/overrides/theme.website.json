@@ -71,6 +71,23 @@
       "role": "Small cognac text on cognac tints"
     }
   },
+  "darkDeparture": {
+    "why": "Dark cards (#140e0a) on the dark page (#0c0806) were 1.04:1, so they could not be told apart. The app's dark column is lighter and warmer; the text contrast was already enough. Dark only. The website's own dark column stays above as it is, and type on photographs (--z-*) still uses it.",
+    "approved": "operator, 25 Dec 2026: \"I want more contrast for the dark mode. Make it look prettier, the dark mode, please.\" Shown Home, Rooms and You before and after with these values and asked \"Build this new dark mode into the app?\": \"Yes, build it\". Passed on by the MCSA supervisor.",
+    "tokens": {
+      "ink-2": "#281b13",
+      "ink-3": "#38281d",
+      "ink-4": "#4a3526",
+      "paper": "#fbf4ea",
+      "sand": "#e6d7c4",
+      "muted": "#cdbcaa",
+      "ember": "#d3946a",
+      "glow": "#e8b084",
+      "copper": "#a87048",
+      "copper-deep": "#7d5136",
+      "ember-text": "#e8b084"
+    }
+  },
   "roles": "The mock-up's nine colours (from) become the app's nine roles (name); each role takes one website token, the same token in both modes, so dark and light are the website's two columns of one design.",
   "map": [
     {
@@ -84,7 +101,7 @@
       "from": "#FFF",
       "name": "surface",
       "token": "ink-2",
-      "dark": "#140e0a",
+      "dark": "#281b13",
       "light": "#fffaf4",
       "lightDeparture": {
         "why": "Cards sit lighter than the page in light mode, so small secondary and cognac text on a card stays above 4.5:1 (the website's light card #efe4d6 holds it, but #fffaf4 gives more headroom and reads as raised paper). Shown in the approved design pass, docs/design/website-pass-2026-11-11 (contrast per pair in its README).",
@@ -95,14 +112,14 @@
       "from": "#2B1D14",
       "name": "text",
       "token": "paper",
-      "dark": "#f3eadf",
+      "dark": "#fbf4ea",
       "light": "#1b120c"
     },
     {
       "from": "#6C513E",
       "name": "muted",
       "token": "muted (dark) / sand (light)",
-      "dark": "#a8988a",
+      "dark": "#cdbcaa",
       "light": "#4b3a2e",
       "note": "DESIGN.md §2: muted is never below 4.5:1. The website's light muted (#6f5f53) is 4.33:1 on its ink-3 (#e6d7c4), which the app uses under small text (chips, inputs); the website never puts muted there. So in light the app's secondary text takes the website's sand (#4b3a2e, 7.66:1 on ink-3). The one departure from the website's light tokens; listed for the operator."
     },
@@ -110,7 +127,7 @@
       "from": "#80634A",
       "name": "line",
       "token": "muted",
-      "dark": "#a8988a",
+      "dark": "#cdbcaa",
       "light": "#6f5f53",
       "note": "the mock-up uses this colour for small text as well as lines, so it takes the website's AA-safe secondary text colour; decorative rules use --w-copper"
     },
@@ -118,7 +135,7 @@
       "from": "#846241",
       "name": "accent",
       "token": "ember-text (dark) / copper (light)",
-      "dark": "#cf9c74",
+      "dark": "#e8b084",
       "light": "#6a432b",
       "note": "The website's light ember-text (#85573a) is 4.35:1 on its ink-3 (#e6d7c4), which the app uses under small accent text; its light copper (#6a432b) is 6.07:1 there and stays in the cognac family. A departure from the website's light tokens, for AA; listed for the operator. Buttons still use the website's ember fill with on-ember text (5.71:1)."
     },
@@ -126,7 +143,7 @@
       "from": "#C4A484",
       "name": "tint",
       "token": "copper-deep / ink-4",
-      "dark": "#66412a",
+      "dark": "#7d5136",
       "light": "#dac7b0",
       "note": "a warm fill under text: the deep warm shade in dark, the website's warm hover surface in light (copper-deep in light is near-black, which would invert the fill)"
     },
@@ -134,14 +151,14 @@
       "from": "#DCC9B2",
       "name": "wash",
       "token": "ink-3",
-      "dark": "#1d1510",
+      "dark": "#38281d",
       "light": "#e6d7c4"
     },
     {
       "from": "#F6F1EA",
       "name": "soft",
       "token": "ink-4",
-      "dark": "#2a1f17",
+      "dark": "#4a3526",
       "light": "#dac7b0"
     }
   ],

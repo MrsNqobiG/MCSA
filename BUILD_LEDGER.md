@@ -9235,3 +9235,10 @@ GUARD: `tests/e2e/expert-bookings.spec.ts`
 Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
 - **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
 GUARD: `tests/tier1/booking-expert.test.ts`
+
+### L960 — Two browser tests that failed by chance (27 Dec 2026)
+Tests only, no app code. Asked for by the operator. No limit, wait or check is looser.
+- **`partners.spec.ts`:** about 1 made-up name in 20 held seven digits in a row or more, which the app rightly refuses as a phone number. The names are letters only now. Shown with the exact unlucky name: the old test fails, the new one passes.
+- **`referrals.spec.ts`:** it measured the next page straight after a click, once before that page was there. It now waits for the page's own heading, and for the confirmed session before that. The same gap in `partners.spec.ts` is closed.
+- **Limits:** the referrals failure happened once and could not be made to happen again, also not with a page that is 1.5 seconds late. Chromium only, five times each: 15 of 15 passed. Firefox and WebKit not run.
+GUARD: `tests/e2e/partners.spec.ts`, `tests/e2e/referrals.spec.ts`

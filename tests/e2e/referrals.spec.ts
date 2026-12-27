@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { signInAsSyntheticExpert } from './targets';
+import { settled, signInAsSyntheticExpert } from './targets';
 
 /** F222 (PR-33, PR-34) — a professional asks, the man reads what a yes means and says it, the colleague sees his name, and he takes it back. Real screens at 320 px. */
 const clean = async (page: Page) => {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
+  await settled(page); expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };
 test('nothing is shared before his yes, and nothing after he stops it', async ({ browser, baseURL }) => {
@@ -16,7 +16,8 @@ test('nothing is shared before his yes, and nothing after he stops it', async ({
     expect((await mc.request.post('/api/auth/signup', { headers: { origin }, data: { handle: man, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy();
     const soon = new Date(Date.now() + 3 * 86_400_000), day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][soon.getUTCDay()];
     expect((await mc.request.post('/api/bookings', { headers: { origin }, data: { expertHandle: expert, mode: 'Text', day, time: '12:00' } })).ok()).toBeTruthy(); expect((await mc.request.get('/expert/referrals')).status()).toBe(403);
-    await e.goto('/expert/bookings'); await e.getByRole('button', { name: `Confirm ${man}` }).click(); await e.getByRole('link', { name: 'Pass a man on to a colleague' }).click(); await clean(e);
+    await e.goto('/expert/bookings'); await e.getByRole('button', { name: `Confirm ${man}` }).click(); await expect(e.getByRole('button', { name: `Confirm ${man}` })).toHaveCount(0);
+    await e.getByRole('link', { name: 'Pass a man on to a colleague' }).click(); await expect(e.getByRole('heading', { level: 1 })).toHaveText('Pass a man on'); await clean(e); // the click does not wait for the next page
     await e.getByLabel('Which man').selectOption({ index: 1 }); await e.getByLabel('Which colleague').selectOption(mate); await e.getByRole('button', { name: 'Ask him' }).click();
     await expect(e.getByRole('status')).toContainText('He is asked.'); const mine = e.locator('[data-referral]').filter({ hasText: man }); await expect(mine).toHaveAttribute('data-where', 'waiting'); await clean(e);
     await c.goto('/expert/referrals'); await expect(c.locator('main')).not.toContainText(man);

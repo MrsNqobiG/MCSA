@@ -9,7 +9,7 @@ const clean = async (page: Page) => {
 };
 test('a shift passes from one professional to another, and only after the admin says yes', async ({ browser, baseURL }) => {
   test.setTimeout(150_000);
-  const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL: baseURL! }, cs = await Promise.all([1, 2, 3].map(() => browser.newContext(VP))), [admin, ann, ben] = await Promise.all(cs.map((c) => c.newPage()));
+  const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, reducedMotion: 'reduce' as const, baseURL: baseURL! }, cs = await Promise.all([1, 2, 3].map(() => browser.newContext(VP))), [admin, ann, ben] = await Promise.all(cs.map((c) => c.newPage()));
   try {
     const boss = await signInAsSyntheticAdmin(admin), a = await signInAsSyntheticExpert(ann), b = await signInAsSyntheticExpert(ben);
     test.skip(!boss || !a || !b, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');

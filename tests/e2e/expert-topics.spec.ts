@@ -8,10 +8,10 @@ const clean = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };
-test.use({ viewport: { width: 320, height: 640 } });
+test.use({ viewport: { width: 320, height: 640 }, contextOptions: { reducedMotion: 'reduce' } });
 
 test('he ticks six and keeps them on the screen, saves five, and a man sees them on his card and page', async ({ browser, baseURL }) => {
-  test.setTimeout(120_000); const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL: baseURL! }, ec = await browser.newContext(VP), mc = await browser.newContext(VP);
+  test.setTimeout(120_000); const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, reducedMotion: 'reduce' as const, baseURL: baseURL! }, ec = await browser.newContext(VP), mc = await browser.newContext(VP);
   try {
     const e = await ec.newPage(), handle = await signInAsSyntheticExpert(e); test.skip(!handle, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
     await e.goto('/expert/profile'); const tick = (t: string) => e.getByRole('checkbox', { name: t, exact: true }), six = ['Stress and worry', 'Anger', 'Sleep', 'Grief and loss', 'Trauma', "Men's health and sex"];

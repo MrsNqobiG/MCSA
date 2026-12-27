@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 223 |
-| partly works | 181 |
+| works (checked) | 224 |
+| partly works | 180 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 16 | 26 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -460,8 +460,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-03 | More information needed | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team |
 | PR-04 | Not verified, and appeal | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: the reason, one second look read by somebody else, send again, close his account |
 | N107 | Professional walk-out (verified welcome) | [P] changed | partly works | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. The "Working with men" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page |
-| N49 | Professional profile editor | [P] changed | partly works | set by hand | /expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts — F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer) |
-| N45 | Availability and on-call rota | [P] changed | partly works | set by hand | /staff/rota, /expert/hours — tests/e2e/rota.spec.ts, tests/e2e/expert-hours.spec.ts, tests/tier1/expert-hours.test.ts — F238: planned on-call hours and his own yes or no. F340: the hours of his week men can ask for. Not built yet: swaps and a cap on open cases |
+| N49 | Professional profile editor | [P] changed | partly works | set by hand | /expert/profile — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/tier1/experts.test.ts, tests/tier1/expert-topics.test.ts — F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with, which men see and can look for: waits for the clinician's signature. Not built: real name and council shown to men, in-person area, gender (lawyer) |
+| N45 | Availability and on-call rota | [P] changed | works (checked) | set by hand | /staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts — F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's |
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

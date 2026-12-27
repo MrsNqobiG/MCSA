@@ -9,7 +9,7 @@
   import Icon from '$lib/look/Icon.svelte';
   import { TOPICS, withTopic } from '$lib/expert-topics.js';
   let { v } = $props();
-  const shown = $derived(withTopic(v.expertList, topic));
+  const shown = $derived(/** @type {any[]} */ (withTopic(v.expertList, topic)));
 </script>
 
 <div class="lk" data-screen-label="A22 Find an expert" data-motion>

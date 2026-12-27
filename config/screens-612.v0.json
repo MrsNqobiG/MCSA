@@ -1263,8 +1263,8 @@
     },
     "N49": {
       "status": "partly",
-      "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts",
-      "note": "F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer)"
+      "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/tier1/experts.test.ts, tests/tier1/expert-topics.test.ts",
+      "note": "F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with, which men see and can look for: waits for the clinician's signature. Not built: real name and council shown to men, in-person area, gender (lawyer)"
     },
     "MD-03": {
       "status": "partly",
@@ -1832,9 +1832,9 @@
       "note": "F259, F260: \"You're one of N majita\" from real numbers, rounded to five; what he can do next; the map one tap away, which shows a province only from ten men. After the heaviest face the help card comes first"
     },
     "N45": {
-      "status": "partly",
-      "evidence": "/staff/rota, /expert/hours — tests/e2e/rota.spec.ts, tests/e2e/expert-hours.spec.ts, tests/tier1/expert-hours.test.ts",
-      "note": "F238: planned on-call hours and his own yes or no. F340: the hours of his week men can ask for. Not built yet: swaps and a cap on open cases"
+      "status": "works",
+      "evidence": "/staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts",
+      "note": "F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's"
     },
     "PR-24": {
       "status": "partly",

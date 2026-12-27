@@ -2896,7 +2896,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal"
+      "note": "F23: avatar, rooms, province and languages are real; L1108: what he is working towards. No bio (the data rules allow fixed choices only: operator to decide), and no saving without signal"
     },
     {
       "code": "PF-02",
@@ -3137,8 +3137,8 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
+      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16); tests/tier1/notification-kinds.test.ts (27 Dec 2026)",
+      "note": "L1116: a switch for each room and for each of five kinds, both real; off means the line is never written. Quiet hours, push, supportive messages and SMS are named on the page as not built"
     },
     {
       "code": "ST-09",

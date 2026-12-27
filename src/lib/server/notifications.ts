@@ -4,6 +4,7 @@ import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
 import whyCfg from '../../../config/messages-safety.v0.json';
 import { notifyAllowed } from './room-prefs';
+import { kindOf, WANTS } from './notification-kinds';
 
 /**
  * M5.1 — notifications (A26). OPERATIONAL store. Every line is composed HERE from ids and counts in
@@ -23,8 +24,8 @@ export const notify = (accountId: string, kind: Kind, text: string, ref: string 
 async function writeLine(accountId: string, kind: Kind, text: string, ref: string | null, why: Why | null, from: string | null): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')}`,
-      [accountId, kind, text.slice(0, 200), ref, why, from]);
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')} AND ${WANTS('$1::uuid', '$7::text')}`,
+      [accountId, kind, text.slice(0, 200), ref, why, from, kindOf(why)]);
   } catch {
     log.error('notify_failed', {}); // never the text
   }
@@ -90,7 +91,7 @@ export async function notifyRoom(roomIds: string[], text: string, ref: string, w
       `INSERT INTO operational.notifications (account_id, kind, text, ref, why)
        SELECT DISTINCT m.account_id, 'Rooms', $2::text, $3::text, $4::text FROM operational.room_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL AND a.role = 'member'
          LEFT JOIN operational.room_prefs s ON s.account_id = m.account_id AND s.room_id = m.room_id
-        WHERE m.room_id = ANY($1) AND m.account_id <> $5::uuid AND COALESCE(s.notify, true) AND ${HEARS('m.account_id', '$5::uuid')}`, [roomIds, text.slice(0, 200), ref, why, except]);
+        WHERE m.room_id = ANY($1) AND m.account_id <> $5::uuid AND COALESCE(s.notify, true) AND ${HEARS('m.account_id', '$5::uuid')} AND ${WANTS('m.account_id', '$6::text')}`, [roomIds, text.slice(0, 200), ref, why, except, kindOf(why)]);
   } catch { log.error('notify_failed', {}); }
 }
 
@@ -101,7 +102,7 @@ async function writeReaction(postId: string, from: string): Promise<void> {
     const op = getPool('operational');
     const { rows } = await op.query(
       `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id) AS n
-         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')}`, [postId, from]);
+         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')} AND ${WANTS('p.account_id', '$3::text')}`, [postId, from, kindOf('your_post')]);
     if (!rows.length || rows[0].n === 0) return;
     if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
     const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
@@ -119,9 +120,9 @@ export async function notifyMessage(accountId: string, threadId: string, message
        -- One message only, and his account before it (as the deletion job takes them): so this and another act never wait for each other
        WITH him AS MATERIALIZED (SELECT 1 FROM operational.accounts WHERE id = $1::uuid FOR KEY SHARE),
             waiting AS MATERIALIZED (SELECT 1 FROM operational.dm_messages m WHERE EXISTS (SELECT 1 FROM him) AND m.id = $5::uuid AND m.read_at IS NULL AND m.deleted_at IS NULL FOR SHARE)
-       INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
+       INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')} AND ${WANTS('$1::uuid', '$6::text')}
          AND EXISTS (SELECT 1 FROM waiting)
-       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id, messageId]);
+       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id, messageId, kindOf('message')]);
   } catch { log.error('notify_failed', {}); }
 }
 

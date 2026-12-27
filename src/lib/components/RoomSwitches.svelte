@@ -3,6 +3,7 @@
      G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import SwitchRow from './SwitchRow.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { loadRoomSwitches, saveRoomSwitch, type RoomSwitch, type SwitchKey } from '$lib/recovered-client';
 
@@ -48,10 +49,7 @@
 {:else}
   <div class="panel">
     {#each rooms as r (r.id)}
-      <button type="button" class="row" role="switch" aria-checked={r[key]} aria-disabled={busy !== ''} data-room={r.id} onclick={() => flip(r)}>
-        <b>{r.name}</b><span class="word" aria-hidden="true">{busy === r.id ? 'Saving…' : r[key] ? 'On' : 'Off'}</span>
-        <span class="sw" class:on={r[key]} aria-hidden="true"><i></i></span>
-      </button>
+      <SwitchRow id={r.id} label={r.name} on={r[key]} saving={busy === r.id} locked={busy !== ''} flip={() => flip(r)} />
     {/each}
   </div>
 {/if}
@@ -60,12 +58,6 @@
 
 <style>
   .panel { border-bottom: 1px solid var(--lk-hair); }
-  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; border: 0; border-top: 1px solid var(--lk-hair); background: none; color: var(--t-text); font: inherit; text-align: left; cursor: pointer; }
-  .row b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .sw { flex: none; width: 44px; height: 26px; padding: 2px; border: 1.5px solid var(--t-text); border-radius: 13px; box-sizing: border-box; }
-  .sw i { display: block; width: 19px; height: 19px; border-radius: 50%; background: var(--t-text); }
-  .sw.on { background: var(--t-text); }
-  .sw.on i { margin-left: auto; background: var(--t-surface); }
   .said { min-height: 1.4em; margin: 0; font-weight: 700; }
   .err { margin: 0; font-weight: 700; }
 </style>

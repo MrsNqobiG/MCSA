@@ -92,6 +92,23 @@ test('N32: a failed save leaves the switch alone; a real one is still off after 
   await expect(page.locator('[data-not-built]')).toContainText('Quiet hours');
 });
 
+test('N32: a kind he switches off stays off, a failed save says so, and what always comes is named (L1116)', async ({ page }) => {
+  test.skip(!(await hasDb(page)), 'NO DATABASE — this test DID NOT RUN');
+  await signUp(page, name('nk_'));
+  await page.goto('/settings/notifications');
+  const sw = page.getByRole('switch', { name: 'Shoutouts and welcomes' });
+  await expect(sw).toBeChecked();
+  await page.route('**/api/notifications/kinds', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
+  await sw.click();
+  await expect(page.getByRole('alert')).toContainText("Couldn't save that for Shoutouts and welcomes."); await expect(sw).toBeChecked();
+  await page.unroute('**/api/notifications/kinds');
+  await sw.click(); await expect(sw).not.toBeChecked();
+  await shell(page, 'N32');
+  await page.reload(); await expect(sw).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Private messages' })).toBeChecked();
+  await expect(page.locator('main')).toContainText("Bookings, a moderator's decision, and anything waiting for your answer always come through.");
+});
+
 // G37: WebKit projects block the service worker unless a test about it opts in (playwright.config.ts, L77)
 test.describe('with the service worker', () => {
   test.use({ serviceWorkers: 'allow' });

@@ -5,6 +5,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import KindSwitches from '$lib/components/KindSwitches.svelte';
   import RoomSwitches from '$lib/components/RoomSwitches.svelte';
 
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
@@ -17,6 +18,12 @@
   <main class="notif lk-open" data-screen-code="N32" data-state={view}>
     <h1>Notifications</h1>
     <p class="lede">Notifications wait for you inside the app. Nothing is sent to your phone's lock screen.</p>
+
+    <section aria-labelledby="n32-kinds" hidden={view === 'signed_out'}>
+      <h2 id="n32-kinds">What you hear about</h2>
+      <KindSwitches />
+      <p class="small">Bookings, a moderator's decision, and anything waiting for your answer always come through.</p>
+    </section>
 
     <section aria-labelledby="n32-rooms">
       <h2 id="n32-rooms">Your rooms</h2>

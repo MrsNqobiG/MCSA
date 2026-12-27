@@ -4956,7 +4956,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 **ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
 - **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
-- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+- **Author email:** L370 re-committed under 131915232+MrsNqobiG@users.noreply.github.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
 ## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
 
@@ -8168,6 +8168,12 @@ GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/a
 - **B.** A recovery code did not name the man on the phone, as signing in does. After a log-out that had been stopped, another man who came back with a code ended the first man's clearing: his things stayed. He is named now, by the same code as sign-in (`src/lib/server/named.ts`). If the first man comes back himself, his log-out stays stopped and his request goes once.
 - **C.** Deleting an account took away the note "a deletion was asked for" before "this phone still needs clearing" was written. An app killed between the two forgot both. The note stays until the other is there, also on a full phone, where everything else that goes anyway makes the room (the reviewer's second look: my first fix skipped that, and there both were forgotten).
 GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/unit/deletion-remembered.test.ts`
+## L825, second part — every browser runs in three parts (27 Dec 2026)
+**Limits first:** checked here with the real test lists and the report job's own script; no full CI run has used it yet. It gives room, it does not make a sign-up cheaper: every new test that signs somebody up still counts. The sign-ups of the last part were counted here, in Chromium (356) and WebKit (341); the other parts were not. The two parts before it share what is left, about 330 on mobile-chrome, so none can be fuller. The parts are still cut by number of tests, so they are not even. Four more browser jobs run per push, each with its own setup.
+- **DEFECT:** on `4b681bb8` all 742 tests of Chromium 2/2 passed and the job was stopped: 484 sign-ups on one server, over the 480 (L765). The log-out tests added since `0149a8b6` brought it from 450 to 484; mobile-chrome's second part stood at 478, WebKit's and mobile-safari's at 476. A re-run could not help.
+- **Fix:** Chromium, mobile-chrome, WebKit and mobile-safari run in three parts, as Firefox does. The 480, the test scale (20) and all tests are unchanged. The report reads all fifteen parts and expects 64 successful steps instead of 52 (65 exist).
+- **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,490, Firefox and mobile-chrome 1,468, WebKit and mobile-safari 1,459). The report's own steps, taken out of the workflow and run here, pass on the whole and fail on each of the fifteen parts when it is gone.
+GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
 
 ## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
 **Limits first:** Firefox itself was not run here. The cause was shown in Chromium with Firefox's name, which turns on the same code in the app; that CI's two failures were this is read from that.
@@ -8304,3 +8310,10 @@ GUARD: `tests/e2e/today-card.spec.ts`
 - **Now:** what the phone kept counts only if the phone does not say that another man is here (`notHim()`, asked in `onPhone()`, the one place all of it goes through). So a report, a mute, a block, a draft and the inbox are covered together.
 - The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
 GUARD: `tests/e2e/who-is-here.spec.ts`
+### L1092 — WIP, paused: a log-out in another Firefox tab can wait on a page left too early (27 Dec 2026)
+**Limits first:** nothing on this branch has been run: not the repair, not its tests, not the next-man test. Not merged.
+- FINDING, on main (`cba102d6`), Firefox: a store still being opened when its page goes stays open to that dead page. The note of it was kept for that tab only, so a log-out in another tab waited: the queue 5 s, 9 s and over 80 s (3 of 3 that hit the moment; the last ended when the other tab was closed), the goals about 10 s (6 of 6, by a cruder way). The moment was forced, so how often it happens by itself is not known.
+- Not tried yet: a kept request in the queue during the wait, what he sees on the screen, and the next man signing in meanwhile. `next-man-while-clearing.spec.ts` is written for that and goes on main first.
+- Repair (operator, 27 Dec: allowed, no merge): the store's name is also written down for the whole phone (`mcsa.half.<store>`, one key each), kept through the clearing, and removed when it is over. A full or blocked phone works as before.
+- Known limit: once removed, a page Firefox still holds can slow a second log-out from another tab.
+GUARD: `tests/e2e/two-tab-log-out.spec.ts`, `tests/e2e/next-man-while-clearing.spec.ts`

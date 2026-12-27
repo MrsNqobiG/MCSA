@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R6: L1 Learn in the approved look (the "Better Man" design in the design pass is built from these same tracks).
      Today's words, tracks, progress and handlers from the same view model (v). Best experience: a dusk header photograph.
      Since 25 Dec (G91, docs/design/fire-2026-12-25): the first track large, the rest open rows, in the order they had. -->

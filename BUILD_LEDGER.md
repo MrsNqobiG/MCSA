@@ -8383,8 +8383,18 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+### G118 — A two-line button keeps space above and below its words (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. Only `.lk-btn`, the shared button, changes. The older `.primary` and `.ghost` buttons without it are as they were.
+- **DEFECT:** at large text the words of a button need two lines, and the letters touched its top and bottom edge. Found by review on the Pass it down picture (PR 141); the button is shared, so it showed on every page that has one.
+- **FIX:** 10 px above and below. A button already has a least height, so a one-line button is exactly as high as it was, on the triage screen too. The help button and the crisis card do not use this style.
+GUARD: `tests/e2e/button-room.spec.ts` (the large-text test failed before the fix; the other holds the one-line heights)
 
-
+### G123 — The page's own colour goes all the way round "I need help now" (26 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not by pulling a page down on a real phone. A browser too old for `:has()` (Chrome before 105) keeps the light strip. The help and crisis screens, and staff pages without the look, are as they were.
+- **ASKED (operator, 26 Dec):** "for the dark screens, can you ensure that the dark fill goes all the way around the background of the I need help now for all the dark mode screens".
+- **DEFECT:** the help link stands outside the page's shell, so the strip behind it showed the plain light background: a light band on every dark page, and a slightly darker one on light pages.
+- **FIX:** the screen behind every page takes the page's own colour (two rules from `tools/gen-tokens.mjs`), so it also shows when he pulls the page down past its top, and on the main screens. The help link, its place, its words and its code are untouched.
+GUARD: `tests/e2e/help-strip.spec.ts` (reads the pixels beside, above and below the link; failed in light and dark before)
 
 ### G87 — "Pull up to the fire": Home (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The still flame for a slow phone is shown with a faked clock, not a slow phone. A heavy post can now stand large at the top of Home: a clinician should look at that. New words, all ⟦COPY-UNREVIEWED⟧: "Read the rest" and four that only a screen reader says ("Round the fire", "Hear" and a name, "Previous post", "Next post").
@@ -8430,6 +8440,42 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G109 — "Pull up to the fire": Fireside challenges and My Man Power (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up challenges. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone on the list, Pick a rival, the board, How scoring works, the walkthrough and My Man Power. Who is in a challenge is large and underlined, so it still looks like a link. His Man Power total is the size it was: a bigger one would read as a score. Words, order and rules are as they were.
+- **DEFECT (already there):** "All challenges", "Back to the Firesides" and "Back to my profile" were 18 px high, under the 48 px every control must have. All are 48 now.
+GUARD: `tests/e2e/fire-challenges.spec.ts` (all five failed on the old pages), `tests/e2e/challenges.spec.ts` (unchanged)
+
+### G108 — "Pull up to the fire": My crew, Your first crew, Open crews, the charter (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up crews. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone and a crew's own name is large. The one crew card (`CrewCard.svelte`) changed, so Join a crew and Join two crews show it the same way. Words, order, the charter and what he agrees to are as they were; still nothing about how many men are in a crew.
+- **DEFECT (already there):** "Back to Majita" and "Back to My crew" were 20 px high, under the 48 px every control must have. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a crew is one thing he picks or belongs to, so its card is back on My crew, Open crews and the charter. Reading, forms and the wait list stay open.
+GUARD: `tests/e2e/fire-crews.spec.ts` (the five look tests failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+### G113 — "Pull up to the fire": inside a crew, and joining or starting one (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up men. The brief does not name these screens; its rules are used. Built on G108 (`gemini/fire-crews`), because both use the crew card; goes in after it.
+- **WHAT:** nine pages have no cards: a crew's page, its goal, huddle, awards, suggesting awards, leaving, the merge offer, joining and starting. The goal and the award names are large. A chat message is an open row; his own still says "You", now also in the accent colour. Words, order and rules are as they were: no counts of men, no ranks.
+- **DEFECT (already there):** the "Back" link on all nine pages was 20 px high, under the 48 px every control must have. They are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** each award a man was given. The huddle, the goal, leaving and the forms stay open.
+GUARD: `tests/e2e/fire-crew-pages.spec.ts` (all five failed on the old pages), `tests/e2e/crews.spec.ts` (unchanged)
+
+### G107 — "Pull up to the fire": Your week, Days you showed up, a milestone (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up days. The brief does not name these screens; its rule "each screen has one strong thing" is used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the cards are gone. His days are the large number on Your week, his total on Days you showed up, and the name of what he reached on a milestone. Each day he came is a round ember. Words, order, what is counted and who sees it are as they were; still nothing about the days he was not here. After review (26 Dec): a 0 is the same size as the other two numbers, so a quiet week is not a telling-off.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the milestone he reached. The rest stays open.
+GUARD: `tests/e2e/fire-days.spec.ts` (the five look tests failed on the old pages; the sixth holds what must not change), `tests/e2e/progress.spec.ts` (unchanged)
+
+### G106 — "Pull up to the fire": Pass it down (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up questions. The brief does not name this screen; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the newest question is large (when it is 140 letters or fewer), its answers are open rows set in under it, and "Helpful" looks like the buttons on Home. Words, order, who may answer and who may mark an answer are as they were.
+- **DEFECT (already there):** "Open" was 37 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-pass.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)
+
+### G105 — "Pull up to the fire": the Wins wall (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up wins. The brief does not name this screen; its rules for a list are used ("one strong thing; everything else is type, space and thin lines"). Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
+- **WHAT:** the newest win is large (when it is 140 letters or fewer), the rest and the shoutouts are open rows, and Respect, Solidarity and "Try this too" look as they do on Home. Words, order, filters, buttons, counts and who sees them are as they were.
+- **DEFECT (already there):** "All" was 41 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-wins.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)
 
 ### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
 - **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.

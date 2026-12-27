@@ -1,5 +1,6 @@
 <!-- N90 Crew huddle. F8 (22 Dec 2026): real, /api/crews/[id]/huddle. The men take turns to open; what is said is a crew message.
-     No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6). -->
+     No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6).
+     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -76,7 +77,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="huddle" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
+  <main class="huddle lk-open" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
     <h1>Crew huddle</h1>
     {#if h}
       <p class="lede">{h.crew.name} · {whenSA(h.startsAt)}</p>
@@ -133,16 +134,17 @@
 
 <style>
   .huddle { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
-  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
+  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
-  .chat .words { white-space: pre-wrap; }
+  .chat li.me .by { color: var(--t-accent); }
+  .chat .words { white-space: pre-wrap; font-size: calc(17px * var(--lk-a)); }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
+  .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

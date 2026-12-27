@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026, about 15:35 UTC, PAUSED again (stop note, older cloud session)
+- **Limits first:** nothing of mine is gated clean, and no code is pushed or merged. **All three branches are only on this session's machine**; if it is cleared, they are lost. I asked the operator in my own session whether to push them as "WIP, paused"; no answer yet, so they stay local.
+- Stopped: all my runs. No tests, gates, servers or timers of mine are running.
+- **L942 `wip/field-key-rotation-main` `11f16fa0`:** gate 4 BLOCK stands; its fixes are in. Today's key-change decision is built and tested: that tool only, logged first, alert each time, and a security lockdown stops it. Test strength still under 91 in the changed parts of `mfa.ts` (70.8), `rights.ts` (66.7), `notifications.ts` (72.7) and `demo-db.mjs` (77.5); the fund page's tests were added but not measured again; `care.ts` and the tool's new lines not measured. The type check failed today with "$types not found" while the measure was running; I think the measure caused it, not proven: run it again.
+- **Session lookup `claude/session-lookup-honest` `86bb18e4`:** gate 2 BLOCK stands. Test strength is now 91.4 to 100 in every part measured. Still to do: full run, audits, browsers, gate 3.
+- **L951 `wip/stuck-phone-alerts` `e0181343`:** built, its own tests pass. Still to do: full run, measures, two more browsers, its gate.
+- **First on resuming:** `service postgresql start`; then tests for the four L942 parts above, type check, full run, browsers, gate 5.
+
 # Crisis and security: 27 Dec 2026, evening (older cloud session) — the key tool's exception is built in
 - **Limits first:** committed locally on `wip/field-key-rotation-main` (L942), not pushed, not gated. The operator hasn't yet answered in my session whether I may push ungated work.
 - **Your four conditions:** only the tool passes the limit (a test fails if any other source file names the run, and staff are still held at the same limit straight after one); logged before the first value is read, or no start; the alert goes out for each run. These three were already so and are tested. The decision stands word for word in `operator/OPERATOR_DECISIONS_2026-10-19.md`.

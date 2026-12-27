@@ -8970,3 +8970,6 @@ GUARD: `tests/e2e/post-offline.spec.ts`, `tests/unit/private-store-place.test.ts
 - F299 was measured with the G81 test as it stood, its 5 seconds unchanged: `post-offline.spec.ts` five times over, 70 of 70.
 - **Then G81 asks for more:** the post must be on the phone while the phone is still working out whose it is. No wait changed.
 GUARD: `tests/e2e/post-offline.spec.ts`
+
+## L817 — The operator's missing answers are copied to main's file (26 Dec 2026)
+**Limits first:** a record only; no code changed, and copying an answer does not mean it is built. The session copying them did not see the operator type them: they come from other branches and from `kb/vault`, word for word, with their source named. `operator/OPERATOR_ANSWERS_2026-11-08.md` now holds the 22 Nov to 26 Dec answers that main lacked. Answers that a later one replaced are left out or carry a note. December decisions that newer branches already record for themselves are not copied, so they are not in two places.

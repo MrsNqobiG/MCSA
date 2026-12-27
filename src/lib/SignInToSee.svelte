@@ -3,9 +3,8 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  /** typed: somebody wrote on this page before the answer came. Then the sign-in opens beside it, so the words are not lost
-   * @type {{ typed: boolean }} */
-  let { typed } = $props();
+  /** Somebody wrote on this page before the answer came (typed-by.js), and it is still in a box: then the sign-in opens beside it, so the words are not lost */
+  const typed = !!sessionStorage.getItem('mcsa.typed.' + location.pathname) && [...document.querySelectorAll('textarea, input')].some((b) => /** @type {HTMLInputElement} */ (b).value !== /** @type {HTMLInputElement} */ (b).defaultValue);
   /** @type {HTMLHeadingElement} */
   let title;
   onMount(() => { title.focus(); });

@@ -14,14 +14,12 @@
 
   // F319: a private page is hidden once MCSA has really said that nobody is signed in. The page stays as it is behind it, with what he typed
   const path = $derived(page.url.pathname), mayHide = $derived(PRIVATE_PAGE.test(path));
-  let Hidden = $state<typeof import('$lib/SignInToSee.svelte').default | null>(null), typed = $state(false);
+  let Hidden = $state<typeof import('$lib/SignInToSee.svelte').default | null>(null);
   $effect(() => {
     void path; if (!mayHide) return;
     let over = false, stop = () => {};
-    const wrote = () => { typed = true; };
-    addEventListener('input', wrote);
-    void Promise.all([import('$lib/private-hidden'), import('$lib/SignInToSee.svelte')]).then(([m, s]) => { if (!over) stop = m.watch((yes) => { Hidden = yes ? s.default : null; }); }).catch(() => {});
-    return () => { over = true; stop(); removeEventListener('input', wrote); Hidden = null; typed = false; };
+    void import('$lib/private-hidden').then((m) => { if (!over) stop = m.watch((s) => { Hidden = s; }); }).catch(() => {});
+    return () => { over = true; stop(); Hidden = null; };
   });
 
   // F42 (N38): a log-out that is not finished is finished first. Never while he signs in: that ends it, and nothing may take his codes
@@ -138,6 +136,6 @@
 </script>
 
 {#if mayHide}
-  {#if Hidden}<Hidden {typed} />{/if}
+  {#if Hidden}<Hidden />{/if}
   <div style:display={Hidden ? 'none' : 'contents'} inert={!!Hidden}>{@render children()}</div>
 {:else}{@render children()}{/if}

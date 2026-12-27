@@ -36,7 +36,7 @@
         <button name="do" value="sign">Sign and lock</button>
       </form>
     {:else if note}
-      <article><NoteView {note} /></article>
+      <article><h2>The note</h2><NoteView {note} /></article>
       {#if note.given}<p>He has this note.</p>{/if}
     {:else if data.state === 'draft' || data.state === 'signed'}
       <form method="POST" action="?/open"><p>{data.state === 'draft' ? 'There is a draft. It is not signed.' : 'The note is signed and locked.'} Opening it is written down, and he can see that you did.</p><button>Open the note</button></form>

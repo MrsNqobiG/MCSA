@@ -2,6 +2,16 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 0000000000000000. Update, 27 Dec 2026, about 13:00 UTC (wins over the sections below where they differ)
+**Main is `cba102d6`** (PR 140 merged with the operator's yes). **All other merges stay on hold;** one yes per batch. "Read" means the supervisor read the code; results are the builders' own. No real phone was used.
+- **Batch 1, draft PR 162, `3cb269b9`: 13 PRs (PR 133 added), checks RED, no merge question yet.** (1) Lighthouse: Home's photo sometimes misses the first frame and paints at 3.1 s, limit 2.5; main does it too. The CI builder repairs the race; the limit stays. (2) Firefox, slow-log-out.spec.ts:332 (F279): the phone still owed the log-out after 15 s. Unexplained; helper 1 repeats it on batch 1 and main. Changed checks to name: L886, L887, L888, L890 (Help speed test alone, easier to pass), L892.
+- **Batch 2** waits for the full build's F299 late line (at most 0.4 kB); it also has F310 `813bdb57` and F314 `d792b899` (HELP label). Home's first visit is 139.16 of 140 kB: nothing may be added to it. Run size-limit AND Lighthouse locally.
+- **Batch 3** also gets L817 `243e97d9`. **Small batch 4** also gets F306 `fc104618`, L970 `960eb18a`, L965/L969 `59d8f7aa`, docs/build-then-sign `4db71e53`. **Batch 5 (crisis)** is built on `gemini/deletion-order` `8ce899e5` with real merges.
+- **New jobs, all with the operator's yes to build:** topics for professionals (full build); stuck-request alerts (older Crisis session, after its gate 4); the note on worries in his download (Crisis builder); staff notes off phones `helper/notes-off-phones` (helper 1).
+- **Look polish:** the fork works on `look/polish-majita`; Timeout notice and Sticker picker done (`d2a68175`), crew page next.
+- **Sign-off items** go in `docs/quality/signoff/items/clinician|lawyer/<screen code>.md`; the supervisor joins them into one document per profession at the end.
+- **New log entries** are own files `ledger/L<number>.md`: CI L891-L899, L1000-L1089; helper 1 L1090+; helper 2 L970-L999; Screens L1100-L1199; full build L1200-L1399; Crisis L1400-L1499; fork L1500-L1599. Helper 2's migrations: 0189, 0230-0249.
+
 ## 000000000000000. Update, 27 Dec 2026, 10:45 UTC (wins over the sections below where they differ)
 **New order of work: finishing screens comes first** (operator, 27 Dec, passed on by the parent session; words in status/operator-answers.md). It lifts "no new features until about 10 PRs are open". Merges, holds, tests, one yes per batch and the section 12 stops are unchanged.
 - **Who:** Screens: first visit, profile, Better Man, messages, shared, Majita last. Full build: its late "Saved on this phone" fix, then professionals, grootman, admin/partners/research. Crisis builder: F310, F306, kept-request-alone, F308, the purge step back; then checks the existing help screens; then builds. Helper 2: the desk banner (L970), then moderators. Helper 1 and the CI builder: tests and batches. The fork `mcsa-supervisor-fresh-fo` polishes the look on `look/polish-majita`, working Majita screens only.

@@ -42,10 +42,12 @@
 <style>
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
-  .quiet { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  .quiet { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; text-decoration: underline; }
   dl { margin: 0; border-top: 1px solid var(--lk-hair); }
-  .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--lk-hair); }
-  dt { min-width: 0; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); font-weight: 600; }
-    dd { margin: 0; font: 500 calc(44px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); font-variant-numeric: lining-nums; }
-  .big { font-size: calc(84px * var(--lk-a)); line-height: 0.9; } /* only a day he came is large: a big 0 would read as a telling-off */
+  /* L1509: the number first, then what it counts, read as one line */
+  .stat { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--lk-hair); }
+  dt { min-width: 0; overflow-wrap: break-word; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.15 var(--lk-display); font-synthesis: none; }
+  dd { flex: none; min-width: 1.1ch; margin: 0; font: 500 min(calc(40px * var(--lk-a)), 16vw) / 1 var(--lk-display); color: var(--t-accent); font-variant-numeric: lining-nums; }
+  .big { font-size: min(calc(112px * var(--lk-a)), 34vw); line-height: 0.8; padding: 8px 0 4px; } /* only a day he came is large: a big 0 would read as a telling-off */
+  .stat:has(.big) dt { font-size: min(calc(30px * var(--lk-a)), 11vw); }
 </style>

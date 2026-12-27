@@ -12,6 +12,8 @@
   import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { COVER_NOTE } from '$lib/cover-note';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { refForContent } from '$lib/client-ref.js';
@@ -128,6 +130,14 @@
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
+{#snippet coverNote()}<!-- L977 ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ -->
+  <div class="covered" role="note" data-covered="true">
+    <p><strong>{COVER_NOTE.head}</strong></p>
+    {#each COVER_NOTE.lines as line}<p>{line}</p>{/each}
+    <PlainNumbersBlock heading="Talk to someone now" showCopy={false}/>
+  </div>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="post-detail" data-screen-code="N8" data-state={got?.state ?? 'loading'}>
@@ -141,6 +151,7 @@
           <button type="button" class="dots" data-action="n8.more" aria-label={post.mine ? 'Options for your post' : `Options for ${post.handle}'s post`} onclick={() => options({ id: post.id, handle: post.handle, mine: post.mine, isPost: true, canEdit: !!post.own?.canEdit })}><Icon name="ellipsis" size={22}/></button>
         </header>
         <p class="body">{post.body}</p>
+        {#if post.covered}{@render coverNote()}{/if}
         <div class="bar">
           <button type="button" class="chip" aria-pressed={post.myRespect} data-action="n8.respect" onclick={() => toggleReaction('respect')}><Icon name={post.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
           <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>
@@ -169,6 +180,7 @@
                     <button type="button" class="dots" data-action="n8.replyMore" aria-label={r.mine ? 'Options for your reply' : `Options for ${r.handle}'s reply`} onclick={() => options({ id: r.id, handle: r.handle, mine: r.mine, isPost: false, canEdit: r.canEdit })}><Icon name="ellipsis" size={20}/></button>
                   </div>
                   <p class="rep-body">{r.body}</p>
+                  {#if r.covered}{@render coverNote()}{/if}
                   {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? CREWS_COMMUNITY.n97.helpfulDone : CREWS_COMMUNITY.n97.helpfulLabel}</button>
                   {:else if r.mine && r.helpful}<p class="meta">He says this helped him.</p>{/if}
                 </li>
@@ -231,6 +243,8 @@
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
   :global(.lk-page) a.chip { color: var(--t-text); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .covered { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; }
+  .covered p { margin: 0; }
   .replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .rep-item { padding: 10px 0 14px; border-top: 1px solid var(--lk-hair); }
   .rep-item:first-child { border-top: 0; }

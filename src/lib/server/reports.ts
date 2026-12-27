@@ -118,7 +118,7 @@ export async function decideReport(
     const { target_kind: kind, target_ref: ref } = rows[0];
     // nothing here takes away a private message or a man, so a decision never says it did (F17)
     if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
-    if (told?.hours && kind === 'post') { const may = await mayLandOnHim(client, ref); if (may !== 'yes') { await client.query('ROLLBACK'); return { ok: false, reason: may }; } } // L976
+    if (decision === 'removed' && kind === 'post') { const may = await mayLandOnHim(client, ref); if (may !== 'yes') { await client.query('ROLLBACK'); return { ok: false, reason: may }; } } // L976, L977: covered instead (cover.ts)
     if (decision === 'removed' && told) {
       const was = (await client.query(kind === 'post'
         ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
@@ -176,7 +176,7 @@ export async function decidedReports(
        LEFT JOIN operational.accounts d ON d.id = r.decided_by
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
-      WHERE r.status <> 'open'
+      WHERE r.status IN ('kept', 'removed') -- L977: 'care' is not a decision about a man
         AND ($1::bigint IS NULL OR ((extract(epoch FROM r.decided_at) * 1000000)::bigint, r.id) < ($1::bigint, $2::uuid))
       ORDER BY (extract(epoch FROM r.decided_at) * 1000000)::bigint DESC, r.id DESC
       LIMIT $3`,

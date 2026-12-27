@@ -1,6 +1,7 @@
 <!-- R7: A10 Room (a Fireside) in the approved look. Today's tabs, members, resources, messages, Report on every message,
      the message box and every handler come from the same view model (v); only the look is new. -->
 <script>
+  import { COVER_NOTE } from '$lib/cover-note';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
@@ -55,6 +56,7 @@
           <div class="col">
             <div class="who">{m.name}</div>
             <div class="txt">{m.text}</div>
+            {#if m.covered}<p class="lk-note" data-covered="true">{COVER_NOTE.short} <button class="report" data-action="m.open" onclick={m.open}>{COVER_NOTE.why}</button></p>{/if}
             <div class="rep">{#if m.again}<span class="lk-meta" role="status">Not posted.</span><button class="report" data-action="again" onclick={m.again}>Try again</button><button class="report" data-action="drop" onclick={m.drop}>Remove</button>{:else if m.sending}<span class="lk-meta">Sending…</span>{/if}{#if m.open}<button class="report" data-action="m.open" onclick={m.open}><Icon name="message" size={16} />Replies</button>{/if}{#if !m.again && !m.sending}<button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button>{/if}</div>
           </div>
         </div>

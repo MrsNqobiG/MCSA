@@ -2,6 +2,7 @@
      and the order of things are today's, read from the same view model (v) the generated screen used; only the look is
      new. data-action names are unchanged, so the wiring and the tests that drive it still hold. -->
 <script>
+  import { COVER_NOTE } from '$lib/cover-note';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -66,6 +67,7 @@
             <span class="time">{p.time}</span>
           </div>
           {#if p.kept}<p class="body">{p.text}</p>{:else}<button class="body" data-action="p.open" onclick={p.open}>{p.text}</button>{/if}
+          {#if p.covered}<p class="lk-note" data-covered="true">{COVER_NOTE.short} <button class="report" data-action="p.open" onclick={p.open}>{COVER_NOTE.why}</button></p>{/if}
           {#if p.rally && !p.kept}
             <button class="rally" data-action="p.open" onclick={p.open}>
               <span class="faces">{#each p.rallyAvs as a}<img src={a} alt="" width="22" height="22" />{/each}</span>

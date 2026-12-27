@@ -47,8 +47,8 @@ describe.skipIf(!HAVE_DB)('a report on a post the review queue has', () => {
     const got = await page.actions.decide({ locals: { session: { accountId: mod, role: 'moderator', expertStatus: 'none', mfaEnrolled: true } }, request: new Request('https://localhost/moderate', { method: 'POST', body: new URLSearchParams({ id: r, decision: 'removed', note: 'synthetic', rule: 'hate', timeout: '24' }) }) });
     expect(got).toMatchObject({ status: 409, data: { message: expect.stringContaining('review queue') } }); await untouched(p, r);
   });
-  it('any other post: a pause goes through as before. NOT DECIDED by the operator yet, so as it was: such a post can still be removed without a pause', async () => {
+  it('L977: nor may it be removed with a rule; any other post is decided as before', async () => {
+    const q = await post(), s = await report(q); await flag(q); expect(await decide(s)).toEqual({ ok: false, reason: 'review_queue' }); await untouched(q, s);
     const p = await post(), r = await report(p); expect(await decide(r, 24)).toEqual({ ok: true }); expect((await db.query(`SELECT kind FROM operational.staff_notices WHERE target_ref = $1 ORDER BY kind`, [p])).rows).toEqual([{ kind: 'removal' }, { kind: 'timeout' }]);
-    const q = await post(), s = await report(q); await flag(q); expect(await decide(s)).toEqual({ ok: true }); expect((await db.query('SELECT hidden FROM operational.posts WHERE id = $1', [q])).rows[0].hidden).toBe(true);
   });
 });

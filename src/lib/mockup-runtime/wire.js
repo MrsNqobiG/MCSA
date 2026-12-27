@@ -502,7 +502,7 @@ export function wire(logic, host) {
           ...v.room.msgs,
           ...realMsgs.map((p) =>
             p.mine
-              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, open: p.id ? () => host?.openPost(p.id) : undefined, again: again(p, () => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].map(notFailed(p)) } })), p.key), sending: !p.id && !p.failed, drop: p.failed && (() => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].filter((/** @type {any} */ x) => x.key !== p.key) } }))), report: () => p.id && host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, covered: !!p.covered, open: p.id ? () => host?.openPost(p.id) : undefined, again: again(p, () => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].map(notFailed(p)) } })), p.key), sending: !p.id && !p.failed, drop: p.failed && (() => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].filter((/** @type {any} */ x) => x.key !== p.key) } }))), report: () => p.id && host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
               : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
           )
         ]
@@ -1010,7 +1010,7 @@ export function applyFeed(logic, posts, myHandle, next = null, older = false, ke
     if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
     const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
     return {
-      id: 'r:' + p.id, real: true, kept: !!keptAt, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
+      id: 'r:' + p.id, real: true, kept: !!keptAt, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body, covered: !!p.covered, // L977: only he sees it now
       // F4: null from the server means the author has not shown his counts to this reader
       countsHidden: p.respectN === null, respectN: (p.respectN ?? 0) - (p.myRespect ? 1 : 0), solN: (p.solidarityN ?? 0) - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),

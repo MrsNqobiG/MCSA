@@ -4,12 +4,14 @@
  *  - F1 (operator: "block works everywhere"): never when either man has blocked the other;
  *  - L618 (L609, A5: "Your grootman and majita you've messaged"): a 'trusted' post only when the author has sent him a
  *    message in their thread.
+ *  - L977: never when a moderator covered it (cover.ts); only he sees it then.
  * Used everywhere a post can be reached: the feed and the room (feed.ts), one post and its replies (one-post.ts), saved
  * posts, reactions, stickers, rally, answering.
  */
 export function trustedSees(viewer: string): string {
   return `(p.account_id = ${viewer} OR (
       ${notBlocked(viewer, 'p.account_id')}
+  AND p.covered_at IS NULL
   AND (p.visibility <> 'trusted' OR EXISTS (
         SELECT 1 FROM operational.dm_threads t JOIN operational.dm_messages dm ON dm.thread_id = t.id AND dm.sender_id = p.account_id
          WHERE (t.a_id = p.account_id AND t.b_id = ${viewer}) OR (t.b_id = p.account_id AND t.a_id = ${viewer})))))`;

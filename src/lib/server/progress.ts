@@ -77,7 +77,7 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
     op.query(
       `SELECT p.id, p.room_id, r.name AS room, p.body, p.created_at FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
         WHERE p.account_id = $1 AND p.parent_id IS NULL AND p.visibility = 'public' AND r.tier = 'open' AND NOT r.sensitive AND NOT r.wall
-          AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo ORDER BY p.created_at DESC LIMIT 20`, [accountId])]);
+          AND NOT p.hidden AND p.covered_at IS NULL AND p.deleted_at IS NULL AND NOT p.is_demo ORDER BY p.created_at DESC LIMIT 20`, [accountId])]);
   return {
     handle: me.handle, avatarRecipe: me.avatar_recipe ?? {}, joinedAt: me.created_at.toISOString(),
     rooms: rooms.ok ? (await Promise.all(rooms.rooms.map(knownRoom))).flatMap((r) => (r ? [r.name] : [])) : [],

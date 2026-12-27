@@ -23,9 +23,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface Reply { id: string; handle: string; body: string; createdAt: string; edited: boolean; mine: boolean; canEdit: boolean;
   /** Pass it down: the asker may mark this answer; and the mark, for the two of them alone (F2) */
-  canMark: boolean; helpful: boolean }
+  canMark: boolean; helpful: boolean; covered: boolean }
 export interface OnePost {
   id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; createdAt: string;
+  /** L977: only he sees it now (cover.ts) */
+  covered: boolean;
   edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
@@ -49,7 +51,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   if (!UUID.test(postId)) return null;
   const op = getPool('operational');
   const p = (await op.query(
-    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
+    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, p.covered_at IS NOT NULL AS covered, (p.account_id = $1) AS mine,
             (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at, p.rally_asked_at, p.rally_answer,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
             p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
@@ -65,19 +67,19 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   if (!p.parent_id && !rallyOpen) { // an open rally's words belong to the rally, behind its moderator review (rally.ts)
     const [at, lastId] = cursor(after);
     const { rows } = await op.query(
-      `SELECT p.id, a.handle, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine, p.created_at + make_interval(mins => $6) > now() AS in_window,
+      `SELECT p.id, a.handle, p.body, p.created_at, p.edited_at, p.covered_at IS NOT NULL AS covered, (p.account_id = $1) AS mine, p.created_at + make_interval(mins => $6) > now() AS in_window,
               EXISTS (SELECT 1 FROM operational.helpful_marks h WHERE h.answer_id = p.id AND (h.marked_by = $1 OR p.account_id = $1)) AS helpful,
               to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
          ${FROM} WHERE p.parent_id = $2 AND ${VISIBLE} AND ${notMuted('$1', 'p.account_id')}
           AND ($3::timestamptz IS NULL OR (p.created_at, p.id) > ($3::timestamptz, $4::uuid))
         ORDER BY p.created_at, p.id LIMIT $5`, [viewer, postId, at, lastId, cfg.repliesPerPage + 1, editWindowMinutes]);
     const page = rows.slice(0, cfg.repliesPerPage);
-    items = page.map((x) => ({ id: x.id, handle: x.handle, body: x.body, createdAt: x.created_at.toISOString(), edited: x.edited_at !== null, mine: x.mine, canEdit: x.mine && x.in_window, canMark: p.mine && !x.mine && p.room_id === walls.passdown.id, helpful: x.helpful }));
+    items = page.map((x) => ({ id: x.id, handle: x.handle, body: x.body, createdAt: x.created_at.toISOString(), edited: x.edited_at !== null, mine: x.mine, canEdit: x.mine && x.in_window, canMark: p.mine && !x.mine && p.room_id === walls.passdown.id, helpful: x.helpful, covered: x.covered }));
     more = rows.length > page.length ? page[page.length - 1].cursor : null;
   }
   return {
     id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
-    edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
+    edited: p.edited_at !== null, covered: p.covered, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
     rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall || p.tier === 'crew' ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
     counts: p.mine || p.show_counts ? { respectN: p.respect_n, solidarityN: p.solidarity_n } : null,

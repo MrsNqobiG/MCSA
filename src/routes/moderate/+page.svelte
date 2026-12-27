@@ -233,7 +233,7 @@
           {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
-        {#if data.ai && item.kind === 'post'}
+        {#if data.ai && item.kind === 'post' && !data.withCare.includes(item.id)}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
           <section class="ai" aria-labelledby="ai-{item.id} report-{item.id}"><!-- J6/J7, L732: named by its place in the queue and the report's heading, so two reports about the same kind of thing are never alike -->
@@ -256,11 +256,17 @@
             {/if}
           </section>
         {/if}
+        {#if data.withCare.includes(item.id)}
+          <!-- L977: with the review queue: no rule, no pause, no notice. Covering closes the report and the care goes on -->
+          <p class="reason"><strong>This post is with the review queue.</strong> The man may not be okay, so it can't be removed with a rule. Cover it if it could hurt other men: only he sees it then, with the help numbers. Nothing is held against him.</p>
+          <form method="POST" action={act('cover')}><input type="hidden" name="id" value={item.id} /><button aria-label="Cover it for now: report {i + 1} of {data.items.length}">Cover it for now</button></form>
+        {/if}
         <form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
-          {#if item.kind === 'post' || item.kind === 'shoutout'}
+          {#if data.withCare.includes(item.id)}<!-- L977: nothing here lands on him -->
+          {:else if item.kind === 'post' || item.kind === 'shoutout'}
             <!-- F5: only used when it is removed: the rule's words go to him, then your line -->
             <label>If you remove it: the rule it broke (he reads this)
               <select name="rule"><option value="">Pick a rule</option>{#each mod.rules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}</select></label>
@@ -271,7 +277,7 @@
           <div class="row">
             {#if item.kind === 'post' || item.kind === 'shoutout'}
               <button name="decision" value="kept" class="ghost">Keep</button>
-              <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
+              {#if !data.withCare.includes(item.id)}<button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>{/if}
             {:else}<button name="decision" value="kept">Close this report</button>{/if}
           </div>
         </form>

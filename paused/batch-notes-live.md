@@ -158,3 +158,6 @@ Batch 2 add7b68d (gemini/parked-batch-2). Batch 3 4d615ea7. Small batch 4 = 1aa8
 - Batch 3: parked with reported() (L898, WIP). First: put zzt/zz-late.spec.ts + zz-taps-old.ts (old taps) into tests/e2e, show old red / new green, then remove. Waits for e3b0729a from Helper 1. Then carry 0ed02da1 in.
 - Batch 4 gemini/parked-batch-4 1aa897c7: first run log-out-help-closed.spec.ts, with and without the tagOf import. F306's join and repair stay LAST; anything new goes before them. 59d8f7aa then comes from batch 2. 2da01ff8 is NOT ours: goes with the full build's stack.
 - Next free log number L899, then L1000.
+
+## 27 Dec 19:55 UTC, resumed ("Carry on", operator to me: batches 2, 3, 4; no merges, no push to batch-1)
+Batch 1 c6e3ab72 green 19/19, merge held by the supervisor. Batch 2 0ed02da1: Chromium half 2, then Lighthouse + help speed running. Batch 3 bcec8082 (e3b0729a finished, Helper 1). Batch 4 on NEW branch gemini/parked-batch-4b: a3381d98 without F306, 2f712ac4 with. PR text of batch 2: tools/pr-batch2.md (fill HEAD, HOME-SIZE, CHECKS). Log numbers: L899 used, next free L1000. Owed: fonts.spec.ts:10 with claude/smaller-pages.

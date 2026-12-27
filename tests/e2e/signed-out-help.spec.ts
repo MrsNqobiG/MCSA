@@ -71,7 +71,7 @@ test('the reply is lost: it is sent again under the same one-time reference, and
   const refs: string[] = [];
   await page.route('**' + TICKET, async (r) => {
     const body = r.request().postDataJSON() as { clientRef: string; queuedBy?: string };
-    if (body.queuedBy) { await r.continue(); return; } // the kept copy, refused with a 409 while nobody is signed in
+    if (body.queuedBy) { await r.continue(); return; } // the kept copy, not taken while nobody is signed in
     refs.push(body.clientRef);
     if (refs.length > 1) { await r.continue(); return; }
     await r.fetch(); // it reached us
@@ -149,6 +149,33 @@ test('left on the phone from before: nothing says what it is until he has signed
   expect(sent.length, 'sent again, because the first answer was lost').toBe(2);
   expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
   await expect.poll(() => kept(page)).toBe(0);
+});
+
+test('F300: left on the phone from before, and his session ends with the page open: it stays on the phone, he is told the truth, and it goes once he signs in', async ({ page }) => {
+  const handle = await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // opened again, still signed in, still no answer
+  await expect.poll(() => kept(page)).toBe(1);
+  await endSession(page);
+  await page.unroute('**' + TICKET);
+  const answers: number[] = [];
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => answers.length).toBeGreaterThan(0);
+  await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.");
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.waitForTimeout(4000);
+  expect(answers, 'asked once, not over and over').toEqual([401]);
+  expect(await kept(page), 'still on the phone').toBe(1);
+  await page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' }).click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await signIn(page, handle);
+  await page.goto('/?screen=home');
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBe(0);
+  expect(answers.at(-1)).toBe(200);
 });
 
 test('left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent', async ({ page }) => {

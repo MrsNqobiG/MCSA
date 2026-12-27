@@ -6,9 +6,10 @@
   const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
   // accepted, shown and opened are three different facts: never say more than the last one known
   const state = (d: Device) => d.gone ? 'This phone stopped taking alerts. Add it again from that phone.'
+    : d.lost ? 'No alert can go to this phone now. The fault is on our side. Tell an admin, and add it again from that phone.' // ⟦COPY-UNREVIEWED⟧
     : !d.sent ? 'Not tested yet.'
     : `Last alert ${when(d.sent)}: ${d.opened ? 'opened.' : d.shown ? 'shown on this phone, not opened.' : d.accepted ? 'sent. The phone has not said it was shown.' : 'it did not go out.'}`;
-  const working = $derived(data.devices.some((d) => !d.gone));
+  const working = $derived(data.devices.some((d) => !d.gone && !d.lost));
 </script>
 
 <svelte:head><title>Alerts on my phone</title><script src="/staff-alerts.js" defer></script></svelte:head>
@@ -24,7 +25,7 @@
   {#if !data.key}
     <p class="box"><b>Phone alerts are not switched on for this server.</b> Nobody's phone will be told. Keep the on-call queue open.</p>
   {:else}
-    {#if !working}<p class="box"><b>No phone of yours is set up.</b> You will not be told when someone is waiting.</p>{/if}
+    {#if !working}<p class="box"><b>{data.devices.some((d) => d.lost && !d.gone) ? 'No phone of yours can be told.' : 'No phone of yours is set up.'}</b> You will not be told when someone is waiting.</p>{/if}
     <form method="POST" action="?/add" id="add" data-key={data.key}>
       <input type="hidden" name="subscription" /><input type="hidden" name="old" />
       <button>Turn on alerts on this phone</button>
@@ -41,7 +42,7 @@
           <h3>{d.label}, added {when(d.added)}</h3>
           <p>{state(d)}</p>
           <div class="row">
-            {#if data.key && !d.gone}<form method="POST" action="?/test"><input type="hidden" name="id" value={d.id} /><button aria-label="Send a test to {d.label}, added {when(d.added)}">Send a test</button></form>{/if}
+            {#if data.key && !d.gone && !d.lost}<form method="POST" action="?/test"><input type="hidden" name="id" value={d.id} /><button aria-label="Send a test to {d.label}, added {when(d.added)}">Send a test</button></form>{/if}
             <form method="POST" action="?/remove"><input type="hidden" name="id" value={d.id} /><button class="ghost" aria-label="Remove {d.label}, added {when(d.added)}">Remove</button></form>
           </div>
         </li>

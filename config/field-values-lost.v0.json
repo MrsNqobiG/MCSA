@@ -1,0 +1,5 @@
+{
+  "version": "v0",
+  "status": "L942: stored values a named person has recorded as lost for good (docs/runbooks/field-key-rotation.md, \"Values that do not open\"), so the key check stops paging for them. Each: { purpose, sha256 of the stored bytes, ledger, by, on }. Never the value, its row or an account. A new value that does not open is always reported.",
+  "values": []
+}

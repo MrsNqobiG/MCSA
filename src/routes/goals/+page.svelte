@@ -13,7 +13,7 @@
   import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
-  import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
+  import { loadCopies, copiesOf, maybeMissed, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
   import type { SubmitFunction } from './$types';
   import grootman from '../../../config/grootman.v0.json';
@@ -147,7 +147,7 @@
       return;
     }
     const ids = copiesOf(g, rows.map((r) => r.goal), copies);
-    copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids));
+    copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids)) || maybeMissed(g, copies);
     if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');
     else if (ids.length) { copies = await loadCopies(); await say('Goal deleted, and the copy you shared is taken back.'); }
   }
@@ -236,6 +236,7 @@
                   </form>
                 </div>
               {:else if r.goal.status === 'active' && copies.state === 'ok'}
+                {#if maybeMissed(r.goal, copies)}<p>One copy you shared could not be read, so we can't say if it is this goal. The fault is on our side. <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
                 <details class="share">
                   <summary>Share with my grootman</summary>
                   <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">

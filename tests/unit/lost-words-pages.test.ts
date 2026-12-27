@@ -1,0 +1,104 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from 'svelte/server';
+import Care from '../../src/routes/care/Body.svelte';
+import ExpertCare from '../../src/routes/expert/care/[id]/Body.svelte';
+import Alerts from '../../src/routes/expert/alerts/Body.svelte';
+import Asks from '../../src/routes/cosign/+page.svelte';
+import Ask from '../../src/routes/cosign/[id]/+page.svelte';
+import HisGoals from '../../src/routes/grootman/[id]/+page.svelte';
+import HisGoal from '../../src/routes/grootman/[id]/cosign/[shareId]/+page.svelte';
+import Contact from '../../src/routes/admin/contact/+page.svelte';
+import Fund from '../../src/routes/admin/fund/+page.svelte';
+import SignIn from '../../src/routes/signin/+page.svelte';
+
+const at_ = vi.hoisted(() => ({ page: { url: new URL('https://mcsa.test/x'), params: { id: 'm' } as Record<string, string>, form: null, data: {} } }));
+vi.mock('$app/state', () => at_);
+
+/** L942: what a page says when stored words do not open. The numbers come first for him; the professional is told not to wait. */
+const at = new Date('2026-12-20T08:00:00Z'), page = (c: unknown, props: object) => render(c as never, { props: props as never }).body;
+const msg = (lost: boolean) => ({ role: 'member', at, text: lost ? 'LOST-MARK' : 'SYNTH words', lost });
+const alertsIn = (html: string) => [...html.matchAll(/<p[^>]*role="alert"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+
+describe('words that do not open, on the page', () => {
+  const his = (lost: boolean) => page(Care, { data: { signedIn: true, down: false, ref: 'r', thread: { id: 't', at, closed: false }, messages: [msg(false), msg(lost)], others: [] }, form: null });
+  it('his messages: he is told to use a number above, and the numbers are above it', () => {
+    const html = his(true), [says, ...more] = alertsIn(html);
+    expect([says, more]).toEqual([expect.stringContaining('could not be opened. Please use a number above now.'), []]);
+    expect(html.indexOf('href="tel:')).toBeGreaterThan(-1);
+    expect(html.indexOf('href="tel:')).toBeLessThan(html.indexOf('could not be opened'));
+    expect(html).toContain('SYNTH words');
+    expect(alertsIn(his(false))).toEqual([]);
+  });
+  it('the professional: told it may be urgent, not to wait, and he can still write', () => {
+    const theirs = (lost: boolean) => page(ExpertCare, { data: { ref: 'r' }, form: { why: 'x', mine: true, messages: [msg(lost)] } });
+    expect(alertsIn(theirs(true))).toEqual([expect.stringContaining('They may be urgent: do not wait for them.')]);
+    expect(theirs(true)).toContain('Write to him');
+    expect(alertsIn(theirs(false))).toEqual([]);
+  });
+  it('a staff phone whose address is lost: he is told no alert can reach it, and is offered no test', () => {
+    const phone = (lost: boolean, gone = false) => ({ id: 'd', label: 'Android', added: at.toISOString(), sent: null, accepted: false, shown: false, opened: false, gone, lost });
+    const alerts = (devices: object[]) => page(Alerts, { data: { key: 'k', devices, sms: null }, form: null });
+    const html = alerts([phone(true)]);
+    for (const line of ['No phone of yours can be told.', 'You will not be told when someone is waiting.', 'No alert can go to this phone now. The fault is on our side.']) expect(html).toContain(line);
+    expect(html).not.toContain('Send a test');
+    expect(html).toContain('Remove');
+    expect(alerts([phone(true), { ...phone(false), id: 'e' }])).not.toContain('can be told');
+    expect(alerts([phone(true, true)])).toContain('No phone of yours is set up.');
+  });
+});
+
+describe('words that do not open, on the pages where another man or the staff answer', () => {
+  const FAULT = 'The fault is on our side.', cannot = "could not be opened, so you can't answer them now";
+  it('Plans to back: a copy with no readable title carries the day it was shared, also for a screen reader', () => {
+    const mine = (since: string | null) => page(Asks, { data: { failed: false, asks: [], mine: [{ shareId: 's', title: 'A Plan', by: null, since }] }, form: null });
+    expect(mine('20 Dec, 10:00')).toContain('Shared 20 Dec, 10:00');
+    expect(mine('20 Dec, 10:00')).toContain('aria-label="Take it back: A Plan, shared 20 Dec, 10:00"');
+    expect(mine(null)).toContain('aria-label="Take it back: A Plan"');
+    expect(mine(null)).not.toContain('Shared');
+  });
+  it('a brother: he can pass, never back or change words nobody can read', () => {
+    const ask = (over: object) => page(Ask, { data: { ask: { id: 'a', handle: 'synthetic', title: 'T', step: 'S', days: 1, answer: null, tweak: null, tweakLost: false, lost: false, ...over } }, form: null });
+    const lost = ask({ lost: true });
+    expect(lost).toContain(cannot); expect(lost).toContain(FAULT);
+    expect(['?/cosign', '?/tweak', '?/pass'].map((a) => lost.includes(a))).toEqual([false, false, true]);
+    expect(['?/cosign', '?/tweak', '?/pass'].map((a) => ask({}).includes(a))).toEqual([true, true, true]);
+    expect(ask({ answer: 'tweak', tweakLost: true })).toContain(`What you suggested could not be opened. ${FAULT}`);
+    expect(ask({ answer: 'tweak', tweak: 'SYNTH line' })).toContain('You suggested: SYNTH line');
+  });
+  const share = { shareId: 's', title: 'T', step: 'S', daysShowedUp: 1, cosignedAt: null, tweak: null, titleLost: false, stepLost: false, tweakLost: false };
+  it.each([['his list', (o: object) => page(HisGoals, { data: { handle: 'synthetic', shares: [{ ...share, ...o }] }, form: null })], ['one goal', (o: object) => page(HisGoal, { data: { handle: 'synthetic', share: { ...share, ...o } }, form: null })]])('a grootman, %s: no answer to words he cannot read; his own lost line is said to be ours', (_w, show) => {
+    for (const o of [{ titleLost: true }, { stepLost: true }]) {
+      expect(show(o)).toContain(cannot);
+      expect(['?/cosign', '?/tweak'].map((a) => show(o).includes(a))).toEqual([false, false]);
+    }
+    expect(['?/cosign', '?/tweak'].map((a) => show({}).includes(a))).toEqual([true, true]);
+    const mine = show({ tweakLost: true });
+    expect(mine).toContain(`What you suggested could not be opened. ${FAULT}`);
+    expect(['?/cosign', '?/tweak'].map((a) => mine.includes(a)), 'he may co-sign; a second line would replace the lost one').toEqual([true, false]);
+    expect(show({ tweak: 'SYNTH line' })).toContain('SYNTH line');
+    expect(show({ cosignedAt: at.toISOString(), titleLost: true }), 'answered already').not.toContain(cannot);
+  });
+  it('notes to the team that do not open stand apart, and each man is told once', () => {
+    const desk = (lost: object[]) => page(Contact, { data: { notes: [], lost }, form: null }), n = { id: 'n', topic: 'app', from: 'synthetic', when: '20 Dec' };
+    expect(desk([])).toContain('Nobody is waiting.'); expect(desk([])).not.toContain("Notes that can't be opened");
+    const html = desk([{ ...n, told: false }]);
+    expect(html).toContain('Nobody is waiting with words we can read.');
+    expect(html).toContain('aria-label="Tell synthetic his words were lost, sent 20 Dec"');
+    const told = desk([{ ...n, told: true }]);
+    expect(told).toContain('He has been told.'); expect(told).not.toContain('?/tell');
+  });
+  it('a request to the fund that nobody can read can be refused, never paid', () => {
+    const desk = (o: object) => page(Fund, { data: { balance: 0, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: false, ...o }] }, form: null });
+    const pays = (h: string) => [h.includes('value="funded"'), h.includes('value="declined"')];
+    expect(pays(desk({ note: 'SYNTH' }))).toEqual([true, true]);
+    expect(pays(desk({ lost: true }))).toEqual([false, true]);
+    expect(desk({ lost: true })).toContain('nobody can read what he wrote');
+    expect(desk({ lost: true })).not.toContain('reaches nobody, so the man who asked');
+    expect(desk({ lost: true, named: 'other' })).toContain('reaches nobody, so the man who asked');
+  });
+  it('sign in again: said only when the second step sent him here', () => {
+    const show = (q: string) => { at_.page.url = new URL('https://mcsa.test/signin' + q); return page(SignIn, { data: {}, form: null }); };
+    expect(show('?again').length).toBeGreaterThan(show('').length);
+  });
+});
+

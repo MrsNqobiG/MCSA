@@ -97,9 +97,9 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     await cl.query(`UPDATE clinical.expert_questions SET question_enc = NULL, withdrawn_at = now() WHERE id = $1`, [q]);
     await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', $4)`, [lost, m.id, p.id, randomBytes(60)]);
     expect(await ask.openQuestion({ id: lost, expertId: p.id })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await ask.answerQuestion({ id: lost, expertId: p.id, text: 'synthetic' })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await ask.answerQuestion({ id: lost, expertId: p.id, text: 'synthetic' }), 'nobody answers words he has not read').toEqual({ ok: false, reason: 'not_opened' });
     expect((await row(lost)).answer_enc).toBeNull();
-    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type LIKE 'question.%'`, [p.id])).rows).toEqual([{ event_type: 'question.not_opened', meta: { questionId: lost } }]);
+    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type LIKE 'question.%'`, [p.id])).rows).toEqual([{ event_type: 'question.not_opened', meta: { questionId: lost, reason: null, role: 'expert' } }]);
   });
 
   it('no yes, no question: nothing is stored; with his yes it is recorded once, with the words he saw', async () => {
@@ -113,6 +113,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
   it('taking his yes back closes his open questions, wipes their words, and shuts the professional out', async () => {
     const m = await man(), p = await pro(), p2 = await pro('Social worker');
     const open = await asked(m, p), done = await asked(m, p2);
+    await ask.openQuestion({ id: done, expertId: p2.id });
     await ask.answerQuestion({ id: done, expertId: p2.id, text: 'synthetic answer' });
     await ask.withdrawAskConsent(m.id);
     expect(await row(open)).toMatchObject({ question_enc: null });
@@ -137,6 +138,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(await send(m, gp2)).toEqual({ ok: false, reason: 'one_open' });
     await asked(m, psy); await asked(m, sw);
     expect(await send(m, pt)).toEqual({ ok: false, reason: 'three_open' });
+    await ask.openQuestion({ id: first, expertId: gp.id });
     await ask.answerQuestion({ id: first, expertId: gp.id, text: 'synthetic' });
     expect((await send(m, pt)).ok).toBe(true);
   });
@@ -196,6 +198,8 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
   it('one answer: the same words again are the same answer, others are refused, and none after he took it back', async () => {
     const m = await man(), p = await pro(), p2 = await pro('Psychologist');
     const q = await asked(m, p), q2 = await asked(m, p2);
+    await ask.openQuestion({ id: q, expertId: p.id });
+    guard._resetForTests(); // his opening counts from the record too, after a restart or on another server
     const both = await Promise.all([ask.answerQuestion({ id: q, expertId: p.id, text: 'first' }), ask.answerQuestion({ id: q, expertId: p.id, text: 'second' })]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
     const kept = (await ask.myQuestions(m.id)).find((x) => x.id === q)!.answer!;
@@ -317,6 +321,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
   it('his download has his questions and answers; asking for deletion shuts the professional out; deletion removes them', async () => {
     const m = await man(), p = await pro();
     const q = await asked(m, p);
+    await ask.openQuestion({ id: q, expertId: p.id });
     await ask.answerQuestion({ id: q, expertId: p.id, text: 'synthetic answer' });
     expect((await rights.exportData(m.id)).expertQuestions).toMatchObject([{ type: 'gp', question: WORDS, answer: 'synthetic answer' }]);
     await rights.requestDeletion(m.id);

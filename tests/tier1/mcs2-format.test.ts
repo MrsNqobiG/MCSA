@@ -15,7 +15,7 @@ const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.c
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
-  vi.doMock('$lib/server/private-env.js', () => ({ env: { ...BASE, ...extra } }));
+  vi.doMock('$lib/server/private-env.js', () => ({ env: { ...BASE, FIELD_WRITE_FORMAT: 'mcs2', ...extra } }));
   return import('../../src/lib/server/crypto');
 }
 const ring = { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '1' };
@@ -150,6 +150,18 @@ describe('MCS2 format (Tier 1)', () => {
     expect(() => m.seal('auth.totp_secret', ROW, 'x')).toThrow('no field key configured');
   });
 
+  it('L942: until the settings say mcs2 the older columns are written so the version before can read them, and this one reads both', async () => {
+    const m = await load({ CLINICAL_FIELD_KEY: LEGACY, FIELD_WRITE_FORMAT: undefined }), never = ['care.message.content', 'expert.question.content', 'expert.answer.content', 'auth.mfa_pending'];
+    for (const purpose of ALL) {
+      const blob = m.seal(purpose, ROW, 'héavy words');
+      expect(m.open(purpose, ROW, blob), purpose).toBe('héavy words');
+      const d = createDecipheriv('aes-256-gcm', Buffer.from(LEGACY, 'hex'), blob.subarray(0, 12)); d.setAuthTag(blob.subarray(12, 28));
+      const before = () => Buffer.concat([d.update(blob.subarray(28)), d.final()]).toString('utf8'); // the reader of the version before
+      if (never.includes(purpose)) { expect(blob.subarray(0, 4).toString('latin1'), purpose).toBe('MCS2'); expect(before, purpose).toThrow(); } else expect(before(), purpose).toBe('héavy words');
+    }
+    expect((await load({ CLINICAL_FIELD_KEY: LEGACY })).seal('auth.totp_secret', ROW, 'x').subarray(0, 4).toString('latin1')).toBe('MCS2');
+  });
+
   it('with no CLINICAL_FIELD_KEY the old writer refuses, and says which setting is missing', async () => {
     const m = await load({});
     expect(() => m.encryptField('x')).toThrow('CLINICAL_FIELD_KEY not configured');
@@ -278,13 +290,12 @@ describe('field key settings make env() refuse when wrong (what a running server
   beforeEach(() => vi.doUnmock('$lib/server/private-env.js'));
   async function start(extra: Record<string, string | undefined>) {
     vi.resetModules();
-    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...BASE, ...extra } }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...BASE, FIELD_WRITE_FORMAT: 'mcs2', ...extra } }));
     return (await import('../../src/lib/server/env')).env;
   }
 
   const WRONG: [string, Record<string, string>, string][] = [
     ['a new key under id 1 once CLINICAL_FIELD_KEY is gone', { FIELD_KEYS: `1:${KEY_A},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'false' }, 'FIELD_KEYS'],
-    ['a database and no key at all', { PG_URL_CLINICAL: 'postgres://u:p@localhost/x' }, 'FIELD_KEYS'],
     ['id 0', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `0:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '0' }, 'FIELD_KEYS'],
     ['id 256', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},256:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '256' }, 'FIELD_KEYS'],
     ['a short key', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A.slice(2)}`, FIELD_ACTIVE_KEY_ID: '1' }, 'FIELD_KEYS'],
@@ -316,11 +327,30 @@ describe('field key settings make env() refuse when wrong (what a running server
     });
   }
 
+  it('L942: until the settings say mcs2, the active key stays 1 and the old form stays readable: refused by name otherwise', async () => {
+    const two = { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},2:${KEY_B}` };
+    const says = async (more: Record<string, string | undefined>) => { const env = await start(more); try { env(); return 'starts'; } catch (e) { return String(e); } };
+    for (const form of [undefined, 'v1']) {
+      expect(await says({ ...two, FIELD_ACTIVE_KEY_ID: '2', FIELD_WRITE_FORMAT: form })).toMatch(/REFUSING TO START[\s\S]*FIELD_WRITE_FORMAT/);
+      expect(await says({ CLINICAL_FIELD_KEY: KEY_A, ALLOW_LEGACY_FIELD_FORMAT: 'false', FIELD_WRITE_FORMAT: form })).toMatch(/REFUSING TO START[\s\S]*FIELD_WRITE_FORMAT/);
+      for (const ok of [{ ...two, FIELD_ACTIVE_KEY_ID: '1' }, { CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await says({ ...ok, FIELD_WRITE_FORMAT: form })).toBe('starts');
+    }
+    expect(await says({ CLINICAL_FIELD_KEY: KEY_A, FIELD_WRITE_FORMAT: 'v2' }), 'a word it does not know').toContain('FIELD_WRITE_FORMAT');
+  });
+
   it('starts with a right ring, with a lone CLINICAL_FIELD_KEY, and with neither set', async () => {
     const rotating = { CLINICAL_FIELD_KEY: KEY_A.toUpperCase(), FIELD_KEYS: `1:${KEY_A},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2' }; // hex case does not matter
     for (const ok of [ring, rotating, { CLINICAL_FIELD_KEY: KEY_A }, { CLINICAL_FIELD_KEY: KEY_A, FIELD_ACTIVE_KEY_ID: '1' }, {}, { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},255:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '255' }]) {
       expect((await start(ok))().AGE_POLICY).toBe('18_PLUS');
     }
+  });
+
+  it('a database and no key at all: the server still starts (a man can still ask for help), the release does not go out', async () => {
+    const release = async (more: Record<string, string>) => { await start(more); return (await import('../../src/lib/server/env')).releaseEnv; };
+    const db = { PG_URL_CLINICAL: 'postgres://u:p@localhost/x' };
+    expect((await start(db))().AGE_POLICY).toBe('18_PLUS');
+    expect(await release(db)).toThrow(/REFUSING TO START[\s\S]*FIELD_KEYS/);
+    for (const ok of [{ ...db, CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await release(ok)).not.toThrow();
   });
 
   it('key rotation part B: once the re-seal has run and legacy reading is off, key 1 can be retired (CLINICAL_FIELD_KEY taken away with it)', async () => {

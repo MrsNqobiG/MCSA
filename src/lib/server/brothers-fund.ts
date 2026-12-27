@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { mustOpen, openOrSay, seal } from './crypto';
+import { mustOpen, openOrLost, openOrSay, seal } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -86,6 +86,11 @@ const WAITING = `JOIN operational.accounts a ON a.id = r.asker_id LEFT JOIN oper
       WHERE r.outcome IS NULL AND a.deletion_requested_at IS NULL AND n.deletion_requested_at IS NULL`;
 export const fundWaiting = async () => (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.fund_requests r ${WAITING}`)).rows[0].n as number;
 
+/** L942: marked when they do not open, so the page offers no "yes" to words nobody read. */
+function words(r: { id: string; note_enc: Buffer | null }): { note: string | null; lost: boolean } {
+  const n = r.note_enc ? openOrLost('fund.request.note', r.id, r.note_enc) : null;
+  return { note: n?.text ?? null, lost: n?.lost ?? false };
+}
 /** AD-17. Oldest first. Each asker sees in his own log that staff read it; naming a brother is not shown to the brother. */
 export async function fundDesk(admin: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
@@ -93,7 +98,7 @@ export async function fundDesk(admin: { accountId: string; role: string }) {
        ${WAITING} ORDER BY r.captured_at LIMIT 100`);
   await recordStaffRead(admin, rows.map((r) => r.asker_id), 'fund_request');
   const entries = (await getPool('operational').query('SELECT rand, captured_at FROM operational.fund_money ORDER BY captured_at DESC LIMIT 10')).rows;
-  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? openOrSay('fund.request.note', r.id, r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
+  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, ...words(r), at: (r.captured_at as Date).toISOString() })) };
 }
 
 /** A sponsor's money in, or a correction out. `ref` is the page's own: the same entry sent twice counts once. */
@@ -117,7 +122,7 @@ export async function decideFund(admin: string, id: string, d: { outcome: 'funde
     if (cost > have) return 'not_enough' as const;
     const about = (await c.query('SELECT id, note_enc, nominee_id FROM operational.fund_requests WHERE id = $1 AND outcome IS NULL', [id])).rows[0];
     if (!about) return 'not_found' as const;
-    if (about.note_enc) mustOpen('fund.request.note', about.id, about.note_enc); // no money moves on words nobody could read
+    if (about.note_enc && d.outcome === 'funded') mustOpen('fund.request.note', about.id, about.note_enc); // no money moves on words nobody could read. A no moves none, and tells him to ask again
     const heard = d.outcome === 'funded' || !about.nominee_id; // nobody hears of a no to a man who was named: no words are asked for or kept
     if (heard && !d.answer.trim()) return 'needs_words' as const;
     const r = (await c.query(

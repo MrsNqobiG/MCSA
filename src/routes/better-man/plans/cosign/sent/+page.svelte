@@ -40,8 +40,8 @@
     <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
-  {:else if cs.state === 'none'}
-    <p>There's no co-sign request for this Plan.</p>
+  {:else if cs.state === 'none' || cs.state === 'unknown'}
+    <p>{#if cs.state === 'unknown'}One copy you shared could not be read, so we can't say if it is this Plan. The fault is on our side. <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {:else if cs.state === 'waiting'}
     <p class="lede">Sent to {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>

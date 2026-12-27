@@ -29,6 +29,7 @@
     {#if data.passkey}<h2>Or use your 6-digit code</h2>{/if}
     <p class="sub">Open your authenticator app and type the 6-digit code it shows. It changes every 30 seconds.</p>
     {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+    {#if form && 'recover' in form}<a class="back" href="/recover">Use a recovery code</a>{/if}
     <form method="POST">
       <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" minlength="6" maxlength="8" autocapitalize="off" spellcheck="false" required /></label>
       <button>Continue</button>

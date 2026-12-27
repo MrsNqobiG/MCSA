@@ -22,7 +22,7 @@ import cfg from '../../../config/ask-expert.v0.json';
 import { getPool } from './db';
 import { canOpen, seal, open, openOrSay } from './crypto';
 import { auditEvent } from './audit';
-import { beforeDecrypt } from './decrypt-guard';
+import { beforeDecrypt, hasOpened } from './decrypt-guard';
 import { canonicalHandle } from './handle';
 import { hasConsent, recordConsent } from './identity';
 import { lines, notify } from './notifications';
@@ -150,13 +150,12 @@ export type OpenResult = { ok: true; askedAt: Date; question: string; answer: st
 export async function openQuestion(input: { id: string; expertId: string }): Promise<OpenResult> {
   const q = await his(input.id, input.expertId);
   if (!q) return { ok: false, reason: 'not_yours' };
-  if (!canOpen(Q, q.id, q.question_enc)) { await auditEvent(input.expertId, 'question.not_opened', { questionId: input.id }); return { ok: false, reason: 'unreadable' }; } // he read nothing, so it is not counted or shown to the man as a read
-  const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'question', subject: input.id });
-  if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
+  const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'question', subject: input.id, opens: () => canOpen(Q, q.id, q.question_enc) });
+  if (!d.ok) return { ok: false, reason: 'lost' in d ? 'unreadable' : d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
   return { ok: true, askedAt: q.asked_at, question: open(Q, q.id, q.question_enc), answer: q.answer_enc ? openOrSay(A, q.id, q.answer_enc) : null };
 }
 
-export type AnswerResult = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'not_yours' | 'answered' | 'unreadable' };
+export type AnswerResult = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'not_yours' | 'answered' | 'not_opened' };
 
 /** One answer. The same words sent again after a lost reply are the same answer; other words are refused. */
 export async function answerQuestion(input: { id: string; expertId: string; text: string }): Promise<AnswerResult> {
@@ -164,7 +163,7 @@ export async function answerQuestion(input: { id: string; expertId: string; text
   if ('reason' in w) return { ok: false, reason: w.reason };
   const q = await his(input.id, input.expertId);
   if (!q) return { ok: false, reason: 'not_yours' };
-  if (!canOpen(Q, q.id, q.question_enc)) return { ok: false, reason: 'unreadable' }; // nobody answers words he could not read
+  if (!(await hasOpened(input.expertId, q.id))) return { ok: false, reason: 'not_opened' }; // nobody answers words he has not read. Asked of the record, so nothing is decrypted here
   const cl = getPool('clinical');
   const { rowCount } = await cl.query(
     `UPDATE clinical.expert_questions SET answer_enc = $3, answered_at = now() WHERE id = $1 AND expert_ref = $2 AND ${OPEN}`,

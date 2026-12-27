@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { getPool } from '$lib/server/db';
-import { careHeldBy, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
+import { careHeldBy, hisWords, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
 import { handBackHeld } from '$lib/server/triage';
 
@@ -32,7 +32,10 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   const held = await careHeldBy(ticketId, me.accountId);
   if (!held) return { mine: false, message: GONE };
   if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
-  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since });
+  const his = await hisWords(ticketId);
+  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: his.opens });
+  // L942: he has written, and no word of it opens: no read (decrypt-guard.ts). The page says so, and that it may be urgent
+  if (!guard.ok && 'lost' in guard) return { mine: true, messages: his.marked };
   if (!guard.ok) {
     // as on the queue (L368): a held account gives the request back, unless he is already with the man
     const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown). A request claimed during a lockdown can be read only once.'
@@ -42,9 +45,7 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
     return { mine, message: `${cause} ${mine ? STILL : GONE}` };
   }
   const r = await readCareThread({ ticketId, readerId: me.accountId, reason: why });
-  const his = r.ok ? r.messages.filter((m) => m.role === 'member') : [];
-  // "decrypted" says he had the man's words: not when there are some and none of them opened
-  if (!his.length || his.some((m) => !m.lost)) await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
+  await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   return r.ok ? { mine: true, messages: r.messages } : { mine: false, message: GONE };
 }
 

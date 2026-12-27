@@ -19,12 +19,47 @@ describe('what the documents say about changing the encryption key is true', () 
     expect(read(RUNBOOK)).toMatch(/It can't see a wrong key when no staff/);
     expect(read('docs/runbooks/breach.md')).toContain('field.reseal_started');
   });
-  it('the deploy guide says how far back a rollback may go', () => expect(read('docs/DEPLOY.md')).toMatch(/do not roll back to a version from before the sealed field format/));
+  it('the deploy guide says how far back a rollback may go', () => expect(read('docs/DEPLOY.md')).toMatch(/once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format/));
   it('the runbook names every setting and option that exists, keeps retired keys for old backups, and adds a key everywhere before using it', () => {
     const book = read(RUNBOOK), tool = read('tools/rekey-fields.mjs');
     for (const option of book.match(/--[a-z]+/g) ?? []) expect(tool, option).toContain(option.slice(2));
     expect(book).toMatch(/Keep a retired key offline until the last backup/);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeGreaterThan(0);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeLessThan(book.indexOf('FIELD_ACTIVE_KEY_ID=2`'));
+  });
+  it('a restored backup brings back men and words that left: the runbook says what to take from the live database, and never restores over it', () => {
+    const book = read(RUNBOOK);
+    for (const said of ['into a NEW database, never over the live one', 'Requested deletions', 'a cancelled deletion', 'Finished deletions', 'Consents', 'Items taken back', 'Keep the live audit log']) expect(book, said).toContain(said);
+  });
+  it('the new form comes before a new key, and the pack is closed before the next step', () => {
+    const book = read(RUNBOOK);
+    expect(book.indexOf('FIELD_WRITE_FORMAT=mcs2`')).toBeGreaterThan(0);
+    expect(book.indexOf('## Step 0')).toBeLessThan(book.indexOf('## Step 1'));
+    expect(book).toContain('Then close the pack before your next step');
+  });
+  it('the breach page never says the app knows who was read, and says how to look behind a planned run', () => {
+    const page = read('docs/runbooks/breach.md');
+    for (const said of ['After `decrypt_volume` that list is always empty', 's22-breach-notice-template.md', 'A real burst can hide behind it', 'mostByOneActor']) expect(page, said).toContain(said);
+  });
+  it('the host steps: the check looks at /help, and the settings are checked before a release, on Fly and on Render', () => {
+    const fly = read('fly.toml'), guide = read('docs/DEPLOY.md');
+    expect(fly).toContain('tools/release.mjs');
+    expect(guide).toMatch(/Health check path: `\/help`, never `\/api\/health`/);
+    expect(guide).toMatch(/Pre-deploy command: `\/nodejs\/bin\/node tools\/release\.mjs`/);
+  });
+  it('the security map adds up: every total is the number of rows below it', () => {
+    const map = read('docs/standards/asvs-5.0-map.md'), rows = [...map.matchAll(/^\| (\d+)\.\d+\.\d+ \| L(\d) \|.*?\| \*\*(MET|PARTIAL|GAP|N\/A|ORG)\*\* \|/gm)].map((m) => ({ chapter: m[1], level: m[2], is: m[3] }));
+    const line = (name: string) => map.split('\n').find((l) => l.startsWith(name))!.replace(/\*/g, '').split('|').slice(3, 8).map(Number);
+    const count = (of: typeof rows) => ['MET', 'PARTIAL', 'GAP', 'N/A', 'ORG'].map((is) => of.filter((r) => r.is === is).length);
+    for (let c = 1; c <= 17; c++) expect(line(`| V${c} `), `V${c}`).toEqual(count(rows.filter((r) => r.chapter === String(c))));
+    for (const l of ['1', '2']) expect(line(`| **Level ${l}**`), `level ${l}`).toEqual(count(rows.filter((r) => r.level === l)));
+    expect(line('| **All rows in scope**')).toEqual(count(rows));
+  });
+  it('every line a clinician must sign about lost words is on the sheet, word for word', () => {
+    const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
+    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />(Some words here could not be opened\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
+      ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/]] as const) {
+      const said = read(file).match(line)?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
+    }
   });
 });

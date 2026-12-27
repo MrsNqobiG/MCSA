@@ -33,11 +33,11 @@ export function planJournal(input, now = Date.now()) {
   return { .../** @type {JournalAnswers} */ (out), at: now };
 }
 
-/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
+/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, tweakLost?: boolean, titleLost?: boolean, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
 
 /** @typedef {'waiting' | 'cosigned' | 'tweak' | 'declined' | 'gone'} Standing */
 /** @param {Share} s @returns {Standing} what he can act on first: an answer is never hidden because the man has since left */
-const standing = (s) => s.cosignedAt ? 'cosigned' : s.declined ? 'declined' : s.tweak ? 'tweak' : s.brother && !s.by ? 'gone' : 'waiting';
+const standing = (s) => s.cosignedAt ? 'cosigned' : s.declined ? 'declined' : s.tweak || s.tweakLost ? 'tweak' : s.brother && !s.by ? 'gone' : 'waiting';
 const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
 
 /**
@@ -45,15 +45,16 @@ const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
  * server. A brother's (F12) is found by the random number kept with the Plan, so a new Plan with an old name starts clean;
  * his grootman's by its title, as before. With both, the one that got furthest is shown.
  * @param {{ title: string, ref?: string }} plan @param {Share[]} shares
- * @returns {{ state: 'none' } | { state: Standing, share: Share }}
+ * L942: 'unknown' = nothing matched, but the name of one shared copy could not be read, so it may be this Plan's.
+ * @returns {{ state: 'none' | 'unknown' } | { state: Standing, share: Share }}
  */
 export function cosignState(plan, shares) {
-  const best = shares.filter((s) => (s.brother ? !!plan.ref && s.ref === plan.ref : s.title === plan.title))
+  const best = shares.filter((s) => (s.brother ? !!plan.ref && s.ref === plan.ref : !s.titleLost && s.title === plan.title))
     .sort((a, b) => ORDER.indexOf(standing(a)) - ORDER.indexOf(standing(b)))[0];
-  return best ? { state: standing(best), share: best } : { state: 'none' };
+  return best ? { state: standing(best), share: best } : { state: shares.some((s) => s.titleLost) ? 'unknown' : 'none' };
 }
 /** Whether somebody still backs it or may; if not he may ask another man. @param {ReturnType<typeof cosignState>} c */
-export const stillAsked = (c) => c.state !== 'none' && c.state !== 'declined' && !(c.share.brother && !c.share.by);
+export const stillAsked = (c) => c.state !== 'none' && c.state !== 'unknown' && c.state !== 'declined' && !(c.share.brother && !c.share.by);
 
 /**
  * BM-08 "Use it": the co-signer's one line becomes the step's "I will" part; his "when" stays. He decides; nothing

@@ -168,9 +168,9 @@ const DETECTORS = {
     const hard = overCeiling(c, 'hardCeiling', total) || overCeiling(c, 'hardCeilingPerActor', one);
     await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
     // L942: the key-rotation tool opens every stored value, so one run is always an alert (it never counts towards the lockdown)
-    // One alert for one run: not again at every tick while the run is still inside the window.
-    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
-      AND at > coalesce((SELECT max(a.at) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationRuns' AND a.at <= $1), '-infinity')`, [now, c.windowSeconds])).rows[0]?.n ?? 0;
+    // One alert for the runs since the last such alert, however long ago: a run while the app was down is not missed (0190 keeps this quick).
+    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at <= $1
+      AND at > coalesce((SELECT max(a.at) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationRuns' AND a.at <= $1), '-infinity')`, [now])).rows[0]?.n ?? 0;
     return test.fired || hard || everyValueRead ? { ...(everyValueRead ? { keyRotationRuns: everyValueRead } : {}), decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
   },
   async justification_clustering({ q, now, c }) {

@@ -36,7 +36,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
-### When words can't be opened (27 Dec, L942): four lines, none read by a clinician yet
+### When words can't be opened (27 Dec, L942): six lines, none read by a clinician yet
 
 A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there.
 
@@ -44,6 +44,10 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 2. The professional, above the messages: "Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them."
 3. The man, above his messages: "One or more messages could not be opened. Please use a number above now."
 4. In place of the message itself, for both: "(This could not be opened. The fault is on our side.)"
+5. A professional who can't sign in, because the stored second factor can't be opened: "We could not check your code. The fault is on our side, not yours, and it is recorded. If you added a passkey, use that. If not, sign in with one of your recovery codes. Tell an admin too, and call another on-call professional if you are on duty."
+6. A man whose note to the team is lost, sent only when an admin presses the button: "Something you wrote to MCSA could not be opened. The fault is on our side. Please write it again."
+
+**Should he be told at once?** If the professional can't open a care message, the man is not alerted. He sees line 3 only if he opens his messages again. Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
 
 ### The word list, version 2 (25 Dec): 47 new English terms for suicide and self-harm, none read by a clinician yet
 

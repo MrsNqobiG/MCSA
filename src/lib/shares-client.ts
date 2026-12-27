@@ -2,7 +2,7 @@
 // phone keeps for no signal (src/service-worker.ts) never holds a goal's words: that page outlives a log-out.
 import { read, send } from '$lib/recovered-client';
 
-export type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
+export type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; titleLost: boolean };
 export type Copies = { state: 'ok' | 'signed_out' | 'error'; hasGrootman: boolean; shares: Share[]; backers: { shareId: string; ref: string }[] };
 
 export async function loadCopies(): Promise<Copies> {
@@ -15,9 +15,12 @@ export async function loadCopies(): Promise<Copies> {
 export function copiesOf(goal: { title: string; ref?: string }, others: { title: string }[], c: Pick<Copies, 'shares' | 'backers'>): string[] {
   return [
     ...c.backers.filter((b) => goal.ref && b.ref === goal.ref).map((b) => b.shareId),
-    ...(others.some((o) => o.title === goal.title) ? [] : c.shares.filter((s) => s.title === goal.title).map((s) => s.shareId))
+    ...(others.some((o) => o.title === goal.title) ? [] : c.shares.filter((s) => !s.titleLost && s.title === goal.title).map((s) => s.shareId))
   ];
 }
+
+/** L942: a copy whose name could not be read, and none found for this goal: it may be this one's, so nobody is told it is gone. */
+export const maybeMissed = (goal: { title: string }, c: Pick<Copies, 'shares'>): boolean => c.shares.some((s) => s.titleLost) && !c.shares.some((s) => !s.titleLost && s.title === goal.title);
 
 /** Take the copies back; true only when none is left ("not found" means it was gone already). */
 export async function takeBackCopies(ids: string[]): Promise<boolean> {

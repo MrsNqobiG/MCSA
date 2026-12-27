@@ -25,6 +25,14 @@ describe('BM-30 guided journal entry', () => {
 
 describe('co-sign state from the server shares (matched by title, as /goals does)', () => {
   const base = { shareId: '00000000-0000-4000-8000-000000000001', title: 'Walk every morning' };
+  it('L942: a copy whose name is lost: nobody is told nothing was shared, and he may still ask; a lost suggestion is still one', () => {
+    const lost = { ...base, title: 'x', titleLost: true, cosignedAt: '2026-12-19T00:00:00Z', tweak: null };
+    const c = cosignState(plan(), [lost]);
+    expect([c.state, stillAsked(c)]).toEqual(['unknown', false]);
+    expect(cosignState(plan(), [{ ...lost, title: plan().title }]).state, 'the words in place of a lost name are not a name').toBe('unknown');
+    expect(cosignState(plan(), [lost, { ...base, cosignedAt: null, tweak: null }]).state, 'its own copy is found').toBe('waiting');
+    expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, tweakLost: true }]).state).toBe('tweak');
+  });
   it('none / waiting / tweak / cosigned', () => {
     expect(cosignState(plan(), []).state).toBe('none');
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null }]).state).toBe('waiting');

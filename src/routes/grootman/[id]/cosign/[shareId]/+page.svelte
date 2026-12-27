@@ -27,18 +27,22 @@
 
   {#if data.share.cosignedAt}
     <p class="said">You co-signed this Plan.</p>
+  {:else if data.share.titleLost || data.share.stepLost}
+    <p class="said">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to stop sharing it and then share it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
   {:else}
     <form method="POST" action="?/cosign" use:enhance>
       <button type="submit" class="lk-btn wide">Co-sign</button>
     </form>
   {/if}
 
-  {#if data.share.tweak}
+  {#if data.share.tweakLost}
+    <p class="meta">What you suggested could not be opened. The fault is on our side.</p>
+  {:else if data.share.tweak}
     <p class="meta">You suggested: {data.share.tweak}</p>
-  {:else}
+  {:else if !data.share.titleLost && !data.share.stepLost}
     <form method="POST" action="?/tweak" use:enhance class="tweak">
       <label for="n117-line">Suggest a tweak (one line)</label>
-      <input id="n117-line" name="line" maxlength="300" required autocomplete="off" />
+      <input id="n117-line" name="line" maxlength="300" required autocomplete="off" value={form && 'line' in form ? form.line : ''} />
       <button type="submit" class="lk-btn ghost wide">Send the suggestion</button>
     </form>
   {/if}

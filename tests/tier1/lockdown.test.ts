@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,8 +110,10 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
   it('break-glass: during a lockdown an expert reads HIS claimed ticket once, logged; a second read of it, or any unclaimed read, is refused', async () => {
     const id = await lock.startLockdown(admin(), 'synthetic');
     const ex = { accountId: randomUUID(), role: 'expert' };
-    const ticketId = randomUUID();
-    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)' })).toMatchObject({ ok: false, lockdown: true }); // not said to be claimed
+    const ticketId = randomUUID(), opens = vi.fn(() => false);
+    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)', opens })).toMatchObject({ ok: false, lockdown: true }); // not said to be claimed
+    expect(opens, 'refused: nothing is opened').not.toHaveBeenCalled();
+    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, opens }), 'L942: words that do not open do not use up his one read').toMatchObject({ ok: false, lost: true });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'again (synthetic)', claimed: true })).toMatchObject({ ok: false, lockdown: true });
     expect(await guard.beforeDecrypt(ex, { ticketId: randomUUID(), reason: 'another claimed one (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });

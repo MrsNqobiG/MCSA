@@ -23,6 +23,7 @@ const lines = [
   ['AGE_POLICY', '18_PLUS'],
   ['SESSION_SECRET', randomBytes(32).toString('base64url')],
   ['CLINICAL_FIELD_KEY', randomBytes(32).toString('hex')],
+  ['FIELD_WRITE_FORMAT', 'mcs2'], // a new server: no older version has to read its words
   ['PG_URL_OWNER', url(ownerUser, ownerPass)],
   ['PG_URL_OPERATIONAL', url('mcsa_op', pw())],
   ['PG_URL_CLINICAL', url('mcsa_cl', pw())],

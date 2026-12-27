@@ -50,6 +50,7 @@
     <p role="alert">This phone's browser won't open its private storage, so your Plans can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}
     {#if data.sharesFailed}<p class="meta" role="status">The co-sign news can't load right now. Your Plans are fine.</p>{/if}
+    {#if data.shares.some((s) => s.titleLost)}<p class="meta">A copy you shared could not be read, so a Plan below may say "Not co-signed" when it is. The fault is on our side. <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
     {#if rows.length === 0}
       <p class="empty">No Plans yet. Want a small one?</p>
     {:else}

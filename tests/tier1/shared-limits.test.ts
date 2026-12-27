@@ -44,6 +44,16 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
     expect(await b.limited(key, 3, 60_000)).toBe(true); // the 4th in the window, counted by the first process
   });
 
+  it('L942: a check that fails on our side uses up no try: far more of them than he is allowed, and a real wrong one still counts', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit'), key = 'test-throws:' + randomBytes(6).toString('hex');
+    storeAnswers(m);
+    for (let i = 0; i < 10; i++) await expect(m.guardedAttempt(key, 3, 60_000, async () => { throw new Error('ours'); })).rejects.toThrow('ours');
+    const wrong = () => m.guardedAttempt(key, 3, 60_000, async () => ({ ok: false }));
+    for (let i = 0; i < 3; i++) expect((await wrong()).limited, `wrong ${i + 1}`).toBe(false);
+    expect((await wrong()).limited).toBe(true);
+  });
+
   it('the stored key is a keyed hash, never the key itself', async () => {
     const handle = 'plainhandle_' + randomBytes(4).toString('hex');
     vi.resetModules();

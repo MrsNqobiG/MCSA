@@ -85,9 +85,9 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     await op.query(`UPDATE operational.goal_shares SET title_enc = $2 WHERE id = $1`, [b.shareId, bad()]);
     for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.map((x) => x.title).sort()).toEqual([LOST(), 'SYNTH good']);
     await op.query(`UPDATE operational.goal_shares SET step_enc = $2, tweak_enc = $2 WHERE id = $1`, [b.shareId, bad()]);
-    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === b.shareId)).toMatchObject({ step: LOST(), tweak: LOST() });
+    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === b.shareId)).toMatchObject({ step: LOST(), stepLost: true, tweak: null, tweakLost: true });
     await op.query(`UPDATE operational.goal_shares SET tweak_enc = $2 WHERE id = $1`, [a.shareId, crypto.seal('grootman.goal.tweak', a.shareId, 'SYNTH tip')]);
-    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === a.shareId), 'the good one, all of it').toMatchObject({ title: 'SYNTH good', step: 's', tweak: 'SYNTH tip' });
+    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === a.shareId), 'the good one, all of it').toMatchObject({ title: 'SYNTH good', titleLost: false, step: 's', stepLost: false, tweak: 'SYNTH tip', tweakLost: false });
     await op.query(`UPDATE operational.goal_shares SET tweak_enc = NULL WHERE id = $1`, [a.shareId]);
     await op.query(`UPDATE operational.goal_shares SET tweak_enc = NULL WHERE id = $1`, [b.shareId]);
     expect(await gm.shareGoal(man, { title: 'SYNTH good', step: 's', daysShowedUp: 1, consented: true }), 'the same one is still found').toEqual(a);
@@ -114,7 +114,7 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
 
   it('plans to back: both men keep their lists; he may pass on a lost one, never back it or suggest on it', async () => {
     const good = await plan(man, brother, 'SYNTH good'), noTitle = await plan(man, brother, bad()), noStep = await plan(man, brother, 'SYNTH no step', bad(), bad());
-    expect((await pb.myBackers(man)).map((x) => [x.title, x.tweak])).toEqual([['SYNTH good', null], [LOST(), null], ['SYNTH no step', LOST()]]);
+    expect((await pb.myBackers(man)).map((x) => [x.title, x.tweak, x.tweakLost])).toEqual([['SYNTH good', null, false], [LOST(), null, false], ['SYNTH no step', null, true]]);
     expect((await pb.askedOfMe(brother)).map((x) => `${x.title} ${x.step}`).sort()).toEqual([`${LOST()} SYNTH step`, 'SYNTH good SYNTH step', `SYNTH no step ${LOST()}`].sort());
     expect((await pb.openAsk(brother, noTitle))?.title).toBe(LOST());
     const { actions } = await import('../../src/routes/cosign/[id]/+page.server');
@@ -131,12 +131,31 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
 
   it('the desks: every other note and request is there; the lost one is not answered and no money moves on it', async () => {
     const good = await note(man, 'SYNTH good note'), lost = await note(man, bad());
-    expect((await contact.contactDesk(admin)).filter((n) => [good, lost].includes(n.id)).map((n) => n.words)).toEqual(['SYNTH good note', LOST()]);
+    const list = async () => { const d = await contact.contactDesk(admin); return { notes: d.notes.filter((n) => [good, lost].includes(n.id)), lost: d.lost.filter((n) => [good, lost].includes(n.id)) }; };
+    const all = await list();
+    expect([all.notes.map((n) => n.words), all.lost.map((n) => [n.id, n.told])], 'the lost one stands apart').toEqual([['SYNTH good note'], [[lost, false]]]);
+    expect(JSON.stringify(all), 'no account id goes to the page').not.toContain(man);
+    const log = (await (await import('../../src/lib/server/access-log')).accessLogFor(man)).map((l) => l.what as string);
+    expect([log.filter((w) => w === 'contact_note').length, log.filter((w) => w === 'contact_note_lost').length], 'his log: one was read, one was not').toEqual([1, 1]);
     expect((await contact.myNotes(man)).map((n) => n.words).sort()).toEqual([LOST(), 'SYNTH good note']);
     await expect(contact.answerNote(admin.accountId, lost, 'x')).rejects.toBeInstanceOf(crypto.NotReadable);
     const desk = await import('../../src/routes/admin/contact/+page.server');
     expect(await ask(desk.actions.answer, admin.accountId, {}, { id: lost, answer: 'x' }, 'admin')).toEqual([409, crypto.NOT_READ]);
     expect((await op.query(`SELECT answered_at FROM operational.contact_notes WHERE id = $1`, [lost])).rows[0].answered_at).toBeNull();
+    // he is told once, that it was our fault; the note stays, and never uses up one of his five
+    const news = async () => (await op.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND text LIKE '%could not be opened%'`, [man])).rows.length;
+    const tell = (id: string) => ask(desk.actions.tell, admin.accountId, {}, { id }, 'admin');
+    expect(await tell('x')).toEqual([400, expect.stringContaining('Nothing was sent')]);
+    expect((await tell(good))[0], 'one that opens: nothing to tell').toBe(409);
+    expect((await tell(lost))[0]).toBeUndefined();
+    await vi.waitFor(async () => expect(await news()).toBe(1));
+    expect([(await tell(lost))[0], (await list()).lost.map((n) => n.told)]).toEqual([409, [true]]);
+    expect(await news()).toBe(1);
+    const more: string[] = []; for (let i = 0; i < 5; i++) more.push(await note(man, bad()));
+    const write = () => contact.sendNote(man, { topic: 'idea', words: 'SYNTH again', ref: randomUUID() });
+    for (let i = 0; i < 4; i++) expect((await write()).ok, `free place ${i + 1}`).toBe(true);
+    expect((await write()).ok, 'five he can be answered on is still the most').toBe(false);
+    await op.query(`DELETE FROM operational.contact_notes WHERE account_id = $1 AND id <> ALL($2::uuid[])`, [man, [good, lost]]);
     expect([await contact.answerNote(admin.accountId, good.toUpperCase(), 'SYNTH answer'), await contact.answerNote(admin.accountId, good, 'again'), await contact.answerNote(admin.accountId, randomUUID(), 'x')]).toEqual([true, false, false]);
     expect((await contact.myNotes(man)).find((n) => n.id === good)?.answer).toBe('SYNTH answer');
 
@@ -148,7 +167,10 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     await expect(fund.decideFund(admin.accountId, id, { outcome: 'funded', rand: 5, answer: 'x' })).rejects.toBeInstanceOf(crypto.NotReadable);
     const money = await import('../../src/routes/admin/fund/+page.server');
     expect(await ask(money.actions.decide, admin.accountId, {}, { id, outcome: 'funded', rand: '5', answer: 'x' }, 'admin')).toEqual([409, crypto.NOT_READ]);
+    expect((await fund.fundDesk(admin)).requests.find((r) => r.id === id)?.lost).toBe(true);
     expect([await balance(), (await op.query(`SELECT outcome FROM operational.fund_requests WHERE id = $1`, [id])).rows[0].outcome]).toEqual([had, null]);
+    expect((await ask(money.actions.decide, admin.accountId, {}, { id, outcome: 'declined', rand: '0', answer: 'SYNTH we lost it' }, 'admin'))[0], 'he can still be told no').toBeUndefined();
+    expect([await balance(), (await op.query(`SELECT outcome FROM operational.fund_requests WHERE id = $1`, [id])).rows[0].outcome]).toEqual([had, 'declined']);
     await op.query(`DELETE FROM operational.fund_requests WHERE id = $1`, [id]);
     expect((await fund.enterMoney(admin.accountId, -500, randomUUID())).ok).toBe(true);
   });
@@ -158,7 +180,8 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer') RETURNING id`, [who, hash, bad()])).rows[0].id;
     counted();
     expect([await staff.pushTo(who, 'SYNTH'), await staff.testDevice(who, id), counted()]).toEqual([false, false, 2]);
-    expect((await op.query(`SELECT sent_at, gone_at FROM operational.staff_alert_devices WHERE id = $1`, [id])).rows[0]).toEqual({ sent_at: null, gone_at: null });
+    expect((await op.query(`SELECT sent_at, gone_at FROM operational.staff_alert_devices WHERE id = $1`, [id])).rows[0], 'its turn is used, so the next phone is tried; it is not gone').toEqual({ sent_at: expect.any(Date), gone_at: null });
+    expect((await staff.devicesOf(who)).map((d) => d.lost)).toEqual([true]);
     await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2)`, [who, bad()]);
     vi.stubEnv('SMS_SENDER', 'winsms'); vi.stubEnv('WINSMS_API_KEY', 'synthetic');
     const sent = vi.fn(); vi.stubGlobal('fetch', sent);

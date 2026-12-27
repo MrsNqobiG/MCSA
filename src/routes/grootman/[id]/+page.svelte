@@ -29,18 +29,22 @@
           <p class="gm-step">{s.step}</p>
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
+          {:else if s.titleLost || s.stepLost}
+            <p class="gm-meta">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to stop sharing it and then share it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
           {:else}
             <form method="POST" action="?/cosign" class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-primary">Co-sign this goal</button>
             </form>
           {/if}
-          {#if s.tweak}
+          {#if s.tweakLost}
+            <p class="gm-tweak">What you suggested could not be opened. The fault is on our side.</p>
+          {:else if s.tweak}
             <p class="gm-tweak">Your suggestion: {s.tweak}</p>
-          {:else}
+          {:else if !s.titleLost && !s.stepLost}
             <form method="POST" action="?/tweak" class="gm-tweakform">
               <label for="line-{s.shareId}">Suggest one line (optional)</label>
-              <input id="line-{s.shareId}" name="line" maxlength="300" />
+              <input id="line-{s.shareId}" name="line" maxlength="300" value={form && 'line' in form && form.shareId === s.shareId ? form.line : ''} />
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-ghost">Suggest a tweak</button>
             </form>

@@ -29,6 +29,7 @@ const EnvSchema = z.object({
   // MCS2 key ring (crypto.ts): "<id>:<64 hex>,<id>:<64 hex>", id 1-255. Unset: CLINICAL_FIELD_KEY is key id 1.
   FIELD_KEYS: z.string().regex(/^[1-9]\d{0,2}:[0-9a-f]{64}(,[1-9]\d{0,2}:[0-9a-f]{64})*$/i, 'FIELD_KEYS must be <id>:<64 hex>, comma separated').optional(),
   FIELD_ACTIVE_KEY_ID: z.string().regex(/^[1-9]\d{0,2}$/, 'FIELD_ACTIVE_KEY_ID must be a key id').optional(),
+  FIELD_WRITE_FORMAT: z.enum(['v1', 'mcs2']).optional(), // unset = v1, which the version before L942 can read (crypto.ts writesMcs2)
   ALLOW_LEGACY_FIELD_FORMAT: z.enum(['true', 'false']).optional(), // anything but 'false' reads v1; WP-5 sets 'false'
   // ST3: 'enforce' refuses to start on unsigned or tampered clinical rules; 'demo' starts and says so.
   // Unset: production enforces, development and tests are demo.
@@ -53,7 +54,8 @@ const EnvSchema = z.object({
   const refuse = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
   if (e.ALERT_SENDER === 'push' && !(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT)) refuse('ALERT_SENDER', 'push needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT');
   if (e.SMS_SENDER === 'winsms' && !e.WINSMS_API_KEY) refuse('SMS_SENDER', 'winsms needs WINSMS_API_KEY');
-  if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) refuse('FIELD_KEYS', 'a server with a database needs a field key: without one no help request can be stored or read');
+  // the old form knows one key and must stay readable, so neither a key change nor closing the old form comes before writing the new one
+  if (e.FIELD_WRITE_FORMAT !== 'mcs2' && (e.ALLOW_LEGACY_FIELD_FORMAT === 'false' || (e.FIELD_KEYS && e.FIELD_ACTIVE_KEY_ID !== '1'))) refuse('FIELD_WRITE_FORMAT', 'must be mcs2 before the active key changes or the old format is turned off');
   if (!e.FIELD_KEYS) {
     if (e.FIELD_ACTIVE_KEY_ID && e.FIELD_ACTIVE_KEY_ID !== '1') refuse('FIELD_ACTIVE_KEY_ID', 'without FIELD_KEYS the only key id is 1');
     return;
@@ -88,6 +90,16 @@ export function parseFieldKeys(value: string): Map<number, Buffer> {
     const [id, hex] = pair.split(':');
     return [Number(id), Buffer.from(hex, 'hex')] as [number, Buffer];
   }));
+}
+
+/**
+ * For the release only (tools/release.mjs): a database and no key at all never goes live. A server that is running without one
+ * is not refused: "I'm not safe" carries no words and needs no key, so it is still stored and shown, and the monitor pages.
+ */
+export function releaseEnv(): Env {
+  const e = env();
+  if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) throw new Error('REFUSING TO START: FIELD_KEYS: a server with a database needs a field key: without one no words can be stored or read');
+  return e;
 }
 
 export function env(): Env {

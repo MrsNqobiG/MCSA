@@ -58,6 +58,7 @@
           <h3>{r.named ? `${r.from} named ${r.named}` : `${r.from} asked for himself`}</h3>
           <p class="meta">{r.what === 'ticket' ? 'A ticket' : 'A course'}{' · '}<time datetime={r.at}>{r.at.slice(0, 10)}</time></p>
           {#if r.note}<p class="note">{r.note}</p>{/if}
+          {#if r.lost}<p><b>You can't fund this one now: nobody can read what he wrote.</b> The key may only be missing, so ask whoever runs the server first. If the words are gone for good, tell him so with "Not this time", say the fault is ours, and ask him to ask again.{r.named ? ' This no reaches nobody, so the man who asked has to take it back and ask again himself.' : ''}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
           <form method="POST" action="?/decide" use:enhance={send}>
             <input type="hidden" name="id" value={r.id} />
             <label for="a-{r.id}">What {r.named ?? r.from} should know</label>
@@ -66,7 +67,7 @@
             <label for="r-{r.id}">Cost in whole rands, for a yes</label>
             <input id="r-{r.id}" name="rand" inputmode="numeric" autocomplete="off" />
             <div class="row">
-              <button type="submit" name="outcome" value="funded" class="lk-btn" disabled={busy}>Fund it</button>
+              {#if !r.lost}<button type="submit" name="outcome" value="funded" class="lk-btn" disabled={busy}>Fund it</button>{/if}
               <button type="submit" name="outcome" value="declined" class="lk-btn ghost" disabled={busy}>Not this time</button>
             </div>
           </form>

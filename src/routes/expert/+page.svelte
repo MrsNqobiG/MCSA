@@ -29,6 +29,8 @@
     setTimeout(() => ready(b), CLAIM_WAIT_MS);
   }
   onMount(() => {
+    // the page loads anew after a form, and a screen reader does not say an alert that was there from the start
+    if (form?.message && !form.viewed) document.getElementById('queue-said')?.focus();
     const restore = (e: PageTransitionEvent) => {
       if (e.persisted) document.querySelectorAll<HTMLButtonElement>('form[action="?/claim"] button').forEach(ready);
     };
@@ -45,7 +47,7 @@
   <h1>On-call queue</h1>
   <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
 
-  {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.message}<p class="err" id="queue-said" role="alert" tabindex="-1">{form.message}</p>{/if}
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
   {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
 

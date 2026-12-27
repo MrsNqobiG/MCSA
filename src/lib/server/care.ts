@@ -24,7 +24,7 @@
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
 import { getPool } from './db';
-import { canOpen, NOT_READABLE, open, seal } from './crypto';
+import { canOpen, NOT_READABLE, openOrLost, seal } from './crypto';
 import { auditEvent } from './audit';
 import { recordProgress } from './triage';
 import { pushTo } from './staff-push';
@@ -173,6 +173,15 @@ export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; l
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
+ * L942: looked at by the guard before it counts a read: does any word of HIS open? Yes when he has written nothing. The
+ * thread as it then stands, for a "no": his messages only, each marked, and nothing decrypted for it.
+ */
+export async function hisWords(ticketId: string): Promise<{ opens: () => boolean; marked: CareMessage[] }> {
+  const { rows } = await getPool('clinical').query(`SELECT id, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at, id`, [ticketId]);
+  return { opens: () => !rows.length || rows.some((r) => canOpen(PURPOSE, r.id, r.body_enc)), marked: rows.map((r) => ({ role: 'member', at: r.created_at, text: NOT_READABLE, lost: true })) };
+}
+
+/**
  * Read a care thread. Needs a reason (the §2 justification checkpoint), refuses a non-participant, and writes exactly
  * one audit event per call — the ticket id, the reader's role, the count and the reason, never a message body.
  */
@@ -186,8 +195,7 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   const { rows } = await getPool('clinical').query(
     `SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
   const messages: CareMessage[] = rows.map((r) => {
-    const lost = !canOpen(PURPOSE, r.id, r.body_enc);
-    return { role: r.sender_role, at: r.created_at, text: lost ? NOT_READABLE : open(PURPOSE, r.id, r.body_enc), lost };
+    return { role: r.sender_role, at: r.created_at, ...openOrLost(PURPOSE, r.id, r.body_enc) };
   });
   await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
   return { ok: true, messages };

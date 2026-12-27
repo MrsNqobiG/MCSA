@@ -1,5 +1,7 @@
 import { getPool } from './db';
-import { isCurrent, keyIds, open, readsOldFormat, seal, type FieldPurpose } from './crypto';
+import { createHash } from 'node:crypto';
+import lostForGood from '../../../config/field-values-lost.v0.json';
+import { isCurrent, keyIds, open, readsOldFormat, seal, wouldOpen, writesMcs2, type FieldPurpose } from './crypto';
 import { sealMood } from './mood-cipher';
 
 /**
@@ -71,6 +73,8 @@ export interface ResealOptions {
   reason: string;
   by: string;
   batchSize?: number;
+  /** each value that did not open: its column and the SHA-256 of what is stored, so a person can record one as lost for good. Never the value or its row */
+  onUnreadable?: (purpose: FieldPurpose, sha256: string) => void;
   /** tests only: runs between the read and the compare-and-swap write */
   beforeWrite?: (purpose: FieldPurpose, rowRef: string) => Promise<void>;
 }
@@ -102,6 +106,7 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
         fresh = sealAgain(c.purpose, ref, open(c.purpose, ref, row.v));
       } catch {
         counts.unreadable++; // never logged: not the value, not the row
+        opts.onUnreadable?.(c.purpose, createHash('sha256').update(row.v).digest('hex'));
         if (row.v.length >= 33 && row.v.subarray(0, 4).toString('latin1') === 'MCS2' && keyIds().includes(row.v[4])) counts.damaged++;
         continue;
       }
@@ -126,6 +131,7 @@ const audit = (event: string, meta: object) => getPool('audit').query(`INSERT IN
 export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
   const [reason, by] = [opts.reason, opts.by].map((t) => String(t ?? '').trim().slice(0, 200));
   if (!reason || !by) throw refuse('REASON_REQUIRED');
+  if (opts.apply && !writesMcs2()) throw refuse('OLD_FORMAT_WRITER');
   const lock = await getPool('operational').connect();
   try {
     if (!(await lock.query(`SELECT pg_try_advisory_lock(hashtext('mcsa.job.field-reseal')) AS got`)).rows[0].got) throw refuse('ALREADY_RUNNING');
@@ -167,24 +173,32 @@ export interface KeyProblems {
   missing: number[]; // key ids that stored values need and this server does not hold
   wrong: number[]; // ids it holds, but the staff values under them do not open: another key was probably put under that id
   oldFormat: boolean; // values from before L942 are stored, and this server's settings can't read them
+  noKey: boolean; // this server holds no key at all: nothing can be sealed or read, whatever is stored
+  unchecked: number; // columns that could not be read just now: what the others show still counts
 }
+/** Values a named person has recorded as lost for good (docs/runbooks/field-key-rotation.md): that value alone is no news. A new one under the same key is. */
+const LOST_FOR_GOOD: { purpose: FieldPurpose; sha256: string }[] = lostForGood.values as never;
 /**
  * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
  * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
  */
-export async function keyProblems(): Promise<KeyProblems> {
+export async function keyProblems(accepted = LOST_FOR_GOOD): Promise<KeyProblems> {
+  let unchecked = 0;
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   for (const c of COLUMNS) {
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
-    const pool = getPool(c.store);
-    for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${c.column} IS NOT NULL`)).rows) ids.add(r.id);
-    if (!SAMPLES.includes(c.purpose)) continue;
-    const { rows } = await pool.query(`SELECT id, ref, v FROM (SELECT ${id} AS id, ${c.ref}::text AS ref, ${c.column} AS v, row_number() OVER (PARTITION BY ${id} ORDER BY ${c.key}) AS n FROM ${c.table} WHERE ${c.column} IS NOT NULL) x WHERE n <= 5`);
-    for (const r of rows) {
-      const t = tried.get(r.id) ?? { opened: 0, not: 0 };
-      try { open(c.purpose, r.ref.toLowerCase(), r.v); t.opened++; } catch { t.not++; }
-      tried.set(r.id, t);
-    }
+    const pool = getPool(c.store), known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
+    const where = `${c.column} IS NOT NULL${known.length ? ` AND encode(sha256(${c.column}), 'hex') <> ALL ($1::text[])` : ''}`, args = known.length ? [known] : [];
+    try {
+      for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${where}`, args)).rows) ids.add(r.id);
+      if (!SAMPLES.includes(c.purpose)) continue;
+      const { rows } = await pool.query(`SELECT id, ref, v FROM (SELECT ${id} AS id, ${c.ref}::text AS ref, ${c.column} AS v, row_number() OVER (PARTITION BY ${id} ORDER BY ${c.key}) AS n FROM ${c.table} WHERE ${where}) x WHERE n <= 5`, args);
+      for (const r of rows) {
+        const t = tried.get(r.id) ?? { opened: 0, not: 0 };
+        if (wouldOpen(c.purpose, r.ref.toLowerCase(), r.v)) t.opened++; else t.not++;
+        tried.set(r.id, t);
+      }
+    } catch { unchecked++; }
   }
   const sorted = (l: number[]) => l.sort((a, b) => a - b);
   const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
@@ -192,6 +206,7 @@ export async function keyProblems(): Promise<KeyProblems> {
     missing: sorted([...ids].filter((i) => i !== OLD && !held.includes(i))),
     // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at. v1 values are under key 1
     wrong: sorted([...new Set([...tried].filter(([i, t]) => readable(i) && t.not > 0 && t.not >= t.opened).map(([i]) => (i === OLD ? 1 : i)))]),
-    oldFormat: ids.has(OLD) && !oldRead
+    oldFormat: ids.has(OLD) && !oldRead,
+    unchecked, noKey: !held.length
   };
 }

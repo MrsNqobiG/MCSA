@@ -7,7 +7,7 @@ DB=${DB:-mcsa_test}; db_guard "$DB" || exit 1
 export DB
 export AGE_POLICY=18_PLUS CLINICAL_RULES_MODE=demo AI_MODE=synthetic AI_PROVIDER=fake
 export SESSION_SECRET=ci-session-secret-32-chars-minimum-x
-export CLINICAL_FIELD_KEY=6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+export CLINICAL_FIELD_KEY=6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a FIELD_WRITE_FORMAT=mcs2
 for p in OWNER:mcsa_owner:owner OPERATIONAL:mcsa_op:op CLINICAL:mcsa_cl:cl ANALYTICS:mcsa_an:an AUDIT:mcsa_au:au CHANNEL:mcsa_ch:ch MONITOR:mcsa_mon:mon; do
   k=${p%%:*}; r=${p#*:}; u=${r%%:*}; s=${r#*:}; export "PG_URL_$k=postgres://$u:ci-$s-pass@localhost:5432/$DB"; done
 export SEED_MOD_PASSPHRASE=local-mod-synthetic SEED_MFA_SECRET=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP

@@ -39,7 +39,7 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
     const a = await man(), admin = await man(), n = note();
     await c.sendNote(a, n);
     const before = await c.contactWaiting();
-    const [seen] = (await c.contactDesk({ accountId: admin, role: 'admin' })).filter((x) => x.words === n.words);
+    const [seen] = (await c.contactDesk({ accountId: admin, role: 'admin' })).notes.filter((x) => x.words === n.words);
     expect((await log.accessLogFor(a)).map((l) => l.purpose)).toEqual(['read what you wrote to the team, to answer it']);
     expect((await Promise.all([c.answerNote(admin, seen.id, 'Fixed now.'), c.answerNote(admin, seen.id, 'Also fixed.')])).filter(Boolean)).toHaveLength(1);
     expect(await c.contactWaiting()).toBe(before - 1);
@@ -52,6 +52,6 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
   it('a man on his way out is not on the desk', async () => {
     const a = await man(), admin = await man(), n = note();
     await c.sendNote(a, n); await rights.requestDeletion(a);
-    expect((await c.contactDesk({ accountId: admin, role: 'admin' })).map((x) => x.words)).not.toContain(n.words);
+    expect((await c.contactDesk({ accountId: admin, role: 'admin' })).notes.map((x) => x.words)).not.toContain(n.words);
   });
 });

@@ -31,19 +31,21 @@ const cols = ['current', 'stale', 'resealed', 'kept', 'changedMeanwhile', 'unrea
 const table = (counts) => [['purpose'.padEnd(24), ...cols.map((c) => c.padStart(17))], ...Object.entries(counts).map(([p, c]) => [p.padEnd(24), ...cols.map((k) => String(c[k]).padStart(17))])].map((r) => r.join('')).join('\n');
 
 const tool = await import('../build/tools/field-reseal.mjs').catch(() => end(1, 'rekey-fields: the bundle is missing; run `npm run build` first'));
+const lost = [];
 console.log(where);
 try {
-  const counts = await tool.resealAll({ apply: a.apply === true, reason: a.reason, by: a.by, batchSize });
+  const counts = await tool.resealAll({ apply: a.apply === true, reason: a.reason, by: a.by, batchSize, onUnreadable: (purpose, sha) => { if (lost.push(`  ${purpose} ${sha}`) > 50) lost.length = 50; } });
   console.log(table(counts));
+  if (lost.length) console.log(`did not open (column and SHA-256 of the stored bytes; at most 50 shown):\n${lost.join('\n')}`);
   console.log(`${a.apply ? 'applied' : 'counted only, no field was changed'}; start and end are in the audit log`);
   const v = tool.verdict(counts, a.apply === true, tool.readsOldFormat());
   console.log(where);
   end(v.code, v.line);
 } catch (err) {
   // a code only (ECONNREFUSED, 42501 ...): a message could quote a value. The settings check's own message names settings, never their content
-  const why = { REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
+  const why = { REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read', OLD_FORMAT_WRITER: 'this server still writes the old form (FIELD_WRITE_FORMAT is not mcs2); nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
   if (err?.finished) console.error(`${table(err.counts)}\nthe run finished (${a.apply ? 'values were re-sealed' : 'nothing was changed'}): ${tool.verdict(err.counts, a.apply === true, tool.readsOldFormat()).line}\nits last line may be missing from the audit log: write down this run and its counts yourself`);
   else if (err?.counts) console.error(`${table(err.counts)}\nstopped part way: what was re-sealed stays so, and it is safe to run again`);
-  else if (!['REASON_REQUIRED', 'ALREADY_RUNNING'].includes(err?.code)) console.error('no field value was read or changed');
+  else if (!['REASON_REQUIRED', 'ALREADY_RUNNING', 'OLD_FORMAT_WRITER'].includes(err?.code)) console.error('no field value was read or changed');
   end(1, `rekey-fields: ${why}`);
 }

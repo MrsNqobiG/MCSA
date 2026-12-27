@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
 import { mySharedGoals, myGrootman, stopSharing } from '$lib/server/grootman';
 import { askedOfMe, myBackers, takeBackAsk } from '$lib/server/plan-backers';
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = locals.session.accountId;
   try {
     const [asks, mine, shares, groot] = await Promise.all([askedOfMe(me), myBackers(me), mySharedGoals(me), myGrootman(me)]);
-    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title }) => ({ shareId, title, by: groot?.handle ?? null }))] };
+    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by, since: null })), ...shares.map(({ shareId, title, titleLost, createdAt }) => ({ shareId, title, by: groot?.handle ?? null, since: titleLost ? FMT_DATE_TIME.format(new Date(createdAt)) : null }))] };
   } catch { return { failed: true, asks: [], mine: [] }; }
 };
 

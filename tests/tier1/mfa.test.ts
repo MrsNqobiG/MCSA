@@ -115,6 +115,24 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect(mfa.openPending('sign-in', t), 'and past it: the passphrase again').toBeNull();
   });
 
+  it('L942: the enrolment cookie is no proof of a passphrase: not on the code page, not for a passkey', async () => {
+    const e = await verifiedExpert(), set: Record<string, string> = {};
+    const session = { id: 's', accountId: e.accountId, handle: e.handle, role: 'expert', expertStatus: 'verified', mfaEnrolled: false };
+    const enrol = await import('../../src/routes/mfa/enrol/+page.server'), step = await import('../../src/routes/mfa/+page.server');
+    await (enrol.load as unknown as (x: unknown) => Promise<unknown>)({ locals: { session }, cookies: { get: () => undefined, set: (k: string, v: string) => { set[k] = v; } } });
+    expect(Object.keys(set)).toEqual(['mcsa_mfa_enrol']);
+    const cookies = { get: (k: string) => (k === 'mcsa_mfa' ? set.mcsa_mfa_enrol : undefined), set: () => {}, delete: () => {} };
+    const body = new FormData(); body.set('code', '123456');
+    const event = { locals: { session: null }, cookies, request: new Request('http://x/mfa', { method: 'POST', body }) };
+    for (const go of [step.load, step.actions.default]) await expect((go as unknown as (x: unknown) => Promise<unknown>)(event)).rejects.toMatchObject({ status: 303, location: '/signin?again' });
+    await expect((step.load as unknown as (x: unknown) => Promise<unknown>)({ ...event, cookies: { get: () => undefined } }), 'he never started').rejects.toMatchObject({ location: '/signin' });
+    for (const path of ['options', 'verify'] as const) {
+      const { POST } = await import(`../../src/routes/api/passkeys/signin/${path}/+server.ts`);
+      const r: Response = await POST({ ...event, request: new Request('http://x/', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }), url: new URL('http://x/') });
+      expect(r.status, path).toBe(401);
+    }
+  });
+
   it('L942: his second factor can\'t be opened: he is told it is our fault, no try is used up, and it is on record', async () => {
     const e = await verifiedExpert(), { secret } = mfa.beginEnrolment(e.handle);
     expect((await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }))).ok).toBe(true);
@@ -122,9 +140,10 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { actions } = await import('../../src/routes/mfa/+page.server'), body = new FormData(); body.set('code', '123456');
     const token = mfa.sealPending('sign-in', { accountId: e.accountId, handle: e.handle });
-    for (let i = 0; i < 8; i++) { // more than the six wrong codes he is allowed
+    const tries = 6 * Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) + 2; // more than the wrong codes he is allowed
+    for (let i = 0; i < tries; i++) {
       const r = await (actions.default as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/mfa', { method: 'POST', body }), cookies: { get: () => token, set: () => {}, delete: () => {} } });
-      expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('The fault is on our side, not yours')]);
+      expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('sign in with one of your recovery codes')]);
     }
     vi.restoreAllMocks();
     // a real wrong code still counts: six, then five minutes' wait
@@ -139,7 +158,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect((await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [other.accountId])).rows[0].n, 'each was a real try').toBe(allowed);
     expect(statuses).toEqual([...Array(allowed).fill(400), 429]);
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rows;
-    expect(ev).toEqual(Array(8).fill({ meta: { phase: 'unreadable' } }));
+    expect(ev).toEqual(Array(tries).fill({ meta: { phase: 'unreadable' } }));
   });
 
   it('a used code stays refused in the next step, where a slightly late code would still be taken; the next code opens one session', async () => {

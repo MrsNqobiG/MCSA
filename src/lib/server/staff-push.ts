@@ -3,7 +3,7 @@ import { generateRequestDetails } from 'web-push';
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { canOpen, open, seal } from './crypto';
+import { canOpen, open, seal, wouldOpen } from './crypto';
 import { auditEvent } from './audit';
 
 /**
@@ -68,7 +68,10 @@ async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promi
 
 async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promise<boolean> {
   const op = getPool('operational'), ref = d.endpoint_hash.toString('hex');
-  if (!canOpen('staff.alert.device', ref, d.sub_enc)) return false; // counted; not marked as sent, nor as gone: it works again when the key is back
+  if (!canOpen('staff.alert.device', ref, d.sub_enc)) { // counted. Marked as tried, so his page never goes on showing an older alert that worked; not as gone: it works again when the key is back
+    await op.query(`UPDATE operational.staff_alert_devices SET last_token = NULL, sent_at = now() WHERE id = $1`, [d.id]);
+    return false;
+  }
   const token = randomUUID();
   // recorded first: the phone can answer "shown" before the push service answers us
   await op.query(`UPDATE operational.staff_alert_devices SET last_token = $2, sent_at = now() WHERE id = $1`, [d.id, token]);
@@ -84,6 +87,8 @@ export async function pushTo(accountId: string, text: string, kind: AlertKind = 
   return (await Promise.all((rows as Row[]).map((d) => toDevice(d, text, kind).catch(() => false)))).includes(true); // one bad phone never stops the others
 }
 
+/** L942: can an alert leave for this phone at all? */
+const opens = (d: { endpoint_hash: Buffer; sub_enc: Buffer }) => wouldOpen('staff.alert.device', d.endpoint_hash.toString('hex'), d.sub_enc);
 const hashOf = (endpoint: string) => createHash('sha256').update(endpoint).digest();
 const labelOf = (ua: string) => (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : 'Computer');
 
@@ -116,24 +121,25 @@ export async function testDevice(accountId: string, id: string): Promise<boolean
   return rows.length ? toDevice(rows[0] as Row, cfg.testText) : false;
 }
 
-export type Device = { id: string; label: string; added: string; gone: boolean; sent: string | null; accepted: boolean; shown: boolean; opened: boolean };
+export type Device = { id: string; label: string; added: string; gone: boolean; lost: boolean; sent: string | null; accepted: boolean; shown: boolean; opened: boolean };
 export async function devicesOf(accountId: string): Promise<Device[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT id, label, created_at, sent_at, gone_at IS NOT NULL AS gone, COALESCE(accepted_at >= sent_at, false) AS accepted,
+    `SELECT id, label, created_at, sent_at, endpoint_hash, sub_enc, gone_at IS NOT NULL AS gone, COALESCE(accepted_at >= sent_at, false) AS accepted,
             COALESCE(shown_at >= sent_at, false) AS shown, COALESCE(opened_at >= sent_at, false) AS opened
        FROM operational.staff_alert_devices WHERE account_id = $1 ORDER BY created_at`, [accountId]);
-  return rows.map((r) => ({ id: r.id, label: r.label, added: r.created_at.toISOString(), gone: r.gone, sent: r.sent_at?.toISOString() ?? null, accepted: r.accepted, shown: r.shown, opened: r.opened }));
+  return rows.map((r) => ({ id: r.id, label: r.label, added: r.created_at.toISOString(), gone: r.gone, lost: !opens(r as Row), sent: r.sent_at?.toISOString() ?? null, accepted: r.accepted, shown: r.shown, opened: r.opened }));
 }
 
 /** For the admin: everyone the ladder would alert now who has no working phone. Handles only. */
 export async function unreachable(): Promise<{ handle: string; why: 'on call' | 'backup' | 'escalation' }[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, CASE WHEN a.role = $1 THEN 'escalation' WHEN o.is_backup THEN 'backup' ELSE 'on call' END AS why
+    `SELECT a.id, a.handle, CASE WHEN a.role = $1 THEN 'escalation' WHEN o.is_backup THEN 'backup' ELSE 'on call' END AS why
        FROM operational.accounts a LEFT JOIN operational.on_call o ON o.account_id = a.id
       WHERE a.deletion_requested_at IS NULL AND (a.role = $1 OR (o.active AND a.role = 'expert' AND a.expert_status = 'verified'))
-        AND NOT EXISTS (SELECT 1 FROM operational.staff_alert_devices d WHERE d.account_id = a.id AND d.gone_at IS NULL)
-      ORDER BY 2, 1 LIMIT 100`, [cfg.escalationRole]);
-  return rows;
+      ORDER BY 2, 1`, [cfg.escalationRole]);
+  const phones = (await getPool('operational').query(`SELECT account_id, endpoint_hash, sub_enc FROM operational.staff_alert_devices WHERE gone_at IS NULL AND account_id = ANY($1::uuid[])`, [rows.map((r) => r.id)])).rows;
+  const reached = new Set(phones.filter((d) => opens(d)).map((d) => d.account_id));
+  return rows.filter((r) => !reached.has(r.id)).slice(0, 100).map(({ handle, why }) => ({ handle, why }));
 }
 
 /** The phone's own word, by the one-time token only it was sent. A token replaced by a newer alert counts for nothing. */

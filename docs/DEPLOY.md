@@ -4,7 +4,7 @@
 
 **What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
-> **Render:** the MCSA supervisor reports that the operator chose Render (Frankfurt) on 6 Dec. That decision is not in this repository yet, and the steps below are still for Fly. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
+> **Render:** the operator chose Render (Frankfurt) on 6 Dec, as passed on by the supervisor (`BUILD_LEDGER.md`). The steps below are written for Fly; what differs is under "On Render". Neither has been tried. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
 
 ## 1. Create the app (no deploy yet)
 
@@ -87,4 +87,11 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 
 `fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
 
-**One limit (L942): do not roll back to a version from before the sealed field format (MCS2).** From its first minute the newer version writes help requests, moods, staff alert phones and second factors in that format, and an older version can't read them: on-call professionals could not read new requests, get alerts or sign in. If the first release with L942 goes wrong, fix it forward. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS` and `FIELD_ACTIVE_KEY_ID`.
+**One limit (L942): once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format (MCS2).** An older version can't read what was written since: on-call professionals could not read new requests, get alerts or sign in. Until then (the setting is empty or `v1`) going back is safe. So for a server that already holds real words, set it only some days after the first release with L942 (`docs/runbooks/field-key-rotation.md`, Step 0). `tools/deploy-env.mjs` sets it for a new server, which has no older version to go back to. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS`, `FIELD_ACTIVE_KEY_ID` and `FIELD_WRITE_FORMAT`.
+
+## On Render ⟦not tried; no Render file is in this repository⟧
+
+Set by hand on the service, and check each against Render's own pages first:
+- **Health check path: `/help`, never `/api/health`.** `/help` answers with the numbers also when the settings are wrong.
+- **Pre-deploy command: `/nodejs/bin/node tools/release.mjs`.** It does what `release_command` does in `fly.toml`: checks the settings, runs the migrations, provisions the roles. Without it a release with wrong settings goes live.
+- **The key tool** (`docs/runbooks/field-key-rotation.md`) runs inside the service with its own settings. The image has no shell, so how to run one command there is ⟦NEEDS-SOURCE: Render's documentation⟧.

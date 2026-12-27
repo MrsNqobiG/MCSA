@@ -58,6 +58,7 @@ export const actions: Actions = {
     if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['verified', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
     if (!note) return fail(400, { message: 'A note is required — it is logged with your decision.' });
     const res = await decideVerification({ accountId: me.accountId, role: me.role }, accountId, decision as 'verified' | 'declined', note);
+    if (!res.ok && res.reason === 'unreadable') return fail(409, { message: 'Not verified: his registration number cannot be opened, so nobody can check it. The fault is on our side. Ask an admin first. If it stays so, ask him to send his number again.' }); // ⟦COPY-UNREVIEWED⟧
     if (!res.ok) return fail(400, { message: res.reason === 'not_expert' ? 'That account is not an expert account.' : 'Could not record the decision.' });
     return { decided: decision };
   }

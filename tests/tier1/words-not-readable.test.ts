@@ -80,14 +80,13 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     metrics.snapshotAndReset();
     const count = async (type: string) => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = $2`, [expert, type])).rows[0].n as number;
     const reads = await count('clinical.decrypt');
-    try {
-      guard.says = { ok: false, lockdown: true }; // he is told about the words, not that he is paused: nothing would be read
-      const r = await view();
-      expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*do not wait for the words/)]);
-    } finally { guard.says = null; }
+    const r = await view();
+    expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*do not wait for the words/)]);
     expect(await events(), 'he did not get the words').toBe(before + 1);
     expect([await count('clinical.decrypt') - reads, await count('clinical.not_opened')], 'no read counted against him, and it is on record').toEqual([0, 1]);
-    expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'clinical.not_opened'`, [expert])).rows[0].meta).toEqual({ ticketId: ticket, reason: 'synthetic check' });
+    expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'clinical.not_opened'`, [expert])).rows[0].meta).toEqual({ ticketId: ticket, reason: 'synthetic check', role: 'expert' });
+    try { guard.says = { ok: false, lockdown: true }; const paused = await view(); expect([paused.status, paused.data?.message], 'paused: that is what he is told, and nothing is tried').toEqual([403, expect.stringContaining('a security lockdown')]); } finally { guard.says = null; }
+    expect(await count('clinical.not_opened')).toBe(1);
     expect(vi.mocked(console.error).mock.calls.flat().join(), 'and it is in the log').toContain('"ticket_words_unreadable"');
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: metrics.snapshotAndReset(), only: ['background_failures'] } as never);
@@ -106,7 +105,12 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     expect(await events(), 'one of two opened').toBe(before + 1);
     const enc = (await cl.query(`SELECT body_enc FROM clinical.care_messages WHERE id = $1`, [good])).rows[0].body_enc;
     await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, randomBytes(60)]);
-    try { expect((await open()).messages?.map((m) => m.lost)).toEqual([true, true]); expect(await events(), 'none opened').toBe(before + 1); }
+    const count = async (type: string) => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = $2 AND meta->>'ticketId' = $3`, [expert, type, ticket])).rows[0].n as number;
+    const [reads, lost] = [await count('clinical.decrypt'), await count('clinical.not_opened')];
+    try {
+      expect((await open()).messages?.map((m) => m.lost)).toEqual([true, true]); expect(await events(), 'none opened').toBe(before + 1);
+      expect([await count('clinical.decrypt') - reads, await count('clinical.not_opened') - lost], 'no read counts against him; that it was lost is on record').toEqual([0, 1]);
+    }
     finally { await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, enc]); }
   });
   it('his own file still comes, with the one value marked', async () => {
@@ -124,6 +128,8 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     const { sealField } = await import('../../tools/lib/seal-field.mjs');
     expect(crypto.open('auth.totp_secret', man, sealField('auth.totp_secret', man, 'SYNTH'))).toBe('SYNTH');
     expect(() => crypto.open('auth.totp_secret', expert, sealField('auth.totp_secret', man, 'SYNTH'))).toThrow('field could not be opened');
-    expect(sealField('auth.totp_secret', man, 'x', { FIELD_KEYS: `1:${'a'.repeat(64)},7:${'b'.repeat(64)}`, FIELD_ACTIVE_KEY_ID: '7' })[4]).toBe(7);
+    expect(sealField('auth.totp_secret', man, 'x', { FIELD_KEYS: `1:${'a'.repeat(64)},7:${'b'.repeat(64)}`, FIELD_ACTIVE_KEY_ID: '7', FIELD_WRITE_FORMAT: 'mcs2' })[4]).toBe(7);
+    const old = sealField('auth.totp_secret', man, 'SYNTH', { ...process.env, FIELD_WRITE_FORMAT: undefined });
+    expect([old.subarray(0, 4).toString('latin1') === 'MCS2', crypto.open('auth.totp_secret', man, old)], 'and the old form until the settings say so').toEqual([false, 'SYNTH']);
   });
 });

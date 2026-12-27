@@ -1,15 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createCipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 
 /** L942: is a key missing, or is another key under its id? The answer pages somebody, so each number of good and bad values is tried. Keys here are synthetic. */
 const K1 = 'ab'.repeat(32), K2 = 'cd'.repeat(32), OTHER = 'ef'.repeat(32), ROW = '00000000-0000-4000-8000-00000000000a';
 type Kept = { purpose: string; v: Buffer };
-let kept: Kept[] = [], columns: readonly { purpose: string; table: string; column: string }[] = [];
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+let kept: Kept[] = [], down: string[] = [], columns: readonly { purpose: string; table: string; column: string }[] = [];
 const load = async (env: Record<string, string>) => {
   vi.resetModules();
-  vi.doMock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', ...env } }));
-  vi.doMock('../../src/lib/server/db', () => ({ getPool: () => ({ query: async (sql: string) => {
-    const c = columns.find((x) => sql.includes(x.table) && sql.includes(x.column + ')'))!, his = kept.filter((k) => k.purpose === c.purpose);
+  vi.doMock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', FIELD_WRITE_FORMAT: 'mcs2', ...env } }));
+  vi.doMock('../../src/lib/server/db', () => ({ getPool: () => ({ query: async (sql: string, args: string[][] = []) => {
+    const c = columns.find((x) => sql.includes(x.table) && sql.includes(x.column + ')'))!;
+    if (down.includes(c.purpose)) throw new Error('down');
+    const his = kept.filter((k) => k.purpose === c.purpose && !(args[0] ?? []).includes(sha(k.v)));
     const idOf = (b: Buffer) => (b.subarray(0, 4).toString('latin1') === 'MCS2' ? b[4] : 0);
     return sql.includes('DISTINCT') ? { rows: [...new Set(his.map((k) => idOf(k.v)))].map((id) => ({ id })) } : { rows: his.map((k) => ({ id: idOf(k.v), ref: ROW.toUpperCase(), v: k.v })) };
   } }) }));
@@ -20,10 +23,10 @@ const load = async (env: Record<string, string>) => {
 const RING = { CLINICAL_FIELD_KEY: K1, FIELD_KEYS: `1:${K1},2:${K2}`, FIELD_ACTIVE_KEY_ID: '2' };
 const v1 = (key: string) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), iv), ct = Buffer.concat([c.update('synthetic'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); };
 const STAFF = ['auth.totp_secret', 'staff.alert.device', 'staff.alert.phone', 'expert.registration'] as const;
-const NONE = { missing: [], wrong: [], oldFormat: false };
+const NONE = { missing: [], wrong: [], oldFormat: false, unchecked: 0, noKey: false };
 
 describe('is every key right?', () => {
-  beforeEach(() => { kept = []; });
+  beforeEach(() => { kept = []; down = []; });
   const good = (c: { seal: (p: never, r: string, t: string) => Buffer }, purpose: string) => ({ purpose, v: c.seal(purpose as never, ROW, 'synthetic') });
   const bad = (purpose: string, id = 2) => ({ purpose, v: Buffer.concat([Buffer.from('MCS2'), Buffer.from([id]), randomBytes(60)]) });
 
@@ -67,5 +70,21 @@ describe('is every key right?', () => {
     const { tool } = await load({ ...RING, FIELD_KEYS: `1:${K1},2:${K2},10:${OTHER}` });
     kept = [bad('staff.alert.device', 10), bad('staff.alert.phone', 2)];
     expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [2, 10] });
+  });
+  it('no key at all is said even when nothing is stored', async () => {
+    expect(await (await load({})).tool.keyProblems()).toEqual({ ...NONE, noKey: true });
+  });
+  it('one store is down: what the others show still counts, and it says how many columns it could not ask', async () => {
+    const { tool } = await load(RING);
+    kept = [bad('staff.alert.phone', 9)]; down = ['crisis.ticket.content', 'auth.totp_secret'];
+    expect(await tool.keyProblems()).toEqual({ ...NONE, missing: [9], unchecked: 2 });
+  });
+  it('a value a person recorded as lost for good is no news; a new one under the same key, or the same bytes in another column, is', async () => {
+    const { tool } = await load(RING), lost = bad('staff.alert.phone', 9), on = (purpose: string) => [{ purpose, sha256: sha(lost.v).toUpperCase() }] as never;
+    kept = [lost];
+    expect(await tool.keyProblems(on('staff.alert.phone'))).toEqual(NONE);
+    expect(await tool.keyProblems(on('staff.alert.device'))).toEqual({ ...NONE, missing: [9] });
+    kept = [lost, bad('staff.alert.phone', 9)];
+    expect(await tool.keyProblems(on('staff.alert.phone'))).toEqual({ ...NONE, missing: [9] });
   });
 });

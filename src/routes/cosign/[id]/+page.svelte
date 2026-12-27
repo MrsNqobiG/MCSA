@@ -38,15 +38,16 @@
   {#if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
   {:else if a.answer === 'declined'}<p class="said">You passed on this one. His Plan carries on.</p>
   {:else}
-    <form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>
+    {#if a.lost}<p class="said">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to cancel this request and ask again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+    {:else}<form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>{/if}
     {#if a.answer === null}
-      <form method="POST" action="?/tweak" use:enhance={once} class="tweak">
+      {#if !a.lost}<form method="POST" action="?/tweak" use:enhance={once} class="tweak">
         <label for="n117-line">Suggest a tweak (one line)</label>
         <input id="n117-line" name="line" maxlength="300" required autocomplete="off" bind:value={line} />
         <button type="submit" class="lk-btn ghost wide" disabled={busy}>Send the suggestion</button>
-      </form>
+      </form>{/if}
       <form method="POST" action="?/pass" use:enhance={once}><button type="submit" class="lk-btn ghost wide" disabled={busy}>Not me this time</button></form>
-    {:else}<p class="meta">You suggested: {a.tweak}</p>{/if}
+    {:else}<p class="meta">{a.tweakLost ? 'What you suggested could not be opened. The fault is on our side.' : `You suggested: ${a.tweak}`}</p>{/if}
   {/if}
   <button type="button" class="lk-btn ghost sm" onclick={() => (report = true)}>Report {a.handle}</button>
   <p class="links"><a href="/help" data-sveltekit-reload>Worried about him? Open the help numbers</a> <a href="/cosign">All requests</a></p>

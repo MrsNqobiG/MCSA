@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { form } = $props();
@@ -12,7 +13,8 @@
 <main class="signin native">
   <h1>Sign in</h1>
   <p class="sub">Your handle is a pseudonym. No real name, no phone, no email required.</p>
-  {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.message}<p class="err">{form.message}</p>
+  {:else if page.url.searchParams.has('again')}<p class="err" role="alert">That took too long, or MCSA restarted. Type your passphrase again.</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
   <form method="POST">
     <label>Handle <input name="handle" autocomplete="username" required /></label>
     <label>Passphrase <input name="passphrase" type="password" autocomplete="current-password" required /></label>

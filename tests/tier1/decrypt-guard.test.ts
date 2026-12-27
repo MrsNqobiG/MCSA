@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -73,6 +73,31 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     expect(h[0].released_at).toBeNull();
     expect(await guard.beforeDecrypt(ex)).toEqual({ ok: false, held: true }); // held: refused even for one more
     expect(await guard.beforeDecrypt(staff())).toEqual({ ok: true }); // another staff member is unaffected
+  });
+
+  it('L942: the words are first opened after every refusal; words that do not open are no read, spend nothing and are on record', async () => {
+    const opens = vi.fn(() => false), of = async (a: string) => (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 ORDER BY chain_seq`, [a])).rows;
+    const LOST = { ok: false, held: false, lockdown: false, lost: true };
+    const ex = staff(), ticketId = randomUUID(), ask = (o = opens, who = ex) => guard.beforeDecrypt(who, { ticketId, reason: 'synthetic', claimed: true, opens: o });
+    for (let i = 0; i < LIMIT + 2; i++) expect(await ask(), 'never held for words he was not given').toEqual(LOST);
+    expect([...new Set((await of(ex.accountId)).map((e) => e.event_type))]).toEqual(['clinical.not_opened']);
+    expect((await of(ex.accountId))[0].meta).toEqual({ ticketId, reason: 'synthetic', role: 'expert' });
+    expect(await ask(vi.fn(() => true))).toEqual({ ok: true });
+    // held: nothing is opened at all
+    const held = staff(); await reads(held.accountId, LIMIT);
+    expect(await ask(opens, held)).toEqual({ ok: false, held: true }); // past the rate
+    opens.mockClear();
+    expect(await ask(opens, held)).toEqual({ ok: false, held: true });
+    expect(opens).not.toHaveBeenCalled();
+    // a registration number or a question that does not open keeps its own name
+    for (const [kind, event, key] of [['registration', 'registration.not_opened', 'accountId'], ['question', 'question.not_opened', 'questionId']] as const) {
+      const who = staff('moderator'), subject = randomUUID();
+      expect(await guard.beforeDecrypt(who, { kind, subject, reason: 'synthetic', opens }), kind).toEqual(LOST);
+      expect(await of(who.accountId)).toEqual([{ event_type: event, meta: { [key]: subject, reason: 'synthetic', role: 'moderator' } }]);
+    }
+    // the guard is blind (no operational store): the same
+    const dark = staff(); guard._blindOperationalForTests(true);
+    try { expect(await ask(opens, dark)).toEqual(LOST); expect(await ask(vi.fn(() => true), dark)).toEqual({ ok: true }); } finally { guard._blindOperationalForTests(false); }
   });
 
   it('reads older than the window do not count', async () => {
@@ -216,9 +241,10 @@ export const actions = {
   it('the expert view refuses a held read before it decrypts; only staff pages import the guard (source check)', () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const view = strip(fs.readFileSync('src/routes/expert/+page.server.ts', 'utf8'));
-    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) \{[\s\S]*?return fail\(403/); // L368: the held branch hands the ticket back first, then refuses
+    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true, opens: \(\) => !enc \|\| canOpen\('crisis\.ticket\.content', rows\[0\]\.id, enc\) \}\);[^\n]*\n[\s\S]*?if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) \{[\s\S]*?return fail\(403/); // L368: the held branch hands the ticket back first, then refuses
     expect(g).toBeGreaterThan(-1);
-    expect(g).toBeLessThan(view.indexOf("open('crisis.ticket.content', rows[0].id, rows[0].content_enc)"));
+    expect(g).toBeLessThan(view.indexOf("open('crisis.ticket.content', rows[0].id, enc)"));
+    expect(view.match(/\b(canOpen|wouldOpen|openOrSay|openOrLost|mustOpen|open|decryptField)\(/g), 'the one the guard is handed, and the one after its yes').toEqual(['canOpen(', 'open(']);
     expect(view).not.toMatch(/auditEvent\([^)]*'clinical\.decrypt'/); // logged once, by the guard, before the answer
     const importers: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name) && /decrypt-guard/.test(strip(fs.readFileSync(p, 'utf8')))) importers.push(p.replace(/\\/g, '/')); } };
@@ -231,14 +257,14 @@ export const actions = {
     // M21: the messages page of the professional who holds the request. Same order: the claim, then the guard, then the read.
     const care = 'src/routes/expert/care/[id]/+page.server.ts';
     const c = strip(fs.readFileSync(care, 'utf8'));
-    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
+    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: his.opens })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
     expect(at.every((x, i) => x > (i ? at[i - 1] : -1)), `the order in ${care}: ${at}`).toBe(true);
     expect(c.match(/readCareThread\(/g), 'one way to read, behind the guard').toHaveLength(1);
     expect(view, 'only the messages page may read again without counting').not.toMatch(/thread: true/);
     // Ask an expert (F59): one way for a professional to open a question. Same order: his question, then the guard, then the read.
     const ask = 'src/lib/server/ask-expert.ts';
     const q = strip(fs.readFileSync(ask, 'utf8')).match(/export async function openQuestion\([\s\S]*?\n\}/)?.[0] ?? '';
-    const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id }", 'if (!d.ok) return', 'open(Q'].map((x) => q.indexOf(x));
+    const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id, opens: () => canOpen(Q, q.id, q.question_enc) }", 'if (!d.ok) return', ' open(Q'].map((x) => q.indexOf(x));
     expect(order.every((x, i) => x > (i ? order[i - 1] : -1)), `the order in ${ask}: ${order}`).toBe(true);
     for (const p of importers) {
       if (p === care || p === ask) continue;

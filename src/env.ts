@@ -23,6 +23,7 @@ export const variables = defineEnvVars({
   CLINICAL_FIELD_KEY: optional,
   FIELD_KEYS: optional,
   FIELD_ACTIVE_KEY_ID: optional,
+  FIELD_WRITE_FORMAT: optional,
   ALLOW_LEGACY_FIELD_FORMAT: optional,
   CLINICAL_RULES_MODE: optional,
   AI_MODE: optional,

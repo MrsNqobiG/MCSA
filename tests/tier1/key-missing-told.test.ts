@@ -7,8 +7,8 @@ const keys = vi.hoisted(() => ({ keyProblems: vi.fn() }));
 vi.mock('../../src/lib/server/field-reseal', () => keys);
 
 afterEach(() => { vi.restoreAllMocks(); vi.resetModules(); vi.useRealTimers(); });
-type Found = { missing: number[]; wrong: number[]; oldFormat: boolean };
-const FINE: Found = { missing: [], wrong: [], oldFormat: false }, MINUTES = 5 * 60_000;
+type Found = { missing: number[]; wrong: number[]; oldFormat: boolean; unchecked: number; noKey: boolean };
+const FINE: Found = { missing: [], wrong: [], oldFormat: false, unchecked: 0, noKey: false }, MINUTES = 5 * 60_000;
 
 describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (Tier 1)', () => {
   const start = async (...answers: (Found | Error)[]) => {
@@ -26,16 +26,17 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     const seen = async () => {
       const snap = metrics.snapshotAndReset();
       const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: snap, only: ['field_keys', 'background_failures'] } as never);
-      return alerts.map((a: { detector: string; severity: string; summary: object }) => [a.detector, Object.fromEntries(Object.entries(a.summary).filter(([, n]) => n !== 0))]);
+      for (const a of alerts.filter((x: { detector: string }) => x.detector === 'field_keys')) expect([a.class, a.severity], 'it opens an incident and pages').toEqual(['net-health', 'page']);
+      return alerts.map((a: { detector: string; class: string; severity: string; summary: object }) => [a.detector, Object.fromEntries(Object.entries(a.summary).filter(([, n]) => n !== 0))]);
     };
     return { status, seen, later: async (n: number) => { vi.advanceTimersByTime(MINUTES); await settle(n); }, said: () => said.filter((l) => l.includes('field_key')).join('\n') };
   };
   it('a key is missing, another is wrong, old values can\'t be read: the monitor says how many, again and again until all is right; no key id in the log', async () => {
-    const r = await start({ missing: [77, 78], wrong: [79], oldFormat: true }, { ...FINE, wrong: [79] }, FINE);
+    const r = await start({ ...FINE, missing: [77, 78], wrong: [79], oldFormat: true }, { ...FINE, wrong: [79] }, FINE);
     expect([r.status, await r.seen(), await r.seen()]).toEqual([200, ...Array(2).fill([['field_keys', { keysMissing: 2, keysWrong: 1, oldFormatUnreadable: 1 }]])]);
     await r.later(2); expect(await r.seen()).toEqual([['field_keys', { keysWrong: 1 }]]);
     await r.later(3); expect(await r.seen()).toEqual([]);
-    vi.advanceTimersByTime(MINUTES); expect(keys.keyProblems, 'all is right: it asks no more').toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(11 * MINUTES); expect(keys.keyProblems, 'all is right: it rests for an hour').toHaveBeenCalledTimes(3);
     expect(r.said()).toContain('field_keys_not_right'); expect(r.said().replace(/"(at|time|ts)":"[^"]*"/g, '')).not.toMatch(/7[789]/);
   });
   it('two faults at the same time never cancel each other out', async () => {
@@ -49,6 +50,20 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
   it('every key is there: nothing is said', async () => {
     const r = await start(FINE);
     expect([await r.seen(), r.said()]).toEqual([[], '']);
+  });
+  it('another server starts to write under a key this one lacks: found within the hour, and gone when it is right again', async () => {
+    const r = await start(FINE, { ...FINE, missing: [77] }, FINE);
+    expect(await r.seen()).toEqual([]);
+    vi.advanceTimersByTime(11 * MINUTES); await r.later(2);
+    expect(await r.seen()).toEqual([['field_keys', { keysMissing: 1 }]]);
+    await r.later(3); expect(await r.seen()).toEqual([]);
+  });
+  it('no key at all is a missing key; a part that could not be asked is counted, and clears nothing found before', async () => {
+    const r = await start({ ...FINE, noKey: true }, { ...FINE, unchecked: 2 }, FINE);
+    expect(await r.seen()).toEqual([['field_keys', { keysMissing: 1 }]]);
+    await r.later(2);
+    expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
+    await r.later(3); expect(await r.seen()).toEqual([]);
   });
   it('the check can not run: the page still opens, the monitor counts it, and it is tried again', async () => {
     const r = await start(new Error('down'), { ...FINE, missing: [77] });

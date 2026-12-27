@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 /**
  * Key rotation, part B: the re-seal tool. Part A moved every writer to the bound MCS2 format, but rows written before it
@@ -115,7 +115,37 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const wrote = await auditSince(last);
     expect(wrote.map((e) => [e.event_type, e.meta.mode]), 'it opened every value, so it is on record').toEqual([['field.reseal_started', 'count'], ['field.reseal', 'count']]);
     expect(wrote[0].meta).toEqual({ mode: 'count', ...why });
+    expect((await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE id > $1 AND event_type LIKE '%.decrypt'`, [last])).rows[0].n, 'and as one run: no staff member is said to have read anything').toBe(0);
   });
+
+  it('this server still writes the old form: a run that would write is refused before it reads; a count is not', async () => {
+    const rows = await oldRows(), { tool } = await withSettings({ FIELD_WRITE_FORMAT: undefined }), last = await lastAudit();
+    try {
+      await expect(tool.resealAll({ ...why, apply: true })).rejects.toMatchObject({ code: 'OLD_FORMAT_WRITER' });
+      expect(await auditSince(last), 'nothing was read').toEqual([]);
+      const seen: string[] = [], ticket = await rows.raw();
+      await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [rows.ticket, Buffer.concat([ticket.ticket.subarray(0, 40), randomBytes(5)])]);
+      const bytes = (await rows.raw()).ticket;
+      expect((await tool.resealAll({ ...why, onUnreadable: (p, sha) => { seen.push(`${p} ${sha}`); } }))['auth.totp_secret'].stale).toBeGreaterThanOrEqual(1);
+      expect(seen, 'each value that did not open: its column and the SHA-256 of what is stored').toContain(`crisis.ticket.content ${createHash('sha256').update(bytes).digest('hex')}`);
+      await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [rows.ticket, ticket.ticket]);
+    } finally { settingsBack(); }
+  }, 60_000);
+
+  it('the key check opens at most five staff values of each kind and key, and leaves out exactly those recorded as lost', async () => {
+    const me: string[] = []; for (let i = 0; i < 7; i++) me.push(await join('expert'));
+    const c = await withSettings({ ...ring('1'), FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},3:${'3c'.repeat(32)}` });
+    const under3 = () => Buffer.concat([MCS2, Buffer.from([3]), randomBytes(60)]), values = me.map(under3);
+    const spy = vi.spyOn(c.c, 'wouldOpen');
+    try {
+      for (const [i, id] of me.entries()) await op.query(`UPDATE operational.accounts SET mfa_totp_enc = $2 WHERE id = $1`, [id, values[i]]);
+      expect((await c.tool.keyProblems()).wrong).toContain(3);
+      expect(spy.mock.calls.filter(([p, , v]) => p === 'auth.totp_secret' && (v as Buffer)[4] === 3 && (v as Buffer).subarray(0, 4).equals(MCS2)).length).toBe(5);
+      const lost = values.map((v) => ({ purpose: 'auth.totp_secret' as const, sha256: createHash('sha256').update(v).digest('hex') }));
+      expect((await c.tool.keyProblems(lost)).wrong, 'all seven recorded').not.toContain(3);
+      expect((await c.tool.keyProblems(lost.slice(1))).wrong, 'one is not').toContain(3);
+    } finally { spy.mockRestore(); settingsBack(); await op.query(`UPDATE operational.accounts SET mfa_totp_enc = NULL WHERE id = ANY($1::uuid[])`, [me]); }
+  }, 60_000);
 
   it('a run re-seals every old value, bound to its own column and row; every reader reads the same words; a second run re-seals nothing', async () => {
     const rows = await oldRows();
@@ -376,6 +406,9 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect((await again()).filter((a: { summary: object }) => 'keyRotationRuns' in a.summary), 'the same run is not alerted again at the next tick').toEqual([]);
       await reseal.resealAll(why);
       expect((await again())[0]?.summary, 'a new run is').toMatchObject({ keyRotationRuns: 1 });
+      await reseal.resealAll(why);
+      const late = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(Date.now() + 3 * 86_400_000), cfg, only: ['decrypt_volume'] } as never);
+      expect(late[0]?.summary, 'the monitor was down for three days: it is still told').toMatchObject({ keyRotationRuns: 1 });
     } finally { await mon.end(); }
     expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
   });

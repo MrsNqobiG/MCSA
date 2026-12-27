@@ -140,9 +140,8 @@ export async function revealRegistration(staff: { accountId: string; role: strin
     `SELECT p.account_id, p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
-  if (!canOpen('expert.registration', row.account_id, row.registration_number_enc)) { await auditEvent(staff.accountId, 'registration.not_opened', { accountId, reason: reason.slice(0, 200) }); return { ok: false, reason: 'unreadable' }; }
-  const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
-  if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
+  const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200), opens: () => canOpen('expert.registration', row.account_id, row.registration_number_enc) });
+  if (!guard.ok) return { ok: false, reason: 'lost' in guard ? 'unreadable' : guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
   return { ok: true, registration: open('expert.registration', row.account_id, row.registration_number_enc) };
 }
 
@@ -165,6 +164,9 @@ export async function decideVerification(staff: { accountId: string; role: strin
     await client.query('BEGIN');
     const acc = (await client.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
     if (!acc || acc.role !== 'expert') { await client.query('ROLLBACK'); return { ok: false, reason: 'not_expert' }; }
+    // L942: nobody is verified on a number nobody can check with his council. He can send it again; a "no" stays open
+    const reg = decision === 'verified' ? (await client.query(`SELECT account_id, registration_number_enc AS v FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] : null;
+    if (reg?.v && !canOpen('expert.registration', reg.account_id, reg.v)) { await client.query('ROLLBACK'); return { ok: false, reason: 'unreadable' }; }
     await client.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note) VALUES ($1, $2, $3, $4)`, [accountId, staff.accountId, decision, note.trim()]);
     await client.query(`UPDATE operational.accounts SET expert_status = $2 WHERE id = $1`, [accountId, decision]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // sessions rotate on any privilege change (§2)

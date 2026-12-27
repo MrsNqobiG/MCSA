@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
  * or anything else. He can co-sign or suggest one line; he can never edit or block a goal (spec §3.2).
  */
 import { getPool } from './db';
-import { mustOpen, openOrSay, seal } from './crypto';
+import { mustOpen, NOT_READABLE, openOrLost, seal } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
 
@@ -14,6 +14,18 @@ export interface Mentee { mentorshipId: string; handle: string; sharedGoals: num
 export interface SharedGoal {
   shareId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
   createdAt: string; cosignedAt: string | null; tweak: string | null;
+  /** L942: these words did not open, and what stands in their place is our line, never his: not to be matched, quoted or acted on */
+  titleLost: boolean; stepLost: boolean; tweakLost: boolean;
+}
+type ShareRow = { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null };
+function shared(x: ShareRow): SharedGoal {
+  const title = openOrLost('grootman.goal.title', x.id, x.title_enc), step = openOrLost('grootman.goal.step', x.id, x.step_enc);
+  const tweak = x.tweak_enc ? openOrLost('grootman.goal.tweak', x.id, x.tweak_enc) : null;
+  return {
+    shareId: x.id, memberHandle: x.handle, title: title.text, step: step.text, daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
+    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: tweak && !tweak.lost ? tweak.text : null,
+    titleLost: title.lost, stepLost: step.lost, tweakLost: tweak?.lost ?? false
+  };
 }
 export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' };
 
@@ -52,11 +64,7 @@ export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[
        JOIN operational.accounts a ON a.id = s.member_id
       WHERE m.grootman_id = $1 AND m.status = 'active'
       ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [grootmanId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: openOrSay('grootman.goal.title', x.id, x.title_enc), step: openOrSay('grootman.goal.step', x.id, x.step_enc),
-    daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? openOrSay('grootman.goal.tweak', x.id, x.tweak_enc) : null
-  }));
+  return (r.rows as ShareRow[]).map(shared);
 }
 
 /** One mentee's shared goals, for the grootman's co-sign screen. Authorised: the mentorship must be his. */
@@ -71,11 +79,7 @@ export async function menteeShares(grootmanId: string, mentorshipId: string): Pr
       WHERE s.mentorship_id = $1 ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [mentorshipId]);
   return {
     handle: m.handle,
-    shares: r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-      shareId: x.id, memberHandle: x.handle, title: openOrSay('grootman.goal.title', x.id, x.title_enc), step: openOrSay('grootman.goal.step', x.id, x.step_enc),
-      daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-      cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? openOrSay('grootman.goal.tweak', x.id, x.tweak_enc) : null
-    }))
+    shares: (r.rows as ShareRow[]).map(shared)
   };
 }
 
@@ -85,16 +89,12 @@ export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
     `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
        FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
       WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: openOrSay('grootman.goal.title', x.id, x.title_enc), step: openOrSay('grootman.goal.step', x.id, x.step_enc),
-    daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? openOrSay('grootman.goal.tweak', x.id, x.tweak_enc) : null
-  }));
+  return (r.rows as ShareRow[]).map(shared);
 }
 
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
-export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId'>[] }> {
+export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId' | 'titleLost' | 'stepLost' | 'tweakLost'>[] }> {
   const op = getPool('operational');
   const g = (await op.query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
@@ -104,7 +104,7 @@ export async function grootmanExport(accountId: string): Promise<{ grootman: str
   return {
     grootman: g ? g.handle : null,
     mentees: mentees.map((x: { handle: string; status: string }) => ({ handle: x.handle, status: x.status })),
-    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }))
+    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak, tweakLost }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, tweak: tweakLost ? NOT_READABLE : tweak }))
   };
 }
 
@@ -126,7 +126,7 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
     const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => openOrSay('grootman.goal.title', x.id, x.title_enc) === title) as { id: string } | undefined;
+    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => { const t = openOrLost('grootman.goal.title', x.id, x.title_enc); return !t.lost && t.text === title; }) as { id: string } | undefined;
     if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);

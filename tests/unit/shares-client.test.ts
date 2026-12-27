@@ -1,10 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { copiesOf, loadCopies } from '../../src/lib/shares-client';
+import { copiesOf, loadCopies, maybeMissed } from '../../src/lib/shares-client';
 
 describe('F13: which copies go when he deletes a goal', () => {
-  const c = { shares: [{ shareId: 'g', title: 'Walk', cosignedAt: null, tweak: null }], backers: [{ shareId: 'b', ref: 'r1' }] };
+  const c = { shares: [{ shareId: 'g', title: 'Walk', titleLost: false, cosignedAt: null, tweak: null, tweakLost: false }], backers: [{ shareId: 'b', ref: 'r1' }] };
   it("a brother's and his grootman's both go", () => expect(copiesOf({ title: 'Walk', ref: 'r1' }, [], c)).toEqual(['b', 'g']));
   it("another goal with the same title keeps his grootman's copy", () => expect(copiesOf({ title: 'Walk', ref: 'r1' }, [{ title: 'Walk' }], c)).toEqual(['b']));
+  it('L942: a copy whose name is lost is never taken for this goal, and he is told one may be left', () => {
+    const lost = { shareId: 'x', title: 'Walk', titleLost: true, cosignedAt: null, tweak: null }, only = { shares: [lost], backers: [] };
+    expect([copiesOf({ title: 'Walk' }, [], only), maybeMissed({ title: 'Walk' }, only)]).toEqual([[], true]);
+    expect(maybeMissed({ title: 'Walk' }, { shares: [lost, ...c.shares] }), 'its own copy was found').toBe(false);
+    expect([maybeMissed({ title: 'Read' }, c), maybeMissed({ title: 'Read' }, { shares: [] })]).toEqual([false, false]);
+  });
   it('a goal never shared takes nothing', () => expect(copiesOf({ title: 'Read' }, [], c)).toEqual([]));
 });
 

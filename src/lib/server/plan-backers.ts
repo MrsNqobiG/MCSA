@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/plans.v0.json';
 import { auditEvent } from './audit';
 import { getPool } from './db';
-import { mustOpen, openOrSay, seal } from './crypto';
+import { mustOpen, openOrLost, openOrSay, seal } from './crypto';
 import { lines, notify } from './notifications';
 import { notBlocked } from './post-access';
 
@@ -73,15 +73,20 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
   return { ok: true, id };
 }
 
-export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null }
+/** L942: a suggestion that does not open is marked, and our own line never stands in for it (he could put it in his Plan). */
+function suggestion(r: Record<string, any>): { tweak: string | null; tweakLost: boolean } {
+  const t = r.tweak_enc ? openOrLost('plan.backer.tweak', r.id, r.tweak_enc) : null;
+  return { tweak: t && !t.lost ? t.text : null, tweakLost: t?.lost ?? false };
+}
+export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null; tweakLost: boolean }
 /** BM-07 and BM-08: his own requests. `by` is null once that brother can't answer any more. */
 export async function myBackers(ownerId: string): Promise<Backing[]> {
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
-  return rows.map((r) => ({
+  return rows.map((r) => ({ ...suggestion(r),
     shareId: r.id, ref: r.plan_ref, title: openOrSay('plan.backer.title', r.id, r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
-    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? openOrSay('plan.backer.tweak', r.id, r.tweak_enc) : null
+    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined'
   }));
 }
 
@@ -93,8 +98,11 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
   return !!r.rowCount;
 }
 
-export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
-const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: openOrSay('plan.backer.title', r.id, r.title_enc), step: openOrSay('plan.backer.step', r.id, r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? openOrSay('plan.backer.tweak', r.id, r.tweak_enc) : null });
+export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null; tweakLost: boolean; lost: boolean }
+function asked(r: Record<string, any>): Asked {
+  const title = openOrLost('plan.backer.title', r.id, r.title_enc), step = openOrLost('plan.backer.step', r.id, r.step_enc);
+  return { id: r.id, handle: r.handle, title: title.text, step: step.text, lost: title.lost || step.lost, days: r.days_showed_up, answer: r.answer, ...suggestion(r) };
+}
 const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {

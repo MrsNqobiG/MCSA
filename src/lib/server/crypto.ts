@@ -75,6 +75,12 @@ export const keyIds = (): number[] => [...keyRing().keys.keys()];
 /** Can values from before L942 (v1) be read here at all? */
 export const readsOldFormat = (): boolean => env().ALLOW_LEGACY_FIELD_FORMAT !== 'false' && !!env().CLINICAL_FIELD_KEY;
 
+/**
+ * L942: a version from before it can't read MCS2 in the older columns, so a release that writes it can't be rolled back. So the
+ * new form is written only when the settings say so: the first release only learns to read it, and going back stays safe.
+ */
+export const writesMcs2 = (): boolean => env().FIELD_WRITE_FORMAT === 'mcs2';
+
 function checkBinding(purpose: FieldPurpose, rowRef: string) {
   if (!FIELD_PURPOSES.includes(purpose)) throw new Error('unknown field purpose');
   if (typeof rowRef !== 'string' || !rowRef) throw new Error('row reference required');
@@ -85,6 +91,7 @@ const associatedData = (purpose: FieldPurpose, rowRef: string) => Buffer.from(`m
 
 export function seal(purpose: FieldPurpose, rowRef: string, plaintext: string): Buffer {
   checkBinding(purpose, rowRef);
+  if (!writesMcs2() && !V2_ONLY.has(purpose)) return encryptField(plaintext);
   const { active, keys } = keyRing();
   const master = keys.get(active);
   if (!master) throw new Error('no field key configured');
@@ -145,12 +152,20 @@ export class NotReadable extends Error {
 }
 export const NOT_READABLE = '(This could not be opened. The fault is on our side.)'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ (it stands in the care thread too)
 /** Wherever stored words are shown: one value that does not open never hides the rest. Counted, so the monitor shows it. */
-export function openOrSay(purpose: FieldPurpose, rowRef: string, blob: Buffer): string {
-  try { return open(purpose, rowRef, blob); } catch { recordFailOpen('field_unreadable'); return NOT_READABLE; }
+export const openOrSay = (purpose: FieldPurpose, rowRef: string, blob: Buffer): string => openOrLost(purpose, rowRef, blob).text;
+/** The same, where our line must never be taken for his words: to match, to quote, to act on. */
+export function openOrLost(purpose: FieldPurpose, rowRef: string, blob: Buffer): { text: string; lost: boolean } {
+  try { return { text: open(purpose, rowRef, blob), lost: false }; } catch { recordFailOpen('field_unreadable'); return { text: NOT_READABLE, lost: true }; }
 }
 /** Will it open? Never gives the text. A "no" is counted for the monitor. */
 export function canOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
-  try { open(purpose, rowRef, blob); return true; } catch { recordFailOpen('field_unreadable'); return false; }
+  const yes = wouldOpen(purpose, rowRef, blob);
+  if (!yes) recordFailOpen('field_unreadable');
+  return yes;
+}
+/** The same, not counted: for a page that asks at every view about a value nobody is using now. */
+export function wouldOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
+  try { open(purpose, rowRef, blob); return true; } catch { return false; }
 }
 /** Before a person answers, agrees to or pays out on somebody's words: they must be words he could read. Throws NotReadable, counted. */
 export function mustOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): void {

@@ -41,7 +41,7 @@ export const actions: Actions = {
     const parsed = Tweak.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Write one line to suggest, under 300 characters.' });
     const ok = await suggestTweak(locals.session.accountId, params.shareId, parsed.data.line).catch(notReadable);
-    if (ok === null) return fail(409, { message: NOT_READ });
+    if (ok === null) return fail(409, { line: parsed.data.line, message: NOT_READ });
     return ok ? { message: 'Your suggestion is saved. He decides.' } : fail(400, { message: "That Plan is not one of your men's." });
   }
 };

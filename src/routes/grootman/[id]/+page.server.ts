@@ -37,7 +37,7 @@ export const actions: Actions = {
     const parsed = Tweak.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Write one line to suggest.' });
     const ok = await suggestTweak(locals.session.accountId, parsed.data.shareId, parsed.data.line).catch(notReadable);
-    if (ok === null) return fail(409, { message: NOT_READ });
+    if (ok === null) return fail(409, { shareId: parsed.data.shareId, line: parsed.data.line, message: NOT_READ });
     return ok ? { message: 'Your suggestion is saved. He decides.' } : fail(400, { message: 'That goal is not one of your men\'s.' });
   }
 };

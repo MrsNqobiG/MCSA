@@ -45,6 +45,7 @@ export function demoEnvText(db, rand = randomBytes) {
     `AUDIT_QUEUE_PATH=data/audit-queue-${db}.jsonl`,
     `SESSION_SECRET=${rand(32).toString('hex')}`,
     `CLINICAL_FIELD_KEY=${rand(32).toString('hex')}`,
+    'FIELD_WRITE_FORMAT=mcs2',
     `SEED_MFA_SECRET=${mfa}`,
     `PG_URL_OWNER=${url('mcsa_owner', 'owner', db)}`,
     ...STORES.map(([k, u, s]) => `PG_URL_${k}=${url(u, s, db)}`),

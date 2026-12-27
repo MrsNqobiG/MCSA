@@ -80,7 +80,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
-    noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
+    noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone && !d.lost), // SG4
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }
@@ -144,16 +144,15 @@ export const actions: Actions = {
     );
     if (!rows.length) return fail(404, { message: 'no such ticket' });
     if (rows[0].claimed_by !== me.accountId) return fail(403, { message: 'claim the ticket first' });
-    // L942: words that do not open are looked at before the guard. He reads nothing, so it is no read: it takes nothing from his
-    // reading limit or his one read in a lockdown, and the man's list never says somebody read it. On record under its own name.
-    if (rows[0].content_enc && !canOpen('crisis.ticket.content', rows[0].id, rows[0].content_enc)) {
-      log.error('ticket_words_unreadable', {});
-      await auditEvent(me.accountId, 'clinical.not_opened', { ticketId, reason: why });
-      return fail(500, { message: 'The words with this request could not be opened. The fault is on our side, and it is recorded. The request is still yours. Someone may still need help: do not wait for the words.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-    }
+    const enc = rows[0].content_enc as Buffer | null;
     // L352 (AD-18): many reads at once are held for a person to review. The hold stops reading only; claiming,
     // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧
-    const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true }); // claimed: checked just above
+    const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, opens: () => !enc || canOpen('crisis.ticket.content', rows[0].id, enc) }); // claimed: checked just above
+    if (!guard.ok && 'lost' in guard) {
+      // L942: he read nothing, so it is no read (decrypt-guard.ts). He is told, and told to carry on.
+      log.error('ticket_words_unreadable', {});
+      return fail(500, { message: 'The words with this request could not be opened. The fault is on our side, and it is recorded. The request is still yours. Someone may still need help: do not wait for the words.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+    }
     if (!guard.ok && guard.lockdown) return fail(403, { held: true, message: 'Reading help-request words is paused for every staff account: a security lockdown. You have already read this claimed ticket once during it (break-glass). Two admins review the lockdown. You can still claim tickets and record first contact.' });
     if (!guard.ok) {
       // L368 (review F4): he cannot read it, and while his claim stood nobody else could. It goes back to the queue
@@ -164,7 +163,7 @@ export const actions: Actions = {
         : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
     }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
-    const content = rows[0].content_enc ? open('crisis.ticket.content', rows[0].id, rows[0].content_enc) : '(no text content)';
+    const content = enc ? open('crisis.ticket.content', rows[0].id, enc) : '(no text content)';
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]

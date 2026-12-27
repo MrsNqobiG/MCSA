@@ -40,7 +40,7 @@
 | V8 Authorization | 13 | 6 | 3 | 3 | 1 | 0 |
 | V9 Self-contained Tokens | 7 | 5 | 0 | 0 | 2 | 0 |
 | V10 OAuth and OIDC | 29 | 0 | 0 | 0 | 29 | 0 |
-| V11 Cryptography | 14 | 9 | 1 | 3 | 1 | 0 |
+| V11 Cryptography | 14 | 9 | 3 | 1 | 1 | 0 |
 | V12 Secure Communication | 9 | 1 | 2 | 0 | 2 | 4 |
 | V13 Configuration | 13 | 6 | 6 | 0 | 0 | 1 |
 | V14 Data Protection | 9 | 3 | 6 | 0 | 0 | 0 |
@@ -48,10 +48,10 @@
 | V16 Security Logging and Error Handling | 16 | 5 | 8 | 3 | 0 | 0 |
 | V17 WebRTC | 7 | 0 | 0 | 0 | 7 | 0 |
 | **Level 1** | **70** | **43** | **11** | **3** | **11** | **2** |
-| **Level 2** | **183** | **44** | **44** | **21** | **70** | **4** |
-| **L1 + L2** | **253** | **87** | **55** | **24** | **81** | **6** |
+| **Level 2** | **183** | **44** | **46** | **19** | **70** | **4** |
+| **L1 + L2** | **253** | **87** | **57** | **22** | **81** | **6** |
 | **Level 3 subset (V6–V8)** | **19** | **6** | **3** | **8** | **2** | **0** |
-| **All rows in scope** | **272** | **93** | **58** | **32** | **83** | **6** |
+| **All rows in scope** | **272** | **93** | **60** | **30** | **83** | **6** |
 
 Of the 172 Level 1 + Level 2 rows that apply (everything except N/A), **87 are MET on repo evidence**. The rest are PARTIAL, GAP or ORG. That ratio is not a compliance score: ASVS has no partial credit, and a single GAP at a level means the level is not met.
 
@@ -339,7 +339,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 
 ### V11 Cryptography
 
-*14 rows · MET 9 · PARTIAL 1 · GAP 3 · N/A 1 · ORG 0*
+*14 rows · MET 9 · PARTIAL 3 · GAP 1 · N/A 1 · ORG 0*
 
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|

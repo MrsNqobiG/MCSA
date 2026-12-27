@@ -28,7 +28,18 @@
       </li>
     {/each}</ul>
     {#if data.notes.length === 50}<p>These are the 50 oldest. Answer some to see the rest.</p>{/if}
-  {:else}<p>Nobody is waiting.</p>{/if}
+  {:else}<p>Nobody is waiting{data.lost.length ? ' with words we can read' : ''}.</p>{/if}
+  {#if data.lost.length}
+    <h2>Notes that can't be opened</h2>
+    <p>The fault is on our side. Ask whoever runs the server to check the field keys first: if a key is only missing, the words come back. If they are gone for good, tell the man, so he can write again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+    <ul>{#each data.lost as n (n.id)}
+      <li>
+        <p class="lk-meta">{TOPICS[n.topic]} · {n.from} · {n.when}</p>
+        {#if n.told}<p>He has been told.</p>
+        {:else}<form method="POST" action="?/tell"><input type="hidden" name="id" value={n.id}><button class="lk-btn ghost" aria-label="Tell {n.from} his words were lost, sent {n.when}">Tell him his words were lost</button></form>{/if}
+      </li>
+    {/each}</ul>
+  {/if}
   <p><a class="back" href="/admin">Admin home</a></p>
 </main>
 </LookPage>

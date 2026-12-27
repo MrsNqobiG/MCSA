@@ -27,6 +27,7 @@ env:
   AI_PROVIDER: fake  # L75: a deterministic test stand-in, NOT a model: no key, no cost, no network in CI
   SESSION_SECRET: ci-session-secret-32-chars-minimum-x
   CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  FIELD_WRITE_FORMAT: mcs2
   PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
   PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
   PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa

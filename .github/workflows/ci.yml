@@ -281,16 +281,19 @@ jobs:
           - { project: firefox, part: 1, parts: 3 }
           - { project: firefox, part: 2, parts: 3 }
           - { project: firefox, part: 3, parts: 3 }
-          - { project: webkit, part: 1, parts: 2 }
-          - { project: webkit, part: 2, parts: 2 }
+          - { project: webkit, part: 1, parts: 3 }
+          - { project: webkit, part: 2, parts: 3 }
+          - { project: webkit, part: 3, parts: 3 }
           - { project: mobile-safari, part: 1, parts: 3 }
           - { project: mobile-safari, part: 2, parts: 3 }
           - { project: mobile-safari, part: 3, parts: 3 }
-          - { project: mobile-chrome, part: 1, parts: 2 }
-          - { project: mobile-chrome, part: 2, parts: 2 }
+          - { project: mobile-chrome, part: 1, parts: 3 }
+          - { project: mobile-chrome, part: 2, parts: 3 }
+          - { project: mobile-chrome, part: 3, parts: 3 }
           # L744: Chromium was a step of build-audit-test
-          - { project: chromium, part: 1, parts: 2 }
-          - { project: chromium, part: 2, parts: 2 }
+          - { project: chromium, part: 1, parts: 3 }
+          - { project: chromium, part: 2, parts: 3 }
+          - { project: chromium, part: 3, parts: 3 }
     services:
       postgres:
         image: postgres:16
@@ -422,7 +425,7 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-drills/OUTCOMES.txt ]; then sed "s/^/drills | /" ci-drills/OUTCOMES.txt; else echo "drills | job: missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
-            for p in chromium-1-of-2 chromium-2-of-2 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-2 mobile-chrome-2-of-2; do
+            for p in chromium-1-of-3 chromium-2-of-3 chromium-3-of-3 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-3 webkit-2-of-3 webkit-3-of-3 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-3 mobile-chrome-2-of-3 mobile-chrome-3-of-3; do
               if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true

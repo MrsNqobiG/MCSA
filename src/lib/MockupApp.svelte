@@ -653,9 +653,15 @@ import { createRequestWatch } from './request-watch.js';
     if (!leavingNow) return;
     if (asking()) { if (owes('w')) owe('s'); } else if (stopped()) owe(leavingNow);
   }
+  /** F316: Safari and Firefox cut the question to MCSA off when he goes to another page. That is not "no signal", and nobody can read the message on a
+   *  page that is going: the log-out stays owed, and the next page finishes it or tells him. iPhones don't say that a page will be left, only that it
+   *  is: a message shown less than two seconds before that wasn't read either. */
+  let leavingPage = false, saidAt = 0;
+  function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s'); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
-  function sayStopped() {
-    if (!stopped() || leavingNow || onHelp()) return;
+  function sayStopped(noAnswer = false) {
+    if (!stopped() || leavingNow || onHelp() || (noAnswer && leavingPage)) return;
+    saidAt = noAnswer ? Date.now() : 0;
     owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
   /** The phone is cleared; only his sign-in is still to be ended. Never the clearing again: what is here now is another man's. */
@@ -991,7 +997,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -1138,7 +1144,9 @@ import { createRequestWatch } from './request-watch.js';
 <svelte:window
   onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
   onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
-  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); }}
+  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else leavingPage = true; }}
+  onpagehide={pageLeft}
+  onpageshow={(e) => { if (e.persisted) { leavingPage = false; if (saidAt && infoNotice && stopped()) owe(''); } }}
 />
 
 <noscript>

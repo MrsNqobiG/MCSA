@@ -2,7 +2,7 @@ import { getPool } from '../db';
 import { auditEvent } from '../audit';
 import { aiSettings } from '../env';
 import { presortWith } from '../../lexicon.js';
-import lexicon from '../../../../config/lexicon.v1.json';
+import lexicon from '../../../../config/lexicon.v2.json';
 import { provider as defaultProvider, PROMPT_VERSION, type ModerationProvider } from './provider';
 
 /**

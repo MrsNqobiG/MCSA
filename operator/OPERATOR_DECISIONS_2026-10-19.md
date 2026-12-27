@@ -1066,7 +1066,16 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
 
+## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
+- Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
+- This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.
+
 ## 25 Dec — Draft the missing words about suicide, and add a clinician consult to the list (operator, in chat with the men's screens builder)
 - **Asked:** who approves the words about suicide that the app's word list misses? The build offered to draft a list for a clinician to sign. **Answer: "draft it and add clinician consult to the list".**
 - **Done:** the draft is `docs/quality/signoff/clinician-suicide-words.md`. The consult is the launch gate `clinician-suicide-words` in `config/prelaunch-gates.v0.json`.
-- **Not changed:** the live list (`config/lexicon.v1.json`). No draft phrase goes into it before a clinician signs.
+- **Corrected 27 Dec:** this entry first said that no draft phrase goes into the live list before a clinician signs. Those were the build's words, not the operator's, and not true: the same day another session put 47 unsigned phrases in the live list (F164, `config/lexicon.v2.json`). The entry below decides it.
+
+## 27 Dec — The longer word list stays, unsigned, and there is one list for the clinician (operator, in chat with the integration builder)
+- **Asked:** should the 47 unsigned suicide and self-harm phrases stay in the crisis word list until a clinician signs?
+- **Answer:** "Keep the longer list that's already in main, still marked as not signed by a clinician. Rewrite PR 115 as one list for the clinician to sign, and correct its description. This is not a yes to merge."
+- **What stays:** the launch gate `clinician-suicide-words` keeps the app closed to real men until a clinician signs.

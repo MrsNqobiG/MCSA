@@ -4,7 +4,7 @@
   let { form } = $props();
 </script>
 
-<svelte:head><title>Sign in</title></svelte:head>
+<svelte:head><title>Sign in</title><meta name="description" content="Sign in to Men's Conference SA with your handle. No real name, phone number or email needed." /></svelte:head>
 
 <HelpLink />
 

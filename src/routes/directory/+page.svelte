@@ -5,7 +5,7 @@
   let { data } = $props();
 </script>
 
-<svelte:head><title>Help directory</title></svelte:head>
+<svelte:head><title>Help directory</title><meta name="description" content="South African organisations that offer support. This is not the emergency list: for that, open the help numbers." /></svelte:head>
 
 <HelpLink />
 

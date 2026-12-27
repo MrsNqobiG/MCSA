@@ -147,9 +147,12 @@ export async function threads(meId: string) {
 /** His phone has fetched his messages: everything written to him before now is on it. Never for a pair with a block between them. */
 async function delivered(meId: string, threadId: string | null = null): Promise<void> {
   await getPool('operational').query(
-    `UPDATE operational.dm_messages m SET delivered_at = now() FROM operational.dm_threads t
-      WHERE t.id = m.thread_id AND $1 IN (t.a_id, t.b_id) AND ($2::uuid IS NULL OR t.id = $2) AND m.sender_id <> $1 AND m.delivered_at IS NULL
-        AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = t.a_id AND b.blocked_id = t.b_id) OR (b.blocker_id = t.b_id AND b.blocked_id = t.a_id))`, [meId, threadId]);
+    // L766: here, in messages() and in removeThread(): the messages are taken in the order of their ids, so two of these at once wait for each other in turn and never both ways
+    `WITH due AS MATERIALIZED (SELECT m.id FROM operational.dm_messages m JOIN operational.dm_threads t
+      ON t.id = m.thread_id AND $1 IN (t.a_id, t.b_id) AND ($2::uuid IS NULL OR t.id = $2) AND m.sender_id <> $1 AND m.delivered_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = t.a_id AND b.blocked_id = t.b_id) OR (b.blocker_id = t.b_id AND b.blocked_id = t.a_id))
+      ORDER BY m.id FOR NO KEY UPDATE OF m)
+     UPDATE operational.dm_messages m SET delivered_at = now() FROM due WHERE m.id = due.id`, [meId, threadId]);
 }
 
 /** MS-09: read receipts are on until he turns them off, and work both ways: "Read" shows only while both men have them on. */
@@ -202,8 +205,9 @@ export async function messages(meId: string, threadId: string, before: string | 
       ORDER BY created_at DESC, id DESC LIMIT $4`, [meId, threadId, before, dmCfg.page + 1, both, dmCfg.editWindowMinutes]);
   // read only up to the newest one he was given: a message that lands meanwhile keeps its "New" and its notice
   if (!before && rows[0]) await op.query(
-    `UPDATE operational.dm_messages m SET read_at = now(), read_shown = $4 FROM operational.dm_messages o
-      WHERE o.id = $3 AND m.thread_id = $1 AND m.sender_id <> $2 AND m.read_at IS NULL AND (m.created_at, m.id) <= (o.created_at, o.id)`, [threadId, meId, rows[0].id, both && !(await blocked(meId, t.other_id))]); // behind a block nothing the other man can see moves
+    `WITH due AS MATERIALIZED (SELECT m.id FROM operational.dm_messages m JOIN operational.dm_messages o ON o.id = $3
+      WHERE m.thread_id = $1 AND m.sender_id <> $2 AND m.read_at IS NULL AND (m.created_at, m.id) <= (o.created_at, o.id) ORDER BY m.id FOR NO KEY UPDATE OF m)
+     UPDATE operational.dm_messages m SET read_at = now(), read_shown = $4 FROM due WHERE m.id = due.id`, [threadId, meId, rows[0].id, both && !(await blocked(meId, t.other_id))]); // behind a block nothing the other man can see moves
   await op.query(
     `UPDATE operational.notifications SET read_at = now() WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes') AND read_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL)`, [meId, threadId]);
@@ -276,7 +280,9 @@ export async function removeThread(meId: string, threadId: string): Promise<bool
     await tx.query(
       `INSERT INTO operational.dm_removed (thread_id, account_id, removed_at) VALUES ($1, $2, COALESCE((SELECT max(created_at) FROM operational.dm_messages WHERE thread_id = $1), now()))
        ON CONFLICT (thread_id, account_id) DO UPDATE SET removed_at = EXCLUDED.removed_at`, [threadId, meId]);
-    await tx.query(`UPDATE operational.dm_messages SET read_at = now() WHERE thread_id = $1 AND sender_id <> $2 AND read_at IS NULL`, [threadId, meId]);
+    await tx.query(
+      `WITH due AS MATERIALIZED (SELECT id FROM operational.dm_messages WHERE thread_id = $1 AND sender_id <> $2 AND read_at IS NULL ORDER BY id FOR NO KEY UPDATE)
+       UPDATE operational.dm_messages m SET read_at = now() FROM due WHERE m.id = due.id`, [threadId, meId]);
     await tx.query(`DELETE FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes')`, [meId, threadId]);
   });
   return true;

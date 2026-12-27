@@ -90,7 +90,7 @@ test.describe('with the database', () => {
   // F131 (the supervisor's review of PR 5): the chat's line is true for this man; the help offer stays when the huddle ends as he sends; leaving says what goes
   test('crew chat says who reads it for THIS man; the heavy-words offer stays in chat and when the huddle ends as he sends; leaving names what is deleted', async ({ page: a, context }) => {
     test.setTimeout(90_000);
-    const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+    const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v2.json', 'utf8')).categories.distress.en[0]}`;
     const ha = 'hv_' + rnd();
     await signup(a, ha);
     const crew = await openCrew(db, [ha]);

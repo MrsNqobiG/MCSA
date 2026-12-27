@@ -100,7 +100,7 @@ test('Plans to back shows the "a copy may be left" warning even when he has no l
 
 test('the help offer shows and stays when heavy words are sent as a reply, and when a post is edited to them', async ({ browser, baseURL, request }) => {
   test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
-  const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+  const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v2.json', 'utf8')).categories.distress.en[0]}`;
   const a = await man(browser, baseURL!);
   await send(a.page, 'POST', '/api/rooms/join', { roomId: 'father' });
   const postId = (await send(a.page, 'POST', '/api/posts', { roomId: 'father', body: 'synthetic ordinary words ' + a.handle })).body.postId as string;

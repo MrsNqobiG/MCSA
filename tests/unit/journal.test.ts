@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/journal.v0.json';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import gbv from '../../config/gbv.v0.json';
 import { journalCheck, exportText, newestFirst, PROMPTS } from '../../src/lib/journal.js';
 

@@ -12,6 +12,7 @@
       var open = indexedDB.open('mcsa-queue');
       open.onupgradeneeded = function () { open.transaction.abort(); };
       return done(open).then(function (db) {
+        if (!db.objectStoreNames.contains('keys')) { db.close(); return; } // F163: left open, it would hold up the mending
         var box = db.transaction('keys').objectStore('keys');
         return Promise.all([done(box.get('hint')), done(box.get('k'))]).then(function (r) {
           if (!r[0] || !r[0].tag || !r[1]) return;

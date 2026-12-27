@@ -9,6 +9,7 @@ export async function read(fetchFn: typeof fetch, url: string): Promise<{ state:
     if (r.status === 401) return { state: 'signed_out' };
     if (r.status === 404) return { state: 'not_found' };
     const body = await r.json();
+    if (r.ok && body?.reason === 'signed_out') return { state: 'signed_out' }; // L769
     return r.ok && body?.ok === true ? { state: 'ok', body } : { state: 'error' };
   } catch {
     return { state: 'error' };

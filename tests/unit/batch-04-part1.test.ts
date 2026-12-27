@@ -3,7 +3,7 @@
 // their dropped screens.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import { presortWith } from '../../src/lib/lexicon.js';
 import { hasHeavyWordsInText, validateHandle } from '../../src/lib/onboarding-part2.js';
 

@@ -7,7 +7,7 @@
  * result carries no category, so nothing about what matched can be stored or logged. No AI, no model (CLAUDE.md §2).
  */
 import cfg from '../../config/journal.v0.json';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 export const PROMPTS = Object.freeze([...cfg.prompts]);

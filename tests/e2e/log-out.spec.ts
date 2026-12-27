@@ -178,8 +178,9 @@ test('the panel can not be fetched and nothing answers: he is still asked, and s
 });
 
 // F131 (the supervisor's review of PR 5): a log-out or an account deletion clears every man's journal and goals on a shared phone.
-// Both panels now say so before he confirms; a man alone on his phone is not told about anybody else.
-test('on a phone two men have used, log-out and "Delete your data" both say the other man\'s journal and goals go too', async ({ page, context }) => {
+// Both panels said so before he confirmed. F135 (operator, 25 Dec): a log-out now clears only the leaving man's records, so only
+// "Delete your data", which still clears the whole phone, says it. A man alone on his phone is not told about anybody else.
+test('on a phone two men have used, "Delete your data" says the other man\'s journal and goals go too; log-out does not, because they stay', async ({ page, context }) => {
   await join(page); await write(page, 'The first man\'s synthetic line.');
   await settings(page);
   await page.locator('[data-action="logOut"]').click();
@@ -189,7 +190,8 @@ test('on a phone two men have used, log-out and "Delete your data" both say the 
   await join(page); await write(page, 'The second man\'s synthetic line.');
   await settings(page);
   await page.locator('[data-action="logOut"]').click();
-  await expect(panel(page).locator('[data-others]')).toHaveText('Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.');
+  await expect(panel(page).locator('[data-others]')).toHaveCount(0); // F135: his log-out no longer touches the other man's records, so it says nothing about him
+  await expect(panel(page)).toContainText('Everything else MCSA kept on this phone for you goes too');
   await clean(page);
   await page.goto('/?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();
@@ -197,4 +199,26 @@ test('on a phone two men have used, log-out and "Delete your data" both say the 
   await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})))); // a colour half-way through its fade is not the colour he reads
   expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-confirm"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('F206: a delete that is still waiting when the page leaves is not forgotten: the next open finishes it', async ({ page, context }) => {
+  await join(page);
+  // another tab holds his messages store and does not let go, as a slow phone would
+  const other = await context.newPage(); await other.goto('/help');
+  await other.evaluate(() => new Promise<void>((done, no) => {
+    const r = indexedDB.open('mcsa-messages', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); };
+    r.onerror = () => no(r.error); r.onsuccess = () => { (globalThis as { held?: IDBDatabase }).held = r.result; done(); };
+  }));
+  const listed = () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')), owed = () => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
+  await settings(page);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await signedIn(page)).toBe(false);
+  await page.waitForTimeout(3500); // the page that opened waits its own 3 s too
+  expect([await listed(), await owed()]).toEqual([true, 'w']); // still there, and still written down
+  await page.reload(); // he opens the app again: it is still waiting
+  await page.waitForTimeout(3500); expect(await owed()).toBe('w');
+  await other.close(); // now it can finish, with the page still open
+  await expect.poll(owed).toBeNull(); expect(await listed()).toBe(false);
 });

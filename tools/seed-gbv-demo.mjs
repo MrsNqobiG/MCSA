@@ -21,7 +21,7 @@ import { presortWith } from '../src/lib/lexicon.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const gbv = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'gbv.v0.json'), 'utf8'));
-const lexicon = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'lexicon.v1.json'), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'lexicon.v2.json'), 'utf8'));
 
 const { PG_URL_OPERATIONAL, PG_URL_CLINICAL } = process.env;
 if (!PG_URL_OPERATIONAL || !PG_URL_CLINICAL) { console.error('PG_URL_OPERATIONAL and PG_URL_CLINICAL are required'); process.exit(1); }

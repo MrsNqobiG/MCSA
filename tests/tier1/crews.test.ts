@@ -173,7 +173,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     // the crew never shows in the audit trail beside a member's name
     expect((await owner.query(`SELECT 1 FROM audit.log WHERE meta::text LIKE $1 AND actor = $2`, ['%' + crewId + '%', a.accountId])).rowCount).toBe(0);
     // heavy words: the message goes through, and a person gets it, like any other post
-    const phrase = (Object.values((await import('../../config/lexicon.v1.json')).default.categories)[0] as { en: string[] }).en[0];
+    const phrase = (Object.values((await import('../../config/lexicon.v2.json')).default.categories)[0] as { en: string[] }).en[0];
     const heavy = await crews.sayInCrew(a.accountId, crewId, phrase);
     expect(heavy).toMatchObject({ ok: true, offeredHelp: true });
     // once they block each other, neither sees the other's messages or row

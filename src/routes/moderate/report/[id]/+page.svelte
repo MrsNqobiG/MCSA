@@ -23,9 +23,12 @@
   {#if form && 'done' in form && form.done}<p class="box" role="status">{form.done}</p>
   {:else if data.down}
     <p class="box" role="alert">This report could not be loaded. Open this page again in a moment.</p>
+  {:else if data.taken}
+    <p class="box" data-taken>Another moderator is reading this report. It comes back at the latest {when(data.taken)}.</p>
   {:else if !r}
     <p>This report is not open any more. Someone may have decided it already.</p>
   {:else}
+    {#if data.until}<form method="POST" action="?why={encodeURIComponent(data.why)}&/giveBack" class="fields"><p>You have this report until {when(data.until)}. Until then nobody else can decide it.</p><button class="ghost">Give it back</button></form>{/if}
     {#if r.isDemo}<p class="box">Demo content. No real man wrote it.</p>{/if}
     <p>Sent in {when(r.filedAt)}.{r.others ? ` ${r.others} more open ${r.others === 1 ? 'report' : 'reports'} about the same thing.` : ''}</p>
     <p>{r.reason ? `The reporter wrote: ${r.reason}` : 'The reporter gave no reason.'}</p>

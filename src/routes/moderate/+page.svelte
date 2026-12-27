@@ -21,6 +21,7 @@
   };
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
   import mod from '../../../config/moderation.v0.json';
+  import { FMT_DATE_TIME } from '$lib/sa-time';
   import { whenSA } from '$lib/notices-client';
   const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
@@ -40,6 +41,7 @@
 
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
+  {#if form?.gaveBack}<p class="ok" role="status">You gave it back. Another moderator can take it.</p>{/if}
   {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
@@ -248,7 +250,9 @@
       </article>
     {/each}
     <h2 class="section">Reports</h2>
-    {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
+    {#if data.items.length === 0}<p class="empty">{data.taken.length ? 'Nothing else is waiting.' : 'Nothing waiting.'}</p>{/if}
+    <!-- L839: that it is taken and until when. Never by whom, or why -->
+    {#each data.taken as t (t.id)}<p class="meta" data-taken>Another moderator is reading a report about {what(t.kind)}. It comes back at the latest {FMT_DATE_TIME.format(new Date(t.until))}.</p>{/each}
     {#each data.items as item, i (item.id)}
       <article class="item">
         <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
@@ -266,6 +270,7 @@
         {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, an admin can end it on the Grootmen page. Speak to one before you decide.</p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
         <p><a href="/moderate/report/{item.id}?why={encodeURIComponent(data.why)}" aria-describedby="report-{item.id}">{item.kind === 'post' ? 'Read it in its thread, or warn him and keep it up' : 'What was decided before'}</a></p>
+        {#if item.until}<form method="POST" action={act('giveBack')} class="row" data-yours><input type="hidden" name="id" value={item.id} /><p class="meta">You have this one until {FMT_DATE_TIME.format(new Date(item.until))}. Nobody else can decide it.</p><button class="ghost" aria-describedby="report-{item.id}">Give it back</button></form>{/if}
         {#if item.mine}<p class="meta" data-mine><strong>This is about you, so a different moderator decides.</strong></p>{/if}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}

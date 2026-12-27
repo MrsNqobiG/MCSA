@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
+import { drop, takenByOther } from './moderation-holds';
 import { readRuling, writeNotices, type Ruling } from './notices';
 
 /**
@@ -70,6 +71,8 @@ export type OpenReport = {
   grootman: boolean;
   /** F194: it is about the moderator who is reading; a different one decides */
   mine: boolean;
+  /** L839: until when he has it himself, or null */
+  until: string | null;
   /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
   /** F193: `what`, `room` and `told` are for the notice he would read; demo content tells nobody, and what is down already was told before */
   target: { body: string; handle: string; before: string[]; what: 'post' | 'reply' | 'shoutout'; room: string | null; told: 'yes' | 'demo' | 'already' } | null;
@@ -88,6 +91,7 @@ export async function openReportsWithSubjects(limit = 50, me: string | null = nu
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
             ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
             COALESCE(p.body, s.line) AS post_body, p.parent_id, pr.name AS post_room, p.is_demo AS post_demo, COALESCE(p.hidden, s.removed) AS post_gone, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter,
+            k.until_at,
             r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts z WHERE z.id = $2 AND lower(z.handle) = lower(r.target_ref)) AS mine,
             r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts g JOIN operational.mentorship n ON n.grootman_id = g.id AND n.status = 'active' WHERE lower(g.handle) = lower(r.target_ref) AND g.created_at <= r.created_at AND g.id <> r.reporter_account_id) AS grootman
        FROM operational.reports r
@@ -96,12 +100,14 @@ export async function openReportsWithSubjects(limit = 50, me: string | null = nu
        LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
-      WHERE r.status = 'open' ORDER BY grootman DESC, r.created_at LIMIT $1`,
+       LEFT JOIN operational.moderation_holds k ON k.report_id = r.id AND k.until_at > now()
+      WHERE r.status = 'open' AND ($2::uuid IS NULL OR k.account_id IS NULL OR k.account_id = $2) -- L839: one somebody else reads is not listed for him
+      ORDER BY grootman DESC, r.created_at LIMIT $1`,
     [Math.min(limit, 200), me]
   );
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, grootman: r.grootman, mine: r.mine || (!!me && r.subject === me), target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before, what: r.target_kind === 'shoutout' ? 'shoutout' as const : r.parent_id ? 'reply' as const : 'post' as const, room: r.post_room, told: r.post_demo ? 'demo' as const : r.post_gone ? 'already' as const : 'yes' as const } : null
+    reason: r.reason, isDemo: r.is_demo_target, grootman: r.grootman, until: me && r.until_at ? (r.until_at as Date).toISOString() : null, mine: r.mine || (!!me && r.subject === me), target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before, what: r.target_kind === 'shoutout' ? 'shoutout' as const : r.parent_id ? 'reply' as const : 'post' as const, room: r.post_room, told: r.post_demo ? 'demo' as const : r.post_gone ? 'already' as const : 'yes' as const } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
@@ -110,7 +116,7 @@ export async function openReportsWithSubjects(limit = 50, me: string | null = nu
 /** A moderator's decision. 'removed' on a post hides it from every feed and room. (post-holds.ts is the only other writer of posts.hidden: a room rule that makes it wait.) */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
-): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' | 'taken' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
   const told = readRuling(ruling); // F5: the rule and the words he will read
   if (!UUID.test(reportId) || !note.trim() || note.length > 300 || ((decision === 'removed' || ruling.warn || ruling.timeoutHours) && !told)) return { ok: false, reason: 'bad_request' };
@@ -126,6 +132,8 @@ export async function decideReport(
       [reportId, decision, moderator.accountId, note.trim()]
     );
     if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
+    if (await takenByOther(moderator.accountId, 'report', reportId, client)) { await client.query('ROLLBACK'); return { ok: false, reason: 'taken' }; } // L839
+    await drop('report', reportId, client);
     const { target_kind: kind, target_ref: ref } = rows[0];
     if (kind === 'member' || kind === 'dm') about = ref;
     // nothing here takes away a private message or a man, so a decision never says it did (F17)

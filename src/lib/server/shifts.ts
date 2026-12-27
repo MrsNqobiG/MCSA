@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { giveAllBack, holding } from './moderation-holds';
 import { decryptField, encryptField } from './crypto';
 
 /** F168 (MD-03, MD-18) — moderators' shifts. OPERATIONAL store. No score, no ranking, and nobody reads another's hours: only who is on now. */
@@ -28,20 +29,22 @@ export async function endShift(me: string, note: string): Promise<{ ok: true } |
   const word = await namesAMan(text); if (word) return { ok: false, reason: 'names_a_man', word };
   const r = await op.query(`UPDATE operational.staff_shifts s SET ended_at = now(), note_enc = $2 WHERE s.account_id = $1 AND ${ON}`, [me, text ? encryptField(text) : null]);
   if (!r.rowCount) { await tidy(me); return { ok: false, reason: 'not_on' }; }
+  await giveAllBack(me); // L839 (MD-18): nothing stays taken after a shift
   await auditEvent(me, 'shift.ended', { note: !!text }); // never the words
   return { ok: true };
 }
 
-export interface ShiftPage { since: string | null; others: string[]; proOnCall: boolean; notes: { by: string; at: string; text: string }[] }
+export interface ShiftPage { since: string | null; others: string[]; proOnCall: boolean; holding: number; notes: { by: string; at: string; text: string }[] }
 export async function shiftNow(me: string): Promise<ShiftPage> {
   const op = getPool('operational');
-  const [mine, others, pro, notes] = await Promise.all([
+  const [mine, others, pro, notes, mineNow] = await Promise.all([
     op.query(`SELECT s.started_at FROM operational.staff_shifts s WHERE s.account_id = $1 AND ${ON}`, [me]),
     op.query(`SELECT a.handle FROM operational.staff_shifts s JOIN operational.accounts a ON a.id = s.account_id WHERE s.account_id <> $1 AND a.role IN ('moderator', 'admin') AND a.deletion_requested_at IS NULL AND ${ON} ORDER BY a.handle LIMIT 50`, [me]),
     op.query(`SELECT 1 FROM operational.on_call o JOIN operational.accounts a ON a.id = o.account_id WHERE o.active AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL LIMIT 1`),
-    op.query(`SELECT a.handle, s.ended_at, s.note_enc FROM operational.staff_shifts s JOIN operational.accounts a ON a.id = s.account_id WHERE s.note_enc IS NOT NULL ORDER BY s.ended_at DESC LIMIT 3`)
+    op.query(`SELECT a.handle, s.ended_at, s.note_enc FROM operational.staff_shifts s JOIN operational.accounts a ON a.id = s.account_id WHERE s.note_enc IS NOT NULL ORDER BY s.ended_at DESC LIMIT 3`),
+    holding(me)
   ]);
-  return { since: mine.rows[0]?.started_at.toISOString() ?? null, others: others.rows.map((r) => r.handle), proOnCall: !!pro.rowCount,
+  return { since: mine.rows[0]?.started_at.toISOString() ?? null, others: others.rows.map((r) => r.handle), proOnCall: !!pro.rowCount, holding: mineNow,
     notes: notes.rows.map((r) => ({ by: r.handle, at: r.ended_at.toISOString(), text: decryptField(r.note_enc) })) };
 }
 /** s23: his own shifts, with his own notes */

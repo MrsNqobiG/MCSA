@@ -5030,7 +5030,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts",
-      "note": "F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no lock while another moderator reads"
+      "note": "F196: let it through or remove it with a rule, a notice and a second look. L839: a moderator can take one, and it is locked for the others. No anger or harm-at-home queue"
     },
     {
       "code": "MD-27",
@@ -5074,7 +5074,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate — tests/e2e/moderate-decisions.spec.ts, tests/tier1/reports.test.ts",
-      "note": "F259: the reason, rally requests, words in review, reports, decisions. AI is off (AI_MODE=off); its button shows only in test mode. No claim lock (needs a migration), no timers (values open), no keyboard shortcuts"
+      "note": "F259: the reason, rally requests, words in review, reports, decisions. AI is off (AI_MODE=off); its button shows only in test mode. L839: one that somebody is reading is locked for the others. No timers (values open), no keyboard shortcuts"
     },
     {
       "code": "MD-08",
@@ -5085,7 +5085,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
-      "note": "F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report"
+      "note": "F169: the post in its thread, the room's rules, earlier decisions. L839: opening it takes it. He decides on the reports page. Not built: member actions (MD-10)"
     },
     {
       "code": "MD-09",
@@ -5261,7 +5261,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
-      "note": "F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued"
+      "note": "F168: the note, on the same page. L839: what he had taken goes back when he ends his shift. An offline note is not queued"
     },
     {
       "code": "N59",

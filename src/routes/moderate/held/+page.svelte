@@ -22,10 +22,15 @@
   {:else}
     {#if data.own}<p class="box">{data.own === 1 ? 'One of your own posts is' : `${data.own} of your own posts are`} waiting too. A different moderator decides.</p>{/if}
     {#if !data.items.length}<p>Nothing is waiting for you.</p>{/if}
+    {#each data.taken as t (t.id)}<p data-taken>Another moderator is reading one. It comes back at the latest {WHEN.format(new Date(t.until))}.</p>{/each}
     {#each data.items as h, i (h.id)}
       <article class="box" data-held={h.kind} aria-labelledby="held-{h.id}">
         <h2 id="held-{h.id}">{h.reply ? 'Reply' : 'Post'} {i + 1}, in {h.room}</h2>
         <p>{h.handle}. Waiting since {WHEN.format(new Date(h.at))}. {WHY[h.kind]}</p>
+        <form method="POST" action="?/{h.until ? 'giveBack' : 'take'}&why={encodeURIComponent(data.why)}">
+          <input type="hidden" name="id" value={h.id} />{#if h.until}<p>You have this one until {WHEN.format(new Date(h.until))}. Nobody else can decide it.</p>{/if}
+          <button class="ghost" aria-label="{h.until ? 'Give it back' : 'Take this one'}: number {i + 1}">{h.until ? 'Give it back' : 'Take this one'}</button>
+        </form>
         {#if h.answers}<h3>The post it answers</h3><p class="words">{h.answers}</p><h3>His reply</h3>{/if}
         <p class="words">{h.words}</p>
         <form method="POST" action="?/decide&why={encodeURIComponent(data.why)}">

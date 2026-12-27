@@ -6,6 +6,7 @@ import dm from '../../../config/dm.v0.json';
 import crews from '../../../config/crews-community.v0.json';
 import followups from '../../../config/booking-followups.v0.json';
 import burst from '../../../config/spam-burst.v0.json';
+import moderation from '../../../config/moderation.v0.json';
 import breaks from '../../../config/expert-breaks.v0.json';
 import type { Setting } from './grootman-settings';
 import { MOST_OPEN } from './ask-expert';
@@ -32,6 +33,7 @@ export const appSettings = (): Setting[] => [
   { name: 'A session request nobody answered shows up here after', state: 'standIn', value: `${followups.unansweredHours} hours`, what: '' },
   { name: 'Answers about a session are shown in groups of', state: 'standIn', value: `${followups.groupOf} men`, what: 'Smaller groups are never shown, so nobody can be picked out.' },
   { name: 'Almost the same post, many times', state: 'standIn', value: `${burst.fewestPosts} posts in ${burst.lookBackHours} hours`, what: 'Moderators see it after this many.' },
+  { name: 'One moderator has a report for', state: 'standIn', value: `${moderation.holdMinutes} minutes`, what: 'After that another one can take it. The moderation lead sets this.' },
   { name: 'Longest staff shift', state: 'standIn', value: `${LONGEST_HOURS} hours`, what: '' },
   { name: 'A staff role counts as not used after', state: 'standIn', value: `${QUIET_DAYS} days`, what: 'It shows on Who has access. Nothing is taken away by itself.' },
   { name: 'Check a professional on the register again after', state: 'standIn', value: `${RECHECK_MONTHS} months`, what: '' },

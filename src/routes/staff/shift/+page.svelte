@@ -45,6 +45,7 @@
       <form method="POST" action="?/end" class="fields">
         <label>A note for the next moderator (if there is something to say)<textarea name="note" rows="4" maxlength={data.most}>{form && 'note' in form ? form.note : ''}</textarea></label>
         <p>What needs an eye, and where. Never a man's name or what he wrote.</p>
+        {#if s.holding}<p>You have {s.holding === 1 ? 'one report or post' : `${s.holding} reports or posts`} open. {s.holding === 1 ? 'It goes' : 'They go'} back to the others when you end your shift.</p>{/if}
         <button>End shift</button>
       </form>
     {/if}

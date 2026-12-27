@@ -30,6 +30,7 @@ const DOWN = 'MCSA could not save that. Open this page again to see if it went t
 const SAY = {
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is your own post, so a different moderator decides. Nothing changed.',
   gone: 'That is not there any more. Somebody else held or decided it, or it was deleted. Nothing changed.', changed: 'He changed his words since you opened this page. Read them again below. Nothing changed.',
+  taken: 'Another moderator is reading this one now. Nothing changed.',
   bad_request: 'To remove them, pick a rule and tick the box. "Another rule" also needs a line to them. Nothing changed.'
 };
 const Post = z.object({ id: z.string().uuid() }), One = z.object({ holdId: z.string().uuid(), seen: z.string().max(60) });
@@ -57,6 +58,6 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { kept, message: SAY.bad_request });
     let r; try { r = await removeBurst(me, p.data.posts, { rule: p.data.rule, toHim: p.data.toHim }); } catch { return fail(503, { kept, message: 'MCSA stopped part of the way. The ones still below are not removed. Open this page again.' }); }
     if (!r.ok) return fail(r.reason === 'forbidden' ? 403 : 400, { kept, message: SAY[r.reason] });
-    return { done: [`Removed: ${posts(r.removed)}. Each man is told why, and can ask for a second look.`, r.changed && `Not removed: ${posts(r.changed)}. The words changed since you read them, so read them again below.`, r.gone && `Already decided or deleted: ${posts(r.gone)}.`].filter(Boolean).join(' ') };
+    return { done: [`Removed: ${posts(r.removed)}. Each man is told why, and can ask for a second look.`, r.changed && `Not removed: ${posts(r.changed)}. The words changed since you read them, so read them again below.`, r.taken && `Not removed: ${posts(r.taken)}. Another moderator is reading ${r.taken === 1 ? 'it' : 'them'} now.`, r.gone && `Already decided or deleted: ${posts(r.gone)}.`].filter(Boolean).join(' ') };
   }
 };

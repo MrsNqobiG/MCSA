@@ -1079,3 +1079,11 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Asked:** should the 47 unsigned suicide and self-harm phrases stay in the crisis word list until a clinician signs?
 - **Answer:** "Keep the longer list that's already in main, still marked as not signed by a clinician. Rewrite PR 115 as one list for the clinician to sign, and correct its description. This is not a yes to merge."
 - **What stays:** the launch gate `clinician-suicide-words` keeps the app closed to real men until a clinician signs.
+
+## 27 Dec — His private pages after his sign-in has ended (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **Asked:** "When a man's 12-hour sign-in runs out, when should the app hide his journal and other private pages?" **Answer: "Only with signal".**
+- **So:** they are hidden once MCSA has really answered that nobody is signed in. A failed, slow or cut-off question never hides anything. With no signal he can still open them.
+- **Nothing is deleted,** and he gets his pages back when he signs in. Help and the numbers always work, whatever this does.
+- **Accepted, as told to the operator:** somebody who switches the phone's data off can open them too, and it hides, it does not lock.
+- Built as F319. This is not a yes to merge. The words on the page are COPY-UNREVIEWED.

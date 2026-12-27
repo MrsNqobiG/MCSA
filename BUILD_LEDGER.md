@@ -8282,6 +8282,16 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit an
 
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
 
+### F319 — His private pages are hidden once his sign-in has ended (27 Dec)
+
+**Limits first:** unfinished: in Firefox the next man still finds what the first man was typing in a page left open (2 of 2); that is F320, on its own branch, and has to come in with this. Tier 1 and the audits were not run. The operator chose "Only with signal", so with no signal, or with the phone's data switched off, whoever holds the phone can still open them. It hides, it does not lock: the key is on the phone. His page can show for the moment until MCSA answers. On a phone where a man's sign-in has ended and he did not log out, another man who isn't signed in can't use these pages either until somebody signs in. "Beside this page" is a new tab: in the app on an iPhone's home screen that may open in place, and then only the journal's own draft is kept (F13); not tried on a phone. Words COPY-UNREVIEWED.
+
+**Before:** a sign-in ends after 12 hours by itself, and nothing was hidden: on main his journal opened for whoever held the phone, with signal and without (seen, 27 Dec).
+
+**Now:** the journal, goals, plans, courses, challenges, look back, patterns and check-in week ask MCSA who is signed in, as they open, when signal returns and when he comes back to them. Only a real "nobody" hides them: "Sign in to see this page", with the help route first and never whose page it is. The page stays as it is behind it: he signs in and it is back, with what he was typing. Another man who signs in never gets it. A man who has never signed in is not asked about, and keeps what he writes. Messages and Home already did this (F31, F32). F310 was not needed.
+
+GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (every page that reads a private store must be on the list, or say why not)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

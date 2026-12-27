@@ -92,6 +92,15 @@ describe('the session lookup failed: that is not "signed out"', () => {
     const { res } = await ask(path as string, { answer: () => Response.json(body, { status: status as number }) });
     expect([res.status, await res.json()]).toEqual([status, body]);
   });
+  it('the help request route may say so itself (F300): its 503 goes out as it is, and the phone keeps the request for either answer', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { classifyAnswer } = await import('../../src/lib/server-answer.js');
+    for (const [reason, status, out] of [['store_unavailable', 503, 'store_unavailable'], ['signed_out', 401, 'busy']] as const) {
+      const { res } = await ask('/api/crisis/tickets', { method: 'POST', origin: 'https://mcsa.test', answer: () => Response.json({ ok: false, helpUrl: '/help', reason }, { status }) });
+      const said = await res.json();
+      expect([res.status, said.reason, said.helpUrl, classifyAnswer(res.status, said)]).toEqual([503, out, '/help', 'retry']);
+    }
+  });
   it('an answer that is not JSON, or says it is and is not, is passed on whole', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     for (const type of ['text/plain', 'application/json']) expect(await (await ask('/api/dm', { answer: () => new Response('words', { status: 409, headers: { 'content-type': type } }) })).res.text()).toBe('words');

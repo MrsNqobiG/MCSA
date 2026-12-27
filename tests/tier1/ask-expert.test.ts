@@ -297,7 +297,8 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
     try {
       const got = await runDetectors({ q: (sql: string, a?: unknown[]) => mon.query(sql, a), now: new Date(at + 1800e3), cfg: monitorCfg, only: ['decrypt_volume'] });
-      expect(got).toMatchObject([{ detector: 'decrypt_volume' }]);
+      // L942: a key-change run started by another test file is told too, as an alert of its own
+      expect(got.filter((a: { summary: { keyRotationRuns?: number } }) => !a.summary.keyRotationRuns)).toMatchObject([{ detector: 'decrypt_volume', summary: { decryptionsInWindow: guard.decryptRate().perWindow } }]);
     } finally { await mon.end(); }
   });
 

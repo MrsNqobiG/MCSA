@@ -5,6 +5,7 @@ import { background } from './shutdown';
 import { runOnce } from './run-once';
 import { pushTo } from './staff-push';
 import { smsTo } from './staff-sms';
+import { LEAD_MAY, leadId } from './clinical-lead';
 
 /**
  * L100 — the Tier-1 alert outbox (Amendment 02 Phase 1 item 4; Master Plan §2.2 #7; pre-mortem A5, the #1 risk).
@@ -32,7 +33,7 @@ import { smsTo } from './staff-sms';
  *     pending alert for them — so an old backlog cannot starve a new request either;
  *   - the immediate tick on a new request is debounced (requestTick).
  * Honest limits: delivery is at-least-once across a crash between sending and the commit; the roster is read from the
- * operational store at each tick; escalation recipients are a placeholder role until people are named.
+ * operational store at each tick; escalation goes to the active admins, and to the clinical lead once one is named (clinical-lead.ts).
  */
 type Step = 'push' | 'sms' | 'escalate' | 'backup' | 'remind';
 // L108: each waiting episode is an alert round — the raise is round 0, every lease return starts the next; a round's
@@ -58,7 +59,7 @@ const fakeSent: Delivery[] = [];
 export const _fakeSent = () => [...fakeSent];
 export const _resetFakeSent = () => { fakeSent.length = 0; };
 export const alertTimings = () => ({ smsAfterSeconds: cfg.smsAfterSeconds, escalateAfterSeconds: cfg.escalateAfterSeconds, remindEverySeconds: cfg.remindEverySeconds });
-/** The role escalation goes to (config; the named clinical lead and operator are OPEN). Exposed for tests. */
+/** The role escalation always goes to, whether or not a clinical lead is named (F302). Exposed for tests. */
 export const escalationRole = () => cfg.escalationRole as string;
 
 /** The sender seam: one message to one person on one channel. True when the push or SMS service accepted it. */
@@ -84,7 +85,9 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
   const roster = (await op.query(
     `SELECT o.account_id, o.is_backup FROM operational.on_call o JOIN operational.accounts a ON a.id = o.account_id
       WHERE o.active AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL`)).rows as { account_id: string; is_backup: boolean }[];
-  const escalation = (await op.query(`SELECT id FROM operational.accounts WHERE role = $1 AND deletion_requested_at IS NULL`, [cfg.escalationRole])).rows.map((r) => r.id as string);
+  // F302: the admins, and the clinical lead when one is named and may be: one query, so a wrong setting changes nothing for the admins,
+  // and a lead who is also an admin is there once
+  const escalation = (await op.query(`SELECT id FROM operational.accounts WHERE (role = $1 AND deletion_requested_at IS NULL) OR (id = $2::uuid AND ${LEAD_MAY})`, [cfg.escalationRole, leadId()])).rows.map((r) => r.id as string);
   const primaries = roster.filter((r) => !r.is_backup).map((r) => r.account_id);
   const backups = roster.filter((r) => r.is_backup).map((r) => r.account_id);
 

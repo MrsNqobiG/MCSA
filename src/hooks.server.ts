@@ -3,6 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
+import { clinicalLead } from '$lib/server/clinical-lead';
 import { sweepLeavers, sweepTimeouts } from './lib/server/triage';
 import { alertWaiting } from './lib/server/worried';
 import { retryPhones } from './lib/server/on-call';
@@ -47,6 +48,8 @@ function initOnce() {
     every(30_000, () => alertWaiting()); // a waiting worry nobody was told of; it never throws
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
+  // F302: said once at the start, never a reason to stop
+  if (storeConfigured('operational')) void clinicalLead().then((l) => { if (l.state === 'broken') log.error('clinical_lead_setting_broken', {}); });
   if (storeConfigured('clinical') && storeConfigured('operational')) {
     every(30_000, () => sweepLeavers().catch(() => { log.error('leaver_sweep_failed', {}); recordFailOpen('sweep_failed'); })); // F293
     every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));

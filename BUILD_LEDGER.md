@@ -8169,6 +8169,25 @@ GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
 On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
 GUARD: `tests/e2e/claim-repeat.spec.ts`
 
+### F302 — The clinical lead is one server setting (27 Dec 2026)
+
+**Limits first.**
+- Nobody is named. `CLINICAL_LEAD_ACCOUNT` is empty in `.env.example`, and who it should be is the operator's to say.
+- It signs nothing. Every threshold, wording and word list stays ⟦CLINICIAN-UNSIGNED⟧ until it is signed through `src/lib/clinical-signature.js`, and the server still refuses to start in enforce mode.
+- The setting is read when the server starts: to change it, restart the server. Whether the account still qualifies is checked at every alert run.
+- The lead must have a phone set up for alerts, like any other staff account. The admin page says when they have none; nothing else chases it.
+- If the server cannot read the staff accounts at all, no alert run can plan anything, for the admins either. That was so before.
+- The new admin and professional wording is ⟦COPY-UNREVIEWED⟧.
+
+The operator asked for this to be "a variable for the app". `src/lib/server/clinical-lead.ts` is the one place that reads it. The value is the account's own id, not a handle: a handle can be taken by somebody else once its account is gone.
+- Empty: an urgent request nobody takes goes to the active admins, exactly as before, and the staff pages that mention the lead say none is named yet.
+- Set to a verified professional or an admin who is not leaving: it goes to that account and to the admins, one message each, also when the lead is an admin or on call.
+- Set to anything else, or to an account that later leaves, loses its approval or its role: the admins are told as always, in the same run. The admin page says that the setting does not work, and the server logs it at the start, without the value.
+- Men never see who it is. Professionals see only whether somebody is named; admins see the handle, never the id.
+
+Checks: 9 database tests, and each of three deliberate breaks (the lead never told; no check that the account qualifies; a wrong value reaching the query) turned at least one red. The 22 alert tests are unchanged and pass.
+GUARD: `tests/tier1/clinical-lead.test.ts`, `tests/unit/clinical-lead-setting.test.ts`, `tests/e2e/clinical-lead.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

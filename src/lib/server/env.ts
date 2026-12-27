@@ -42,6 +42,9 @@ const EnvSchema = z.object({
   // against one database counts together; a test server may scale every auth/write limit up. Production refuses it.
   // Never applies to the help path, which has no limit at all.
   RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional(),
+  // F302: the clinical lead's account id. Any value may start the app: a wrong one is logged and shown to the admins (clinical-lead.ts),
+  // because an alert must never wait on this setting.
+  CLINICAL_LEAD_ACCOUNT: z.string().optional(),
   // SG4: staff alerts. 'push' refuses to start without its keys: an alert that can never leave must not look switched on.
   ALERT_SENDER: z.enum(['none', 'fake', 'push']).optional(),
   VAPID_PUBLIC_KEY: z.string().regex(/^[\w-]{87}$/).optional(),

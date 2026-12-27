@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { leadNamed } from '$lib/server/clinical-lead';
 import { requireStaff } from '$lib/server/authz';
 import { getPool } from '$lib/server/db';
 import { careHeldBy, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
   const held = await careHeldBy(params.id, me.accountId);
   if (!held) throw error(404, 'There are no messages you can open here. You may no longer hold this request.');
-  return { id: params.id, suggest: await morningLine(params.id, me.accountId), quiet: await quiet(params.id, me.accountId), gentle: follow.gentle, ref: randomUUID() as string, saidYes: held.saidYes, deleted: held.him === null };
+  return { id: params.id, suggest: await morningLine(params.id, me.accountId), quiet: await quiet(params.id, me.accountId), gentle: follow.gentle, ref: randomUUID() as string, saidYes: held.saidYes, deleted: held.him === null, leadNamed: await leadNamed() };
 };
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
@@ -53,7 +54,7 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
 
 const DELETED = 'Not sent. He deleted his account, so no message can reach him here.';
 const NOT_SENT = {
-  off: 'Not sent. This is switched off until the clinical lead sets the time.', closed: 'Not sent. He closed this conversation.', he_waits: 'Not sent. He is waiting for your answer.',
+  off: 'Not sent. This is switched off until the clinical lead sets the time.', offNobody: 'Not sent. This is switched off until the clinical lead sets the time. No clinical lead is named yet.', closed: 'Not sent. He closed this conversation.', he_waits: 'Not sent. He is waiting for your answer.',
   already_sent: 'Not sent again. One gentle message is enough: the conversation stays open.', too_soon: 'Not sent. It is too soon.', not_yours: GONE
 };
 
@@ -63,7 +64,7 @@ export const actions: Actions = {
     const me = expert(locals);
     if ((await careHeldBy(params.id, me.accountId))?.him === null) return fail(409, { mine: true, message: DELETED });
     const r = await sendGentle(params.id, me.accountId);
-    return r.ok ? { mine: true, done: 'Sent. The conversation stays open.' } : fail(409, { mine: r.reason !== 'not_yours', message: NOT_SENT[r.reason] });
+    return r.ok ? { mine: true, done: 'Sent. The conversation stays open.' } : fail(409, { mine: r.reason !== 'not_yours', message: NOT_SENT[r.reason === 'off' && !(await leadNamed()) ? 'offNobody' : r.reason] });
   },
   read: async ({ locals, params, request }) => {
     const me = expert(locals);

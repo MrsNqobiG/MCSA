@@ -55,6 +55,14 @@
   {#if data.keptOpen}<p class="adm-lede">{data.keptOpen === 1 ? 'One help request is' : `${data.keptOpen} help requests are`} still open after the man deleted his account. Nobody can reach him here.</p>{/if}
   <p class="adm-lede"><a href="/admin/unreachable" data-sveltekit-reload>Requests nobody can reach</a></p>
 
+  <!-- F302 ⟦COPY-UNREVIEWED⟧ -->
+  <p class="adm-lede" data-clinical-lead={data.lead.state}>
+    {#if data.lead.state === 'none'}No clinical lead is named yet. Urgent requests nobody takes go to the admins.
+    {:else if data.lead.state === 'broken'}<b>The clinical lead setting does not work:</b> it names no verified professional or admin who is still here. Urgent requests nobody takes go to the admins only.
+    {:else if data.lead.state === 'unknown'}The clinical lead setting could not be checked just now. Load the page again.
+    {:else}Clinical lead: {data.lead.handle}. Urgent requests nobody takes go to them and to the admins.{#if !data.lead.phone}{' '}<b>No phone of theirs is set up for alerts yet.</b>{/if} This setting signs nothing.{/if}
+  </p>
+
   <section aria-labelledby="adm-people">
     <h2 id="adm-people" class="adm-lab">People</h2>
     <ul class="adm-rows">

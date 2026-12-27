@@ -29,6 +29,7 @@ export const variables = defineEnvVars({
   AI_PROVIDER: optional,
   ANTHROPIC_API_KEY: optional,
   RATE_LIMIT_MULTIPLIER: optional,
+  CLINICAL_LEAD_ACCOUNT: optional,
   ALERT_SENDER: optional,
   VAPID_PUBLIC_KEY: optional,
   VAPID_PRIVATE_KEY: optional,

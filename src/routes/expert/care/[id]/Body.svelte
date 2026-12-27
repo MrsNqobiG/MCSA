@@ -45,7 +45,7 @@
         <p>One gentle message, always the same words: <q>{data.gentle}</q></p>
         <form method="POST" action="?/gentle"><button class="ghost">Send one gentle message</button></form>
       {:else if data.quiet.sent}<p class="box">The gentle message went {when(data.quiet.sent)}. Don't send another: the conversation stays open, and he can write when he is ready.</p>
-      {:else if data.quiet.why === 'off'}<p class="box">The gentle message is switched off until the clinical lead sets the time.</p>{/if}
+      {:else if data.quiet.why === 'off'}<p class="box">The gentle message is switched off until the clinical lead sets the time.{#if !data.leadNamed}{' '}No clinical lead is named yet.{/if}</p>{/if}
     </section>
   {/if}
   {#if !data.deleted}<details><summary class="back">Numbers you can give him</summary><PlainNumbersBlock heading="Numbers" showCopy={false} /></details>{/if}

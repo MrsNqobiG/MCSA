@@ -5,6 +5,8 @@ import { sessionsWaiting } from '$lib/server/booking-followups';
 import { contactWaiting } from '$lib/server/contact';
 import { goodbyes } from '$lib/server/goodbye';
 import { getPool } from '$lib/server/db';
+import { clinicalLead } from '$lib/server/clinical-lead';
+import { devicesOf } from '$lib/server/staff-push';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
 
 /**
@@ -23,7 +25,9 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const keptOpen = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE owner_gone_at IS NOT NULL AND status <> 'closed'`)).rows[0].n as number;
   const monitor = await decryptMonitor();
 
+  const l = await clinicalLead(); // F302: the handle for the admins only, so a wrong account is seen; never the id
   return {
+    lead: l.state === 'ok' ? { state: l.state, handle: l.handle, phone: await devicesOf(l.id).then((d) => d.some((x) => !x.gone)).catch(() => false) } : { state: l.state },
     pendingExperts,
     keptOpen,
     fundWaiting: await fundWaiting(),

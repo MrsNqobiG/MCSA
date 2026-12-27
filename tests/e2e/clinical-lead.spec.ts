@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { signInAsSyntheticAdmin } from './targets';
+
+/** F302: the admin page says whether a clinical lead is named and whether the setting works. EXPECT_LEAD: the state the server under test was started with (unset = none). */
+const SAYS: Record<string, RegExp> = {
+  none: /^\s*No clinical lead is named yet\. Urgent requests nobody takes go to the admins\.\s*$/,
+  broken: /^\s*The clinical lead setting does not work: .* go to the admins only\.\s*$/
+};
+
+test('the admin page says who urgent requests go to when nobody takes them, at 320 px and with large text', async ({ page }, info) => {
+  test.skip(!process.env.PG_URL_OPERATIONAL, 'NO DATABASE — this test DID NOT RUN');
+  test.skip(!(await signInAsSyntheticAdmin(page)), 'no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const state = process.env.EXPECT_LEAD ?? 'none';
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/admin');
+  const line = page.locator('[data-clinical-lead]');
+  await expect(line).toHaveAttribute('data-clinical-lead', state);
+  await expect(line).toHaveText(SAYS[state]);
+  for (const size of [1, 2]) {
+    await page.evaluate((s) => { document.documentElement.style.setProperty('--access-text', String(s)); document.documentElement.style.fontSize = `${s * 100}%`; }, size);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `text x${size}: no sideways scroll`).toBe(true);
+    if (process.env.SHOTS) { await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/lead-${state}-${size}-${info.project.name}.png` }); }
+  }
+  expect((await new AxeBuilder({ page }).include('[data-clinical-lead]').analyze()).violations.map((v) => v.id)).toEqual([]);
+});

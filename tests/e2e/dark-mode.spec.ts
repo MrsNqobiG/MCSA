@@ -8,7 +8,7 @@ const look = (page: Page, sel: string) => page.locator(sel).first().evaluate((e)
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 320, height: 800 }); await page.addInitScript(() => localStorage.setItem('mcsa.theme.v1', 'dark')); });
 
 test('app screens and standalone pages have the warm light; the check-in has its own night, without that light', async ({ page }) => {
-  for (const [url, sel] of [['/?screen=rooms', '.lk:not(.lk-layer)'], ['/better-man', 'html']]) { // a standalone page: behind its help link too
+  for (const [url, sel] of [['/?screen=rooms', '.lk:not(.lk-layer)'], ['/better-man', '.lk:not(.lk-layer)']]) {
     await page.goto(url);
     const s = await look(page, sel);
     expect(s.light, url).toContain('radial-gradient');

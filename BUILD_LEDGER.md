@@ -8258,7 +8258,7 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/slow-log-out.spec.ts`
 GUARD: `tests/e2e/offline-queue.spec.ts`
 
 ### F297 — A recovery code could be used up without letting him back in (26 Dec 2026)
-**Limits first:** the fault is made on purpose in the test, one lost database answer at a time; how often a real one falls there is not known. If the very end is saved and only its answer is lost, he sees an error although his new passphrase works: a second try with that code says no, and he can sign in with the new passphrase. The same fault is on main.
+**Limits first:** the fault is made on purpose in the test, one lost database answer at a time; how often a real one falls there is not known. If the very end is saved and only its answer is lost, he sees an error although his new passphrase works: a second try with that code says no, and he can sign in with the new passphrase. It is the same where all is saved and only his new sign-in could not be made. The recovery page cannot tell which it was, so after any fault it says to try the new passphrase first, then the code again (⟦COPY-UNREVIEWED⟧). The same fault is on main.
 - FINDING (helper 2, L847 no. 2): the code was marked used first, then the passphrase changed, then his old sign-ins ended, in three separate steps. A fault after the first took the code and left his passphrase as it was. With his last code he was locked out for good. A fault after the second left his old sign-ins alive.
 - **Now:** all three are saved together or not at all. Nothing else changes: a wrong code, a used code and the same code pressed twice at once are answered as before.
 - Red on the old code at the second step, the third and the end; the same code works on the next try now.

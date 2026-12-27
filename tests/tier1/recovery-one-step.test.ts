@@ -45,4 +45,12 @@ describe.skipIf(!HAVE_DB)('back in with a recovery code', () => {
     expect((await Promise.all([go('first passphrase'), go('second passphrase')])).map((r) => r.ok).sort()).toEqual([false, true]);
     expect(await stands(me.accountId)).toEqual({ old: false, codes: 4, sessions: 1 });
   });
+  it.each([['before anything is saved', /SET pass_hash/, true], ['after it is all saved, making his new sign-in', /INSERT INTO operational\.sessions/, false]] as const)('the recovery page, a fault %s: he is told to try the new passphrase first, never that his code is wrong', async (_, step, old) => {
+    const me = await man(), set: string[] = [], { recover } = (await import('../../src/routes/recover/+page.server')).actions;
+    const body = new URLSearchParams({ handle: me.handle, code: me.code, passphrase: 'a new passphrase' });
+    const failed = failOnce(step), got = await recover({ request: new Request('http://x.test/recover', { method: 'POST', body }), cookies: { set: (n: string) => set.push(n) } } as never) as { status: number; data: { message: string; handle: string } };
+    expect(failed()).toBe(1); expect(got.status).toBe(503); expect(got.data.handle).toBe(me.handle); expect(set, 'he is not signed in').toEqual([]);
+    expect(got.data.message).toContain('Try signing in with your new passphrase'); expect(got.data.message).not.toContain('do not match');
+    expect(await stands(me.accountId)).toEqual({ old, codes: old ? 5 : 4, sessions: old ? 1 : 0 });
+  });
 });

@@ -127,6 +127,17 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
       expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('The fault is on our side, not yours')]);
     }
     vi.restoreAllMocks();
+    // a real wrong code still counts: six, then five minutes' wait
+    const other = await verifiedExpert(), second = mfa.beginEnrolment(other.handle);
+    expect((await mfa.confirmEnrolment(other.accountId, second.secret, await generate({ secret: second.secret }))).ok).toBe(true);
+    const his = mfa.sealPending('sign-in', { accountId: other.accountId, handle: other.handle }), wrong = new FormData(); wrong.set('code', '1234567');
+    const go = () => (actions.default as unknown as (x: unknown) => Promise<{ status: number; data?: { message: string } }>)({ request: new Request('http://x/mfa', { method: 'POST', body: wrong }), cookies: { get: () => his, set: () => {}, delete: () => {} } });
+    expect(await go(), 'seven digits: told to enter six, and it costs no try').toMatchObject({ status: 400, data: { message: expect.stringContaining('Enter the 6-digit code') } });
+    wrong.set('code', String((Number(await generate({ secret: second.secret })) + 1) % 1e6).padStart(6, '0').replace(/^.../, '$& ')); // typed with a space, as apps show it
+    const allowed = 6 * Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1); // test runs widen every limit
+    const statuses: number[] = []; for (let i = 0; i <= allowed; i++) statuses.push((await go()).status);
+    expect((await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [other.accountId])).rows[0].n, 'each was a real try').toBe(allowed);
+    expect(statuses).toEqual([...Array(allowed).fill(400), 429]);
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rows;
     expect(ev).toEqual(Array(8).fill({ meta: { phase: 'unreadable' } }));
   });

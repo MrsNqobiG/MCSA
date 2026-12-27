@@ -78,8 +78,8 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
   it('L942: a number that can\'t be opened: he is told, nothing is counted or shown as a read, and it is on record', async () => {
     const e = await pendingExpert(), m = mod();
     await owner.query(`UPDATE operational.expert_profiles SET registration_number_enc = $2 WHERE account_id = $1`, [e, randomBytes(60)]);
-    expect(await ex.revealRegistration(m, e, 'checking (synthetic)')).toEqual({ ok: false, reason: 'unreadable' });
-    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1`, [m.accountId])).rows).toEqual([{ event_type: 'registration.not_opened', meta: { accountId: e, reason: 'checking (synthetic)' } }]);
+    expect(await ex.revealRegistration(m, e, 'checking (synthetic)'.padEnd(300, '.'))).toEqual({ ok: false, reason: 'unreadable' });
+    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1`, [m.accountId])).rows).toEqual([{ event_type: 'registration.not_opened', meta: { accountId: e, reason: 'checking (synthetic)'.padEnd(200, '.') } }]);
     expect((await access.accessLogFor(e)).filter((l) => l.what === 'expert_registration')).toEqual([]);
     const { actions } = await import('../../src/routes/verify/+page.server'), body = new FormData(); body.set('accountId', e); body.set('why', 'x');
     const r = await (actions.reveal as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/verify', { method: 'POST', body }), locals: { session: { id: 's', ...m, handle: 'm', expertStatus: null, mfaEnrolled: true } } });
@@ -92,7 +92,7 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
     expect(await ex.revealRegistration({ accountId: randomUUID(), role: 'expert' }, e, 'x')).toEqual({ ok: false, reason: 'forbidden' });
     expect(await ex.revealRegistration(mod(), e, '  ')).toEqual({ ok: false, reason: 'reason_required' });
     expect(await ex.revealRegistration(mod(), randomUUID(), 'x')).toEqual({ ok: false, reason: 'not_found' });
-    expect(await ex.revealRegistration(mod(), 'not-a-uuid', 'x')).toEqual({ ok: false, reason: 'not_found' });
+    for (const id of ['not-a-uuid', `${e}x`, `x${e}`]) expect(await ex.revealRegistration(mod(), id, 'x')).toEqual({ ok: false, reason: 'not_found' });
   });
 
   it('reveals count in the same per-account rate as help-request reads: past it the verifier is held', async () => {

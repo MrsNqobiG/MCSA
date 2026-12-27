@@ -37,7 +37,7 @@ export const actions: Actions = {
     if (await limited(`mfa-enrol:${locals.session.accountId}`, 8, 10 * 60 * 1000)) return fail(429, { message: 'Too many tries. Wait ten minutes.' });
     const form = await request.formData();
     const code = String(form.get('code') ?? '').trim().slice(0, 12);
-    if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code your app shows for MCSA.' });
+    if (!/^\d{6}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code your app shows for MCSA.' });
     const res = await confirmEnrolment(locals.session.accountId, p.secret, code);
     if (!res.ok) return fail(400, { message: 'That code did not match. Check the key was copied exactly, wait for the next code, and try again.' });
     cookies.delete('mcsa_mfa_enrol', { path: '/mfa' });

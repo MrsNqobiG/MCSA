@@ -87,6 +87,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     } finally { guard.says = null; }
     expect(await events(), 'he did not get the words').toBe(before + 1);
     expect([await count('clinical.decrypt') - reads, await count('clinical.not_opened')], 'no read counted against him, and it is on record').toEqual([0, 1]);
+    expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'clinical.not_opened'`, [expert])).rows[0].meta).toEqual({ ticketId: ticket, reason: 'synthetic check' });
     expect(vi.mocked(console.error).mock.calls.flat().join(), 'and it is in the log').toContain('"ticket_words_unreadable"');
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: metrics.snapshotAndReset(), only: ['background_failures'] } as never);

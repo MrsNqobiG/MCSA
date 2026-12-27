@@ -1,0 +1,71 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createCipheriv, randomBytes } from 'node:crypto';
+
+/** L942: is a key missing, or is another key under its id? The answer pages somebody, so each number of good and bad values is tried. Keys here are synthetic. */
+const K1 = 'ab'.repeat(32), K2 = 'cd'.repeat(32), OTHER = 'ef'.repeat(32), ROW = '00000000-0000-4000-8000-00000000000a';
+type Kept = { purpose: string; v: Buffer };
+let kept: Kept[] = [], columns: readonly { purpose: string; table: string; column: string }[] = [];
+const load = async (env: Record<string, string>) => {
+  vi.resetModules();
+  vi.doMock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', ...env } }));
+  vi.doMock('../../src/lib/server/db', () => ({ getPool: () => ({ query: async (sql: string) => {
+    const c = columns.find((x) => sql.includes(x.table) && sql.includes(x.column + ')'))!, his = kept.filter((k) => k.purpose === c.purpose);
+    const idOf = (b: Buffer) => (b.subarray(0, 4).toString('latin1') === 'MCS2' ? b[4] : 0);
+    return sql.includes('DISTINCT') ? { rows: [...new Set(his.map((k) => idOf(k.v)))].map((id) => ({ id })) } : { rows: his.map((k) => ({ id: idOf(k.v), ref: ROW.toUpperCase(), v: k.v })) };
+  } }) }));
+  const tool = await import('../../src/lib/server/field-reseal'), crypto = await import('../../src/lib/server/crypto');
+  columns = tool.COLUMNS;
+  return { tool, crypto };
+};
+const RING = { CLINICAL_FIELD_KEY: K1, FIELD_KEYS: `1:${K1},2:${K2}`, FIELD_ACTIVE_KEY_ID: '2' };
+const v1 = (key: string) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), iv), ct = Buffer.concat([c.update('synthetic'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); };
+const STAFF = ['auth.totp_secret', 'staff.alert.device', 'staff.alert.phone', 'expert.registration'] as const;
+const NONE = { missing: [], wrong: [], oldFormat: false };
+
+describe('is every key right?', () => {
+  beforeEach(() => { kept = []; });
+  const good = (c: { seal: (p: never, r: string, t: string) => Buffer }, purpose: string) => ({ purpose, v: c.seal(purpose as never, ROW, 'synthetic') });
+  const bad = (purpose: string, id = 2) => ({ purpose, v: Buffer.concat([Buffer.from('MCS2'), Buffer.from([id]), randomBytes(60)]) });
+
+  it('nothing stored, or every value opens: nothing is wrong', async () => {
+    const { tool, crypto } = await load(RING);
+    expect(await tool.keyProblems()).toEqual(NONE);
+    kept = STAFF.map((p) => good(crypto, p));
+    expect(await tool.keyProblems()).toEqual(NONE);
+  });
+  it.each(STAFF)('%s that does not open under a key held here: that key looks wrong', async (purpose) => {
+    const { tool } = await load(RING);
+    kept = [bad(purpose)];
+    expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [2] });
+  });
+  it('a man\'s own words are never opened to test a key', async () => {
+    const { tool } = await load(RING);
+    kept = [bad('crisis.ticket.content'), bad('clinical.checkin.mood'), bad('care.message.content')];
+    expect(await tool.keyProblems()).toEqual(NONE);
+  });
+  it('one damaged value among more good ones is not a wrong key; as many bad as good is one to look at', async () => {
+    const { tool, crypto } = await load(RING);
+    const two = [good(crypto, 'auth.totp_secret'), good(crypto, 'staff.alert.phone')];
+    kept = [...two, bad('staff.alert.device')];
+    expect(await tool.keyProblems()).toEqual(NONE);
+    kept = [...two, bad('staff.alert.device'), bad('expert.registration')];
+    expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [2] });
+  });
+  it('keys that are not here are named, lowest first, and are missing, not wrong', async () => {
+    const { tool } = await load(RING);
+    kept = [bad('staff.alert.phone', 200), bad('crisis.ticket.content', 30), bad('auth.totp_secret', 4)];
+    expect(await tool.keyProblems()).toEqual({ ...NONE, missing: [4, 30, 200] });
+  });
+  it('values from before key ids: fine under the right first key, key 1 looks wrong under another, unreadable when that format is off', async () => {
+    kept = [{ purpose: 'auth.totp_secret', v: v1(K1) }];
+    expect(await (await load(RING)).tool.keyProblems()).toEqual(NONE);
+    expect(await (await load({ CLINICAL_FIELD_KEY: OTHER })).tool.keyProblems()).toEqual({ ...NONE, wrong: [1] });
+    expect(await (await load({ ...RING, ALLOW_LEGACY_FIELD_FORMAT: 'false' })).tool.keyProblems()).toEqual({ ...NONE, oldFormat: true });
+    expect([(await load(RING)).crypto.readsOldFormat(), (await load({ ...RING, ALLOW_LEGACY_FIELD_FORMAT: 'false' })).crypto.readsOldFormat()]).toEqual([true, false]);
+  });
+  it('two wrong keys are both named, lowest first', async () => {
+    const { tool } = await load({ ...RING, FIELD_KEYS: `1:${K1},2:${K2},10:${OTHER}` });
+    kept = [bad('staff.alert.device', 10), bad('staff.alert.phone', 2)];
+    expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [2, 10] });
+  });
+});

@@ -201,6 +201,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     const kept = (await ask.myQuestions(m.id)).find((x) => x.id === q)!.answer!;
     expect(await ask.answerQuestion({ id: q, expertId: p.id, text: kept })).toEqual({ ok: true });
     expect(await ask.answerQuestion({ id: q, expertId: p.id, text: 'third' })).toEqual({ ok: false, reason: 'answered' });
+    expect(await ask.answerQuestion({ id: q, expertId: p.id, text: '  ' })).toEqual({ ok: false, reason: 'empty' });
     expect(await ask.withdrawQuestion(m.id, q)).toBe(false); // answered: it stays
     expect(await ask.withdrawQuestion(m.id, q2)).toBe(true);
     expect(await ask.answerQuestion({ id: q2, expertId: p2.id, text: 'late' })).toEqual({ ok: false, reason: 'not_yours' });

@@ -238,6 +238,21 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     }
   });
 
+  it('a value that does not open is counted as damaged only when it names a key this server holds', async () => {
+    const who = await join();
+    await op.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages) VALUES ($1, 'GP', '6–10', ARRAY['English']) ON CONFLICT DO NOTHING`, [who]);
+    const count = async (v: Buffer | null) => {
+      await op.query(`UPDATE operational.expert_profiles SET registration_number_enc = $2 WHERE account_id = $1`, [who, v]);
+      const c = (await reseal.resealAll({ ...why, apply: false } as typeof why))['expert.registration'];
+      return [c.unreadable, c.damaged];
+    };
+    const head = (magic: string, key: number, length: number) => Buffer.concat([Buffer.from(magic), Buffer.from([key]), randomBytes(length - 5)]);
+    const [u, d] = await count(null);
+    for (const [what, v, damaged] of [['the shortest a value can be', head('MCS2', 1, 33), 1], ['longer', head('MCS2', 1, 80), 1], ['too short to be one', head('MCS2', 1, 32), 0], ['a key that is not here', head('MCS2', 99, 80), 0], ['not in this format', head('XXXX', 1, 80), 0]] as const)
+      expect(await count(v), what).toEqual([u + 1, d + damaged]);
+    await count(null);
+  });
+
   it('an expert question under an old key: the database refuses any change to it, so it is counted as kept, never written, and the run does not fail', async () => {
     const id2 = randomUUID();
     await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', $4)`, [id2, randomUUID(), randomUUID(), crypto.seal('expert.question.content', id2, 'SYNTH question')]);
@@ -407,7 +422,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect((await auditSince(last)).map((e) => e.event_type), 'it says so, and it is so').toEqual(['field.reseal_started', 'field.reseal']);
       expect(ran.out).toContain('applied; start and end are in the audit log');
       expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
-      const left = reseal.verdict(await reseal.resealAll(why), false); // other suites leave damaged values on purpose
+      const left = reseal.verdict(await reseal.resealAll(why), false, reseal.readsOldFormat()); // other suites leave damaged values on purpose
       const after = await run([...named, '--check']);
       expect([after.code, ran.code]).toEqual([left.code, left.code]);
       expect(after.out.trim().split('\n').at(-1)).toBe(left.line);

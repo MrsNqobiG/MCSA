@@ -84,6 +84,12 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     const m = (await op.query(`SELECT mentorship_id AS id FROM operational.goal_shares WHERE id = $1`, [a.shareId])).rows[0].id;
     await op.query(`UPDATE operational.goal_shares SET title_enc = $2 WHERE id = $1`, [b.shareId, bad()]);
     for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.map((x) => x.title).sort()).toEqual([LOST(), 'SYNTH good']);
+    await op.query(`UPDATE operational.goal_shares SET step_enc = $2, tweak_enc = $2 WHERE id = $1`, [b.shareId, bad()]);
+    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === b.shareId)).toMatchObject({ step: LOST(), tweak: LOST() });
+    await op.query(`UPDATE operational.goal_shares SET tweak_enc = $2 WHERE id = $1`, [a.shareId, crypto.seal('grootman.goal.tweak', a.shareId, 'SYNTH tip')]);
+    for (const list of [await gm.mySharedGoals(man), await gm.sharedForGrootman(brother), (await gm.menteeShares(brother, m))!.shares]) expect(list.find((x) => x.shareId === a.shareId), 'the good one, all of it').toMatchObject({ title: 'SYNTH good', step: 's', tweak: 'SYNTH tip' });
+    await op.query(`UPDATE operational.goal_shares SET tweak_enc = NULL WHERE id = $1`, [a.shareId]);
+    await op.query(`UPDATE operational.goal_shares SET tweak_enc = NULL WHERE id = $1`, [b.shareId]);
     expect(await gm.shareGoal(man, { title: 'SYNTH good', step: 's', daysShowedUp: 1, consented: true }), 'the same one is still found').toEqual(a);
     expect((await gm.shareGoal(man, { title: 'SYNTH third', step: 's', daysShowedUp: 1, consented: true })).ok).toBe(true);
     for (const enc of ['title_enc', 'step_enc']) {

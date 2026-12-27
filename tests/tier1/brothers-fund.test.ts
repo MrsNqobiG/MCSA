@@ -120,6 +120,29 @@ describe.skipIf(!HAVE_DB)("F15: the brother's fund", async () => {
     expect((await f.fundDesk({ accountId: admin.id, role: 'admin' })).balance).toBe(40);
   });
 
+  it('the money is written down once for each entry, all of it can be given, and his file says what is known so far', async () => {
+    await empty();
+    const a = await man(), b = await man(), admin = await man(), ref = randomUUID();
+    await crewOf(a, b);
+    const logged = async (t: string) => (await owner.query(`SELECT meta AS payload FROM audit.log WHERE actor = $1 AND event_type = $2`, [admin.id, t])).rows.map((r) => r.payload);
+    for (let i = 0; i < 2; i++) expect(await f.enterMoney(admin.id, 40, ref)).toEqual({ ok: true, balance: 40 });
+    expect(await logged('fund.money')).toEqual([{ rand: 40 }]);
+    expect((await f.fundDesk({ accountId: admin.id, role: 'admin' })).entries).toEqual([{ rand: 40, at: expect.stringMatching(/^\d{4}-.*Z$/) }]);
+    await f.askFund(a.id, { what: 'ticket', note: '' });
+    await f.askFund(a.id, { ...ask, brother: b.handle });
+    expect(await f.fundExport(a.id)).toEqual([
+      { for: 'you', what: 'ticket', note: null, askedAt: expect.any(Date), outcome: null, answer: null },
+      { for: b.handle, what: 'ticket', note: 'Payday is far.', askedAt: expect.any(Date), staffHaveLooked: false }
+    ]);
+    expect(await f.fundExport(b.id), 'nothing about a request nobody has said yes to').toEqual([]);
+    const named = (await f.fundDesk({ accountId: admin.id, role: 'admin' })).requests.find((r) => r.from === a.handle && r.named)!;
+    expect(await f.decideFund(admin.id, named.id, { outcome: 'declined', answer: '' }), 'a no to a named man needs no words').toEqual({ ok: true });
+    expect((await f.fundExport(a.id))[1]).toMatchObject({ staffHaveLooked: true });
+    const own = (await f.myFund(a.id)).asks[0].id!;
+    expect(await f.decideFund(admin.id, own, { outcome: 'funded', rand: 40, answer: 'Yes.' }), 'the whole balance can be given').toEqual({ ok: true });
+    expect((await f.fundDesk({ accountId: admin.id, role: 'admin' })).balance).toBe(0);
+  });
+
   it('the man who named him deletes his account: the yes stays with the man it is for, with nothing of the other man left', async () => {
     await empty();
     const a = await man(), b = await man(), admin = await man();

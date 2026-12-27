@@ -116,6 +116,14 @@ describe('MCS2 format (Tier 1)', () => {
     expect(readByHand(fresh, KEY_B, 'clinical.checkin.mood', ROW)).toBe('okay');
   });
 
+  it('a half sign-in token opens only under the key in use now: an old key, kept for stored words, can not make one', async () => {
+    const old = (await load(ring)).seal('auth.mfa_pending', ROW, 'synthetic token');
+    const now = await load({ ...ring, FIELD_ACTIVE_KEY_ID: '2' });
+    expect(() => now.open('auth.mfa_pending', ROW, old)).toThrow('field could not be opened');
+    expect(now.open('auth.mfa_pending', ROW, now.seal('auth.mfa_pending', ROW, 'synthetic token'))).toBe('synthetic token');
+    expect((await load(ring)).open('auth.mfa_pending', ROW, old), 'the token was a good one').toBe('synthetic token');
+  });
+
   it('a key id that is not in the ring does not open', async () => {
     const before = await load({ ...ring, FIELD_ACTIVE_KEY_ID: '2' });
     const old = before.seal('clinical.checkin.mood', ROW, 'okay');

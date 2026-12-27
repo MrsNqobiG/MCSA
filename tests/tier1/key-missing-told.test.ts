@@ -38,6 +38,14 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     vi.advanceTimersByTime(MINUTES); expect(keys.keyProblems, 'all is right: it asks no more').toHaveBeenCalledTimes(3);
     expect(r.said()).toContain('field_keys_not_right'); expect(r.said().replace(/"(at|time|ts)":"[^"]*"/g, '')).not.toMatch(/7[789]/);
   });
+  it('two faults at the same time never cancel each other out', async () => {
+    const r = await start({ ...FINE, missing: [77], wrong: [79] }, { ...FINE, missing: [77], oldFormat: true }, { ...FINE, wrong: [79], oldFormat: true }, FINE);
+    for (const [n, says] of [[2, { keysMissing: 1, keysWrong: 1 }], [3, { keysMissing: 1, oldFormatUnreadable: 1 }], [4, { keysWrong: 1, oldFormatUnreadable: 1 }]] as const) {
+      expect(await r.seen()).toEqual([['field_keys', says]]);
+      await r.later(n);
+    }
+    expect(await r.seen()).toEqual([]);
+  });
   it('every key is there: nothing is said', async () => {
     const r = await start(FINE);
     expect([await r.seen(), r.said()]).toEqual([[], '']);

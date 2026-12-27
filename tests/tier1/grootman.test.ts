@@ -70,7 +70,11 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
     const con = (await op.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'grootman_share' ORDER BY id`, [man.id])).rows;
     expect(con.at(-1)?.granted).toBe(true);
     // co-sign
+    const au = new pg.Pool({ connectionString: process.env.PG_URL_OWNER, max: 1 });
+    const logged = async () => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = 'goal.cosigned'`, [groot.id])).rows[0].n;
     expect(await gm.coSign(groot.id, (r as { shareId: string }).shareId)).toBe(true);
+    expect([await gm.coSign(groot.id, (r as { shareId: string }).shareId), await logged()], 'once is once').toEqual([false, 1]);
+    await au.end();
     expect((await gm.sharedForGrootman(groot.id))[0].cosignedAt).not.toBeNull();
     // suggest one line, encrypted
     expect(await gm.suggestTweak(groot.id, (r as { shareId: string }).shareId, 'Try the weekend too')).toBe(true);

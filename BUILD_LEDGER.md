@@ -8311,6 +8311,18 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
+### F321 — On a completely full phone the name cookie outlived a log-out (28 Dec 2026)
+
+**Limits first:** seen only with a phone made to refuse every write in a test; how often that happens to men is not known. A phone that can't write anything down and is closed half-way through a log-out still can't know that it owes one.
+
+**DEFECT (in main, by the same lines; shown here, not run on main):** a log-out writes down what it owes and then takes away the name cookie. Where the writing fails, the cookie stayed, up to 30 days. Found while joining F304 with batch 2: since batch 2 every new session leaves that cookie, so the phone took the log-out for a sign-in that had merely ended, and his kept help request stayed.
+
+**Now:** the cookie goes first, whether or not anything can be written down.
+
+**Also, F304 with batch 2:** a phone that keeps neither marker nor list, but still has the name cookie, now knows that his sign-in merely ended: his help request stays and goes once when he signs in. Before, it was taken away. Without that cookie it still goes, with the same words.
+
+GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

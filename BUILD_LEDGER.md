@@ -9283,3 +9283,12 @@ GUARD: `tests/tier1/notice-once.test.ts`
 - The deletion page says it to professionals before they confirm. New wording ⟦COPY-UNREVIEWED⟧.
 - **JOIN with `gemini/second-step-faults` (F293):** both change `requestDeletion()` and `LeavePanel.svelte`. Tried locally: git stops in both. Keep their `RETURNING role` line, then this line (`endSessionsWith`), then theirs that hands back help requests; keep both paragraphs on the page. The joined code was not run.
 GUARD: `tests/tier1/notice-once.test.ts`, `tests/e2e/leaving.spec.ts`
+
+## L851 — the power-cut note's "numbers with no signal" test really runs in WebKit (27 Dec 2026)
+**Limits first:** test only; no app code changed. WebKit here is Playwright's, not a real iPhone.
+- DEFECT: "with no signal, the help link in the power-cut note opens the numbers" skipped itself in both WebKit projects, which have the service worker off, so it was never shown there and CI's skip check would have failed the run (1 of 75).
+- FINDING: letting the worker in was not enough. The test cut the signal with the browser tool's own switch, under which WebKit completes no navigation at all (`tests/e2e/signal.ts`): 6 of 6 failed, and that said nothing about the app.
+- **FIX:** the man's phone goes through `signal.ts` and really loses its connection; the admin's page keeps its own, so the power cut is still taken off afterwards. No check was taken away.
+- **Shown:** one at a time, both tests in the file 5 times each in Chromium, Firefox, WebKit and mobile Safari: 40 passed, none skipped.
+- Side by side, copies of the file fail now and then (2 of 24): each adds and removes a cut in the same province. CI runs the file once per browser, each on its own server.
+GUARD: `tests/e2e/power-cut-note.spec.ts`, `scripts/audit/e2e-skips.mjs`

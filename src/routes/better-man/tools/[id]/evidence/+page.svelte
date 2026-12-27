@@ -3,19 +3,14 @@
      and levels are the spec's own (config/better-man-tools.v0.json); the spec says each figure must be checked against its
      source before public use; the wording is CLINICIAN-UNSIGNED. Source links: http/https only, rel="noopener noreferrer". -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/ReadAloud.svelte';
   import { BETTER_MAN_TOOLS, toolById, toolHref, isSafeSourceUrl } from '$lib/better-man-tools.js';
 
   const tool = $derived(toolById(page.params.id));
   const from = $derived(page.url.searchParams.get('from') === 'heavy' ? '?from=heavy' : '');
-  function readAloud() {
-    if (tool) speakLines([tool.name, tool.how, `Evidence: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine], loadAccess(), { lang: 'en', userContent: false });
-  }
-  onDestroy(() => stopSpeaking());
 </script>
 
 <svelte:head><title>Evidence and source · Tools</title></svelte:head>
@@ -44,7 +39,7 @@
       <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
       <p class="meta">No clinician has signed off these steps or this evidence yet.</p>
     </section>
-    <button type="button" class="lk-btn ghost wide" onclick={readAloud}>Read aloud</button>
+    <ReadAloud lines={[tool.name, tool.how, `Evidence: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine]} label="Read aloud"/>
     <a class="lk-btn wide" href={toolHref(tool) + from}>Open the tool</a>
     <p class="links"><a href="/better-man/tools">All tools</a></p>
   {/if}

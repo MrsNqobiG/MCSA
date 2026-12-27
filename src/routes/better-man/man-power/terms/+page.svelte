@@ -3,23 +3,13 @@
      until set) → wording version and date. Wording UNSIGNED; CPA s35 is a lawyer question (MCSA_CANONICAL_DECISIONS.md).
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import ReadAloud from '$lib/ReadAloud.svelte';
   import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
 
   const copy = BETTER_MAN_MORE.manPowerTerms;
-  let speaking = $state(false);
-
-  function readAloud() {
-    speaking = speakLines([copy.title, copy.lead, ...copy.clauses, copy.runBy], loadAccess(), { lang: 'en', userContent: false }).ok;
-  }
-  function stopRead() {
-    stopSpeaking();
-    speaking = false;
-  }
-  onDestroy(() => stopSpeaking());
+  const lines = [copy.title, copy.lead, ...copy.clauses, copy.runBy];
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -29,11 +19,7 @@
 <main class="terms lk-open" data-screen-code="BM-24">
   <h1>{copy.title}</h1>
   <p class="lede">{copy.lead}</p>
-  {#if speaking}
-    <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop reading</button>
-  {:else}
-    <button type="button" class="lk-btn ghost wide" onclick={readAloud}>Read the terms aloud</button>
-  {/if}
+  <ReadAloud {lines} label="Read the terms aloud"/>
   <section class="panel">
     <ol>
       {#each copy.clauses as c (c)}<li>{c}</li>{/each}

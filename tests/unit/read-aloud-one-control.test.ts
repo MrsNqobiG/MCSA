@@ -1,0 +1,15 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+/** G85: five pages each had their own copy of the read-aloud code, which ignored the voice and speed he had picked. */
+describe('G85: read-aloud goes through the one place that knows his voice and speed', () => {
+  it('only that place, the settings page and the help numbers page (Crisis builder) touch the phone\'s voice', () => {
+    const own = fs.globSync('src/**/*.{svelte,ts,js}').filter((f) => /SpeechSynthesisUtterance|speechSynthesis\s*\.\s*(speak|cancel)/.test(fs.readFileSync(f, 'utf8'))).sort();
+    expect(own).toEqual(['src/lib/access-prefs.js', 'src/routes/help/numbers/+page.svelte']);
+  });
+  it('the control reads only the app\'s own words: a man\'s words need a voice that stays on the phone', () => {
+    const uses = fs.globSync('src/routes/**/*.svelte').filter((f) => fs.readFileSync(f, 'utf8').includes('ReadAloud.svelte'));
+    expect(uses.length).toBe(11);
+    for (const f of uses) expect(f).not.toMatch(/journal|messages|posts|majita|firesides|crews|care/);
+  });
+});

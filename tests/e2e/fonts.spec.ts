@@ -9,7 +9,7 @@ const SYSTEM = /^system-ui/;
 
 test('Home: DM Sans body, Cormorant Garamond title, and the font files really load from the app', async ({ page }) => {
   const fonts: string[] = [];
-  page.on('response', (r) => { if (r.url().includes('/fonts/')) fonts.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  page.on('response', (r) => { if (r.request().resourceType() === 'font' || r.url().includes('/fonts/')) fonts.push(`${r.status()} ${r.url()}`); });
   await page.goto('/?screen=home');
   await page.evaluate(() => document.fonts.ready);
   expect(await family(page, '.phone')).toMatch(/^DM Sans,/);
@@ -18,7 +18,11 @@ test('Home: DM Sans body, Cormorant Garamond title, and the font files really lo
   await page.evaluate(() => document.fonts.ready);
   expect(await family(page, '[data-screen-label="A1 Role fork"] [role="heading"][aria-level="1"]')).toMatch(/^Cormorant Garamond,/);
   expect(await page.evaluate(() => document.fonts.check('28px "Cormorant Garamond"'))).toBe(true);
-  for (const f of fonts) expect(f, 'served by the app').toMatch(/^200 \/fonts\//);
+  // 304 = the browser asked whether the font it holds has changed, and it has not: the built server answers so, vite preview does not. That is fine
+  // only beside the whole file, so each typeface must have come whole (200) at least once. The full address counts: a font from another host is not ours.
+  const own = new URL(page.url()).origin + '/fonts/';
+  for (const face of ['dm-sans', 'cormorant-garamond']) expect(fonts.some((f) => f.startsWith(`200 ${own}${face}`)), `${face} came whole from the app: ${fonts.join(', ') || 'no font was asked for'}`).toBe(true);
+  for (const f of fonts) expect(f.startsWith(`200 ${own}`) || f.startsWith(`304 ${own}`), `served by the app: ${f}`).toBe(true);
 });
 
 test('help (A8) and crisis (A7) keep the phone\'s own fonts, headings included', async ({ page }) => {

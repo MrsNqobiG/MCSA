@@ -20,7 +20,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     const res = await go(); await go();
     await vi.waitFor(() => expect(keys.missingKeys).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
-    return { status: res.status, asked: keys.missingKeys.mock.calls.length, counted: (metrics.snapshotAndReset() as unknown as { failOpen: Record<string, number> }).failOpen.field_key_missing ?? 0, said: said.join('\n') };
+    return { status: res.status, asked: keys.missingKeys.mock.calls.length, counted: (metrics.snapshotAndReset() as unknown as { failOpen: Record<string, number> }).failOpen.field_key_missing ?? 0, said: said.filter((l) => l.includes('field_key')).map((l) => l.replace(/\d{4}-\d\d-\d\dT[^"]*/g, '')).join('\n') }; // the time could hold any number
   };
   it('it is counted for the monitor and logged once, with no key id; the page still opens', async () => {
     const r = await start(async () => [77]);

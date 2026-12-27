@@ -119,7 +119,7 @@ for (const reached of [false, true]) test(`a phone that keeps neither marker, li
   }
 });
 
-const keepsNothing = (context: BrowserContext, all: boolean) => context.addInitScript(([keys, every]) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if ((every && this === localStorage) || keys.includes(key)) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, [[MARK, 'mcsa.whose.v1'], all] as const);
+const keepsNothing = (context: BrowserContext, all: boolean) => context.addInitScript(([keys, every]) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if ((every && this === localStorage) || keys.includes(key)) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, [[MARK, 'mcsa.whose.v1'], all] as [string[], boolean]);
 const kept = async (page: Page, context: BrowserContext, all = false) => {
   await keepsNothing(context, all); const handle = await join(page);
   await context.route(TICKETS, (r) => r.abort());

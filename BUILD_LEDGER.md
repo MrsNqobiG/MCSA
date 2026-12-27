@@ -9034,3 +9034,14 @@ GUARD: `tests/unit/first-visit-notes.test.ts` (reads the built files of the firs
 - **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
 - No assertion changed. Both files as they stand, ten times over: 80 of 80.
 GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`
+
+## L819 — The database itself ends what runs too long (26 Dec 2026)
+**Limits first:** the two numbers are a recommendation the operator asked for (17 Dec), not measured on a real load. A background job killed at 2 minutes starts again at its next turn; alerts it had already sent by then would be sent again. The first build of this (aad9444) is lost; this one is new.
+- **DEFECT:** the app stopped *waiting* for a statement after 8 seconds, but the database went on with it, so a request that had answered "failed" could still write later, even after a man's data was deleted. An open transaction doing nothing had no limit at all.
+- **Now:** on every connection the app opens, the attempt counter's included, the database ends a statement at 8 seconds and an open transaction doing nothing at 15. Migrations and tools use their own connections and keep no limit.
+- **Room given:** a background job may hold its lock for 2 minutes while it works on another store or waits for the push service.
+- **DEFECT:** the admin's chain check was meant to have 2 minutes, but the app stopped waiting at 8 seconds. The monitor's own walk of the same chain also had 8 seconds; past that size the whole monitor round, and every alert after it, would have failed. Both now get the full 2 minutes.
+- **DEFECT (review of this entry):** when the chain really was broken, the monitor walked it a second time for the evidence pack, still under 8 seconds. With a long log that ended the round and took the tamper alert with it. The first walk's answer is now used, so there is one walk.
+- **The walk has its own round.** It runs after every other alert has been saved, under its own lock (`monitor-chain`). Before, all alerts were saved together at the end, so each one could wait 2 minutes for the walk, or be lost with it.
+- **Locks checked:** no other job waits for the monitor's lock or uses its connection, and the walk itself takes no lock. A walking connection is busy, not idle, so the 2-minute idle limit does not apply to it.
+- GUARD: `tests/tier1/db-server-timeouts.test.ts`

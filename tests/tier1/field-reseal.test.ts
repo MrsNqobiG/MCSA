@@ -311,7 +311,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
   });
 
-  it('what the counts allow (source check: pure)', () => {
+  it('what the counts allow, in words and as an exit code', () => {
     const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, ...o } }) as never;
     const says = (o: object, applied: boolean) => { const v = reseal.verdict(c(o), applied); return [v.code, v.line]; };
     for (const applied of [true, false]) {

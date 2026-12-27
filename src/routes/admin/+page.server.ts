@@ -6,6 +6,7 @@ import { contactWaiting } from '$lib/server/contact';
 import { goodbyes } from '$lib/server/goodbye';
 import { getPool } from '$lib/server/db';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
+import { stuckView } from '$lib/server/stuck-alerts';
 
 /**
  * L432 — Admin home (new). One place for the admin to reach the tools that already work. Counts and states only,
@@ -23,6 +24,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 
   return {
     pendingExperts,
+    stuck: await stuckView().catch(() => null), // L951: null = could not be read, and the page says so
     fundWaiting: await fundWaiting(),
     contactWaiting: await contactWaiting(),
     goodbyes: (await goodbyes()).length,

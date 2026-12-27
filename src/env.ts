@@ -30,6 +30,8 @@ export const variables = defineEnvVars({
   ANTHROPIC_API_KEY: optional,
   RATE_LIMIT_MULTIPLIER: optional,
   ALERT_SENDER: optional,
+  STUCK_ALERT_MAIN: optional,
+  STUCK_ALERT_BACKUP: optional,
   VAPID_PUBLIC_KEY: optional,
   VAPID_PRIVATE_KEY: optional,
   VAPID_SUBJECT: optional,

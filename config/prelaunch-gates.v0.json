@@ -153,6 +153,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
+    },
+    {
+      "id": "stuck-alert-people",
+      "title": "A main and a backup person named for alerts about a request stuck on a phone, each with a phone that took a test alert",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "config/stuck-alerts.v0.json", "quote": "Two people must be named before launch: a main and a backup person." }
     }
   ]
 }

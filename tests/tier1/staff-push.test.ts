@@ -93,6 +93,12 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     expect(raw).not.toContain('googleapis'); // the address is stored encrypted
   });
 
+  it('L951: each kind waits in its own place at the push service, so one never takes the place of another', async () => {
+    const id = await expert(); await add(id);
+    for (const kind of [undefined, 'reply', 'watch'] as const) expect(await push.pushTo(id, 'SYNTH', kind)).toBe(true);
+    expect(calls.map((c) => Object.entries(c.init.headers).find(([k]) => k.toLowerCase() === 'topic')?.[1])).toEqual(['staff-alert', 'staff-reply', 'staff-watch']);
+  });
+
   it('sent, shown and opened are separate facts, each only for the newest alert, and only by its own token', async () => {
     const id = await expert();
     await add(id);

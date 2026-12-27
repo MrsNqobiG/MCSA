@@ -148,6 +148,13 @@ const DETECTORS = {
     const oldestBucket = stuck.reduce((/** @type {string} */ o, s) => (rank(s.ageBucket) > rank(o) ? s.ageBucket : o), stuck[0].ageBucket);
     return { stuck, oldestBucket, windowSeconds: c.windowSeconds };
   },
+  // L951: a phone said that a request had waited a day. Its own incident, which stays open until a person writes down what stops it.
+  async help_waited_a_day({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM analytics.events
+        WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = $3 AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`, [now, c.windowSeconds, c.ageBucket]);
+    return rows[0].n >= c.threshold ? { n: rows[0].n, windowSeconds: c.windowSeconds } : null;
+  },
   async audit_chain_broken({ q }) {
     const { rows } = await q('SELECT monitor.audit_chain_broken_at() AS broken');
     return rows[0].broken === null ? null : { chainIntact: false }; // the entry id is deliberately not emitted

@@ -8,8 +8,8 @@ import { deviceClassOf } from './device-class.js';
  * content-free beacon (event, bucket, device class: no handle, no ref, no time). Each kept item says each bucket once
  * while this page is open, so a flush on every 'online' never becomes a stream (CLAUDE.md §9); opening the app again may
  * say it again. While something is kept, one timer on the phone wakes this at the next age step. No network until then.
- * The server's help_queue_stuck detector opens an incident on the monitor. It calls or messages nobody: a person sees it
- * only by looking at the monitor. A beacon we did not take is said again at a later call. It also speaks for a phone whose
+ * The server's help_queue_stuck detector opens an incident on the monitor, and from half an hour on, or with three at once,
+ * the admins' phones are rung (server/stuck-alerts.ts). A beacon we did not take is said again at a later call. It also speaks for a phone whose
  * sign-in has ended: that request cannot go until he signs in, so it is the likeliest one to be stuck.
  * Best-effort, never awaited on the help path: its failure changes nothing on his screen or in what is sent.
  */

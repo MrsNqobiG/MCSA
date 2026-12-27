@@ -15,6 +15,7 @@ import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
+import { stuckTick } from './lib/server/stuck-alerts';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
@@ -80,6 +81,7 @@ function initOnce() {
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
   // metadata-only credential. It never touches a ticket.
   if (storeConfigured('monitor')) {
+    every(monitorTickSeconds * 1000, () => stuckTick().catch(() => { log.error('stuck_alert_failed', {}); recordFailOpen('monitor_tick_failed'); })); // L951
     every(monitorTickSeconds * 1000, () => monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); }));
   }
   initialised = true;

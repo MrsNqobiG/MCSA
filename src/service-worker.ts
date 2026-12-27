@@ -274,7 +274,7 @@ const receipt = (t: unknown, what: 'shown' | 'opened') =>
 self.addEventListener('push', (event) => {
   let d: StaffAlert = {};
   try { d = (event.data?.json() as StaffAlert | null) ?? {}; } catch { /* unreadable: still show a line, as browsers require */ }
-  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' ? 'mcsa-staff-reply' : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
+  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: `mcsa-staff-${d.k === 'reply' || d.k === 'watch' ? d.k : 'alert'}`, renotify: true, requireInteraction: true, data: { t: d.t } };
   event.waitUntil(self.registration.showNotification('MCSA', options as NotificationOptions).then(() => receipt(d.t, 'shown')));
 });
 self.addEventListener('notificationclick', (event) => {

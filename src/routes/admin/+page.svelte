@@ -4,6 +4,7 @@
   // Each row links to a tool that already works; the live numbers are real, the rest are honest links. Three list
   // states are not needed here (a fixed set of tools), but every row says what it is and where it goes.
   import HelpLink from '$lib/HelpLink.svelte';
+  import StuckPhones from '$lib/StuckPhones.svelte';
   let { data } = $props();
 
   const safety = $derived([
@@ -36,6 +37,8 @@
   <p class="adm-eyebrow">Admin</p>
   <h1 class="adm-h1">The house tonight</h1>
   <p class="adm-lede">Everything here is counts and states, never a man's words.</p>
+
+  <StuckPhones view={data.stuck} />
 
   <section aria-labelledby="adm-safety">
     <h2 id="adm-safety" class="adm-lab">Safety and trust</h2>

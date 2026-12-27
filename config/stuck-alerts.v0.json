@@ -1,0 +1,17 @@
+{
+  "_note": "L951. A request for a person that is still kept on a man's phone, unsent: when the people running MCSA are told by phone. Operator, 27 Dec 2026, asked 'Shall we build the stuck-request alerts so they ring admins' phones from 30 minutes, day and night?': 'Yes, build it' (relayed by the supervisor session). Fixed numbers, changed only by a person: nothing learns them. A phone with no signal can't report until it is back.",
+  "status": "CLINICIAN-UNSIGNED: every time and count below.",
+  "steps": {
+    "30m": { "buckets": ["30m"], "text": "MCSA: {n} waiting 30 minutes or longer. Open the monitoring page." },
+    "2h": { "buckets": ["2h", "1d"], "text": "MCSA: {n} waiting 2 hours or longer. Open the monitoring page." },
+    "many": { "buckets": ["5m", "30m", "2h", "1d"], "text": "MCSA: {n} waiting at the same time. Open the monitoring page." }
+  },
+  "textStatus": "COPY-UNREVIEWED. A count and an age step. No name, no reason, and it never says that somebody asked for help.",
+  "manyAtOnce": 3,
+  "atOnceSeconds": 1800,
+  "againMinutes": 30,
+  "againStatus": "The same kind of alert rings again only for a new report, and at most this often: the report comes from a page that needs no sign-in, so without a limit anybody could keep the admins' phones ringing.",
+  "retryMinutes": 2,
+  "retryStatus": "While no phone took the alert it is tried again this often, for as long as it takes.",
+  "people": "Two people must be named before launch: a main and a backup person. They are named by their handles in the settings STUCK_ALERT_MAIN and STUCK_ALERT_BACKUP, never in a file. Until both are active admins, every admin is told."
+}

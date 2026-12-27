@@ -9,6 +9,7 @@
   ],
   "routes": [
     "/",
+    "/help/write",
     "/access",
     "/tools",
     "/tools/[id]",

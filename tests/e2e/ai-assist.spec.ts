@@ -54,9 +54,9 @@ test('a moderator asks for an AI suggestion on a reported demo post; it is label
     await mod.goto('/moderate?why=e2e%20ai%20assistant%20test');
 
     // the demo post: ask, and the answer is labelled as AI; nothing is decided for him
-    const item = mod.locator('article.item', { hasText: demo.body.slice(0, 40) }).first();
+    const item = mod.locator('article.item', { hasText: demo.body }).first();
     await item.locator('[data-ai-suggest]').click();
-    const again = mod.locator('article.item', { hasText: demo.body.slice(0, 40) }).first();
+    const again = mod.locator('article.item', { hasText: demo.body }).first();
     await expect(again.locator('.ai')).toContainText('AI suggestion — check it. You decide.');
     await expect(again.locator('.ai')).toContainText('TEST PROVIDER, not a model');
     await expect(again.locator('.ai')).toContainText('It would remove the post');

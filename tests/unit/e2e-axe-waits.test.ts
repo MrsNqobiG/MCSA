@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 
-// main's in-page patch (L761) and the test of that patch use the plain check on purpose
-const PLAIN = ['tests/e2e/axe-in-page.spec.ts', 'tests/e2e/axe-in-page.ts'];
+// main's in-page patch (L761) and the tests of that patch use the plain check on purpose
+const PLAIN = ['tests/e2e/axe-in-page.spec.ts', 'tests/e2e/axe-in-page.ts', 'tests/e2e/axe-waits.spec.ts'];
 
 /** G66: an axe check that skips the wait measures a button half-way through its fade and fails at random on mobile Safari. */
 describe('G66: axe checks', () => {

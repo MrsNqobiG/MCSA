@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { connect, createServer, type Socket } from 'node:net';
 import pg from 'pg';
+import { BASE } from './base';
 import { NUMBERS } from './lines';
 import { submitForm } from './targets';
 
@@ -152,28 +154,33 @@ test('left on the phone from before: nothing says what it is until he has signed
   await expect.poll(() => kept(page)).toBe(0);
 });
 
-test('F318: he taps a number while his request is on its way: MCSA has it at once, he reads the truth, and it is one request', async ({ page }) => {
+test('F318: he taps a number while his request is on its way: MCSA has it at once, he reads the truth, and it is one request', async ({ browser }) => {
   test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
-  await atHelp(page);
-  let tries = 0; const refs = new Set<string>();
-  await page.route('**' + TICKET, async (r) => {
-    if (r.request().method() !== 'POST') return r.fallback();
-    refs.add(JSON.parse(r.request().postData()!).clientRef);
-    if (++tries === 1) await new Promise((f) => setTimeout(f, 1500)); // a slow line
-    await r.continue().catch(() => {});
+  // a slow line outside the browser: what the phone sends takes 1.5 seconds, and is lost if the phone hangs up meanwhile. (Holding the request
+  // back with page.route loses it in WebKit at such a tap, whatever the app does: measured.)
+  let slow = false; const open = new Set<Socket>();
+  const line = createServer((phone) => {
+    const mcsa = connect(Number(new URL(BASE).port), 'localhost'); let up = true;
+    for (const s of [phone, mcsa]) { open.add(s); s.on('error', () => {}); }
+    phone.on('close', () => { up = false; mcsa.destroy(); }); mcsa.on('close', () => phone.destroy());
+    phone.on('data', (d) => { if (slow) setTimeout(() => { if (up) mcsa.write(d); }, 1500); else mcsa.write(d); }); mcsa.on('data', (d) => phone.write(d));
   });
-  // Safari's page hears nothing more of a request after such a tap, and the test tool with it: MCSA's own list is asked
+  await new Promise<void>((ok) => { line.listen(0, 'localhost', () => ok()); });
+  const context = await browser.newContext({ baseURL: `https://localhost:${(line.address() as { port: number }).port}`, ignoreHTTPSErrors: true, serviceWorkers: 'block' });
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
-  const has = async () => (await db.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE client_ref = ANY($1::uuid[])', [[...refs]])).rows[0].n;
   try {
+    const page = await context.newPage(), handle = await atHelp(page);
+    const has = async () => (await db.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets t JOIN operational.accounts a ON a.id = t.raised_by WHERE a.handle = $1', [handle])).rows[0].n;
+    await page.waitForLoadState('networkidle'); slow = true;
     await page.locator(BUTTON).click(); await page.waitForTimeout(400);
+    expect(await has(), 'still on its way').toBe(0);
     await page.locator('main a[href^="tel:"]').first().evaluate((a: HTMLAnchorElement) => a.click()); // never held back for this
-    await expect.poll(has, { timeout: 3500, message: 'MCSA has it before the next try, 5 seconds after the first' }).toBe(1);
-    expect(tries).toBe(1);
+    await expect.poll(has, { timeout: 3000, message: 'MCSA has it before the next try, 4 seconds or more after the first' }).toBe(1);
+    slow = false;
     await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 12_000 });
-    expect([refs.size, await has()], 'one request, however often it was tried').toEqual([1, 1]);
     await expect.poll(() => kept(page)).toBe(0);
-  } finally { await db.end(); }
+    expect(await has(), 'one request, however often it was tried').toBe(1);
+  } finally { await context.close(); await db.end(); for (const s of open) s.destroy(); line.close(); }
 });
 
 test('F317: signal comes back while an earlier try is still failing: his kept request is tried again at once, and goes once', async ({ page }) => {

@@ -8282,6 +8282,16 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit an
 
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
 
+### F318 — "I'm not safe", then a tap on a number: Safari cut his request off (27 Dec)
+
+**Limits first:** measured in WebKit, Safari's engine, on a computer. Whether an iPhone sends it while he is on the call is for a person with a phone (`docs/accessibility/real-phone-offline-plan.md`, A9). A browser that doesn't know `keepalive` does as before: the next try, about five seconds later.
+
+**DEFECT (in main):** he asks for a person and then calls a number at once, as the page tells him to. WebKit cuts off whatever is on its way at such a tap, so MCSA didn't have his request until the next try, about five seconds later; on an iPhone the page may be asleep behind the call by then. On a small page with a slow line (3 tries each) WebKit lost it 3 of 3. Leaving the page lost it in all three engines.
+
+**Now:** his request is sent so that it outlives the tap and the page (`keepalive`), also when it goes from what the phone kept. 3 of 3 arrived. The call is never held back for it. Safari then never tells the page what came of it, so after a tap on a number the page asks again five seconds later, beside the first; MCSA keeps one request however often it comes, and he reads "Sent" only on MCSA's word.
+
+GUARD: `tests/e2e/signed-out-help.spec.ts` ("F318": a slow line outside the browser; red in WebKit without the change)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

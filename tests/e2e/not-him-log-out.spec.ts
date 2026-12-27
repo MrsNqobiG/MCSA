@@ -106,3 +106,19 @@ test('every page is closed as the write lands: the next page opened clears it be
   await context.unroute(TICKETS); const sent: string[] = []; later.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) sent.push(r.url()); });
   await later.goto('/?screen=home'); await goneForGood(later); expect(sent).toEqual([]);
 });
+
+test('F289: the queue is sending the first copy when he says "I\'m not him": its answer does not end the marked one, nor is it the last word', async ({ page, context }) => {
+  await join(page, name()); let signal = false, let_go = () => {}, taken = () => {}; const go = new Promise<void>((ok) => { let_go = ok; }), sending = new Promise<void>((ok) => { taken = ok; }), marked: unknown[] = [];
+  // the queue's own copy (queuedBy) gets through to MCSA and its answer is late; this page's own tries (pageHandle) have no signal yet
+  await context.route(TICKETS, async (r) => {
+    const b = r.request().postDataJSON();
+    if (b.queuedBy && !b.notHim) { const answer = await r.fetch(); expect((await answer.json()).ok).toBe(true); taken(); await go; return r.fulfill({ response: answer }); }
+    if (!signal) return r.abort(); if (b.notHim) marked.push(b); return r.fallback();
+  });
+  await open(page, '/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(status(page)).toContainText('not sent yet');
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await sending;
+  await page.locator('[data-action="notHim"]').click(); await expect(status(page)).toContainText('not sent yet'); await page.waitForTimeout(500);
+  let_go(); await page.waitForTimeout(1000); await expect(status(page), 'the first copy\'s answer is not about him').not.toContainText('Sent to the on-call team');
+  signal = true; await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(status(page)).toContainText('without your name'); expect(marked.length).toBeGreaterThan(0); await expect.poll(() => waiting(page)).toBe(0);
+});

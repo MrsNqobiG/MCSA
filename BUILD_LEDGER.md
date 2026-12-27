@@ -8515,6 +8515,16 @@ Nine new id columns and six tables from the crisis branches were on neither list
 - The download test failed when run alone on a new database, because no rooms were there yet. It makes them now.
 GUARD: `tests/tier1/deletion-covers.test.ts`, `tests/tier1/export-complete.test.ts`
 
+### F313 — Going back to an older version of the app no longer opens an account whose deletion has begun (27 Dec 2026)
+**Limits first:**
+- An older version doesn't know the mark `purge_started_at`. It still finishes the deletion itself, by the day he asked; it may wait until his open request is closed, because that was its rule.
+- His own data is not brought back: what was erased stays erased.
+- An account marked by a server that ran F294 without this fix gets its ways in removed at the next run of the deletion job on this version. Going back within those minutes would miss it.
+
+**DEFECT:** once a deletion has begun, part of his records is gone and nobody may sign in to the account (operator, 8 Dec: "Refuse sign-in"). Only this version's code said so. After a step back to an older one, his passphrase, a recovery code, a passkey or an open session would have let somebody in to the half-erased account, and he could have "kept" it.
+**FIX (`rights.ts`):** in the same step as the mark, his sessions, recovery codes, passkeys and code secret are deleted, and his passphrase is replaced by the hash of words nobody has. From that step nothing could be taken back anyway. No migration; nothing to run by hand when going back.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

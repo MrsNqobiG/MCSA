@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import argon2 from 'argon2';
 import { netExport } from './net';
 import { practiceOf } from './practice';
 import { accessLogFor } from './access-log';
@@ -291,12 +292,16 @@ async function purgeOnce(now: Date, settleMinutes: number): Promise<{ purged: st
   const due = (await pool.query(`SELECT id FROM operational.accounts WHERE deletion_requested_at <= $1 ORDER BY deletion_requested_at, id`, [cutoff])).rows as { id: string }[];
   const purged: string[] = [];
   const why = new Set<string>();
-  let failed = 0;
+  let failed = 0, noWords: string | undefined; // a hash of words nobody has: it can still be checked, so a sign-in that fails looks and takes the same
   for (const { id } of due) {
     try {
       // waits for a man who is keeping his account at this moment, and then leaves him alone
-      const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2
-        RETURNING purge_started_at <= now() - make_interval(mins => $3) AS settled`, [id, cutoff, settleMinutes]);
+      // F313: with it go all his ways in, so an older version of the app, which does not know the mark, lets nobody in either. It can't be taken back from here
+      const begun = await pool.query(`WITH shut AS (UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()), pass_hash = $4, mfa_totp_enc = NULL
+          WHERE id = $1 AND deletion_requested_at <= $2 RETURNING id, purge_started_at <= now() - make_interval(mins => $3) AS settled),
+        s AS (DELETE FROM operational.sessions WHERE account_id IN (SELECT id FROM shut)), r AS (DELETE FROM operational.recovery_codes WHERE account_id IN (SELECT id FROM shut)),
+        k AS (DELETE FROM operational.webauthn_credentials WHERE account_id IN (SELECT id FROM shut)), c AS (DELETE FROM operational.webauthn_challenges WHERE account_id IN (SELECT id FROM shut))
+        SELECT settled FROM shut`, [id, cutoff, settleMinutes, noWords ??= await argon2.hash(randomBytes(32), { type: argon2.argon2id })]);
       if (!begun.rows[0]?.settled) continue;
       await purgeClinical(id); // first: a disk that refuses never keeps his health records
       // F231: his papers go before his account row, the only thing that knows where they are. If the disk refuses, his closed account stays and the next run tries again

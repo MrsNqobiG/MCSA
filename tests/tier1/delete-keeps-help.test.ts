@@ -348,6 +348,27 @@ describe.skipIf(!HAVE_DB)('deleting an account with a help request open', () => 
       expect((await rights.purgeDueDeletions(new Date(), mins)).purged).toContain(a);
       expect(await row(late)).toMatchObject({ raised_by: null, status: 'broadcast', owner_gone_at: expect.any(Date) });
     });
+    it('F313: from then on nothing is left to sign in with, so an older version of the app, which does not know the mark, lets nobody in either; the wait starts once', async () => {
+      const handle = 'K_' + randomBytes(5).toString('hex'), mins = rights.purgeSettleMinutes(), other = await him();
+      const r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed');
+      const a = r.accountId, ways = ['sessions', 'recovery_codes', 'webauthn_credentials', 'webauthn_challenges'];
+      for (const who of [a, other]) {
+        await own.query(`INSERT INTO operational.webauthn_credentials (id, account_id, public_key, counter) VALUES ($1, $2, '\\x00', 0)`, [randomUUID(), who]);
+        await own.query(`INSERT INTO operational.webauthn_challenges (account_id, purpose, challenge) VALUES ($1, 'register', 'synthetic')`, [who]);
+        await own.query(`UPDATE operational.accounts SET mfa_totp_enc = '\\x00' WHERE id = $1`, [who]);
+      }
+      const left = async (who: string) => { const n: Record<string, number> = {}; for (const t of ways) n[t] = Number((await own.query(`SELECT count(*) FROM operational.${t} WHERE account_id = $1`, [who])).rows[0].count); return n; };
+      const acc = async (who: string) => (await own.query(`SELECT pass_hash, mfa_totp_enc, purge_started_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [who])).rows[0];
+      const before = await left(other); for (const t of ways) expect((await left(a))[t], t).toBeGreaterThan(0);
+      await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '60 days' WHERE id = $1`, [a]);
+      expect((await rights.purgeDueDeletions(new Date(), mins)).purged).not.toContain(a);
+      expect(await left(a)).toEqual({ sessions: 0, recovery_codes: 0, webauthn_credentials: 0, webauthn_challenges: 0 });
+      const argon2 = (await import('argon2')).default, shut = await acc(a);
+      expect(await argon2.verify(shut.pass_hash, 'correct horse battery'), 'a hash that can be checked, of words nobody has').toBe(false);
+      expect(shut.mfa_totp_enc).toBeNull(); expect(shut.deletion_requested_at, 'an older version finishes it by this').not.toBeNull();
+      await rights.purgeDueDeletions(new Date(), mins); expect((await acc(a)).purge_started_at).toEqual(shut.purge_started_at);
+      expect(await left(other), 'nobody else loses anything').toEqual(before); expect((await acc(other)).mfa_totp_enc).not.toBeNull();
+    });
     it('F294: what his pages say stays true while the account is settling: no page says it is already deleted', async () => {
       const { readFileSync } = await import('node:fs'), page = readFileSync('src/routes/settings/keep-account/+page.svelte', 'utf8');
       expect(page).toContain('It will be deleted after <b>'); expect(page).toContain('can go at any time now'); expect(page).toContain('We had started deleting it just before you pressed');

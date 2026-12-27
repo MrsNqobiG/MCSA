@@ -8524,3 +8524,10 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 - **A test was changed:** `dm.spec.ts` F20 ("goes only as the man who wrote it") failed 4 of 40 in Firefox at its look into the store ("Execution context was destroyed"). There the phone still has the last man written down when another man opens Messages, so the page starts again as the new man's, on purpose, and the look fell in the middle of that. It now waits until the phone has the new man written down and the page is done loading, and it checks that the page really opens again once at most (40 of 40 in Firefox, once each time). Every other line is as it was.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### G130 — S1 joined on the final log-out fix: what clashed, and how PR 108 fits (27 Dec 2026, a local trial)
+- **Limits first:** a rehearsal on `4b681bb8`, not a merge. Chromium only.
+- PR 108 and PR 138 both changed how the phone knows whose things it may keep. PR 138's way stays: an answer from before a log-out is dropped and asked again. PR 108's temporary marker (`phone-mark.ts` and its unit test) is therefore gone. What stays of it: once the answer is good his name is known at once, so what he reports, blocks or mutes next is kept without waiting.
+- A man who is signed in on a phone that has no note of it: his answer is used at once, and asked once more in the background under a marker.
+- **TEST CHANGED ON PURPOSE:** "logged out in another tab while Home is still asking" now lets the server say "nobody" the second time, as it would. Home then shows nothing of his and keeps nothing.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/shared-phone.spec.ts`, `tests/unit/safety-kept-early.test.ts`

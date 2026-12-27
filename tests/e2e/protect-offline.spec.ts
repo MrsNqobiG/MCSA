@@ -210,16 +210,14 @@ test('G94: the phone is logged out in another tab while Home is still asking who
   await signup(page, me);
   await page.route('**/api/dm/receipts', (r) => r.abort());
   let answer = () => {}; const held = new Promise<void>((ok) => { answer = ok; });
-  let asked = false; await page.route('**/api/me', async (r) => { const got = await r.fetch(); asked = true; await held; await r.fulfill({ response: got }); });
-  await page.goto('/?screen=home'); await expect.poll(() => asked).toBe(true);
+  let asked = 0; await page.route('**/api/me', async (r) => { if (++asked > 1) return r.fulfill({ json: { signedIn: false } }); const got = await r.fetch(); await held; await r.fulfill({ response: got }); }); // asked again after the log-out, MCSA says nobody
+  await page.goto('/?screen=home'); await expect.poll(() => asked).toBe(1);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mcsa.journal.mark.v1', 'made for the next man'); }); // what the log-out and the next sign-in leave
-  answer();
-  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
-  await expect(post).toBeVisible();
-  await page.route('**/api/**', (r) => r.abort());
-  await post.getByRole('button', { name: 'Report', exact: true }).click();
-  await page.getByRole('button', { name: 'Send report' }).click();
-  await expect(page.locator('[data-host-screen="report"]')).toContainText("we can't say if it was sent");
+  answer(); await expect.poll(() => asked).toBeGreaterThan(1);
+  await expect(page.locator('[data-screen-label="A4 Home feed"] .post').first()).toBeVisible(); // signed out, Home shows its samples
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words })).toHaveCount(0); // the late answer opened nothing as him
+  expect(await page.evaluate(async () => [(await indexedDB.databases()).map((d) => d.name).filter((n) => n === 'mcsa-messages'), localStorage.getItem('mcsa.journal.mark.v1')])).toEqual([[], 'made for the next man']);
 });
 
 test('G94: a phone nobody is signed in on keeps no mark of any kind, not even while the server is slow or gone', async ({ page }) => {

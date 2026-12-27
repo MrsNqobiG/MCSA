@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test, expect, type Page } from '@playwright/test';
 
 /** G98: "Sign in first" is said only to a man the server has said is signed out. While the answer is late his press waits for it;

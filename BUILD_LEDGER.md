@@ -8397,28 +8397,6 @@ GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all th
 - **Not touched:** the help button, the help pages, the crisis card, the check-in and everything on their path.
 - GUARD: `tests/unit/icon-names.test.ts`
 
-### G79 — A brighter, warmer dark mode (25 Dec 2026)
-- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
-- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
-- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
-- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
-- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
-- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
-- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
-GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`
-
-### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
-- **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
-- **SEEN:** Chromium on PR 74 (`dcbe4c99`): 2 of 1,439 failed, `recovered-batch-2.spec.ts:116` (ON-03, "none" and "partly"), 2.277 px against a limit of 2.
-- **CAUSE:** the test took the button's place before the press and again while it was held down. The press itself moves it 1.55 px (the comment said under 1), so half a pixel was left. The page is steady: at the test's width the link moves 0.00 px in all five states.
-- **FIX:** the test takes the press out of the sum. Same limit of 2 px; the largest move in 25 runs is now 0.16. With the old fault put back (the list missing until the check ends) all five still fail, by about 1,330 px.
-GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way when the check ends")
-### G124 — An avatar change needs three yes votes in 7 days, not five (26 Dec 2026)
-- **Limits first:** words on two demo pages, the tracker note and the decisions file. No request or vote exists on the server, and the pages still say so.
-- **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
-- **FIX:** "Do-over" and "Do-over vote" now say three.
-GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
-
 ### G103 — Five more demo pages: a live talk, a recorded talk, sharing a story, session messages, research codes (26 Dec 2026)
 - **Limits first:** these are demos. Nothing plays, nothing is sent or kept, no consent is recorded, and the content is made up. Not tried on a real phone. The words are COPY-UNREVIEWED; those on sharing a story ("Leave out how anyone was hurt") are also CLINICIAN-UNSIGNED.
 - `/demo/live-talk` (BM-17), `/demo/recorded-talk` (BM-18), `/demo/share-story` (BM-43), `/demo/session-messages` (MS-23) and `/admin/demo/research-codes` (RS-06). The story page has no box to type a story in: nobody would read it.

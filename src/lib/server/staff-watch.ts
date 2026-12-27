@@ -13,7 +13,7 @@ const LOOK = 'It marks it for an admin to look at. Nothing happens to you by its
 
 /** `on` names the config entries each line stands for */
 export const ABOUT_YOU: (Watch & { on: string[] })[] = [
-  { on: ['decrypt_volume'], name: 'Many private things opened', reads: 'How many help requests, questions and shared details were opened, by whom, and when. Never what was in them.',
+  { on: ['decrypt_volume'], name: 'Many private things opened', reads: 'How many help requests, questions, shared details and facts for an outside report were opened, and how many men were looked up by name, by whom, and when. Never what was in them.',
     when: `One person opens more than ${d.decrypt_volume.hardCeilingPerActor} in ${mins(d.decrypt_volume.windowSeconds)}, or everybody together opens more than ${d.decrypt_volume.hardCeiling}, or far more than is usual.`,
     then: `Over ${d.decrypt_volume.hardCeilingPerActor} in ${mins(d.decrypt_volume.windowSeconds)}, your reading of help requests stops by itself until a different admin has looked and written why it may start again. Taking tickets does not stop.` },
   { on: ['justification_clustering'], name: 'The same reason every time', reads: 'If the reasons typed for opening something are the same or different. A scrambled form is compared, never the words.',

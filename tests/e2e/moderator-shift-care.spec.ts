@@ -12,9 +12,13 @@ const clean = async (page: Page) => {
 const NO_DB = 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN';
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 320, height: 640 }); test.skip(!process.env.PG_URL_OWNER || !(await signInAsDemoModerator(page)), NO_DB); });
 
-test('N58: he takes ten, a colleague has the queue, he comes back, says how he was and clears it', async ({ page }) => {
-  test.setTimeout(90_000); const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), h = 'mc_' + randomBytes(4).toString('hex'); await db.connect();
+test('N58: he takes ten, a colleague has the queue, he comes back, says how he was and clears it', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000); const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), h = 'mc_' + randomBytes(4).toString('hex'), me = 'mm_' + randomBytes(4).toString('hex'); await db.connect();
+  // a moderator of his own: the demo one is shared, and another file ending his shift, or his break here, would reach into the other's test
+  const page = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 320, height: 640 } })).newPage();
   try {
+    expect((await page.request.post('/api/auth/signup', { headers: { origin: baseURL! }, data: { handle: me, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBe(true);
+    await db.query(`UPDATE operational.accounts SET role = 'moderator', mfa_totp_enc = 'x' WHERE handle = $1`, [me]);
     await page.goto('/staff/shift'); if (await page.getByRole('button', { name: 'Start shift' }).isVisible()) await page.getByRole('button', { name: 'Start shift' }).click();
     await expect(page.getByText('You are on since')).toBeVisible(); await expect(page.getByRole('heading', { name: 'How it is for you' })).toBeVisible(); await clean(page);
     await db.query(`WITH a AS (INSERT INTO operational.accounts (handle, role, pass_hash, mfa_totp_enc) VALUES ($1, 'moderator', 'x', 'x') RETURNING id) INSERT INTO operational.staff_shifts (account_id) SELECT id FROM a`, [h]);
@@ -26,7 +30,7 @@ test('N58: he takes ten, a colleague has the queue, he comes back, says how he w
     await page.goto('/staff/shift/care'); await page.getByLabel('That was heavy').check(); await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Thank you for saying.')).toBeVisible(); await expect(page.locator('main')).toContainText("You don't have to carry it alone."); await clean(page);
     await page.getByRole('button', { name: 'Clear my answers' }).click(); await expect(page.getByText('Your answers are gone.')).toBeVisible(); await expect(page.getByRole('heading', { name: 'What you said before' })).toHaveCount(0);
-  } finally { await db.query('DELETE FROM operational.accounts WHERE handle = $1', [h]); await db.end(); }
+  } finally { await page.context().close(); await db.query('DELETE FROM operational.accounts WHERE handle = ANY($1::text[])', [[h, me]]); await db.end(); }
 });
 
 test('MD-13: he reads what came in while nobody was on, keeps one and removes one with a rule', async ({ page }) => {

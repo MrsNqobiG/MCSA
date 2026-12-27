@@ -16,7 +16,7 @@ describe.skipIf(!HAVE_DB)('MD-10: one man, opened by his name', () => {
   const reads = async (m: Man, by: Man) => (await db.query(`SELECT 1 FROM audit.log WHERE event_type = 'record.read' AND actor = $1 AND meta->'subjects' ? $2`, [by.id, m.id])).rowCount;
   const opened = async (by: Man) => (await db.query(`SELECT meta FROM audit.log WHERE event_type = 'moderate.member_opened' AND actor = $1 ORDER BY id`, [by.id])).rows.map((r) => r.meta);
   beforeAll(async () => {
-    [lib, page, reports] = await Promise.all([import(/* @vite-ignore */ '../../src/lib/server/member-panel.ts' as string), import(/* @vite-ignore */ '../../src/routes/moderate/man/[handle]/+page.server.ts' as string), import('../../src/lib/server/reports')]);
+    [lib, page, reports] = await Promise.all([import('../../src/lib/server/member-panel'), import('../../src/routes/moderate/man/+page.server'), import('../../src/lib/server/reports')]);
     db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); await (await import('../../src/lib/server/posts')).ensureRooms(); [mod, admin] = [await account('moderator'), await account('admin')];
     return async () => { await db.query(`DELETE FROM operational.reports WHERE reporter_account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE 'mp\\_%')`); await db.query(`DELETE FROM operational.accounts WHERE handle LIKE 'mp\\_%'`); await db.end(); };
   });
@@ -38,12 +38,28 @@ describe.skipIf(!HAVE_DB)('MD-10: one man, opened by his name', () => {
     const man = await account();
     for (const x of [as(man, 'member'), as(man, 'expert'), as(man, 'moderator')]) await expect(lib.memberPanel(x, man.handle, 'why')).rejects.toThrow('forbidden');
     await expect(lib.memberPanel(as(mod), man.handle, '  ')).rejects.toThrow('reason'); expect(await reads(man, mod)).toBe(0); expect((await lib.memberPanel(as(admin, 'admin'), man.handle, 'why')).handle).toBe(man.handle);
-    const at = (role: string, q: string) => page.load({ locals: { session: { accountId: man.id, sessionId: 's', handle: 'x', role, expertStatus: role === 'expert' ? 'verified' : 'none', mfaEnrolled: true } }, url: new URL('http://localhost/x' + q), params: { handle: man.handle }, setHeaders: () => {} });
-    for (const role of ['member', 'expert']) await expect(at(role, '?why=x')).rejects.toMatchObject({ status: 403 }); await expect(at('moderator', '')).rejects.toMatchObject({ status: 303, location: '/moderate' });
+    const at = (role: string, body: Record<string, string>) => page.actions.default({ locals: { session: { accountId: man.id, sessionId: 's', handle: 'x', role, expertStatus: role === 'expert' ? 'verified' : 'none', mfaEnrolled: true } }, request: new Request('http://localhost/x', { method: 'POST', body: new URLSearchParams({ name: man.handle, ...body }) }) });
+    for (const role of ['member', 'expert']) await expect(at(role, { why: 'x' })).rejects.toMatchObject({ status: 403 }); expect(await at('moderator', {})).toMatchObject({ status: 400, data: { man: null } });
+    for (const role of ['member', 'expert']) expect(() => page.load({ locals: { session: { accountId: man.id, sessionId: 's', handle: 'x', role, expertStatus: 'verified', mfaEnrolled: true } }, setHeaders: () => {} })).toThrow(); // the page itself
   });
   it('each opening is written down with the reason, and he sees in his own log that he was read; a name nobody has is nothing, and no guess is confirmed', async () => {
     const man = await account(), who = await account('moderator'); await lib.memberPanel(as(who), man.handle, 'synthetic: twice this week'); expect(await opened(who)).toEqual([{ reason: 'synthetic: twice this week' }]); expect(await reads(man, who)).toBe(1);
     expect(await lib.memberPanel(as(who), 'nobody_' + randomBytes(4).toString('hex'), 'synthetic')).toBeNull(); const leaving = await account(); await db.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [leaving.id]); expect(await lib.memberPanel(as(who), leaving.handle, 'synthetic')).toBeNull(); expect(await reads(leaving, who)).toBe(0);
+  });
+  it('a name nobody has is written down too, without the name; and every try counts towards the limit there is already', async () => {
+    const who = await account('moderator'), man = await account(), typed = 'nobody_' + randomBytes(4).toString('hex'); expect(await lib.memberPanel(as(who), typed, 'synthetic guess')).toBeNull();
+    const none = (await db.query(`SELECT meta FROM audit.log WHERE event_type = 'moderate.member_none' AND actor = $1`, [who.id])).rows.map((r) => r.meta); expect(none).toEqual([{ reason: 'synthetic guess' }]);
+    const most = 20 * Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1); for (let i = 1; i < most; i += 25) await Promise.all(Array.from({ length: Math.min(25, most - i) }, () => lib.memberPanel(as(who), typed, 'synthetic guess')));
+    expect(await lib.memberPanel(as(who), man.handle, 'synthetic')).toBe('too_many'); expect(await reads(man, who)).toBe(0);
+    expect((await db.query(`SELECT 1 FROM audit.log WHERE event_type = 'moderate.member_refused' AND actor = $1`, [who.id])).rowCount).toBe(1); // the one more that sets off the alert
+  });
+  it('the alert for many private things opened counts look-ups, names nobody has, and facts for an outside report', async () => {
+    const { runDetectors } = await import('../../src/lib/server/monitor-core.js'), cfg = (await import('../../config/monitor.v0.json')).default, most = cfg.detectors.decrypt_volume.hardCeilingPerActor, who = await account('moderator');
+    const now = new Date(Date.parse('2001-03-01T08:00:00Z') + (randomBytes(2).readUInt16BE(0) % 3000) * 86400e3); // a day no other test writes in
+    await db.query('BEGIN'); try {
+      for (let i = 0; i <= most; i++) await db.query(`INSERT INTO audit.log (at, actor, event_type) VALUES ($1::timestamptz - interval '1 minute', $2, $3)`, [now, who.id, ['moderate.member_opened', 'moderate.member_none', 'outside.decrypt', 'moderate.member_refused'][i % 4]]);
+      const alerts = await runDetectors({ q: (t: string, v?: unknown[]) => db.query(t, v), now, cfg, only: ['decrypt_volume'] } as never); expect(alerts).toMatchObject([{ summary: { hardCeilingHit: true, mostByOneActor: most + 1 } }]); expect(JSON.stringify(alerts)).not.toContain(who.id);
+    } finally { await db.query('ROLLBACK'); }
   });
   it('his own page offers nothing about himself, and does not show who asked for a ban', async () => {
     const own = await account('moderator'); await told(own, 'warning', 'synthetic'); expect(await lib.memberPanel(as(own), own.handle, 'synthetic')).toMatchObject({ self: true, told: [], open: [], ban: null });

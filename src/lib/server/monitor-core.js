@@ -45,6 +45,8 @@ async function saveBaseline(q, detector, series, b, now) {
   );
 }
 
+// L981: every way a staff member opens one man's private things on purpose. A look-up counts also when nobody has the name: trying one name after another is the thing to notice
+const OPENS = `'clinical.decrypt', 'question.decrypt', 'details.decrypt', 'outside.decrypt', 'moderate.member_opened', 'moderate.member_none', 'moderate.member_refused'`;
 const DETECTORS = {
   // ---------- net-health: tuned for RECALL ----------
   async tier1_unclaimed({ q, now, c }) {
@@ -151,10 +153,10 @@ const DETECTORS = {
     const { rows } = await q(
       `SELECT coalesce(max(per_actor), 0)::int AS max_one_actor FROM (
          SELECT count(*) AS per_actor FROM monitor.audit_events
-          WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'details.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
+          WHERE event_type IN (${OPENS}) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
           GROUP BY actor_hash) t`, [now, c.windowSeconds]);
     const total = (await q(
-      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type IN ('clinical.decrypt', 'question.decrypt', 'details.decrypt') AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
+      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type IN (${OPENS}) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
       [now, c.windowSeconds])).rows[0].n;
     const b = await baseline(q, 'decrypt_volume');
     const test = overLimit(b, total, c.sigma, c.minSamples, c.floor);

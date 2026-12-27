@@ -254,8 +254,14 @@ export const actions = {
     expect(turns.every((x, i) => x > (i ? turns[i - 1] : -1)), `the order in ${lead}: ${turns}`).toBe(true);
     const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${d}/${e.name}`) : [`${d}/${e.name}`]));
     expect(all('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && /readSupervised\(/.test(strip(fs.readFileSync(f, 'utf8')))).sort()).toEqual(['src/lib/server/care.ts', lead]);
+    // L980: facts for a report outside MCSA. They never reach a man's clinical words; the order is his role, his reason, the lockdown, the count, the log, then the read.
+    const outside = 'src/lib/server/outside-reports.ts', facts = strip(fs.readFileSync(outside, 'utf8')).match(/export async function openOutside\([\s\S]*?\n\}/)?.[0] ?? '';
+    const gates = ['await staffNow(me)', "if (!why) return no('bad_request')", "if (await readsShut()) return no('locked')", "return no('too_many')", "await auditEvent(me.accountId, 'outside.decrypt'", 'decryptField(r.facts_enc)'].map((x) => facts.indexOf(x));
+    expect(gates.every((x, i) => x > (i ? gates[i - 1] : -1)), `the order in ${outside}: ${gates}`).toBe(true);
+    // L981: looking a man up by name takes only the number of the limit from the guard, and opens nothing that is encrypted
+    const lookup = 'src/lib/server/member-panel.ts', up = strip(fs.readFileSync(lookup, 'utf8')); expect(up.match(/import \{([^}]*)\} from '\.\/decrypt-guard'/)?.[1].trim()).toBe('decryptRate'); expect(up).not.toMatch(/decryptField|_enc\b/);
     for (const p of importers) {
-      if (p === care || p === ask || p === details || p === lead) continue;
+      if (p === care || p === ask || p === details || p === lead || p === outside || p === lookup) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

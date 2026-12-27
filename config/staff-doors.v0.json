@@ -33,6 +33,7 @@
         "moderate/burst",
         "moderate/unchecked",
         "moderate/report/[id]",
+        "moderate/man",
         "moderate/edits",
         "moderate/edits/[id]"
       ]

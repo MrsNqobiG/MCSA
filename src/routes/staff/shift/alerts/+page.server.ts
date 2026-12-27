@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 export const actions: Actions = {
   save: async ({ locals, request }) => {
     const me = mod(locals), f = await request.formData(), from = hour(f.get('from')), to = hour(f.get('to')), kinds = f.getAll('kind').map(String);
-    p = Choices.safeParse({ kinds, from, to }); let ok; try { ok = p.success && (await saveSettings(me, p.data)); } catch { return fail(503, { message: LOST, kept: { kinds, from, to } }); }
+    const p = Choices.safeParse({ kinds, from, to }); let ok; try { ok = p.success && (await saveSettings(me, p.data)); } catch { return fail(503, { message: LOST, kept: { kinds, from, to } }); }
     return ok ? { done: 'Saved.' } : fail(400, { message: 'For quiet hours, pick two different times, or none at all. Nothing was saved.', kept: { kinds, from, to } });
   },
   add: async ({ locals, request }) => {

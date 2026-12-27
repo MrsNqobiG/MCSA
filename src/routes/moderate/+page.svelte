@@ -111,6 +111,7 @@
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
     {/if}
     <p><a href="/moderate/edits?why={encodeURIComponent(data.why)}">Professionals who ask for earlier versions: {data.editAsks}</a></p>
+    <p><a href="/moderate/man">Look up one man</a></p>
     <p><a href="/moderate/bans">Bans</a></p>
     <p><a href="/moderate/outside">Outside help: when the law may need a report</a></p>
     <p><a href="/moderate/huddle">Moderators' huddle</a></p>

@@ -1243,8 +1243,8 @@
     },
     "MD-10": {
       "status": "partly",
-      "evidence": "/moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts",
-      "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's"
+      "evidence": "/moderate/report/[id], /moderate/bans, /moderate/man, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts, tests/tier1/member-panel.test.ts, tests/e2e/member-panel.spec.ts",
+      "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. L981: opened from a man's name, to read; what is done to him starts from a report. Not here: reasons and length of a ban are the moderation lead's"
     },
     "PR-03": {
       "status": "partly",

@@ -5,6 +5,7 @@ import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
 import { drop, takenByOther } from './moderation-holds';
 import { readRuling, writeNotices, type Ruling } from './notices';
+import { mayLandOnHim } from './leave-distress';
 
 /**
  * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
@@ -116,7 +117,7 @@ export async function openReportsWithSubjects(limit = 50, me: string | null = nu
 /** A moderator's decision. 'removed' on a post hides it from every feed and room. (post-holds.ts is the only other writer of posts.hidden: a room rule that makes it wait.) */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
-): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' | 'taken' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'own' | 'taken' | 'review_queue' | 'cannot_check' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
   const told = readRuling(ruling); // F5: the rule and the words he will read
   if (!UUID.test(reportId) || !note.trim() || note.length > 300 || ((decision === 'removed' || ruling.warn || ruling.timeoutHours) && !told)) return { ok: false, reason: 'bad_request' };
@@ -144,6 +145,7 @@ export async function decideReport(
       : await client.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1) AND id = $2', [ref, moderator.accountId]);
     if (own.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'own' }; } // F194: nobody decides a report about himself
     if (step && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+    if (told && kind === 'post') { const may = await mayLandOnHim(client, ref); if (may !== 'yes') { await client.query('ROLLBACK'); return { ok: false, reason: may }; } } // L976, L977: a removal, a warning and a pause alike
     if ((decision === 'removed' || step) && told) {
       const was = (await client.query(kind === 'post'
         ? `SELECT account_id, room_id, hidden AND NOT EXISTS (SELECT 1 FROM operational.post_holds h WHERE h.post_id = posts.id AND h.state = 'waiting') AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`

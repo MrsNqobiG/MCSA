@@ -5,6 +5,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { openReportsWithSubjects, decideReport, MODERATORS } from '$lib/server/reports';
 import { giveBack, takenReports } from '$lib/server/moderation-holds';
 import { recordStaffRead } from '$lib/server/staff-read';
+import { LEFT_ALONE } from '$lib/server/leave-distress';
 import { openSecondLooks, decideSecondLook } from '$lib/server/notices';
 import { openRallyRequests, decideRally, wordsInReview, reviewWord } from '$lib/server/rally';
 import { auditEvent } from '$lib/server/audit';
@@ -194,6 +195,7 @@ export const actions: Actions = {
     if (decision !== 'kept' && decision !== 'removed') return fail(400, { message: 'Keep or remove — nothing else exists here.' });
     const ruling = { rule: String(form.get('rule') ?? ''), toHim: String(form.get('toHim') ?? ''), timeoutHours: Number(form.get('timeout') ?? 0) };
     const res = await decideReport({ accountId: me.accountId, role: me.role }, id, decision, note, ruling);
+    if (!res.ok && (res.reason === 'review_queue' || res.reason === 'cannot_check')) return fail(res.reason === 'review_queue' ? 409 : 503, { message: LEFT_ALONE[res.reason] }); // L976
     if (!res.ok && res.reason === 'taken') return fail(409, { message: 'Another moderator is reading that report now. Nothing changed.' }); // L839
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'own' ? 'This is about you, so a different moderator decides. Nothing changed.' : res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
     await recordDecision(id, decision).catch(() => {}); // L75: did it match the AI suggestion? never blocks the decision

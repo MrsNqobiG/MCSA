@@ -9309,3 +9309,12 @@ Asked for by the supervisor session; the lock is in the screens list as decided 
 - **Never the distress queue:** the table can only point to a report or a held post, and no help request reads it.
 - Migration 0184.
 GUARD: `tests/tier1/moderation-holds.test.ts`
+
+### L976 — A report never punishes a man for a post the review queue has (27 Dec 2026)
+Asked for by the supervisor session; the rule is locked (CLAUDE.md §8 M6: enforcement never touches a distress disclosure). ⟦COPY-UNREVIEWED⟧ the two lines a moderator reads.
+- **Limits first:** the rule knows a post only by the word list. A man who did not say yes to the crisis features is never checked by it, so a pause on his post is not refused. On main the only thing from a report that lands on a man is the pause that comes with a removal: warnings, held posts, the burst card and bans are on later branches and need the same question asked there (`mayLandOnHim`).
+- FINDING: a moderator could pause a man for a post that waited in the review queue. The two queues could not see each other, so nothing stopped it.
+- **NOW:** `decideReport` refuses a pause for a post the review queue has or had, or that the word list has not been through yet, or when that queue can't be read. The report stays open, nobody is told, nothing is in the log. The post is locked first and the question asked inside the same transaction, so words changed at the same moment are caught.
+- **Join:** `reports.ts` (one line in `decideReport`, its answer type, one import) is also changed by deletion-order, second-step-faults, review-all-waiting, rally-full-notice, same-moment-limits and moderator-area. `heavy-words.ts` is the same file, word for word, as on moderator-area.
+- Written first: 4 of 5 tests failed before the change. With the word-list line out, and with "can't be read" taken as a yes, they fail again.
+GUARD: `tests/tier1/reports-leave-distress.test.ts`, `scripts/audit/two-queues.mjs`

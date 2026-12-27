@@ -122,7 +122,7 @@
               <HeavyOffer text={drafts[q.id].text}/>
               <button type="submit" class="lk-btn wide" disabled={busy === 'answer'}>{busy === 'answer' ? 'Posting…' : 'Post answer'}</button>
             </form>
-          {:else if q.open && !q.mine}<button type="button" class="lk-btn ghost wide" data-action="n97.answer" onclick={() => { drafts[q.id] = { text: '', error: '', refFor: refForContent() }; }}>Answer him</button>{/if}
+          {:else if q.open && !q.mine}<button type="button" class="go" data-action="n97.answer" onclick={() => { drafts[q.id] = { text: '', error: '', refFor: refForContent() }; }}>Answer him</button>{/if}
           <div class="row">
             <a class="quiet" href="/posts/{q.id}">{q.moreAnswers ? 'See all answers' : q.mine ? 'Edit or delete' : 'Open'}</a>
             {#if !q.mine}<button type="button" class="quiet" onclick={() => report(q.id, q.handle)}>Report</button>{/if}
@@ -144,8 +144,9 @@
   .pid { display: flex; flex-direction: column; gap: var(--rel-md); }
   .question { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .first { padding-top: 28px; }
-  h2 { margin: 0; font: 500 calc(23px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .first h2 { font-size: calc(34px * var(--lk-a)); line-height: 1.1; text-wrap: balance; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+  h2 { margin: 0; font: 500 min(calc(26px * var(--lk-a)), 11vw) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .first h2 { font-size: min(calc(40px * var(--lk-a)), 13vw); line-height: 1.06; text-wrap: balance; }
   ol { list-style: none; margin: 0; padding: 0 0 0 18px; } /* his answers sit in from the question, so the next question is easy to find */
   li { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }

@@ -77,17 +77,19 @@
       {/each}
     </ul>
   {/if}
+  {#if data.failed.returned}<p class="err">We could not check just now if a ticket of yours went back to the queue. Load this page again.</p>{/if}
   {#if data.returned.length}
     <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
   {/if}
 
   <!-- M3.7: the on-call switch (the design's E4 toggle, as a plain form). Never removed from the roster by anything but this. -->
+  {#if data.failed.onCall}<p class="err">We could not check just now if you are on call. Load this page again.</p>{:else}
   <form method="POST" action="?/oncall" class="oncall">
     <input type="hidden" name="active" value={data.onCall?.active ? 'false' : 'true'} />
     <span>{data.onCall ? (data.onCall.active ? 'On call' : 'Off') : 'Not on the roster yet'}{data.onCall?.isBackup ? ' (backup)' : ''}</span>
     <button class="ghost">{data.onCall?.active ? 'Go off call' : 'Go on call'}</button>
-  </form>
-  <p class="alerts-link">{#if data.noAlerts}<b>No phone of yours will be alerted.</b> {/if}<a href="/expert/alerts" data-sveltekit-reload>Alerts on my phone</a></p>
+  </form>{/if}
+  <p class="alerts-link">{#if data.noAlerts}<b>No phone of yours will be alerted.</b> {:else if data.noAlerts === null}<b>We could not check just now if a phone of yours will be alerted.</b> {/if}<a href="/expert/alerts" data-sveltekit-reload>Alerts on my phone</a></p>
   {#if form?.claimed === false}<p class="err">{form.gone ? 'That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below.' : 'Another expert claimed this ticket first.'}</p>{/if}
   {#if form?.claimed === true}<p class="ok" role="status">{form.already ? 'You already claimed this ticket. It is yours: record first contact to keep it.' : 'Claimed. The ticket is yours: record first contact to keep it.'}</p>{/if}
   {#if form?.content}
@@ -98,7 +100,7 @@
   {/if}
 
   <p class="status-line" role="status" aria-live="assertive" aria-atomic="true">
-    {data.queueFailed ? `The waiting list could not load just now.${data.mine.length ? ' Your claimed tickets are above.' : ''} Check for new tickets again in a moment.` : data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
+    {data.queueFailed ? `The waiting list could not load just now, so people may be waiting.${data.mine.length ? ' Your claimed tickets are above.' : ''} Check for new tickets again in a moment.` : data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
   </p>
   {#if data.queue.page > 1 && data.queue.tier1 > 0}
     <!-- review, 10 Nov: on a later page the Tier 1 tickets are not on screen; never let that be missed -->
@@ -106,15 +108,11 @@
   {/if}
   <!-- L147: a real reload. Handled inside the page, the same address never fetched the list again, so this did nothing. -->
   <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
-  <ExpertLiveBanner mark={data.mark} />
-
-  {#if data.tickets.length === 0 && !data.queueFailed}
-    <p class="empty">No open tickets.</p>
-  {/if}
+  <ExpertLiveBanner mark={data.mark} noList={data.queueFailed} />
 
   <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
   <h2 class="section">Session requests</h2>
-  {#if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
+  {#if data.failed.bookings}<p class="empty">Session requests could not load just now. Load this page again.</p>{:else if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
   <ul class="tickets">
   {#each data.bookings as b (b.id)}
     <li class="booking">
@@ -132,6 +130,7 @@
   </ul>
 
   <h2 class="section">Tickets</h2>
+  {#if data.queueFailed}<p class="empty">The waiting list could not load just now.</p>{:else if data.tickets.length === 0}<p class="empty">No open tickets.</p>{/if}
   <ul class="tickets">
   {#each data.tickets as t (t.id)}
     <li class="ticket" class:tier1={t.severity_tier === 1} data-tier={t.severity_tier ?? ''}>

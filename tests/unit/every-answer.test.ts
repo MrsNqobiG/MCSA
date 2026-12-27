@@ -21,7 +21,12 @@ function ask(path: string, o: { method?: string; origin?: string; sid?: string; 
 }
 
 describe('an answer that does not say it may be kept is never kept by his browser', () => {
-  it.each(['/api/me', '/api/dm', '/api/notifications', '/', '/messages'])('%s: private, no-store', async (path) => {
+  it.each(['/', '/tools', '/welcome/story', '/settings/contact'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
+    expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-cache');
+    expect((await ask(path, { method: 'POST', origin: 'https://mcsa.test' })).res.headers.get('cache-control'), 'an answer to a form').toBe('private, no-store');
+    expect((await ask(path, { answer: () => new Response('', { status: 500 }) })).res.headers.get('cache-control'), 'an error').toBe('private, no-store');
+  });
+  it.each(['/api/me', '/api/dm', '/api/notifications', '/messages', '/tools/private', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-store');
   });
   it('what is public keeps its own words', async () => {
@@ -58,6 +63,61 @@ describe('the session lookup failed: that is not "signed out"', () => {
     const unknown = (await ask('/api/me', { sid: 's1', answer: me })).res, none = (await ask('/api/me', { answer: me })).res;
     expect([unknown.status, await unknown.json()]).toEqual([503, { ok: false, reason: 'unavailable' }]);
     expect([none.status, await none.json()]).toEqual([200, { signedIn: false }]);
+  });
+  /** the real routes a man uses, asked while the lookup fails */
+  const real = (path: string, verb: string) => async (e: never) => ((await import(/* @vite-ignore */ `../../src/routes${path}/+server.ts`)) as Record<string, (e: never) => Promise<Response>>)[verb](e);
+  it.each([['/api/dm', 'GET'], ['/api/dm', 'POST'], ['/api/posts', 'POST'], ['/api/reports', 'POST'], ['/api/mutes', 'POST'], ['/api/checkin', 'POST'], ['/api/feed', 'GET'], ['/api/contact', 'GET'],
+    ['/api/consent', 'GET'], ['/api/consent', 'POST'], ['/api/me/export', 'POST'], ['/api/me/delete', 'POST'], ['/api/me/sessions', 'GET'], ['/api/profile/avatar', 'POST'], ['/api/cosign', 'GET'], ['/api/firesides', 'GET'], ['/api/notifications', 'GET']] as const)('%s %s: busy, try again; never "signed out"', async (path, method) => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { res } = await ask(path, { method, origin: 'https://mcsa.test', sid: 's1', answer: real(path, method) });
+    expect([res.status, await res.json(), res.headers.get('cache-control')]).toEqual([503, { ok: false, reason: 'busy', helpUrl: '/help' }, 'no-store']);
+    expect(res.headers.get('retry-after')).toBe('10');
+  });
+  it('and when the lookup worked and he really is signed out, that is still what he is told', async () => {
+    auth.getSession.mockResolvedValue(null);
+    const { res } = await ask('/api/dm', { answer: real('/api/dm', 'GET') });
+    expect([res.status, (await res.json()).reason]).toEqual([401, 'signed_out']);
+  });
+  it('"someone else\'s" is never said of what his phone kept, so the phone does not delete it', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { classifyAnswer } = await import('../../src/lib/server-answer.js');
+    const { res } = await ask('/api/crisis/tickets', { method: 'POST', origin: 'https://mcsa.test', answer: () => Response.json({ ok: false, reason: 'queued_by_someone_else' }, { status: 409 }) });
+    expect([res.status, classifyAnswer(res.status, await res.json())]).toEqual([503, 'retry']);
+  });
+  it.each([['/api/passkeys/signin/options', 401, { ok: false, reason: 'no_pending_signin' }], ['/api/auth/signin', 401, { ok: false }], ['/api/dm', 200, { ok: true }], ['/api/dm', 400, { ok: false, reason: 'signed_out' }], ['/api/dm', 409, { ok: false }]])('%s %i %o: an answer that is not about his session stays as it is', async (path, status, body) => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { res } = await ask(path as string, { answer: () => Response.json(body, { status: status as number }) });
+    expect([res.status, await res.json()]).toEqual([status, body]);
+  });
+  it('an answer that is not JSON, or says it is and is not, is passed on whole', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    for (const type of ['text/plain', 'application/json']) expect(await (await ask('/api/dm', { answer: () => new Response('words', { status: 409, headers: { 'content-type': type } }) })).res.text()).toBe('words');
+  });
+  it('a page that would send him to sign in says busy, with the help link; any other page or address is left alone', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const go = (to: string, status = 303) => () => new Response(null, { status, headers: { location: to } });
+    for (const to of ['/signin', '/signin?next=/grootman']) {
+      const { res } = await ask('/grootman', { answer: go(to) });
+      expect([res.status, res.headers.get('location'), res.headers.get('content-type')]).toEqual([503, null, 'text/html; charset=utf-8']);
+      expect(await res.text()).toContain('href="/help"');
+    }
+    for (const answer of [go('/mfa/enrol'), go('/signin-help'), () => new Response('page'), () => new Response(null, { status: 303 }), go('/signin', 201)]) expect((await ask('/grootman', { answer })).res.status).not.toBe(503);
+    auth.getSession.mockResolvedValue(null);
+    expect((await ask('/grootman', { answer: go('/signin') })).res.status).toBe(303);
+  });
+  it('a staff page says it could not check him, never that he is not allowed', async () => {
+    const { requireStaff } = await import('../../src/lib/server/authz');
+    const why = (locals: unknown) => { try { requireStaff(locals as App.Locals, ['expert']); } catch (e) { return (e as { status: number }).status; } };
+    expect([why({ session: null, sessionUnknown: true }), why({ session: null }), why({ session: { role: 'member' }, sessionUnknown: false })]).toEqual([503, 403, 403]);
+  });
+  it('his messages with the on-call team: could not be loaded, never "sign in"; his words come back', async () => {
+    const page = await import('../../src/routes/care/+page.server'), locals = { session: null, sessionUnknown: true };
+    expect(await page.load({ locals, url: new URL('https://mcsa.test/care') } as never)).toMatchObject({ signedIn: true, down: true, thread: null });
+    expect(await page.load({ locals: { session: null }, url: new URL('https://mcsa.test/care') } as never)).toMatchObject({ signedIn: false, down: false });
+    const form = new FormData(); form.set('text', 'synthetic words');
+    const sent = (l: unknown) => (page.actions.send as unknown as (e: unknown) => Promise<{ status: number; data: { text: string; message: string } }>)({ locals: l, request: new Request('https://mcsa.test/care', { method: 'POST', body: form }) });
+    expect(await sent(locals)).toMatchObject({ status: 503, data: { text: 'synthetic words', message: 'Not sent. Please try again.' } });
+    expect(await sent({ session: null })).toMatchObject({ status: 401, data: { message: expect.stringContaining('signed out') } });
   });
   const post = { method: 'POST', origin: 'https://mcsa.test', answer: out };
   it('log-out ends the session by the cookie itself', async () => {

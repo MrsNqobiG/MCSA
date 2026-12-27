@@ -111,6 +111,26 @@ const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+// Their HTML is the same for everyone, so Back may show them again with what he typed still there (the words under
+// /settings/contact, say, after a look at Help). Anything not on this list is never kept, so a new page starts out safe.
+const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact)?$/;
+
+/** The session lookup FAILED, and a route that saw no session answered as if he were signed out, or as if what his phone kept
+ *  were another man's. His phone acts on both: it deletes the kept request, block or post. Our fault, so: busy, try again.
+ *  Only those answers: a wrong passphrase stays a wrong passphrase. */
+async function notSignedOut(path: string, response: Response): Promise<Response> {
+  const headers = { 'retry-after': '10', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP };
+  if (!path.startsWith('/api/')) {
+    const to = response.status >= 300 && response.status < 400 ? response.headers.get('location') ?? '' : '';
+    return /^\/signin(\?|$)/.test(to) ? new Response(BUSY_HTML, { status: 503, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } }) : response;
+  }
+  if (![200, 401, 409].includes(response.status) || !response.headers.get('content-type')?.includes('json')) return response;
+  const reason = ((await response.clone().json().catch(() => null)) as { reason?: unknown } | null)?.reason;
+  const bare = response.status === 401 && reason === undefined && !path.startsWith('/api/auth/');
+  if (reason !== 'signed_out' && reason !== 'queued_by_someone_else' && !bare) return response;
+  return new Response(JSON.stringify({ ok: false, reason: 'busy', helpUrl: '/help' }), { status: 503, headers: { ...headers, 'content-type': 'application/json' } }); // 'busy': every store on the phone keeps the thing and tries later
+}
+
 /** The path as the router reads it: an escaped /%61pi/... reaches /api, so the rules below must see /api too. */
 const routed = (pathname: string) => { try { return pathname.split('%25').map(decodeURI).join('%25'); } catch { return pathname; } };
 
@@ -148,13 +168,17 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  const response = await resolve(event);
+  let response = await resolve(event);
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
+  if (event.locals.sessionUnknown) response = await notSignedOut(path, response);
   if (event.request.method === 'POST' && path === '/api/crisis/tickets') recordTicketEndpoint(response.status);
   // An answer that says nothing about being kept is never kept: a browser may otherwise hold his name, messages or notices
   // and show them after he has logged out. What is public says so itself (the help card, the directory, the expert list).
-  if (NO_STORE.test(path) || !response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'private, no-store');
+  if (NO_STORE.test(path) || !response.headers.has('Cache-Control')) {
+    const same = event.request.method === 'GET' && response.status === 200 && SAME_FOR_ALL.test(path);
+    response.headers.set('Cache-Control', same ? 'private, no-cache' : 'private, no-store');
+  }
   return secure(response);
 };

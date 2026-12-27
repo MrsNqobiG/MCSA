@@ -117,7 +117,7 @@
       "severity": "review",
       "method": "threshold rule",
       "threshold": 1,
-      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62) — counts only"
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62), an expert page that could not load its list or a part of it (L943) — counts only"
     },
     "justification_clustering": {
       "class": "investigative",

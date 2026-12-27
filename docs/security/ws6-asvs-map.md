@@ -60,7 +60,7 @@ ASVS puts alerting and correlation out of scope (V16.3, introduction). The neare
 | V14.2.6: show a sensitive value only when the user asks | L3 | The queue decrypts nothing; one number is revealed per press. | `tests/e2e/verify-reveal.spec.ts` |
 | V16.3.2 and V16.2.5: log the read, never the value | L2/L3 | `registration.decrypt` holds the expert, the reason and the role, never the number. | `tests/tier1/verify-reveal.test.ts` |
 | V8.2.3: field-level permissions | L2 | Only moderators and admins, only for an expert still in review, and never without the queue's reason. | same |
-| V14.3.2: `Cache-Control: no-store` on sensitive responses | L2 | Since L365, `private, no-store` on every staff page and the privacy centre (`/verify`, `/admin`, `/expert`, `/moderate`, `/review`, `/privacy`) and their page data, redirects included. `/help` keeps its public cache: it holds no personal data. | `tests/e2e/help-csp.spec.ts` |
+| V14.3.2: `Cache-Control: no-store` on sensitive responses | L2 | Every answer that does not set its own cache header is `private, no-store` (L941); staff pages and the privacy centre always, whatever they set, redirects included (L365). Only the app's page, `/tools`, `/welcome` and `/settings/contact` say `no-cache`: their HTML is the same for everyone. `/help` keeps its public cache: it holds no personal data. | `tests/unit/every-answer.test.ts`, `tests/e2e/help-csp.spec.ts` |
 
 ## What this map does not cover
 

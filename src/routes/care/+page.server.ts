@@ -17,7 +17,8 @@ const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z
 const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const none = { signedIn: Boolean(locals.session), down: false, thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
+  const none = { signedIn: Boolean(locals.session) || locals.sessionUnknown === true, down: locals.sessionUnknown === true, // the lookup failed: that is not "signed out"
+     thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
   if (!locals.session) return none;
   try {
     const all = await ownThreads(locals.session.accountId);
@@ -35,6 +36,7 @@ export const actions: Actions = {
   send: async ({ locals, request }) => {
     const { id, ref, text } = await read(request);
     // his words always come back to him when they were not sent
+    if (!locals.session && locals.sessionUnknown) return fail(503, { text, message: 'Not sent. Please try again.' });
     if (!locals.session) return fail(401, { text, message: 'Not sent: you are signed out. Sign in, then send it again.' });
     try {
       const r = await postCareMessage({ ticketId: id, senderId: locals.session.accountId, text, clientRef: ref });

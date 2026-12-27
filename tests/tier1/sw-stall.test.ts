@@ -17,19 +17,19 @@ const never = <T>() => new Promise<T>(() => {});
 type Store = 'has it' | 'empty' | 'never' | 'late';
 type Net = 'answers' | 'fails' | 'never' | 'error page';
 let on: Record<string, (e: unknown) => void>;
-let store: Store, net: Net, lateMs: number, dropped: number;
+let store: Store, net: Net, lateMs: number, dropped: number, sent: { to: string; o?: RequestInit }[], held: Promise<unknown>[], puts: string[];
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
-  on = {}; store = 'has it'; net = 'answers'; lateMs = 2500; dropped = 0;
+  on = {}; store = 'has it'; net = 'answers'; lateMs = 2500; dropped = 0; sent = []; held = []; puts = [];
   const copy = (k: unknown) => new Response(`kept ${typeof k === 'string' ? k : new URL((k as Request).url).pathname}`);
   const match = (k: unknown) => store === 'never' ? never() : store === 'late' ? new Promise((r) => setTimeout(() => r(copy(k)), lateMs)) : Promise.resolve(store === 'has it' ? copy(k) : undefined);
   const slow = <T>(v: T) => (store === 'never' ? never<T>() : Promise.resolve(v));
-  vi.stubGlobal('caches', { match, open: () => slow({ match, put: () => slow(undefined), add: () => slow(undefined), addAll: () => slow(undefined) }), keys: () => slow(['mcsa-shell-old']), delete: () => slow(true) });
+  vi.stubGlobal('caches', { match, open: () => slow({ match, put: async (_k: unknown, r: Response) => { puts.push(await r.text()); return slow(undefined); }, add: () => slow(undefined), addAll: () => slow(undefined) }), keys: () => slow(['mcsa-shell-old']), delete: () => slow(true) });
   vi.stubGlobal('location', { origin: ORIGIN });
   vi.stubGlobal('self', { addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; }, navigator: { userAgent: 'x' }, clients: { claim: vi.fn(async () => {}) }, skipWaiting: async () => {}, registration: {} });
-  vi.stubGlobal('fetch', (_: unknown, o?: { signal?: AbortSignal }) => net === 'answers' ? Promise.resolve(new Response('from the network'))
+  vi.stubGlobal('fetch', (_: unknown, o?: RequestInit & { signal?: AbortSignal }) => sent.push({ to: typeof _ === 'string' ? _ : (_ as Request).url, o }) && net === 'answers' ? Promise.resolve(new Response('from the network'))
     : net === 'error page' ? Promise.resolve(new Response('bad gateway', { status: 502 }))
     : net === 'fails' ? Promise.reject(new TypeError('no connection'))
     : new Promise((__, no) => o?.signal?.addEventListener('abort', () => { dropped++; no(new DOMException('late', 'AbortError')); })));
@@ -41,7 +41,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 async function ask(path: string, mode = 'no-cors') {
   let answer: Promise<Response> | undefined;
   const request = { url: ORIGIN + path, method: 'GET', mode } as Request;
-  on.fetch({ request, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: () => {} });
+  on.fetch({ request, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: (p: Promise<unknown>) => { held.push(p); } });
   let got: Response | undefined;
   void answer!.then((r) => { got = r; });
   for (let s = 0; s <= 60; s += 0.5) {
@@ -50,6 +50,37 @@ async function ask(path: string, mode = 'no-cors') {
   }
   return null;
 }
+const beacons = () => sent.filter((s) => s.to === '/api/telemetry/net').map((s) => (JSON.parse(String(s.o!.body)) as { event: string }).event);
+const raw = async (path: string) => { let answer!: Promise<Response>; on.fetch({ request: { url: ORIGIN + path, method: 'GET', mode: 'navigate' } as Request, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: (p: Promise<unknown>) => { held.push(p); } }); await vi.advanceTimersByTimeAsync(9000); return answer; };
+
+describe('the help card: checked with our server, stored whole, reported only when it was missing', () => {
+  it('our server is asked past the browser\'s copy, another page is never followed to, and the worker lives until the card is stored', async () => {
+    expect((await raw('/help')).headers.get('cache-control')).toBe('no-store');
+    expect(sent.find((s) => s.to === '/help')?.o).toMatchObject({ cache: 'no-cache', redirect: 'error' });
+    expect(held).toHaveLength(1);
+    await held[0];
+    expect(puts).toEqual(['from the network']);
+  });
+  it('it stands in for another page that cannot load: the browser may not keep it under that address either', async () => {
+    net = 'fails'; store = 'empty';
+    const on1 = await raw('/directory');
+    expect([on1.status, on1.headers.get('cache-control')]).toEqual([503, 'no-store']); // the worker's own numbers
+    const only = (k: unknown) => Promise.resolve(k === '/help' ? new Response('kept card', { headers: { 'cache-control': 'public, max-age=86400' } }) : undefined);
+    vi.stubGlobal('caches', { match: only, open: async () => ({ match: only, put: async () => {} }) });
+    const on2 = await raw('/directory');
+    expect([await on2.text(), on2.headers.get('cache-control')]).toEqual(['kept card', 'no-store']);
+  });
+  it('a kept card and no signal: he has the numbers, so nothing is reported; no card at all: it is, once', async () => {
+    net = 'fails'; await raw('/help'); expect(beacons()).toEqual([]);
+    for (net of ['fails', 'error page'] as Net[]) { sent = []; store = 'empty'; await raw('/help'); expect(beacons(), net).toEqual(['help_fetch_failed']); }
+    expect(puts, 'an error page is never stored').toEqual([]);
+  });
+  it('the browser cannot even ask (fetch throws, headers cannot be copied): the kept card, as it is', async () => {
+    vi.stubGlobal('fetch', () => { throw new Error('no'); });
+    vi.stubGlobal('Headers', class { constructor() { throw new Error('no'); } });
+    expect(await (await raw('/help')).text()).toBe('kept /help');
+  });
+});
 const calls = crisisLines.filter((l) => l.href.startsWith('tel:'));
 
 describe('the numbers never wait on the phone\'s store', () => {

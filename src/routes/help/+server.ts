@@ -32,7 +32,8 @@ const CSP = [
 
 // The browser may keep the card for a day. With this the phone can ask "has it changed?" and pay for the card only if it has:
 // SvelteKit answers 304 to a match by itself.
-const ETAG = `"${createHash('sha256').update(html).digest('base64url').slice(0, 32)}"`;
+// The policy counts as a change too: the phone keeps the card with its headers.
+const ETAG = `"${createHash('sha256').update(CSP).update(html).digest('base64url').slice(0, 32)}"`;
 
 export const GET: RequestHandler = () =>
   new Response(html, {

@@ -16,9 +16,11 @@
    */
   import { onMount } from 'svelte';
   type Mark = { open: number; latest: string | null };
-  let { mark }: { mark: Mark } = $props();
+  // noList: the list could not be loaded, so nothing can be said to have come "since" it
+  let { mark, noList = false }: { mark: Mark; noList?: boolean } = $props();
   const WATCHDOG_MS = 20_000; // the server pings about every 5 s after each check of the queue
   let waiting = $state(false);
+  let isNew = $state(false);
   let paused = $state(false);
   let live = $state(false);
   let es: EventSource | null = null;
@@ -50,7 +52,7 @@
       live = true;
       try { if (arrived(mark, JSON.parse((e as MessageEvent).data) as Mark)) waiting = true; } catch { /* a malformed hello changes nothing */ }
     });
-    s.addEventListener('ticket', () => { heard(); waiting = true; });
+    s.addEventListener('ticket', () => { heard(); waiting = isNew = true; });
     s.addEventListener('ping', () => heard());
     s.onerror = () => {
       if (es !== s) return;
@@ -83,7 +85,7 @@
 <!-- both regions are in the page before any text arrives, so a screen reader announces them; an arrival is assertive (H3) -->
 <div class="live-banner" data-host="live-banner" data-state={live ? 'live' : paused ? 'paused' : 'connecting'}>
   <p class="line" class:shown={waiting} role="alert" aria-live="assertive">
-    {#if waiting}<strong>A help request has arrived since this list was loaded.</strong> <a href="/expert" data-sveltekit-reload>Reload the list</a>{/if}
+    {#if waiting}<strong>{!noList ? 'A help request has arrived since this list was loaded.' : isNew ? 'A new help request has arrived.' : 'Help requests are waiting.'}</strong> <a href="/expert" data-sveltekit-reload>Reload the list</a>{/if}
   </p>
   <p class="line" class:shown={paused} role="status" aria-live="polite">
     {#if paused}Live updates are paused. Use "Check for new tickets" to see new requests.{/if}

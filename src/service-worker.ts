@@ -127,7 +127,7 @@ self.addEventListener('install', (event) => {
       const help = await caches.open(HELP);
       try {
         // the card MUST cache or install fails loudly; 'reload': never the copy the browser itself kept from before a correction
-        await help.add(new Request(HELP_URL, { cache: 'reload' }));
+        await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error' }));
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -162,18 +162,20 @@ self.addEventListener('fetch', (event) => {
 
   // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
+    // 'no-cache': our server is asked every time, so a corrected card is kept for the next open; unchanged, it costs one short
+    // "not changed" answer. redirect 'error': another page is never kept as the card. Inside then(): nothing here can throw.
+    let stored: Promise<unknown> | undefined;
+    const refresh = Promise.resolve().then(() => fetch(HELP_URL, { cache: 'no-cache', redirect: 'error' }))
+      .then((res) => { if (res.ok) stored = keep(HELP, HELP_URL, res); return res; })
+      .catch(() => undefined);
+    event.waitUntil(refresh.then(() => stored)); // he already has the old card: the worker lives on until the new one is stored
     event.respondWith(
       (async () => {
-        // 'no-cache': our server is asked every time, so a corrected card is on his phone at the next open; unchanged, it costs a 304
-        const refresh = fetch(HELP_URL, { cache: 'no-cache' })
-          .then((res) => {
-            if (res.ok) void keep(HELP, HELP_URL, res);
-            return res;
-          })
-          .catch(() => { beacon('help_fetch_failed'); return undefined; });
         // L164: never a proxy's error page in place of the numbers
         const card = await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS));
-        return card ? askMeNextTime(card) : numbersPage();
+        if (card) return askMeNextTime(card);
+        beacon('help_fetch_failed'); // no card at all, kept or fetched. With a kept one he has the numbers, and that is no fault to report
+        return numbersPage();
       })()
     );
     return;
@@ -246,7 +248,10 @@ self.addEventListener('fetch', (event) => {
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : late ? STAFF_NO_ANSWER : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           const [page, app, card] = look();
-          return (await page) ?? (await app) ?? (await card) ?? numbersPage();
+          const kept = (await page) ?? (await app);
+          if (kept) return kept;
+          const numbers = await card;
+          return numbers ? askMeNextTime(numbers) : numbersPage(); // under this address too, the browser must not keep the card
         } finally {
           clearTimeout(slow);
         }

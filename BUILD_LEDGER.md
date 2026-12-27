@@ -8063,13 +8063,15 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
 
-## L941 — When the server cannot look his session up, it says so (26 Dec, security builder)
-**DEFECTS:** (1) `/api/me` said "signed out" on a failed lookup, so his phone forgot him and could not keep a later help request. (2) Log-out said "ok" while the session lived on. (3) 22 personal API answers could be kept by the browser after log-out. (4) A statement the app gave up on ran on in the database. (5) An escaped `/%61pi/` address skipped the other-site check.
-GUARD: `tests/unit/every-answer.test.ts`, `tests/tier1/db-server-timeouts.test.ts`, `tests/e2e/session-lookup.spec.ts`.
+## L941 — When the server cannot look his session up, it says so (27 Dec, security builder)
+**Limits first:** wording ⟦COPY-UNREVIEWED⟧; not tried on a real phone or in Firefox here; a page of the app that shows only public text still opens as if signed out while the lookup fails. Database time limits are not in this unit (L819 has them).
+**DEFECTS:** (1) on a failed lookup 60-odd API answers said "signed out" or "someone else's", so his phone forgot him, hid his inbox and deleted a waiting help request, block or report; now 503 "busy", and each waits. (2) Log-out said "ok" while the session lived on. (3) `/care` said "sign in", staff pages "not allowed". (4) 22 personal API answers could be kept by the browser. (5) The app asked again only when signal returned.
+GUARD: `tests/unit/every-answer.test.ts`, `tests/e2e/session-lookup.spec.ts`.
 
-## L943 — An expert keeps sight of the man he holds; a corrected help card arrives at the next open (26 Dec, crisis builder)
-**DEFECTS:** (1) If the waiting list could not be read, the whole expert page failed, so he could not see or renew the request he already held. The list now fails alone and says so. (2) The phone checked the help card through the browser's own day-old copy, so a corrected number could be stored wrong again. It now asks our server; an unchanged card costs nothing.
-GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.
+## L943 — An expert keeps sight of the man he holds; a corrected help card arrives at the next open (27 Dec, crisis builder)
+**Limits first:** the old card is shown once more before the corrected one; each open of `/help` costs one short "not changed" answer.
+**DEFECTS:** (1) one failed read took the whole expert page down, with the request he held. Each part now fails alone, says so, never guesses, and is counted on the monitor. (2) The phone checked the help card through the browser's day-old copy, and could stop before the new one was stored. (3) The card, shown for another page, could be kept there by the browser.
+GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/tier1/sw-stall.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.
 
 ## L945 — A help request stuck on a man's phone shows on the monitor (27 Dec, crisis builder)
 **DEFECT:** a request that could not leave his phone was invisible: nobody on our side could know. The open app now sends one content-free line per age step (5 min, 30 min, 2 h, 1 day), also when his sign-in has ended, and the monitor opens an incident. Limits: no signal or a closed app says nothing, and the incident calls nobody.

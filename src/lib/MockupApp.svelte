@@ -894,10 +894,14 @@
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
     // known by then (a real answer, a later check, a sign-up, a deletion).
-    let failedChecks = 0;
+    let failedChecks = 0, timed = 0, /** @type {ReturnType<typeof setTimeout> | undefined} */ next;
     const afterFailedCheck = async () => {
       const check = ++failedChecks;
       sessionFailed = true;
+      // with signal the fault is on our side or the way there, and no 'online' event will come: three timed tries, then stop
+      clearTimeout(next);
+      const wait = navigator.onLine !== false && [10, 30, 90][timed];
+      if (wait) { timed++; next = setTimeout(recheck, wait * 1000); }
       const hint = signedInHint().catch(() => false);
       const inTime = await Promise.race([hint, new Promise((r) => setTimeout(() => r(null), 1500))]);
       const useHint = (/** @type {boolean} */ yes) => {
@@ -924,13 +928,9 @@
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
       try { if (localStorage.getItem('mcsa.leaving.v1')) void leaving(false, me); } catch { /* storage is blocked */ }
-      if (typeof me?.signedIn !== 'boolean') { // an error body, not a real "signed out"
-        afterFailedCheck();
-        // our server answered but could not look him up; no 'online' event will come, so ask again three times, then stop
-        const wait = me?.reason === 'unavailable' && [10, 30, 90][failedChecks - 1];
-        if (wait) setTimeout(recheck, wait * 1000);
-        return;
-      }
+      if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
+      clearTimeout(next);
+      timed = 0;
       // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
       const wasHinted = hinted;
       hinted = false;

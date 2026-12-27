@@ -11,6 +11,7 @@ import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 import { log } from '$lib/server/log';
+import { recordFailOpen } from '$lib/server/metrics';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -64,27 +65,33 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
   // Neither the sweep nor the waiting list may take the page down with it: the men he already holds are read on their own below.
-  await sweepTimeouts().catch(() => { log.error('sweep_failed', {}); });
-  const list = await waitingList(url).catch(() => { log.error('expert_queue_failed', {}); return null; });
+  // A failure is counted for the monitor, and the page says which part it could not load; it never guesses.
+  const miss = (name: 'sweep_failed' | 'expert_queue_failed' | 'expert_page_part_failed') => () => { log.error(name, {}); recordFailOpen(name); return null; };
+  const part = <T>(p: Promise<T>) => p.then((value) => ({ value }), miss('expert_page_part_failed'));
+  await sweepTimeouts().catch(miss('sweep_failed'));
+  // together, so several slow reads never add up. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  const [mine, list, booked, onCallRead, returnedRead, devices] = await Promise.all([
+    getPool('clinical').query(
+      `SELECT id, created_at, severity_tier, lease_until, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
+              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care FROM clinical.crisis_tickets
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId]).then((r) => r.rows),
+    waitingList(url).catch(miss('expert_queue_failed')),
+    // M3.6: his session requests. L350, N33: the men's ids stay on the server, and nothing is shown that was not recorded as read
+    part(expertBookingsWithMembers(me.accountId).then(async (all) => { await recordStaffRead(me, all.map((b) => b.memberId), 'booking'); return all; })),
+    part(onCallState(me.accountId)), // M3.7: his on-call switch (plain forms; work without JS)
+    part(returnedFor(me.accountId)),
+    pushPublicKey() ? part(devicesOf(me.accountId)) : { value: [] }
+  ]);
   // no list, no baseline: the live banner then counts from nothing, so a ticket that is waiting shows as new, never hidden
   const { counts, mark, rows, page, pages } = list ?? { counts: { total: 0, tier1: 0 }, mark: { open: 0, latest: null }, rows: [], page: 1, pages: 1 };
-  // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
-  const booked = await expertBookingsWithMembers(me.accountId);
-  await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
-  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
-  const onCall = await onCallState(me.accountId);
-  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
-  const mine = (await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, lease_until, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
-              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
-  const returned = await returnedFor(me.accountId);
+  const bookings = (booked?.value ?? []).map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   return {
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
-    noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4
-    returned, returnedLine: RETURNED_LINE, bookings, onCall,
+    noAlerts: devices ? !devices.value.some((d) => !d.gone) : null, // SG4; null: not known
+    returned: returnedRead?.value ?? [], returnedLine: RETURNED_LINE, bookings, onCall: onCallRead?.value ?? null,
+    failed: { bookings: !booked, onCall: !onCallRead, returned: !returnedRead },
     queueFailed: list === null,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }

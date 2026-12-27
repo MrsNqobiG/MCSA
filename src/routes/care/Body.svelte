@@ -48,6 +48,8 @@
     {/if}
   {:else if !data.down}
     <p>You have no messages here.</p>
+  {:else if form?.text}
+    <p>What you wrote:</p><p class="msg">{form.text}</p>
   {/if}
   <AppLink />
 </main>

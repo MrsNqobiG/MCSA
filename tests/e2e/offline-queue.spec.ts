@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { submitForm } from './targets';
+import { leftOf } from './left';
 
 /**
  * G1 (gap report, 30 Sep; the approved device-storage policy, Gate 0.5) — the phone half of the
@@ -160,7 +161,7 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
   expect((await queue(page)).n).toBe(1);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect((await queue(page)).exists).toBe(false);
+  expect(await leftOf(page, /^mcsa-queue$/)).toEqual([]);
 });
 });
 

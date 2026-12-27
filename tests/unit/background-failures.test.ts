@@ -78,3 +78,24 @@ describe('phones that could not check the help card for a newer one', () => {
     expect((await runDetectors({ q: rows(10), now: new Date(), cfg, only: ['help_card_not_refreshed'] }))[0].summary).toEqual({ failures: [{ event: 'help_refresh_failed', deviceClass: 'android', n: 9 }, { event: 'help_refresh_failed', deviceClass: 'ios', n: 1 }], windowSeconds: 900 });
   });
 });
+
+describe('the server is turning visits away to stay up', () => {
+  const run = async (name: string, load?: object) => (await runDetectors({ q, now: new Date(), cfg, only: [name], metrics: load as never })).map((a) => a.summary);
+  const at = (shed: object, eventLoopLagMs?: number) => ({ load: { shed, eventLoopLagMs } });
+  const few = cfg.detectors.load_shedding.threshold, some = cfg.detectors.app_shed.threshold;
+  it('art and the feed: both are counted together, and each is named', async () => {
+    expect(await run('load_shedding', at({ decorative: few - 1, feed_reactions: 1 }, 70))).toEqual([{ shedDecorative: few - 1, shedFeedReactions: 1, eventLoopLagMs: 70 }]);
+    expect(await run('load_shedding', at({ decorative: few }))).toEqual([{ shedDecorative: few, shedFeedReactions: 0, eventLoopLagMs: 0 }]);
+    expect(await run('load_shedding', at({ feed_reactions: few }))).toEqual([{ shedDecorative: 0, shedFeedReactions: few, eventLoopLagMs: 0 }]);
+    expect(await run('load_shedding', at({ decorative: few - 1, everything_else: 99_999 }))).toEqual([]);
+  });
+  it('the app itself: said apart, since men could not open it', async () => {
+    expect(await run('app_shed', at({ everything_else: some, decorative: 99_999 }, 90))).toEqual([{ shedEverythingElse: some, eventLoopLagMs: 90 }]);
+    expect(await run('app_shed', at({ everything_else: some }))).toEqual([{ shedEverythingElse: some, eventLoopLagMs: 0 }]);
+    expect(await run('app_shed', at({ everything_else: some - 1, decorative: 99_999 }))).toEqual([]);
+    expect(await run('app_shed', at({ decorative: 99_999 }))).toEqual([]);
+  });
+  it('with no figures at all there is nothing to say, and no fault', async () => {
+    for (const name of ['load_shedding', 'app_shed', 'expert_queue_unreadable', 'background_failures']) for (const none of [undefined, {}, { load: {} }]) expect(await run(name, none), name).toEqual([]);
+  });
+});

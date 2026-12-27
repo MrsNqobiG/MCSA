@@ -1,3 +1,4 @@
+import { nameOnPhone } from '$lib/server/named';
 import { fail } from '@sveltejs/kit';
 import { notKnown } from '$lib/server/authz';
 import type { Actions } from './$types';
@@ -35,6 +36,7 @@ export const actions: Actions = {
     // one message for every failure — never reveal whether the handle exists
     if (!res.ok) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
     setSessionCookie(cookies, res.sessionId);
+    nameOnPhone(cookies, canon); // L795: a log-out another man left stopped here is finished, his own stays stopped (private-wipe.js beginClearing)
     return { recovered: true, remaining: res.remaining };
   },
 

@@ -104,7 +104,7 @@ describe('before first paint, and never on the help card', () => {
     expect(boot).toMatch(/setAttribute\('data-mode', m\)/);
     expect(boot).toContain(`'${MIX_KEY}'`);
     expect(boot).toMatch(/m === 'offline' \|\| m === 'saver'/);
-    expect(boot).not.toMatch(/fetch|XMLHttpRequest|sendBeacon/);
+    expect(boot.replace("'fetchpriority', 'high'", '')).not.toMatch(/fetch|XMLHttpRequest|sendBeacon/); // L893: that one mark on Home's photo is not a request
   });
   it('L742: the boot script applies Calm screen from the settings key, and only a real "on"', () => {
     const run = (kept: string | null) => {

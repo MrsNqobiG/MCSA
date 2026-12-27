@@ -8271,6 +8271,32 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
 
+## G67 — Send waits until it works, and words typed early are kept (23 Dec 2026; first numbered L747, which main also uses)
+Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
+**DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
+- Send is off until the app has started. `src/lib/early-words.js` reads what he has typed, and the screen gives it to its own message box, as G25 does in the composer. The word check and the help card are unchanged; they now see those words.
+- PR 2's `early-tap.spec.ts` lists these six views as known gaps (`KNOWN_SILENT_SEND`). Whichever of the two merges second must empty that list; the test fails until it does.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (the six views, the A20 help card, and an early rally word that is really sent). All eight fail on the old screens and pass on the new ones.
+
+## G68 — consent, posting, Report and Block wait until they work (23 Dec 2026; first numbered L748, which main also uses)
+Limits first: only Chromium runs here. The feelings, who-can-see and rally choices in the composer still lose an early tap, and so do other buttons across the app; the list is on PR 2. The help buttons do too: they are the Crisis builder's and are not touched here.
+**DEFECT:** on a slow phone these looked ready before the app had started, and a tap did nothing: the three ticks and "Agree" on A2, the rooms and "Post & route" on A5, Report and Block on A20.
+- They cannot be pressed until the app has started. On A2 no word and no rule changes: three ticks are still needed. "Not now — just show me the help numbers" is never held.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (three tests that fail on the old screens, each also checking that no help button is held; and the three ticks and Agree going through).
+
+### G73 — PR 2 is in `main`, so its list of silent Send buttons is empty now (25 Dec 2026)
+- **Limits first:** only Chromium runs here. The other early taps on the list in PR 2 still lose the tap.
+- `tests/e2e/early-tap.spec.ts` listed six views where an early tap on Send was lost. G67 fixed all six, so the list is empty and the test now expects none.
+GUARD: `tests/e2e/early-tap.spec.ts`, `tests/e2e/send-early-tap.spec.ts`
+
+### G77 — `main` with PR 5 and PR 82 merged in: three screens no longer need G67 (25 Dec 2026)
+- **Limits first:** only Chromium runs here. Other early taps in the composer are still lost, "No replies on this post" (new from PR 5) among them.
+- **Taken from `main`, whole:** the direct message (A20), rally (A12) and session (E5) screens. PR 5 draws them only once their code is here, so nothing on them can be tapped or typed in too early. G67's changes there, G68's hold on Report and Block, and `src/lib/early-words.js` are dropped as no longer needed.
+- **Kept from this branch:** in a room, Send waits and early words stay (with `main`'s closed rooms, which show no box); on consent (A2) the three ticks and Agree wait; in the composer the rooms and "Post & route" wait. A2 is otherwise `main`'s, and its help button is untouched.
+- The size limits are `main`'s (first visit 140 kB). `tests/e2e/early-tap.spec.ts` has no list of known gaps: `main`'s last two, the room and the sticker sheet, are the ones fixed here.
+- `main` at `39c432fe` (PRs 86 to 89) is in too. Only this ledger and `tests/tier1/reports.test.ts` clashed; the test is `main`'s (F138).
+GUARD: `tests/e2e/send-early-tap.spec.ts` (also: on the three later screens no box or button is there before it works), `tests/e2e/early-tap.spec.ts`
+
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
 - **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
@@ -8289,6 +8315,12 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F202 — One list of words about suicide and self-harm for a clinician to sign, and the consult on the launch list (25 Dec 2026, rewritten 27 Dec)
+- **Limits first:** no clinician has read it. It is English only, not from a published clinical list, and the everyday sentences in it are made up. The live list is not changed here: its 47 suicide and self-harm phrases stay, marked as not signed (operator, 27 Dec).
+- **DEFECT (documents):** the first version said its words were not live and that "I want to kill myself" matched nothing. The same day F164 put 47 such phrases in the live list. Git joined the two without a word.
+- **Now:** `docs/quality/signoff/clinician-suicide-words.md` has all 56 live phrases, the 35 drafted ones that are not live, each reason F164 gave for leaving one out, the mistakes and seven questions. The questions that stood in `clinician-crisis-path.md` moved there, so there is one place to sign. The launch gate `clinician-suicide-words` still blocks production.
+GUARD: `tests/unit/clinician-suicide-words.test.ts` (the page and the live list can't differ), `scripts/audit/prelaunch-gates.mjs`
 
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
@@ -8687,3 +8719,15 @@ GUARD: `tests/unit/ci-speed-alone.test.ts`, `tests/unit/e2e-parts.test.ts`, `scr
 - **Now:** `interaction-latency-busy.spec.ts` does the same three taps five times each, beside whatever other test is running. The summary gives the middle, the slowest, how many were over 200 ms, and how busy the processors were (this test's own work counted in). A round without a figure is called NOT MEASURED, and so is the speed test by itself if its figures are gone.
 - The taps moved unchanged to `latency-taps.ts`, so both tests do the same thing. The limit stays in `interaction-latency.spec.ts`; by itself, over 200 ms is still red.
 GUARD: `tests/unit/latency-busy.test.ts`, `tests/unit/ci-report-step.test.ts`, `tests/unit/ci-speed-alone.test.ts`
+
+### L893 — Home's photo comes with the first words, and the first screen no longer fades in from nothing (27 Dec 2026)
+**Limits first.** Measured on this machine, not on a phone. The race is won 59 times in 60 here; a browser may still draw before the photo, even one that has arrived, and nothing waits for it. Only Home's photo is asked for this early, not the ones on You and Learn.
+- DEFECT: PR 162's page-speed check failed on `3cb269b9`: Home's largest paint 3,125, 3,135 and 3,137 ms on slow 4G, limit 2,500. It ran there for the first time, since the size check before it had failed. My local list lacked it too. `main` has the same fault: 5 of 20 rounds over 2,500 beside other work.
+- **Cause, two parts.** (1) The 180 ms fade meant for a change of screen (aaf6fc27) also ran on the very first screen: every word came later, and a browser does not count a photo drawn while it can't be seen. (2) The photo was asked for by a script after the style files, so it often came one frame after the words. Lighthouse then counts every file fetched so far: about 2,260 ms becomes about 3,120.
+- **Fix:** the fade runs only once the app's code runs. `theme-boot.js`, the first script of all, asks for Home's photo, in Best experience only.
+- **A truly slowed browser (slow 4G, 4x slower processor), 12 loads each, middle:** words 1,900 to 1,784 ms, photo 1,928 to 1,788. When the buttons work did not move (2,082, 2,060).
+- **A changed check, two lines:** `phone-mode.test.ts` and `theme-switch.test.ts` forbid the word "fetch" in `theme-boot.js`, so it can't send anything. The photo's mark `fetchpriority` holds that word. Only that mark is let through; the rule stands for the rest, and `hero-first.test.ts` adds that the script may ask for one address only. Without the mark the photo came 250 ms later on the slow line (2,052 ms).
+- **Lighthouse on Home, 40 rounds:** alone 2,103 to 2,192 ms, with company 1,888 to 2,287; none over 2,500.
+- **Then 20 more, alone, with #84 and #115 joined:** 19 between 2,104 and 2,259 ms, **one at 2,900**. So it is 1 slow round in 60, not none. In that one the photo had arrived 63 ms before the first paint and was still drawn one frame (17 ms) after the words. CI runs Home three times and counts the best, so one slow round alone does not turn it red.
+- **Tried and dropped:** letting the app's code wait for the photo (no help); asking from the page's head before the style files (Lighthouse better, but on the slow line the photo came later, 2,048 ms).
+GUARD: `tests/unit/hero-first.test.ts`, `tests/e2e/hero-first.spec.ts`, and `lighthouserc.cjs`, which holds the 2,500 ms in CI and is now in the checks before a batch is pushed.

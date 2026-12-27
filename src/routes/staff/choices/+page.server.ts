@@ -6,7 +6,7 @@ import { CHOICES, choose, myChoices } from '$lib/server/staff-choices';
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
-const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role');
+const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role', { learning: true });
 
 /** MD-02, X-36 (F223). His own only. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {

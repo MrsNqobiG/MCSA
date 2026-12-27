@@ -4,6 +4,7 @@ import { getPool, storeConfigured } from './db';
 import { auditEvent } from './audit';
 import { canonicalHandle } from './handle';
 import { guardedAttempt, peek } from './ratelimit';
+import { DUE } from './staff-training';
 
 /** the count already includes this attempt (it reserved first) — so its place is the current count */
 const reservedPlace = (key: string) => peek(key);
@@ -110,14 +111,14 @@ export async function getSession(sessionId: string | undefined): Promise<Session
   if (!sessionId || !storeConfigured('operational')) return null;
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa
+    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa, ${DUE} AS due
        FROM operational.sessions s JOIN operational.accounts a ON a.id = s.account_id
       WHERE s.id = $1 AND s.expires_at > now()`,
     [sessionId]
   );
   if (!rows.length) return null;
   const r = rows[0];
-  return { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none', mfaEnrolled: r.mfa === true };
+  return { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none', mfaEnrolled: r.mfa === true, ...(r.due ? { trainingDue: true } : {}) };
 }
 
 export async function signOut(sessionId: string): Promise<void> {

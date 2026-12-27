@@ -8,7 +8,7 @@ declare global {
       verifyRevealed?: boolean;
       /** F43: the session lookup itself failed (a database fault), so `session: null` does not mean he is signed out. */
       sessionUnknown?: boolean;
-      session: { id: string; accountId: string; handle: string; role: 'member' | 'expert' | 'moderator' | 'admin'; expertStatus: 'none' | 'pending' | 'verified' | 'declined'; mfaEnrolled: boolean } | null;
+      session: { id: string; accountId: string; handle: string; role: 'member' | 'expert' | 'moderator' | 'admin'; expertStatus: 'none' | 'pending' | 'verified' | 'declined'; mfaEnrolled: boolean; /** N61 (L972): a new moderator who has not signed his training: no live queue */ trainingDue?: boolean } | null;
     }
   }
 }

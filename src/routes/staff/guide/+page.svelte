@@ -13,6 +13,7 @@
   <form method="GET" class="fields" role="search"><label>Look for a word<input type="search" name="q" value={data.q} maxlength="60" /></label><button>Search</button></form>
   {#if data.q}<p role="status">{data.parts.length ? `What holds "${data.q}":` : `Nothing here holds "${data.q}". Try another word.`} <a class="back" href="/staff/guide">Show everything</a></p>{/if}
   {#each data.parts as p (p.title)}<h2>{p.title}</h2><ul>{#each p.lines as l (l)}<li>{l}</li>{/each}</ul>{/each}
+  <a class="back" href="/staff/training">Your training</a>
   <a class="back" href="/staff/practice">Practise on made-up reports</a>
   <a class="back" href="/staff/watch">What the system watches you for</a>
   <a class="back" href="/staff/shift">Your shift</a>

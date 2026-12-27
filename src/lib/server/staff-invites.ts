@@ -72,11 +72,11 @@ export async function takeBackInvite(me: Me, id: string): Promise<boolean> {
   return ok;
 }
 
-export interface Invite { id: string; reason: string; by: string | null; at: string; until: string; state: 'open' | 'used' | 'wrong_person' | 'taken_back' | 'over'; who: string | null; role: 'waiting' | 'yes' | 'no' | null }
+export interface Invite { id: string; reason: string; by: string | null; at: string; until: string; state: 'open' | 'used' | 'wrong_person' | 'taken_back' | 'over'; who: string | null; role: 'waiting' | 'yes' | 'no' | null; /** N61: how far his training is, once he has the role */ training: { done: number; signedAt: string | null } | null }
 export async function invites(me: Me): Promise<Invite[]> {
   if (me.role !== 'admin') throw new Error('forbidden');
   return (await getPool('operational').query(
-    `SELECT i.*, a.handle AS by, s.handle AS who, p.outcome AS decided, i.runs_out_at > now() AS live, p.asked_at > now() - interval '7 days' AS waits FROM operational.staff_invites i LEFT JOIN operational.accounts a ON a.id = i.made_by
-       LEFT JOIN operational.approvals p ON p.id = i.request_id LEFT JOIN operational.accounts s ON s.id = p.subject_id ORDER BY i.captured_at DESC LIMIT 50`)).rows
-    .map((r) => ({ id: r.id, reason: r.reason, by: r.by, at: r.captured_at.toISOString(), until: r.runs_out_at.toISOString(), state: r.outcome ?? (r.live ? 'open' : 'over'), who: r.who, role: !r.who ? null : r.decided === 'approved' ? 'yes' : r.decided || !r.waits ? 'no' : 'waiting' }));
+    `SELECT i.*, a.handle AS by, s.handle AS who, p.outcome AS decided, i.runs_out_at > now() AS live, p.asked_at > now() - interval '7 days' AS waits, s.role AS now_role, COALESCE(cardinality(t.done), 0) AS parts, t.signed_at FROM operational.staff_invites i LEFT JOIN operational.accounts a ON a.id = i.made_by
+       LEFT JOIN operational.approvals p ON p.id = i.request_id LEFT JOIN operational.accounts s ON s.id = p.subject_id LEFT JOIN operational.staff_training t ON t.account_id = s.id ORDER BY i.captured_at DESC LIMIT 50`)).rows
+    .map((r) => ({ id: r.id, reason: r.reason, by: r.by, at: r.captured_at.toISOString(), until: r.runs_out_at.toISOString(), state: r.outcome ?? (r.live ? 'open' : 'over'), who: r.who, role: !r.who ? null : r.decided === 'approved' ? 'yes' : r.decided || !r.waits ? 'no' : 'waiting', training: r.decided === 'approved' && r.now_role === 'moderator' ? { done: r.parts, signedAt: r.signed_at?.toISOString() ?? null } : null }));
 }

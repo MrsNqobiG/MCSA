@@ -1357,9 +1357,9 @@
       "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37) and training (GM-39), which wait on who may apply (GM-01)"
     },
     "MD-01": {
-      "status": "partly",
-      "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts",
-      "note": "F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open"
+      "status": "works",
+      "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/e2e/staff-training.spec.ts, tests/tier1/staff-notice.test.ts",
+      "note": "F180, L972: read once and again when the words change, with the hash of the words, and it is a step on a new moderator's way in. Waits for a lawyer's signature: signoff/items/lawyer/MD-01.md; how long things are kept is open"
     },
     "PR-46": {
       "status": "partly",
@@ -1494,7 +1494,7 @@
     "MD-26": {
       "status": "partly",
       "evidence": "/staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts",
-      "note": "F219: works once, for 7 days (stand-in); a second admin still agrees. Not built: two kinds of moderator (staff and room), the app has one"
+      "note": "F219, L972: works once, for 7 days (stand-in); a second admin still agrees; then notice, choices and training, and the admins see how far he is. Not built: two kinds of moderator (staff and room), the app has one"
     },
     "PR-06": {
       "status": "partly",
@@ -1890,6 +1890,11 @@
       "status": "works",
       "evidence": "/privacy/research/helped — tests/tier1/study-findings.test.ts, tests/e2e/studies.spec.ts",
       "note": "F272: what a study found and what changed, once a quarter, for the men in it; two admins; never under 10 men in it. Nothing is collected for a study yet, and the page says so. Words unsigned"
+    },
+    "N61": {
+      "status": "works",
+      "evidence": "/staff/training — tests/tier1/staff-training.test.ts, tests/e2e/staff-training.spec.ts",
+      "note": "L972: six parts with a question each, then he signs; until then no live queue opens to a moderator who joined by a link. Waits for a clinician's signature: signoff/items/clinician/N61.md. One kind of moderator; the QPR course is outside the app and not arranged"
     }
   }
 }

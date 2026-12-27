@@ -32,9 +32,11 @@ export function needsMfaEnrolment(session: App.Locals['session']): boolean {
 }
 
 /** Throws 403 unless the session is verified staff in one of `roles` — and redirects to MFA enrolment when the role has none. Returns the session. */
-export function requireStaff(locals: App.Locals, roles: readonly StaffRole[], what = 'staff role'): Session {
+export function requireStaff(locals: App.Locals, roles: readonly StaffRole[], what = 'staff role', page: { learning?: boolean } = {}): Session {
   if (!isStaff(locals.session, roles)) throw error(403, `${what} required`);
   if (needsMfaEnrolment(locals.session)) throw redirect(303, '/mfa/enrol');
+  // N61 (L972): closed until he signed, unless a page says that a man in training may open it (guidance and his own things only)
+  if (locals.session.trainingDue && !page.learning) throw redirect(303, '/staff/training');
   return locals.session;
 }
 

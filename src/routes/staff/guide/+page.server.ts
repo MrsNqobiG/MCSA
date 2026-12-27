@@ -9,7 +9,7 @@ export const csr = false;
 
 /** MD-19 (F170). Text only: no man's data. ?q= keeps the lines that hold every word he looks for. */
 export const load: PageServerLoad = ({ locals, url }) => {
-  requireStaff(locals, ['moderator', 'admin'], 'moderator role');
+  requireStaff(locals, ['moderator', 'admin'], 'moderator role', { learning: true });
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const all = [
     { title: 'House rules', lines: [...HOUSE_RULES] },

@@ -6,7 +6,7 @@ import { NOTICE, noticeRead, readNotice, WORDING } from '$lib/server/staff-notic
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
-const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role');
+const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role', { learning: true });
 
 /** MD-01 (F180). His own only. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
@@ -20,6 +20,6 @@ export const actions: Actions = {
     const me = staff(locals), p = Form.safeParse(Object.fromEntries(await request.formData()));
     let ok; try { ok = p.success && (await readNotice(me.accountId, p.data.wording)); } catch { return fail(503, { message: 'MCSA could not write that down. Nothing changed. Try again.' }); }
     if (!ok) return fail(409, { message: 'These words changed while your page was open. Read them again. Nothing was written down.' });
-    throw redirect(303, '/staff/notice');
+    throw redirect(303, me.trainingDue ? '/staff/training' : '/staff/notice'); // L972: on his way in, back to the next step
   }
 };

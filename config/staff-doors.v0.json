@@ -381,6 +381,7 @@
     "staff/choices",
     "staff/notice",
     "staff/record",
+    "staff/training",
     "staff/rota",
     "staff/watch",
     "api/expert/credentials",

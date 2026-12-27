@@ -15,7 +15,7 @@
   {#if data.down}<p class="box" role="alert">This page could not be loaded. Open the link again in a moment.</p>
   {:else if data.did === 'yes' && data.state === 'used'}
     <p class="box" role="status">Thank you. An admin must now agree. You get a notice in the app when that is done.</p>
-    <p>Then you are signed out. When you sign in again you set up a second step, and you read what is written down about you.</p>
+    <p>Then you are signed out. When you sign in again you set up a second step, you read what is written down about you, and you do a short training.</p>
   {:else if data.did === 'wrong' && data.state === 'over'}<p class="box" role="status">Thank you. The link is closed and the admins are told.</p>
   {:else if data.state === 'used'}<p>Somebody has used this link already. If it was not you, tell the admin who sent it.</p>
   {:else if data.state === 'over'}<p>This link does not work any more. Ask the admin who sent it for a new one.</p>
@@ -27,7 +27,7 @@
       <li>You say yes. A different admin must agree too.</li>
       <li>You are signed out. You sign in again and set up a second step.</li>
       <li>You read what is written down about you while you work here.</li>
-      <li>You read the guide and try a practice report.</li>
+      <li>You do a short training and sign it. Only then do the queues open to you.</li>
     </ol>
     {#if !data.me}
       <h2>Sign in first</h2>

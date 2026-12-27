@@ -8,6 +8,6 @@ export const csr = false;
 /** PR-06, X-24 (F220). Counts and states only, the same for every role, so nothing needs a reason typed first. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = requireStaff(locals, ['expert', 'moderator', 'admin'], 'a staff role');
+  const me = requireStaff(locals, ['expert', 'moderator', 'admin'], 'a staff role', { learning: true });
   return { role: me.role, at: new Date().toISOString(), checks: await staffStatus() };
 };

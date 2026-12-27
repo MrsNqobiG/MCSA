@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 226 |
-| partly works | 178 |
+| works (checked) | 228 |
+| partly works | 177 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 138 |
+| not found in code | 137 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
-| §9 Moderators | 9 | 20 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 11 | 19 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
@@ -530,9 +530,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N61 | Moderator onboarding and training [D/P] | [-] changed | not found in code | text search |  |
-| MD-26 | Join by invite link | [D] NEW | partly works | set by hand | /staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts — F219: works once, for 7 days (stand-in); a second admin still agrees. Not built: two kinds of moderator (staff and room), the app has one |
-| MD-01 | Staff notice (read and acknowledge) | [P] changed | partly works | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts — F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open |
+| N61 | Moderator onboarding and training [D/P] | [-] changed | works (checked) | set by hand | /staff/training — tests/tier1/staff-training.test.ts, tests/e2e/staff-training.spec.ts — L972: six parts with a question each, then he signs; until then no live queue opens to a moderator who joined by a link. Waits for a clinician's signature: signoff/items/clinician/N61.md. One kind of moderator; the QPR course is outside the app and not arranged |
+| MD-26 | Join by invite link | [D] NEW | partly works | set by hand | /staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts — F219, L972: works once, for 7 days (stand-in); a second admin still agrees; then notice, choices and training, and the admins see how far he is. Not built: two kinds of moderator (staff and room), the app has one |
+| MD-01 | Staff notice (read and acknowledge) | [P] changed | works (checked) | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/e2e/staff-training.spec.ts, tests/tier1/staff-notice.test.ts — F180, L972: read once and again when the words change, with the hash of the words, and it is a step on a new moderator's way in. Waits for a lawyer's signature: signoff/items/lawyer/MD-01.md; how long things are kept is open |
 | MD-02 | Optional staff consents | [P] changed | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: one choice, being asked about the pilot. "Join Flexes" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words |
 | MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

@@ -17,7 +17,7 @@ export const csr = false;
 const PICK = { k: 'keep', r: 'remove', l: 'leave' } as const;
 type Letter = keyof typeof PICK;
 const items = cfg.practice, Whole = z.string().regex(new RegExp(`^[krl]{${items.length}}$`));
-const staff = (locals: App.Locals) => requireStaff(locals, ['moderator', 'admin'], 'moderator role');
+const staff = (locals: App.Locals) => requireStaff(locals, ['moderator', 'admin'], 'moderator role', { learning: true });
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const me = staff(locals); setHeaders?.({ 'cache-control': 'no-store' });
   const a = [...(url.searchParams.get('a') ?? '')].filter((c): c is Letter => c in PICK).slice(0, items.length), taken = url.searchParams.get('t') === '1';

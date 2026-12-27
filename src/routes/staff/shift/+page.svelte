@@ -52,6 +52,7 @@
       </form>
     {/if}
   {/if}
+  <a class="back" href="/staff/training">Your training</a>
   <a class="back" href="/staff/guide">Rules and guidance</a>
   <a class="back" href="/staff/look-again">Would you decide the same?</a>
   <a class="back" href="/staff/practice">Practise on made-up reports</a>

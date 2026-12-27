@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { REASON_MOST } from '$lib/server/approvals';
+import { PARTS } from '$lib/server/staff-training';
 import { LINK_DAYS, invites, makeInvite, takeBackInvite } from '$lib/server/staff-invites';
 
 // plain page: the app's own code is not loaded here
@@ -12,7 +13,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 /** MD-26 (F219). Admins only. A link is shown once, in the answer to the press that made it: it is not kept anywhere it could be read again. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = admin(locals), base = { most: REASON_MOST, days: LINK_DAYS, back: url.searchParams.has('back') };
+  const me = admin(locals), base = { most: REASON_MOST, days: LINK_DAYS, parts: PARTS.length, back: url.searchParams.has('back') };
   try { return { ...base, list: await invites(me) }; } catch { return { ...base, list: null }; }
 };
 const SAY = { forbidden: 'You are not an admin any more, so nothing was made.', bad_reason: `Write why first, up to ${REASON_MOST} letters. No link was made.`, too_many: 'Too many links are open. Take one back first. No link was made.' };

@@ -1,0 +1,29 @@
+{
+  "_": "N61 (L972). ⟦COPY-UNREVIEWED⟧ all of it. ⟦CLINICIAN-UNSIGNED⟧ the part 'not_okay' and whether live work may start before the QPR course: docs/quality/signoff/items/clinician/N61.md. The goal line is the operator's (27 Oct). The parts put docs/runbooks/moderator.md and the locked rules in plain words. A new or changed part asks nobody to start again: it is shown as new.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md N61",
+  "goal": "Keep the rooms safe so men can be honest.",
+  "carried": "Some of what you read here is hard. That is part of the work, and you don't carry it alone.",
+  "parts": [
+    { "id": "help_open", "title": "Help is never held back", "lines": ["The help page works for every man, always. A pause, a ban or a removed post never closes it.", "Never make a man do something first before he can reach help.", "You never decide that a man is in crisis. You bring in a person who can."],
+      "ask": "A man is banned. Can he still open the help page and call for help?", "answers": ["Yes, always", "Only when the ban ends", "Only if a moderator lets him"], "right": 0, "why": "Nothing you do here closes help. Not a pause, and not a ban." },
+    { "id": "two_queues", "title": "Two queues that never mix", "lines": ["Reports is about what men may not do here. You keep a post up or take it down.", "The review queue is about men who may not be okay. Nothing can be removed or punished there.", "A man is never punished for saying he is struggling."],
+      "ask": "A man writes that he can't cope any more. Another man reports the post as upsetting. Do you remove it?", "answers": ["Yes, it upsets others", "No. I leave it, and bring in a person who can help him"], "right": 1, "why": "He broke no rule. He told the truth about a hard time, and he needs a person." },
+    { "id": "decide", "title": "Deciding on a report", "lines": ["Read the post in its thread before you decide.", "Pick the rule. Its words go to the man, and he can ask for a second look.", "He never sees your name or your note. Other moderators do.", "Not sure? Leave it open. Leaving it open is allowed."],
+      "ask": "You removed a post. The man asks for a second look. Who decides?", "answers": ["You, because you know the case", "A different moderator"], "right": 1, "why": "The one who made the call never judges it again." },
+    { "id": "private", "title": "What stays private", "lines": ["Never copy a post, a name or a reason to anywhere outside MCSA.", "Never write a man's name or his words in a reason or a note.", "You never see private messages, check-ins or journals.", "The man who reported something is never named to the other man."],
+      "ask": "You want to ask a friend outside MCSA what he thinks of a post. May you send him a picture of it?", "answers": ["Yes, if I hide the name", "No"], "right": 1, "why": "His words can show who he is, also without his name. Ask another moderator inside MCSA." },
+    { "id": "not_okay", "title": "When a man is not okay", "unsigned": "clinician", "lines": ["You are not his counsellor, and you don't have to fix it.", "Never write about how somebody could hurt himself, also not to warn others.", "Don't call him weak, selfish or looking for attention.", "Don't promise him that you will keep it to yourself.", "Bring in a professional. In the meantime the help page is there for him."],
+      "ask": "A man asks you to promise that you tell nobody he wants to hurt himself. What do you do?", "answers": ["I promise, so that he keeps talking", "I don't promise. I say that I want him safe, and bring in a person who can help"], "right": 1, "why": "A promise like that can cost him his life. Be honest, and get somebody." },
+    { "id": "you", "title": "Looking after yourself", "lines": ["Take a break when it gets heavy. The queue holds.", "Nobody ranks you, and nobody counts how fast you are.", "The help page is for you too. It is the first link on every page."],
+      "ask": "You read three hard posts in a row and you feel it. What is right?", "answers": ["Push on, others wait", "Take a break. The queue holds"], "right": 1, "why": "A tired man decides badly. A break is part of the work." }
+  ],
+  "outside": "A course outside the app about talking with a man who thinks of suicide is planned (QPR). It is not arranged yet.",
+  "sees": [
+    ["Reports, held posts and rally requests", "Yes, after you say why"],
+    ["Posts that may be a call for help", "Yes, in their own queue, after you say why"],
+    ["That a man is worried about another man", "Only that it was said, never the words"],
+    ["Private messages, check-ins and journals", "Never"],
+    ["Who reported something", "Never"]
+  ],
+  "sign": "I have read the rules and the guidance, and I will work by them."
+}

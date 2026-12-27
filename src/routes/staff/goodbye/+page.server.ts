@@ -5,7 +5,7 @@ import { UNDO_HOURS, myStepBack, stayAsStaff, stepBackAsStaff, whatIDid } from '
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
-const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role');
+const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'moderator', 'admin'], 'staff role', { learning: true });
 
 /** PR-45, N105, N106 (F190). Staff step back here; somebody who has stepped back has no staff role and reads only his own page. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {

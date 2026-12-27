@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import pg from 'pg';
 import { NUMBERS } from './lines';
 import { submitForm } from './targets';
 
@@ -149,6 +150,30 @@ test('left on the phone from before: nothing says what it is until he has signed
   expect(sent.length, 'sent again, because the first answer was lost').toBe(2);
   expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
   await expect.poll(() => kept(page)).toBe(0);
+});
+
+test('F318: he taps a number while his request is on its way: MCSA has it at once, he reads the truth, and it is one request', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  await atHelp(page);
+  let tries = 0; const refs = new Set<string>();
+  await page.route('**' + TICKET, async (r) => {
+    if (r.request().method() !== 'POST') return r.fallback();
+    refs.add(JSON.parse(r.request().postData()!).clientRef);
+    if (++tries === 1) await new Promise((f) => setTimeout(f, 1500)); // a slow line
+    await r.continue().catch(() => {});
+  });
+  // Safari's page hears nothing more of a request after such a tap, and the test tool with it: MCSA's own list is asked
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  const has = async () => (await db.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE client_ref = ANY($1::uuid[])', [[...refs]])).rows[0].n;
+  try {
+    await page.locator(BUTTON).click(); await page.waitForTimeout(400);
+    await page.locator('main a[href^="tel:"]').first().evaluate((a: HTMLAnchorElement) => a.click()); // never held back for this
+    await expect.poll(has, { timeout: 3500, message: 'MCSA has it before the next try, 5 seconds after the first' }).toBe(1);
+    expect(tries).toBe(1);
+    await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 12_000 });
+    expect([refs.size, await has()], 'one request, however often it was tried').toEqual([1, 1]);
+    await expect.poll(() => kept(page)).toBe(0);
+  } finally { await db.end(); }
 });
 
 test('F317: signal comes back while an earlier try is still failing: his kept request is tried again at once, and goes once', async ({ page }) => {

@@ -38,7 +38,7 @@ export function createHelpRequester(deps) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
-    let outcome = 'retry', line;
+    let outcome = 'retry', line, second, onTap;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
@@ -46,14 +46,22 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim;
     try {
       const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: run.page || deps.pageHandle?.() || undefined };
-      const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      // F318: keepalive: Safari cuts off what is on its way when he taps a number, and every browser when he leaves the page; this one still arrives.
+      // Safari then never tells the page: so after such a tap it is asked again on the usual time, beside the first. One clientRef: one request
+      const send = () => doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true, signal: ctrl.signal });
+      const first = send();
+      const res = await Promise.any([first, new Promise((ok, no) => {
+        first.catch(no);
+        onTap = (/** @type {Event} */ e) => { if (!/** @type {Element} */ (e.target)?.closest?.('a[href^="tel:"], a[href^="sms:"]')) return; clearTimeout(second); second = setTimeout(() => ok(send()), cfg.attemptsAtSeconds[1] * 1000); };
+        globalThis.addEventListener?.('click', onTap, true);
+      })]);
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
       if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
-    finally { clearTimeout(t); run.busy = false; }
+    finally { clearTimeout(t); clearTimeout(second); if (onTap) globalThis.removeEventListener?.('click', onTap, true); run.busy = false; }
     if (run !== cur || run.done) return;
     if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {

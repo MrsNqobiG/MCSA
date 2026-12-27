@@ -68,6 +68,7 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
   });
 
   it('his own record: what he set, counts of what he wrote and gave, his thread and when he joined; a lost lookup is not "signed out"', async () => {
+    await (await import('../../src/lib/server/posts')).ensureRooms(); // the server makes them when it starts
     const man = await join(), other = await join(), gbvRoom = (await import('../../config/gbv.v0.json')).default.room.id;
     const ask = async (role = 'member') => (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: man.accountId, handle: man.handle, role, expertStatus: 'none', mfaEnrolled: false } } })).json();
     const bare = await ask();

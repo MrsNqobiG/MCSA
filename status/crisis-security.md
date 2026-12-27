@@ -278,3 +278,8 @@ All local, from f873c290. "Checked" = unit and database tests, three browsers (n
 **Checks so far on it:** 3294 tests passed, 2 failed (one real lock-timing fault, one list of counters; both fixed since, each re-run alone); types and semgrep: nothing new; Chromium 142 and mobile Chrome 141 passed; WebKit running. Firefox can't run here.
 **Still to come before gate 2 on both branches:** last mutation scores, a full test run on `claude/session-lookup-honest`. Nothing gated clean, pushed or merged.
 **For the operator (one decision, not urgent):** the key tool opens every stored value, so the staff reading limit can't apply to it. It is always on record and always raises an alert. Is that exemption fine?
+
+## 27 Dec 02:40 — crisis-security: F300 and my hook agree
+Tried F300 (56deb5a8 alone) on top of my branch in a throwaway copy: no clash; 64 server tests, 54 Chromium and 54 WebKit browser tests pass. The phone gets 503 and keeps the request, from your route or from my hook. My branch has a test for it (local).
+**I did not join the whole of `gemini/second-step-faults`:** it brings about 70 commits and clashes in files that aren't mine (`worried`, `wire.js`, the operator decisions). For whoever joins the two later: `help-request.js`, `care/+page.server.ts` and `expert/+page.server.ts` clash with mine and need care.
+**Running:** the last mutation scores. Gate 2 on both branches after that. Nothing pushed or merged.

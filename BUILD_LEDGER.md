@@ -9025,3 +9025,12 @@ GUARD: `tests/e2e/post-offline.spec.ts`
 | `week-checkins.v0` | 0.73 | 0.64 |
 - **Joined with batches 1 and 2 (27 Dec 2026):** their newer code asked for whole files again. The help card's three lines, the look at where a request is, and the help offer beside reply boxes now take their values by name too. `helpFirstCard.status` is left out of the phone's copy. `n23.lineNote` and `n23.smsNote` sound like notes but stand on `/help/write`, so they stay, and the test names them as words he reads.
 GUARD: `tests/unit/first-visit-notes.test.ts` (reads the built files of the first visit, and of every page, and names the config file, the note and the script), `tests/unit/client-copy.test.ts`, `tests/unit/client-notes.test.ts`
+
+### L895 — Two tests looked too early, one of them because of L893 (27 Dec 2026)
+**Limits first.** Tests only, no app change. Shown in Chromium by slowing things on purpose; WebKit and mobile Safari, where the first one failed, are not on this machine and run on the pull request.
+- DEFECT: on `9361554e` GitHub failed `feel-craft.spec.ts:14` in WebKit and mobile Safari ("eases-in" expected, "none" found) and `notifs-later.spec.ts:15` in Chromium (its counter was still 0).
+- **The first came with L893:** a screen moves only once the app's code runs, and the test looked as soon as the page had loaded. With the code 0.4 s late the old test failed 3 of 3, the new one passed 3 of 3. It now waits for the app to run.
+- **The same change had emptied its neighbours:** "no motion in Battery saver, with Calm screen, with reduced motion" would pass before the app runs whatever he had set. They wait as well now, and the Calm test, where the code never comes, also looks with the mark put on by hand. That asks more, not less.
+- **The second:** the waiting page can show before the test's own route has read the file it holds back. With that file 0.7 s slower the old test failed 8 of 8, the new one passed 8 of 8. It waits for the count to pass 0.
+- No assertion changed. Both files as they stand, ten times over: 80 of 80.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`

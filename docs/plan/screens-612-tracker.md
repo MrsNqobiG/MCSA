@@ -9,14 +9,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 173 |
-| partly works | 92 |
-| demo only | 229 |
+| partly works | 94 |
+| demo only | 228 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
 | named in a test only | 3 |
 | not found in code | 3 |
-| skeleton only: hidden, not built (still to do) | 4 |
+| skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 34 |
 | blocked on a decision | 6 |
 | roadmap, not in scope now | 4 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 25 | 10 | 5 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 5 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 17 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 17 | 19 | 11 | 0 | 0 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 10 | 11 | 4 | 0 | 8 | 3 | 1 | 0 | 0 | 13 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 27 | 15 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 4 | 8 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 13 | 17 | 4 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -194,7 +194,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |
 | N94 | Challenge library | [D] changed | works (checked) | set by hand | /better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician) |
 | N95 | Challenge in progress (solo) | [D] changed | works (checked) | set by hand | /better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone |
-| N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built |
+| N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: his own journal works on the phone, with no signal too. L1131: sharing into it. A request from a pro (BM-33) is not built |
 | BM-11 | Journal entry (write and read) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/e2e/read-aloud.spec.ts, tests/unit/journal.test.ts (chromium pass 27 Dec 2026) — F13, L1130: write, prompts, unsaved words kept, save, read, read aloud by a voice on the phone itself, delete. No voice input: it can send his voice to the browser's maker (lawyer) |
 | BM-12 | Quiet help card (journal) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED |
 | BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
@@ -202,7 +202,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-15 | Backup choice (journal and goals) | [D] keep | demo only | set by hand | /demo/journal-backup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | BM-33 | Journal request received | [D] NEW | demo only | set by hand | /demo/journal-asked — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | BM-34 | Choose entries to send | [D] NEW | demo only | set by hand | /demo/journal-choose — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| BM-42 | Share into my journal (from another app) | [D] NEW | demo only | set by hand | /demo/journal-save — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
+| BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal — tests/e2e/journal-share.spec.ts, src/service-worker.ts (chromium pass 27 Dec 2026, with and without signal) — L1131: a share from another app lands in his journal's box, on the phone only, and he saves it or leaves it out. The phone's own share list was not tried (a real phone is a human task); iPhone does not offer it |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | demo only | set by hand | /demo/share-story — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; no story can be typed, and no consent is recorded, because no consent purpose for stories exists yet; needs a clinician's review step first |
 | N26 | Indaba: live talks and webinars | [D] changed | demo only | set by hand | /webinars — tests/e2e/onboarding-batch-03-part1.spec.ts — demo talks only; no recordings exist |
 | BM-16 | Talk detail and sign-up | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
@@ -648,7 +648,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-06 | Cold open with no signal [D fix] | [-] changed | works (checked) | set by hand | src/service-worker.ts — tests/e2e/offline-cold-open.spec.ts — G63 changed the worker; review pending. No real phone used |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |
-| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | skeleton only: hidden, not built (still to do) | set by hand | /settings/dead-zone — src/routes/settings/dead-zone/+page.svelte, tests/e2e/a11y.spec.ts — says plainly that nothing learns his signal times yet |
+| X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | partly works | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium pass 27 Dec 2026) — L1128: the phone learns the hours his signal drops and saves the calm tools the hour before. No "Saved ahead" line on other screens; his next booking, huddle and lesson are not saved ahead |
 | X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | demo only | set by hand | /demo/power-cut — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
@@ -671,7 +671,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-20 | Notification badge (batched) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-21 | Toasts and confirmations | [D] changed | not found in code | text search |  |
 | X-22 | "Did that help?" sheet | [D] changed | demo only | set by hand | /demo/did-it-help — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/consent-receipts.spec.ts — a page of receipts; no receipt at the moment of the change, no download |
+| X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/consent-receipts.spec.ts — F35: a page of receipts, each with a download; no receipt shown at the moment of the change |
 | X-36 | Role consents (staff) | [D] NEW | demo only | set by hand | /moderate/demo/choices — tests/e2e/demo-pages.spec.ts — same page as MD-02 |
 | X-37 | Make it work for me (staff customisation) | [D] NEW | demo only | set by hand | /demo/make-it-yours — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | X-38 | Applicant waiting room | [D] NEW | demo only | set by hand | /demo/waiting-room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |

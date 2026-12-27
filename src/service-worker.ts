@@ -221,8 +221,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// BM-42 (L1131): something he shared from another app, on its way to his journal. It never goes to the server, and it is only in
+// this worker's memory until the journal page asks for it, once: nothing of it is written on the phone unencrypted.
+let shared = '';
+async function takeShare(request: Request): Promise<Response> {
+  const f = await request.formData().catch(() => null);
+  shared = [...new Set(['title', 'text', 'url'].map((k) => String(f?.get(k) ?? '').trim()))].filter(Boolean).join('\n').slice(0, 5000);
+  return Response.redirect('/journal?shared=1', 303);
+}
+self.addEventListener('message', (event) => {
+  if (event.data !== 'take-shared') return;
+  event.ports[0]?.postMessage(shared);
+  shared = '';
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === '/journal/shared') { event.respondWith(takeShare(event.request)); return; }
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   if (!allSaved) event.waitUntil(saveRest()); // G63: goes on if the phone stopped the worker part-way; no answer waits for it
 

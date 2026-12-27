@@ -9,10 +9,10 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
-  import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
+  import cfg from '../../../../../config/rally-ask.v0.json';
   import { loadPost, removePost, whyNot, type Loaded } from '$lib/post-client';
 
-  const copy = POSTS_RALLY_WINS.mj13;
+  const copy = cfg.mj13;
   const id = page.params.id ?? '';
   let got = $state<Loaded | null>(null);
   const post = $derived(got?.state === 'ok' ? got.post : null);

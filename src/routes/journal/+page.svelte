@@ -65,20 +65,35 @@
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
   const START = 'What is on my mind today: ', onlyStart = () => text.trim() === START.trim();
   onMount(() => {
-    const started = new URLSearchParams(location.search).has('start');
-    if (started) history.replaceState(history.state, '', location.pathname);
+    const q = new URLSearchParams(location.search), started = q.has('start'), shared = q.has('shared');
+    if (started || shared) history.replaceState(history.state, '', location.pathname);
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
       if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
         await say('Your unsaved words are still here.'); }
       else if (view === 'ready' && !text && started) text = START;
+      if (shared) {
+        fromApp = await takeShared();
+        if (fromApp) text = text ? `${text}\n${fromApp}` : fromApp;
+        await say(fromApp ? 'What you shared is in the box. Save it, or leave it out.' : 'What you shared did not arrive here. Share it again from the other app.');
+      }
       mounted = true;
     })();
     const away = () => { if (document.visibilityState === 'hidden') void keepNow(); };
     document.addEventListener('visibilitychange', away);
     return () => { document.removeEventListener('visibilitychange', away); void keepNow(); };
   });
+
+  // BM-42 (L1131): what he shared from another app. The phone's own worker holds it for this page alone (src/service-worker.ts)
+  let fromApp = $state('');
+  const takeShared = () => new Promise<string>((done) => {
+    const c = new MessageChannel();
+    c.port1.onmessage = (e) => done(String(e.data));
+    setTimeout(done, 3000, '');
+    navigator.serviceWorker?.controller?.postMessage('take-shared', [c.port2]);
+  });
+  function leaveOut() { text = text.replace(fromApp, '').trim(); fromApp = ''; void say('Left out.'); box?.focus(); }
 
   function pick(p: string) {
     prompt = prompt === p ? null : p;
@@ -95,7 +110,7 @@
     try {
       await addEntry({ prompt, text: words });
       card = journalCheck(words).card; // on this phone only; never stored with the entry
-      text = '';
+      text = fromApp = '';
       prompt = null;
       kept = { prompt: null, text: '' };
       await keepDraft(null).catch(() => {});
@@ -193,6 +208,7 @@
     <label for="entry">{prompt ?? 'Write what you want'}</label>
     <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status" readonly={saving}></textarea>
     <button type="submit" class="lk-btn wide" disabled={saving || !mounted}>{saving ? 'Saving…' : 'Save to this phone'}</button>
+    {#if fromApp}<button type="button" class="lk-btn ghost wide" onclick={leaveOut}>Leave out what I shared</button>{/if}
   </form>
 
   <p id="journal-status" class="status" role="status" aria-live="polite">{status}</p>

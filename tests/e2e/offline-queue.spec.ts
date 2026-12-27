@@ -299,3 +299,16 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await expect(page.locator(NOTICE)).toContainText("Not saved: you're not signed in, and nothing was kept");
   });
 });
+
+test('F295: something of his is sent as the app opens, and another man has signed in on this phone before MCSA answers again: that man\'s rooms and switches do not land on his open page', async ({ page }) => {
+  await join(page); await open(page, '?screen=privacy');
+  const switches = page.locator('[data-action="c.toggle"]'), shown = async () => (await switches.evaluateAll((all) => all.map((b) => b.getAttribute('aria-checked') ?? b.getAttribute('aria-pressed')))).join();
+  await page.route('**/api/**', (r) => r.abort()); await switches.nth(2).click(); await expect(page.locator('[data-host-screen="queued"]')).toContainText('Saved on this phone, not sent yet');
+  await page.goto('/works-offline.html'); await page.unroute('**/api/**'); expect((await queue(page)).n, 'it waits until the app opens').toBe(1);
+  let asked = 0; await page.route('**/api/me', async (r) => {
+    const res = await r.fetch(), me = await res.json(); // MCSA's own answer; from the second one on it is about another man, who has every switch on
+    await r.fulfill({ response: res, json: ++asked > 1 ? { ...me, handle: 'another_man', consents: Object.fromEntries(Object.keys(me.consents).map((k) => [k, true])) } : me });
+  });
+  await open(page, '?screen=privacy'); await expect.poll(() => asked, { message: 'it asks again once his switch has gone' }).toBeGreaterThan(1); await page.waitForTimeout(700);
+  expect((await server(page, '/api/consent')).consents.research, 'his own switch went').toBe(true); expect(await shown(), 'the other man\'s switches are not on this page').not.toBe('true,true,true,true');
+});

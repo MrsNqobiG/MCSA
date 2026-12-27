@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import pg from 'pg';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
 
@@ -10,6 +11,8 @@ import { findOpenTicket } from './expert-queue';
  *  - when he comes back (focus), re-check once and show the banner if a request arrived meanwhile;
  *  - never be answered by the service worker.
  * The server checks the queue about every 5 s while he watches, so arrivals are waited for up to 20 s.
+ * L965: other spec files run beside this one on the same database, and a request they send is a real one: the banner is
+ * then right. So a check that needs a quiet queue loads the list again when somebody else's request came in between.
  */
 const BANNER = '[data-host="live-banner"]';
 
@@ -29,6 +32,15 @@ async function aManAsksForHelp(browser: Browser): Promise<string> {
   expect(r.status).toBe(200);
   return r.id;
 }
+const ARRIVED = 'A help request has arrived';
+/** When a request last entered the queue, whoever sent it and whatever became of it since. Read-only; null: no database here to ask. */
+async function lastEntered(): Promise<number | null> {
+  if (!process.env.PG_URL_CLINICAL) return null;
+  const db = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL });
+  await db.connect();
+  try { return Number((await db.query('SELECT extract(epoch FROM max(COALESCE(round_started_at, created_at))) * 1000 AS at FROM clinical.crisis_tickets')).rows[0].at ?? 0); }
+  finally { await db.end(); }
+}
 const live = (p: Page) => expect(p.locator(BANNER)).toHaveAttribute('data-state', 'live', { timeout: 15_000 });
 
 test('a request starts waiting: the banner shows while he watches, without a reload, and his half-typed reason survives', async ({ browser }) => {
@@ -38,15 +50,35 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   const mine = await aManAsksForHelp(browser);
   await ex!.goto('/expert');
   const row = await findOpenTicket(ex!, mine); // L320: through the queue's own pages
-  await submitForm(ex!, row.locator('form[action="?/claim"] button')); // L728: wait for the claim's own page load
-  await live(ex!);
-  await expect(ex!.locator(BANNER)).not.toContainText('A help request has arrived'); // live, and nothing new yet
   const why = ex!.locator('li.ticket.mine').filter({ has: ex!.locator(`input[name="ticketId"][value="${mine}"]`) }).locator('input[name="why"]');
-  await expect(why).toHaveCount(1);
-  await why.fill('half-written reason');
+  // L965: somebody else's request, between the list and its first live update, on every run and not once in a while
+  // The first page's own stream must be open before the hold is set: in WebKit it was still opening, and spent the hold.
+  await live(ex!);
+  await ex!.evaluate(() => { (window as unknown as { __first: boolean }).__first = true; });
+  const heldOn: string[] = [];
+  await ex!.route('**/expert/stream', async (r) => {
+    heldOn.push(await ex!.evaluate(() => ('__first' in window ? 'the first page' : 'the claimed page')).catch(() => 'a page that was going away'));
+    await aManAsksForHelp(browser);
+    await r.continue();
+  }, { times: 1 });
+  let since = await lastEntered();
+  await submitForm(ex!, row.locator('form[action="?/claim"] button')); // L728: wait for the claim's own page load
+  for (let list = 1; ; list++) {
+    await live(ex!);
+    expect(heldOn, 'the hold is spent once, on the claimed page').toEqual(['the claimed page']);
+    await expect(why).toHaveCount(1);
+    await why.fill('half-written reason');
+    if (list === 1) await expect(ex!.locator(BANNER), 'it speaks for the one that came in between').toContainText(ARRIVED);
+    else if (!(await ex!.locator(BANNER).innerText()).includes(ARRIVED)) break; // live, and nothing new yet
+    const now = await lastEntered();
+    if (now !== null) expect(now, 'the banner spoke, so a request really came in since the list was loaded').toBeGreaterThan(since!);
+    expect(list, 'the banner is quiet for a list with nothing new').toBeLessThan(6);
+    since = now;
+    await ex!.goto('/expert');
+  }
   await ex!.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
   await aManAsksForHelp(browser);
-  await expect(ex!.locator(BANNER)).toContainText('A help request has arrived', { timeout: 20_000 });
+  await expect(ex!.locator(BANNER)).toContainText(ARRIVED, { timeout: 20_000 });
   await expect(ex!.locator(BANNER).getByRole('link', { name: 'Reload the list' })).toBeVisible();
   expect(await ex!.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'the page was not reloaded').toBe(true);
   await expect(why).toHaveValue('half-written reason');
@@ -75,11 +107,12 @@ test('he comes back to the tab: one re-check shows a request that started waitin
   await ex!.goto('/expert');
   await expect(ex!.locator(BANNER)).toContainText('Live updates are paused');
   await aManAsksForHelp(browser); // lands while he has no stream
+  await expect(ex!.locator(BANNER), 'nothing is said before he comes back').not.toContainText(ARRIVED); // whoever sends: he has no stream
   await ex!.unroute('**/expert/stream');
   const reopened = ex!.waitForResponse((r) => new URL(r.url()).pathname === '/expert/stream');
   await ex!.evaluate(() => window.dispatchEvent(new Event('focus')));
   expect((await reopened).status()).toBe(200);
-  await expect(ex!.locator(BANNER)).toContainText('A help request has arrived', { timeout: 10_000 }); // from hello alone
+  await expect(ex!.locator(BANNER)).toContainText(ARRIVED, { timeout: 10_000 }); // from hello alone
   await expect(ex!.locator(BANNER)).not.toContainText('Live updates are paused');
   await ex!.context().close();
 });

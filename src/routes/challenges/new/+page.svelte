@@ -57,7 +57,7 @@
           <button type="submit" class="lk-btn wide" data-action="mj25.send" disabled={busy || !rivals.length}>{busy ? 'Sending…' : 'Send the challenge'}</button>
         {/if}
       </form>
-      <button type="button" class="lk-btn ghost wide" data-action="mj25.scoring" onclick={() => (scoring = true)}>How scoring works</button>
+      <button type="button" class="go" data-action="mj25.scoring" onclick={() => (scoring = true)}>How scoring works</button>
     {:else}{#if got?.state === 'members_only'}<p class="panel" role="status">This part is for members. Your staff account doesn't use it.</p>{:else}<PageState state={got?.state ?? 'loading'} what="the Firesides" retry={load}/>{/if}{/if}
     <p class="small"><a href="/challenges">All challenges</a></p>
   </main>
@@ -68,13 +68,15 @@
   .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   fieldset { border-width: 1px 0 0; min-width: 0; }
-  legend { float: left; width: 100%; padding: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .pick { clear: both; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(15px * var(--lk-a)); }
+  legend { float: left; width: 100%; padding: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); }
+  .pick { clear: both; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 0; font-size: calc(17px * var(--lk-a)); line-height: 1.3; }
+  .pick + .pick { border-top: 1px solid var(--lk-hair); padding-top: 14px; }
   .pick input { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
   .pick small { display: block; font-size: calc(13.5px * var(--lk-a)); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .small { font-size: calc(14px * var(--lk-a)); }
   .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 </style>

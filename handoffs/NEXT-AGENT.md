@@ -2,6 +2,14 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 00000000000000000000. THE PAUSE HAS ENDED, BUT ONLY HALF THE BUILDERS HAVE BEEN TOLD, 27 Dec 2026, 18:15 UTC (wins over everything below)
+**The operator, typed to the parent session and passed on by it: "continue all the sessions".** Weekly usage 86%; at 92% save and finish up, no long run after 91%, stop at 94%; the week resets at 22:00 UTC.
+- **Sent a restart message (each one's own answer still to be seen):** Helper 2, the Crisis builder, older Crisis, the generator. The parent tells the look-polish fork itself.
+- **NOT told: the CI builder, Helper 1, the full build, Screens.** Auto mode refused the supervisor's messages to them. They stay paused until the operator says so to the supervisor or in their own chats. **Batch 1's three red tests wait for the first two.**
+- The standing merge yes (batches 1 to 4, S1 to S4) applies again on its own terms. Still each its own yes: crisis batch 5, PRs 114, 117, 128, 153, F315 and the log-out repairs, reports-leave-distress, moderator-area, smaller-pages, the full build, the fork's newer screens.
+- Two pushes still wait for the operator: older Crisis (three branches) and Screens (`gemini/area-profile-settings`). Both are only on their machines.
+- **Generator's stop note (15:50 UTC):** `fonts.spec.ts:10` isn't caused by any of its branches: it passes on CI's preview server and fails on the real one, where the font check answers 304 and the test accepts only 200. `claude/smaller-pages` 3617cb4f: Home's page 29,031 to 6,239 bytes, the whole first visit 967 to 944 kB, main picture 2,115 to 1,961 ms (Lighthouse, 35 each). Its join on batch 1's older head: 26 of 27 audits; `type-ratchet` says 854 errors against 207, cause unknown (first task: is it the join or its setup). Two test joins only on its machine, no new work in them.
+
 ## 0000000000000000000. ALL SESSIONS PAUSED AGAIN, 27 Dec 2026, 15:28 UTC (wins over everything below)
 **The operator, typed to the parent session and passed on by it: "pause".** Nothing restarts until the operator says so. **The new week at 22:00 UTC is not a go-ahead.** No merges while paused, even if something turns green. Main is still `cba102d6`; nothing was merged today after PR 140.
 

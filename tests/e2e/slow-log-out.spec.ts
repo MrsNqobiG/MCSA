@@ -505,6 +505,7 @@ for (const who of ['another man', 'the same man']) test(`F284: Messages was open
   const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await outWithNoSignal(page, context);
   await page.goto('/messages'); await expect(main(page)).toContainText(/Inbox/); await page.waitForTimeout(500); expect(await owed(page)).toBe('o'); await context.unroute('**/api/auth/signout');
   await context.clearCookies({ name: 'mcsa_session' }); const other = await context.newPage(); await through(other, who === 'another man' ? b : a); await withWords(context);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.journal.mark.v1')), { message: 'his sign-in in the other tab is done, and this tab sees it' }).not.toBeNull(); // both asking in the same instant is a limit in F284's entry
   await page.evaluate(() => { dispatchEvent(new Event('online')); }); await expect(main(page)).toContainText(INBOX); await page.waitForTimeout(700);
   await context.unroute('**/api/dm'); await context.route('**/api/**', (r) => r.abort()); await page.getByRole('link', { name: /made_up_brother/ }).click();
   await page.getByLabel('Message made_up_brother').fill('Goes when there is signal'); await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('listitem').filter({ hasText: 'Goes when there is signal' })).toContainText('Not sent yet');

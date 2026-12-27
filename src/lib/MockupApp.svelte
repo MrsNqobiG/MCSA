@@ -1057,7 +1057,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
-      window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
+      window.addEventListener('online', () => { const failing = flushRun; void flushQueue().then((r) => { if (failing && r.left) return flushQueue(); }); /* F317: a try from before the signal came back is failing: once more */ void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
       if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }

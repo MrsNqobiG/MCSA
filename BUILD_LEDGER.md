@@ -8270,6 +8270,16 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answe
 
 GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true")
 
+### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
+
+**Limits first:** shown by holding an answer back in a browser, not on a real network. How often it happens to men is not known.
+
+**DEFECT (in main, same lines there):** a signed-in man has a request for a person kept on his phone. The app tries to send it as it opens, or as signal returns. While that try is still failing, signal comes back; the app joined the failing try and made no new one. The request then waited until signal changed again or he opened the app again. Found through one failure in 180 in WebKit ("F300: left on the phone from before…"); 45 of 45 passed when that test was repeated, so that this was its cause is likely, not shown.
+
+**Now:** when signal comes back during a try, and something is still waiting after it, there is one more try. Never two at once, and the server still keeps one request.
+
+GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

@@ -2,6 +2,13 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 000000000000. Update, 27 Dec 2026, 01:30 UTC (adds to the section below)
+- **A waiting "I'm not safe" request could be deleted unsent** when his sign-in had just ended (409 taken as final). True, also on main by reading. Fix F300, Crisis builder, local on top of `gemini/second-step-faults` `55f92ffa` (F293, read, nothing blocking). Only one fix goes in: the older session's caf2a623 is dropped. First in batch 4, named separately. Limit: another man signing in first still loses the request; whether it should then reach the team without a name is for the clinical lead.
+- **"Held, and no answer yet"** is built (F301, local), light look only.
+- **Clinical lead** becomes a server setting; queued with the Crisis builder.
+- **Helper 2:** `helper/notices-in-one-step` `51b32737` (L847, L960 to L962; read, nothing blocking; full run under way) replaces second-step-fixes, second-step-tests, notice-once-tests and steady-partner-tests: join only this one. L963 next. Its ledger numbers: L960 to L969.
+- **Shared list for long lists** ("how many more, and how to reach them"; messages, crews, professionals, rally "Older words") waits for the backlog.
+
 ## 00000000000. Update, 27 Dec 2026, 00:50 UTC (wins over the sections below where they differ)
 **Still no merges.** PR 138 is still `0149a8b6`. Results are the builders' own.
 - **Log-out version `4b681bb8`, full runs under way.** Unit and Tier 1: 3,268 passed. Firefox parts 1 and 2 of 3: 981 passed, 1 failed; WebKit part 1 of 3: 487 passed, 1 failed; that failure is demo-rehearsal.spec.ts at a wrong address, and the no-signal test after it did not run, so helper 1 (Firefox, WebKit, mobile Safari) and the CI builder (Chromium, mobile Chrome) run it properly. Late inbox: 150 of 150 clean. Helper 1's name-trace count is still to come.

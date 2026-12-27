@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Batch 08 part 2 (reviewed 19 Dec 2026): N10 Block (real POST /api/dm, mocked here so each server answer can be
- * shown), MJ-14 Worried (plain, sends nothing) and ON-32 For the people who love him (public, no writes).
+ * shown), MJ-14 Worried (layout only; what it does: worried.spec.ts) and ON-32 For the people who love him (public, no writes).
  */
 const ROUTES = [
   ['/safety/block?handle=Member003_demo', 'N10'],
@@ -76,17 +76,6 @@ test('N10 with no usable handle asks nothing and sends nothing', async ({ page }
   await page.goto('/safety/block?handle=%3Cscript%3E');
   await expect(page.locator('[data-action="n10.block"]')).toHaveCount(0);
   expect(calls).toEqual([]);
-});
-
-test('MJ-14 Worried: says plainly it is not connected, points to /help, and sends nothing', async ({ page }) => {
-  const writes: string[] = [];
-  page.on('request', (r) => { if (r.method() !== 'GET') writes.push(`${r.method()} ${r.url()}`); });
-  await page.goto('/worried');
-  await expect(page.locator('main')).toHaveAttribute('data-connected', 'false');
-  await expect(page.locator('main')).toContainText('not connected yet');
-  await expect(page.locator('main .help-out a')).toHaveAttribute('href', '/help');
-  await expect(page.locator('main form')).toHaveCount(0);
-  expect(writes).toEqual([]);
 });
 
 test('ON-32 For the people who love him: help link plain, share reports what really happened, no writes', async ({ page }) => {

@@ -139,6 +139,8 @@ import { createRequestWatch } from './request-watch.js';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
+  /** F300: his help request, kept, and nobody is signed in. If another man signs in here first it is dropped (L94), so no promise. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+  const HELP_KEPT_LINE = "Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.";
   // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
   const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
@@ -221,6 +223,11 @@ import { createRequestWatch } from './request-watch.js';
       // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
+      // F300: his session ended while this page was open: it stays on the phone, and he is told so
+      if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && !helpRequester.sessionOver(/** @type {string | undefined} */ (body?.clientRef))) {
+        signedOutHere = true; queuedNotice = HELP_KEPT_LINE;
+        if (v.is?.help && !logic.state.x_ticket) logic.setState({ x_ticket: 'signedOut' });
+      }
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
@@ -293,7 +300,7 @@ import { createRequestWatch } from './request-watch.js';
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
-        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
+        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, HELP_KEPT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
         return r;
       } catch { return { sent: 0, left: 0 }; }
@@ -1376,14 +1383,15 @@ import { createRequestWatch } from './request-watch.js';
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .head h1 {
-    font-size: 30px;
+    font-size: calc(30px * min(var(--access-text, 1), 1.5)); /* F300: his own text size reaches these notices */
+    overflow-wrap: anywhere;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
     margin: 0 0 8px;
   }
   .head p {
-    font-size: 16px;
+    font-size: calc(16px * var(--access-text, 1));
     color: var(--muted);
     margin: 0;
     text-wrap: pretty;
@@ -1458,6 +1466,8 @@ import { createRequestWatch } from './request-watch.js';
     font-family: inherit;
     cursor: pointer;
   }
+  .foot .primary, .foot .ghost { height: auto; min-height: 48px; padding: 8px 12px; font-size: calc(16px * var(--access-text, 1)); } /* F300 */
+  .foot .primary { min-height: 54px; font-size: calc(17px * var(--access-text, 1)); }
   .link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .quiet {
     min-height: 48px;

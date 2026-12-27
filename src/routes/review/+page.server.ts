@@ -3,7 +3,10 @@ import { requireStaff, type StaffRole } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { auditEvent } from '$lib/server/audit';
+import { decideReview, openReviewNote, services } from '$lib/server/desk';
 import { recordStaffRead } from '$lib/server/staff-read';
+import desk from '../../../config/crisis-desk.v0.json';
+import worried from '../../../config/worried.v0.json';
 import gbv from '../../../config/gbv.v0.json';
 
 /**
@@ -18,16 +21,18 @@ const REVIEWERS: readonly StaffRole[] = ['moderator', 'expert', 'admin']; // exp
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, REVIEWERS, 'reviewer role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, open: 0, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
+  if (!why) return { needsWhy: true, why, open: 0, later: 0, choices: null, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
   await auditEvent(me.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
 
   const open = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)).rows[0].n as number; // L794
   const items = (
     await getPool('clinical').query(
-      `SELECT id, created_at, post_ref, categories, legal_open, status FROM clinical.review_items
-        WHERE queue = 'distress' AND status = 'open' ORDER BY created_at LIMIT 50`
+      `SELECT id, created_at, post_ref, categories, legal_open, status, follow_up_at, outcome_note_enc IS NOT NULL AS has_note FROM clinical.review_items
+        WHERE queue = 'distress' AND status = 'open' AND (follow_up_at IS NULL OR follow_up_at <= now()) ORDER BY created_at LIMIT 50`
     )
   ).rows;
+  // PR-10: put off by a reviewer, back when it is time
+  const later = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open' AND follow_up_at > now()`)).rows[0].n as number;
   const posts = items.length
     ? (
         await getPool('operational').query(
@@ -44,29 +49,43 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const byId = new Map(posts.map((p) => [p.id, { body: p.body as string, handle: p.handle as string, is_demo: p.is_demo as boolean, deleted: p.deleted as boolean, held: p.held as boolean, changed: p.before.length > 0,
     before: me.role === 'expert' ? [] : (p.before as string[]) }])); // never the author's id
   return {
-    needsWhy: false,
-    open,
+    needsWhy: false, why, open, later, choices: { services: services(), hours: desk.followUpHours, invite: worried.askOn, maxLetters: desk.maxLetters },
     legalOpenBanner: gbv.reviewerBanner.legalOpen,
     items: items.map((i) => ({
       id: i.id as string,
       at: (i.created_at as Date).toISOString(),
       categories: i.categories as string[],
       legalOpen: i.legal_open as boolean,
+      back: (i.follow_up_at as Date | null) !== null,
+      hasNote: i.has_note as boolean,
       post: (byId.get(i.post_ref) ?? null) as { body: string; handle: string; is_demo: boolean; deleted: boolean; held: boolean; changed: boolean; before: string[] } | null
     }))
   };
 };
 
+const NOT = {
+  no_outcome: 'Pick one of the choices.', gone: 'Another reviewer already decided this one.', own_post: 'This is your own post. Another reviewer must decide.',
+  pick_tier: 'Pick how urgent it is.', bad_hours: `Pick ${desk.followUpHours.min} to ${desk.followUpHours.max} hours.`, no_service: 'Pick a listed service.',
+  off: 'Inviting him is switched off until a clinician and a lawyer have signed it.', note_required: 'Write why no action is needed.', too_long: `That is over ${desk.maxLetters} letters.`
+};
+const noConsent = () => 'He has not said yes to crisis features, so his name cannot go to a professional. '
+  + (worried.askOn ? 'Invite him to talk instead.' : 'Inviting him to talk is switched off for now. If someone must look again, pick Waiting: it comes back to the reviewers.');
+const text = (f: FormData, k: string) => String(f.get(k) ?? '');
+
 export const actions: Actions = {
-  reviewed: async ({ locals, request }) => {
+  note: async ({ locals, request, url }) => {
     const me = requireStaff(locals, REVIEWERS, 'reviewer role');
-    const id = String((await request.formData()).get('id') ?? '');
-    if (!id) return fail(400, { message: 'missing id' });
-    await getPool('clinical').query(
-      `UPDATE clinical.review_items SET status = 'reviewed', reviewed_by = $2, reviewed_at = now() WHERE id = $1 AND status = 'open'`,
-      [id, me.accountId]
-    );
-    await auditEvent(me.accountId, 'review.marked_reviewed', { itemId: id });
-    return { done: id };
+    const itemId = text(await request.formData(), 'id');
+    const r = await openReviewNote({ itemId, reviewer: me, reason: url.searchParams.get('why') ?? '' });
+    return r.ok ? { noteOf: itemId, note: r.text } : fail(r.reason === 'refused' ? 403 : 400, { message: r.reason === 'reason_required' ? 'Say why you are opening this queue first. It is logged.'
+      : r.reason === 'gone' ? 'That one has been decided.' : 'You cannot read that note now: reading is paused, or your reads are held for review.' });
+  },
+  // PR-10. A staff moderator may pick any of the five (operator, 25 Dec); whether that holds for "No action needed" is ⟦CLINICIAN-UNSIGNED⟧
+  decide: async ({ locals, request }) => {
+    const me = requireStaff(locals, REVIEWERS, 'reviewer role');
+    const f = await request.formData();
+    const itemId = text(f, 'id'), outcome = text(f, 'outcome');
+    const r = await decideReview({ itemId, reviewer: me, outcome, tier: Number(text(f, 'tier')), hours: Number(text(f, 'hours')), service: text(f, 'service'), reason: text(f, 'reason') });
+    return r.ok ? { done: outcome } : fail(400, { failed: itemId, outcome, reason: text(f, 'reason'), message: `Not recorded. ${r.reason === 'no_consent' ? noConsent() : NOT[r.reason]}` });
   }
 };

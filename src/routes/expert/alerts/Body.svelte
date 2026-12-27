@@ -66,6 +66,11 @@
     {:else}<p>Everyone on call, the backups and the admins have a phone set up.</p>{/if}
   {/if}
 
+  {#if data.unheard?.count}
+    <h2>Nobody's phone was told</h2>
+    <p class="box" role="status">{data.unheard.count === 1 ? 'A worry about a man is waiting' : `${data.unheard.count} worries are waiting`}, and no phone of anyone on call has taken the alert. The first came in on {new Date(data.unheard.since!).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' })}. The phones are tried again every few minutes. Call someone on the team.</p>
+  {/if}
+
   <h2>On an iPhone</h2>
   <ol>
     <li>Open MCSA in Safari.</li>

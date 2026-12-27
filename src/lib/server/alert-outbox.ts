@@ -16,7 +16,8 @@ import { smsTo } from './staff-sms';
  *      escalateAfterSeconds; and, once it has fallen back, backup to the backup roster. The (ticket, recipient, step)
  *      unique key makes each alert exist exactly once, however many ticks run. SG1: while it still waits, everyone told
  *      so far is reminded by push every remindEverySeconds, with no age limit; only a person ends that (a claim or a
- *      close). Periods are clock periods, the same for every request, so many old requests are still one message each.
+ *      close). F269: a request whose man deleted his account gets its round and the backup's once, and no reminder: nobody can
+ *      reach him, and alerts nobody can act on teach people to ignore the real ones. Periods are clock periods, the same for every request, so many old requests are still one message each.
  *   2. CANCEL: alerts still waiting for a ticket a person has claimed are cancelled — nothing new goes after a claim.
  *   3. DELIVER: waiting alerts go through the configured sender, each once (row-locked, marked sent in the same
  *      transaction).
@@ -96,7 +97,7 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
       const r = await cl.query(
         `INSERT INTO clinical.alert_outbox AS o (ticket_id, round, recipient, step, slot)
          SELECT t.id, t.alert_round, r, $1, $2 FROM clinical.crisis_tickets t CROSS JOIN unnest($3::uuid[]) r
-          WHERE t.severity_tier = 1 AND t.status = ANY($4::text[])
+          WHERE t.severity_tier = 1 AND t.status = ANY($4::text[])${step === 'remind' ? ' AND t.owner_gone_at IS NULL' : ''}
             AND ($6::int IS NULL OR COALESCE(t.round_started_at, t.created_at) <= $5::timestamptz - make_interval(secs => $6))
          ON CONFLICT (ticket_id, round, recipient, step) DO ${step === 'remind'
            ? `UPDATE SET status = 'pending', slot = EXCLUDED.slot, created_at = CASE WHEN o.status = 'pending' THEN o.created_at ELSE now() END WHERE o.slot < EXCLUDED.slot`
@@ -113,7 +114,7 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
     await add('remind', backups, cfg.remindEverySeconds, ['fallback']);
     const cancelled = (await cl.query(
       `UPDATE clinical.alert_outbox o SET status = 'cancelled' FROM clinical.crisis_tickets t
-        WHERE o.ticket_id = t.id AND o.status = 'pending' AND t.status NOT IN ('broadcast', 'fallback')`)).rowCount ?? 0;
+        WHERE o.ticket_id = t.id AND o.status = 'pending' AND (t.status NOT IN ('broadcast', 'fallback') OR (o.step = 'remind' AND t.owner_gone_at IS NOT NULL))`)).rowCount ?? 0;
     // L110 (from the review): EVERY waiting alert is grouped per person and channel IN SQL — no batch cap, so a flood
     // can never leave anyone's alerts out of their one message. Only tickets still waiting for a person are delivered
     // (a claim that lands mid-tick is not alerted). Rows up to maxId are what this message covers; the whole tick runs

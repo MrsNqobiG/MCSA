@@ -7,8 +7,7 @@
     "yes": "Share this goal with my grootman"
   },
   "notBuilt": [
-    "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically).",
-    "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."
+    "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically)."
   ],
   "onCallCard": {
     "title": "Worried a man is not safe?",

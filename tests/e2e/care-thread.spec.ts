@@ -46,17 +46,25 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
 
   await submitForm(he, he.getByRole('button', { name: 'Check for a reply' }));
   await expect(he.getByText('synthetic: I am here with you')).toBeVisible();
-  await submitForm(he, he.getByRole('button', { name: 'Stop messages' }));
-  await expect(he.getByText('You stopped these messages.')).toBeVisible();
+  await expect(he.getByText('An on-call professional has your request.')).toBeVisible();
+  // HP-12: asked first; "Keep it open" changes nothing
+  await submitForm(he, he.getByRole('button', { name: 'Close this conversation' }));
+  await expect(he.getByRole('heading', { name: 'Close this conversation?' })).toBeVisible();
+  await submitForm(he, he.getByRole('button', { name: 'Keep it open' }));
+  await expect(he.getByRole('heading', { name: 'Close this conversation?' })).toHaveCount(0);
+  await expect(he.getByText('You closed this conversation.')).toHaveCount(0);
+  await submitForm(he, he.getByRole('button', { name: 'Close this conversation' }));
+  await submitForm(he, he.getByRole('button', { name: 'Close', exact: true }));
+  await expect(he.getByText('You closed this conversation.')).toBeVisible();
 
   await ex.getByLabel('Write to him').fill('synthetic: hello again');
   await submitForm(ex, ex.getByRole('button', { name: 'Send' }));
-  await expect(ex.getByRole('alert')).toContainText('He stopped these messages');
+  await expect(ex.getByRole('alert')).toContainText('He closed this conversation');
   await expect(ex.getByLabel('Write to him'), 'his words are not lost').toHaveValue('synthetic: hello again');
 
   await he.getByLabel('Write a message').fill('synthetic: I changed my mind');
   await submitForm(he, he.getByRole('button', { name: 'Send' }));
-  await expect(he.getByText('You stopped these messages.')).toHaveCount(0);
+  await expect(he.getByText('You closed this conversation.')).toHaveCount(0);
   await he.goto('/?screen=settings');
   await expect(he.locator('a[href="/care"]'), 'the way back to it, in Settings').toBeVisible();
   await exCtx.close(); await hisCtx.close();

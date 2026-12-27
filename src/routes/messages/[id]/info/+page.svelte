@@ -54,7 +54,7 @@
         <a class="row" href="/safety/mute?handle={encodeURIComponent(info.handle)}"><Icon name="bell-off" size={18} /><span>Mute or unmute</span></a>
         <button type="button" class="row" data-action="ms05.report" onclick={() => (open = true)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
         <a class="row" href="/messages/receipts"><Icon name="eye" size={18} /><span>Read receipts</span></a>
-        <a class="row" href="/worried"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
+        <a class="row" href="/worried?from=message&handle={encodeURIComponent(info.handle)}"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
         <a class="row" href="/settings/blocked"><Icon name="list" size={18} /><span>Blocked list</span></a>
         <button type="button" class="row" disabled={busy} onclick={() => (asking = true)}><Icon name="trash-2" size={18} /><span>{busy ? 'Removing…' : 'Remove from my inbox'}</span></button>
       </nav>

@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 85 relations
+### `mcsa_op` (store: operational) — 89 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -64,6 +64,7 @@
 | `operational.goodbye_answers` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.helpful_marks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.line_checks` | table | SELECT, INSERT |
 | `operational.lockdown_unlocks` | table | SELECT, INSERT |
 | `operational.lockdowns` | table | SELECT, INSERT |
 | `operational.man_power` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -72,6 +73,9 @@
 | `operational.message_settings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mutes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_call_to` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_calls` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.net_members` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.plan_backers` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -79,6 +83,7 @@
 | `operational.post_stickers` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.post_wins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.practice_runs` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rate_buckets` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -109,7 +114,7 @@
 | `operational.welcome_says` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.win_tries` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_cl` (store: clinical) — 7 relations
+### `mcsa_cl` (store: clinical) — 10 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -120,6 +125,9 @@
 | `clinical.expert_questions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.ticket_events` | table | SELECT, INSERT, UPDATE, DELETE |
+| `clinical.ticket_notes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `clinical.worries` | table | SELECT, INSERT, UPDATE, DELETE |
+| `clinical.worry_reports` | table | SELECT, INSERT, UPDATE, DELETE |
 
 ### `mcsa_an` (store: analytics) — 4 relations
 

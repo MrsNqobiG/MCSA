@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import lexicon from '../../config/lexicon.v2.json';
 import alerting from '../../config/alerting.v0.json';
+import worried from '../../config/worried.v0.json';
 import gbv from '../../config/gbv.v0.json';
 import notifCfg from '../../config/notifications.v0.json';
 import { ROOMS } from '../../src/lib/mockup/logic.js';
@@ -33,6 +34,10 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   message: () => [lines.message('Thabo_Rise')],
   shoutout: () => [lines.shoutout('Thabo_Rise')],
   contact: () => [lines.contact()],
+  care: () => [lines.care()],
+  netAsk: () => [lines.netAsk()],
+  netYes: () => [lines.netYes()],
+  netCall: () => [lines.netCall()],
   fund: () => [lines.fund()],
   backAsked: () => [lines.backAsked('Thabo_Rise')],
   backed: () => [lines.backed('Thabo_Rise')],
@@ -59,6 +64,8 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   bookingRequested: () => [lines.bookingRequested('Thabo_Rise', 'Thursday', '7pm')],
   questionAsked: () => [lines.questionAsked()],
   questionAnswered: () => [lines.questionAnswered()],
+  checkIn: () => [lines.checkIn()],
+  worryWaiting: () => [lines.worryWaiting(), worried.alertText],
   verified: () => [lines.verified()],
   declined: () => [lines.declined()]
 };

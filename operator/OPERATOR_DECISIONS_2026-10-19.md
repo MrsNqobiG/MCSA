@@ -1069,3 +1069,23 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 ## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
 - Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
 - This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.
+
+## 25 Dec — Lockdown: a worry he already claimed may be read again (operator)
+- **The operator, in chat with the Crisis and security builder:** "Yes to the lockdown rule: a professional can re-read a worry he has already claimed during a lockdown, every read is logged, and unclaimed worries stay closed." The MCSA supervisor had passed on the same yes earlier that day ("yes to dark mode and the lockdown rule").
+- **It works as the 23 Dec rule for a conversation he already held:** only for a claim that is his, still running, and began before the lockdown. Every read is logged with its reason, as made during a lockdown, without any of the worry's words. If the log can't be written, the read is refused.
+- **Nobody can claim a worry during a lockdown.** If his claim ends or he puts it back, he can no longer read it. A held account reads nothing.
+- **The build's reading, for the operator to correct:** a worry he claimed before the lockdown but had not opened yet can also be opened.
+- **Accepted risk, as told to the operator:** if his account is the one broken into, the worries he has claimed could be read. For the auditor to confirm.
+
+## 25 Dec — Number checks, grootman lines, practice records (operator)
+The operator's words, in chat with the Crisis and security builder, in the order of the four questions asked: "The system logs all occurances / all the lines applicable / recommend / keep records".
+- **Who may record that a help number was checked:** "The system logs all occurances". The build's reading, for the operator to correct: whoever records a check is logged with the time, and admins are the ones who can. A person still makes the check (31 Oct); the system does not dial.
+- **Which outside line a grootman is offered:** "all the lines applicable". The build's reading: every support line already on the help card. Police and ambulance are left out there because they are for danger, and the hand-off page still shows them. No new number was added.
+- **Limits for a man's Net:** "recommend". The build recommended 5 invites a day, 3 calls a day and 10 calls a week to any one man, and asked. **The operator, later that day: "COOLIO", taken as yes.** The Net itself stays off until a clinician signs its "How to respond" wording.
+- **Practice shift:** "keep records". Kept: who, when, how far, finished or not. Never what he typed. Seen by him and the admins. How long it is kept is OPEN (lawyer).
+
+## 25 Dec — A staff moderator may record any of the five review results (operator)
+- **The operator:** "Yes, all five", to "May staff moderators choose any of the five review results?" Asked and answered in the MCSA supervisor's chat, and passed on to the Crisis and security builder, who did not see it typed.
+- **The five:** bring in a professional, invite him to talk, refer to a service, waiting, no action needed.
+- **Goes with it:** each decision is logged with who and when. That a moderator may choose "No action needed" is ⟦CLINICIAN-UNSIGNED⟧: a clinician confirms it before launch.
+- **Unchanged:** nothing is chosen beforehand, "No action needed" is not first, one reviewer wins, no request goes under a man's name without his consent, and the abuse and distress queues stay separate.

@@ -1,0 +1,31 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧",
+  "note": "\"I'm worried about him\" (operator, 19 Oct, 25 Oct and 23 Dec). Any man can send one. It goes to the on-call professionals, and staff moderators see only that one is open.",
+  "perDay": 5,
+  "perDayStatus": "OPEN (operator, 23 Dec: the limit ships as a setting marked unsigned). A proposal of the build: how many one man may send in 24 hours. A page that shows the limit must keep the help numbers on screen.",
+  "claimHours": 24,
+  "claimHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: how long one professional holds a worry before others can take it.",
+  "maxLetters": 1000,
+  "alertText": "MCSA: something new is waiting for the on-call team. Open the expert view.",
+  "alertTextStatus": "COPY-UNREVIEWED. Fixed and content-free: safe on a lock screen.",
+  "alertAgainHours": 4,
+  "alertAgainHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: how long a worry nobody has claimed may wait before the on-call team is told again.",
+  "alertRetryMinutes": 5,
+  "alertRetryMinutesStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: when no phone of anyone on call took the alert, how soon the phones are tried again.",
+  "yesAgainMinutes": 60,
+  "yesAgainMinutesStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build. The operator (26 Dec): a man's yes to a check-in is no Tier 1 alarm, and its ordinary alert repeats until someone claims it, also after a phone has taken it. This is how often.",
+  "askOn": false,
+  "askOnStatus": "OFF until a clinician signs the words and the times below, and the pages exist (his question, the professional's status). Off: no man is asked, and a question already sent is not shown. While it is off, a professional who claims a worry can only read it, close it or put it back: nobody can reach the man through it. Decide this before launch.",
+  "ask": {
+    "status": "The question is the operator's (19 Oct). The rest is COPY-UNREVIEWED. All of it ⟦CLINICIAN-UNSIGNED⟧, and whether this yes is valid consent for health information ⟦LAWYER-UNSIGNED⟧.",
+    "question": "Someone from MCSA would like to check in. Open to it?",
+    "whatYesMeans": "Yes opens a private conversation with one of our on-call professionals. What you write there is kept safely as health information, and you can close it at any time.",
+    "yes": "Yes",
+    "no": "Not now"
+  },
+  "askAgainDays": 7,
+  "askAgainDaysStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: after one question, how long before a new worry may lead to another. No nagging.",
+  "threadHours": 24,
+  "threadHoursStatus": "⟦CLINICIAN-UNSIGNED⟧ A proposal of the build: after his yes, how long a professional may be quiet before the conversation goes back to the others."
+}

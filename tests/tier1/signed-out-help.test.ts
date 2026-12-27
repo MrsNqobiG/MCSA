@@ -94,9 +94,21 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     expect((await press(a, { pageHandle: a.handle })).body.notice, 'pressed just now: no such line').toBeUndefined();
   });
 
-  it('a kept copy is never sent for him while nobody is signed in', async () => {
+  it('F300: a kept copy is never sent for him while nobody is signed in, and the phone is told to keep it: 401, not the final 409', async () => {
     const a = await man();
     const r = await press(null, { queuedBy: a.handle });
-    expect([r.status, r.rows]).toEqual([409, []]);
+    expect([r.status, r.body.reason, r.body.helpUrl, r.rows]).toEqual([401, 'signed_out', '/help', []]);
+    expect((await press(a, { queuedBy: a.handle, clientRef: r.clientRef })).rows, 'he signs in: it is raised as his').toEqual([expect.objectContaining({ raised_by: a.accountId })]);
+  });
+
+  it('F300: the look at his session failed: a kept copy is "try again", never final', async () => {
+    const a = await man();
+    const r = await press(null, { queuedBy: a.handle }, { sessionUnknown: true });
+    expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+  });
+
+  it('F300: another man signed in still gets the 409, and nothing is stored', async () => {
+    const [a, b] = [await man(), await man()], r = await press(b, { queuedBy: a.handle });
+    expect([r.status, r.body.reason, r.rows]).toEqual([409, 'queued_by_someone_else', []]);
   });
 });

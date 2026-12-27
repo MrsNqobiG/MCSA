@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { netExport } from './net';
+import { practiceOf } from './practice';
 import { accessLogFor } from './access-log';
 import { countsDefault, mutedMen } from './mutes';
 import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
@@ -9,15 +11,19 @@ import { myNotes } from './contact';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
+import { handBackAll } from './triage';
+import { tellOfRequests } from './on-call';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
 import { decryptField, open as openField } from './crypto';
 import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { recordFailOpen } from './metrics';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
 import { forgetPapers } from './experts';
+import { checkInsOffered, worriesSentBy } from './worried';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -36,7 +42,7 @@ export async function exportData(accountId: string) {
   const profile = (await op.query(`SELECT avatar_recipe, scene, shown_province AS "provinceOnProfile", province AS "provinceForTheMap", languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
-    `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
+    `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' WHEN r.purpose = 'check_in_yes' THEN 'asked in the moment, for one check-in; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
        JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
   const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
@@ -165,13 +171,20 @@ export async function exportData(accountId: string) {
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
   const careRows = (await cl.query(
-    `SELECT m.id, m.ticket_id, m.sender_role, m.created_at, m.body_enc
+    `SELECT m.id, m.ticket_id, m.sender_role, m.created_at, m.body_enc, m.kind
        FROM clinical.care_messages m JOIN clinical.crisis_tickets t ON t.id = m.ticket_id
       WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
-  const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
+  const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, kind: r.kind, text: openField('care.message.content', r.id, r.body_enc) }));
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
+  const yourNet = await netExport(accountId);
+  const practiceShifts = await practiceOf(accountId);
+  const worriesYouSent = await worriesSentBy(accountId);
+  const checkInsOfferedToYou = await checkInsOffered(accountId);
+  // PR-18: that a note exists, and when. Its words are staff's words about him: whether they belong here is the lawyer's ⟦LAWYER-UNSIGNED: s23⟧
+  const staffNotes = (await cl.query(
+    `SELECT n.at, n.kind FROM clinical.ticket_notes n JOIN clinical.crisis_tickets t ON t.id = n.ticket_id WHERE t.raised_by = $1 ORDER BY n.at`, [accountId])).rows;
   const reviewed = (await cl.query(
-    `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT post_ref, created_at, categories, status, outcome, outcome_note_enc IS NOT NULL AS note FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
   // F35: the same list as "Who has seen your record" (N33), so the file and the page can't differ: role, why and when, never a name
   const whoHasSeenYourRecord = (await accessLogFor(accountId)).map(({ at, who, purpose }) => ({ at, line: `${who} ${purpose}.` }));
@@ -184,13 +197,16 @@ export async function exportData(accountId: string) {
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length, worriesYouSent: worriesYouSent.length });
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    yourNet, practiceShifts, account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent, checkInsOffered: checkInsOfferedToYou,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
+    // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
+    notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',
+    notesStaffWroteAboutYourRequests: staffNotes, aboutThoseNotes: 'You see here that a note was written, not its words. Ask us if you want to read them.',
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };
@@ -199,15 +215,22 @@ export async function exportData(accountId: string) {
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
 export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
   const client = await getPool('operational').connect();
+  let back: Awaited<ReturnType<typeof handBackAll>> = [];
   try {
     await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
-    await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    const me = await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1 RETURNING role`, [accountId, ref ? refHash(ref) : null]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+    // F293: before this is final, so a planned deletion never leaves a man with a professional who has gone. If it can't be done, no deletion
+    // is planned; if the last step then fails, the requests are back with the team all the same
+    if (me.rows[0]?.role === 'expert') back = await handBackAll(accountId);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+    await tellOfRequests(back.filter((b) => b.severity_tier !== 1).map((b) => b.id), undefined, { not: accountId }); // it never throws
+  }
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 
@@ -224,61 +247,113 @@ export async function deletesOn(accountId: string): Promise<string | null> {
   return r?.at ?? null;
 }
 
-/** false: too late, the purge got there first (it holds the row's lock while it works, so this waits for it and then finds no row) */
+/** false: too late, the purge has begun or is done */
 export async function cancelDeletion(accountId: string): Promise<boolean> {
-  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1`, [accountId]);
+  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1 AND purge_started_at IS NULL`, [accountId]);
   if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
   return true;
 }
 
 /**
- * s24 step 2 — the purge, run by the server's housekeeping interval. Eligibility check
- * first (NODE C3), then a documented cascade: clinical rows by pseudonymous ref, then the
+ * s24 step 2 — the purge, run by the server's housekeeping interval, on its day whatever is open (operator, 30 Nov: "Erase on
+ * schedule"). A documented cascade: clinical rows by pseudonymous ref (purgeClinical says what stays, without his name), then the
  * account row, whose ON DELETE CASCADE removes sessions, recovery codes, consent records,
  * profile, room memberships and posts. Analytics hold no identifier by construction, so
  * there is nothing to find there. The audit log is append-only and keeps only events
- * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
+ * against a now-meaningless uuid. Deletion is irreversible.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
-  // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
-  // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
-  const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
-  if (!run.ran) return { purged: [], held: [] };
-  const { purged, held } = run.result;
-  for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
-  for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
-  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
-  return { purged, held };
+/** F294: the server's own runs erase an account this long after its door was closed; without it (tests) the two follow each other at once. */
+export const purgeSettleMinutes = (): number => retention.purgeSettleMinutes;
+export async function purgeDueDeletions(now: Date = new Date(), settleMinutes = 0): Promise<{ purged: string[]; failed: number }> {
+  // L96: one purge at a time across every process: the job's lock is held while each account goes on its own.
+  const run = await runOnce('operational', 'deletion-purge', () => purgeOnce(now, settleMinutes));
+  if (!run.ran) return { purged: [], failed: 0 };
+  const { purged, failed, why } = run.result;
+  if (purged.length) log.info('deletion_sweep', { count: purged.length });
+  if (failed) { log.error('deletion_sweep_failed', { count: failed, reason: [...why].join(' ') }); recordFailOpen('deletion_sweep_failed'); } // tried again at the next run
+  return { purged, failed };
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[] }> {
-  const cl = getPool('clinical');
-  const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
-  const due = (await op.query(
-    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
-  const purged: string[] = [], held: string[] = [];
+/** What went wrong, for the log: the database's or the system's own code, else the error's class. Never its message: that can name him. */
+const codeOf = (e: unknown) => { const c = (e as { code?: unknown })?.code ?? (e as Error)?.constructor?.name; return typeof c === 'string' && /^\w{1,40}$/.test(c) ? c : 'unknown'; };
+
+/**
+ * Each account on its own, so one that will not go never holds back the others. First the door is closed (purge_started_at: no sign-in, no
+ * recovery, no keeping it), because from the next step on part of his records is gone. Then his clinical records, the account, and his
+ * clinical records once more: a request that was already on its way when the door closed may have landed in between. F294: the server waits
+ * between the door and the rest, so whatever was on its way has landed; the next run finishes it. Limit: one that takes longer than that wait
+ * would stay under an id that no longer belongs to anybody.
+ */
+async function purgeOnce(now: Date, settleMinutes: number): Promise<{ purged: string[]; failed: number; why: Set<string> }> {
+  const pool = getPool('operational'), cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
+  const due = (await pool.query(`SELECT id FROM operational.accounts WHERE deletion_requested_at <= $1 ORDER BY deletion_requested_at, id`, [cutoff])).rows as { id: string }[];
+  const purged: string[] = [];
+  const why = new Set<string>();
+  let failed = 0;
   for (const { id } of due) {
-    if (retention.holds.openCrisisTicket) {
-      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
-      if (live.rowCount) {
-        held.push(id);
-        continue;
-      }
-    }
-    // F231: his papers first. If the disk refuses, nothing of his is deleted yet and the next run tries again: his row is the only thing that knows where they are
-    try { forgetPapers(id); } catch { log.error('papers_not_deleted', { count: 1 }); continue; }
-    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+    try {
+      // waits for a man who is keeping his account at this moment, and then leaves him alone
+      const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2
+        RETURNING purge_started_at <= now() - make_interval(mins => $3) AS settled`, [id, cutoff, settleMinutes]);
+      if (!begun.rows[0]?.settled) continue;
+      forgetPapers(id); // F231: his papers first. If the disk refuses, none of his records is deleted yet and the next run tries again: his row is the only thing that knows where they are
+      await purgeClinical(id);
+      await purgeAccount(id);
+      purged.push(id);
+      await auditEvent('system', 'subject.deleted', { accountRef: id });
+    } catch (e) { failed++; why.add(codeOf(e)); }
+  }
+  return { purged, failed, why };
+}
+
+async function purgeAccount(id: string): Promise<void> {
+  const op = await getPool('operational').connect();
+  try {
+    await op.query('BEGIN');
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
     await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
     await keepYesesOf(op, id); // F15
     await forgetBookingNotices(op, id); // F21
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-    purged.push(id);
-  }
-  return { purged, held };
+    await purgeClinical(id); // once more, before this is final: if it fails, the account is still here and is tried again
+    await op.query('COMMIT');
+  } catch (e) {
+    await op.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { op.release(); }
+}
+
+/** Stands where a deleted man's account id was on his lines in a kept request (operator, 8 Dec: "Keep, id removed"). No account can have it. */
+export const NIL_REF = '00000000-0000-0000-0000-000000000000';
+/** His own help requests (operator, 6 Dec) and his yes to a check-in, which is 'manual' (26 Dec). Everything else goes with him. */
+const KEPT: string[] = retention.openHelp.sourcesKept;
+if (!KEPT.length) throw new Error('REFUSING TO START: config/retention.v0.json openHelp.sourcesKept must list the help requests kept when an account is deleted');
+
+/**
+ * His clinical records, in one clinical transaction. His own open help requests stay with the team without his name; his lines in them
+ * stay with a blank mark for his id; every other row of his goes. His requests are locked first, so one that is closed or written in
+ * meanwhile is judged as it is then. Limits: the words he wrote stay in a kept request, and so do the professionals' notes on it
+ * ⟦LAWYER-UNSIGNED⟧; the append-only audit log still holds his account id beside the request's id.
+ */
+async function purgeClinical(id: string): Promise<void> {
+  const c = await getPool('clinical').connect();
+  try {
+    await c.query('BEGIN');
+    const his = (await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY id FOR UPDATE`, [id])).rows.map((r) => r.id as string);
+    await c.query(`UPDATE clinical.care_messages SET sender_ref = $2 WHERE sender_ref = $1 AND sender_role = 'member'`, [id, NIL_REF]);
+    await c.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL, owner_gone_at = now(),
+      phones_again_at = CASE WHEN status = 'open' AND phones_took_at IS NULL THEN COALESCE(phones_again_at, now()) END WHERE id = ANY($1::uuid[]) AND status <> 'closed' AND source = ANY($2)`, [his, KEPT]);
+    await c.query(`DELETE FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) AND raised_by IS NOT NULL`, [his]); // their events, messages and notes cascade
+    await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+    await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await c.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
+    await c.query(`DELETE FROM clinical.worry_reports WHERE raised_by = $1`, [id]); // his words go; a worry he sent about another man stays open
+    await c.query(`DELETE FROM clinical.worries WHERE about_ref = $1`, [id]); // its reports cascade
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { c.release(); }
 }

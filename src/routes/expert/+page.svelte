@@ -5,39 +5,16 @@
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
   import { onMount } from 'svelte';
+  import { ago } from '$lib/ago.js';
   let { data, form } = $props();
-  // L127 (E-133): on a slow line the Claim button says what it is doing and cannot be sent twice. Without JS the
-  // form still posts; the server treats his own repeat claim as his (claimResult), so this is comfort, not the guard.
-  // It can never stay stuck on a live ticket: it comes back after CLAIM_WAIT_MS (an aborted or lost POST), and when
-  // the page is restored from the back/forward cache. A re-tap is safe: the server answers "yours".
-  const CLAIM_WAIT_MS = 15_000;
-  function ready(b: HTMLButtonElement) {
-    b.disabled = false;
-    b.textContent = 'Claim';
-    b.removeAttribute('aria-busy');
-    if (b.dataset.label) b.setAttribute('aria-label', b.dataset.label);
-  }
-  function claiming(e: SubmitEvent) {
-    const b = (e.currentTarget as HTMLFormElement).querySelector('button');
-    if (!b) return;
-    if (b.disabled) { e.preventDefault(); return; }
-    b.dataset.label = b.getAttribute('aria-label') ?? '';
-    b.disabled = true;
-    b.textContent = 'Claiming…';
-    b.setAttribute('aria-label', 'Claiming…');
-    b.setAttribute('aria-busy', 'true');
-    setTimeout(() => ready(b), CLAIM_WAIT_MS);
-  }
+  // L127, F76: static/staff-claim.js, in the head below, shows "Claiming…" and stops a second send, before this code
+  // arrives too. As it takes over, this code writes the button's own label again: here a waiting button gets its words back.
   onMount(() => {
-    const restore = (e: PageTransitionEvent) => {
-      if (e.persisted) document.querySelectorAll<HTMLButtonElement>('form[action="?/claim"] button').forEach(ready);
-    };
-    window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
+    for (const b of document.querySelectorAll('form[action="?/claim"] button[aria-busy]')) b.setAttribute('aria-label', 'Claiming…');
   });
 </script>
 
-<svelte:head><title>Expert dashboard</title></svelte:head>
+<svelte:head><title>Expert dashboard</title><script src="/staff-claim.js"></script></svelte:head>
 
 <HelpLink />
 
@@ -48,6 +25,29 @@
   {#if form?.message}<p class="err">{form.message}</p>{/if}
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
   {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
+
+  {#if form?.declined}<p class="ok" role="status">You said no. He stays with the professional who has him.</p>{/if}
+  {#if data.closed && !form}<p class="ok" role="status">The request is closed.</p>{/if}
+  {#if data.back && !form}<p class="ok" role="status">You gave the request back. It waits for the others again.</p>{/if}
+
+  <!-- PR-18: another professional asks him to take over -->
+  {#if data.handovers.offers.length}
+    <h2 class="section">You are asked to take over</h2>
+    <ul class="tickets" data-handovers>
+      {#each data.handovers.offers as o (o.id)}
+        <li class="ticket" class:tier1={o.tier === 1}>
+          <h3>{o.tier ? `Tier ${o.tier}` : 'Unassessed'} ticket from {new Date(o.since).toLocaleTimeString()}</h3>
+          <p class="meta">Until you say yes, he stays with the professional who asked you.</p>
+          <form method="POST" action="?/handover" class="row">
+            <input type="hidden" name="id" value={o.id} />
+            <button name="answer" value="yes" aria-label="Yes, take over the ticket from {new Date(o.since).toLocaleTimeString()}">Yes, take over</button>
+            <button name="answer" value="no" class="ghost" aria-label="No, I can't take the ticket from {new Date(o.since).toLocaleTimeString()}">No, I can't</button>
+          </form>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if data.handovers.taken.length}<p class="ok" role="status">Another professional took over {data.handovers.taken.length === 1 ? 'one request' : `${data.handovers.taken.length} requests`} from you today, most recently at {new Date(data.handovers.taken[0]).toLocaleTimeString()}.</p>{/if}
 
   <!-- ST5: his claimed tickets are leases — a progress event keeps each one his; silence returns it to the queue -->
   {#if data.mine.length}
@@ -72,6 +72,7 @@
               <button class="ghost">Read his words</button>
             </div>
           </form>
+          <p class="alerts-link"><a href="/expert/ticket/{m.id}" data-sveltekit-reload>Open this request: renew, hand over, close</a></p>
           {#if m.care}<p class="alerts-link"><a href="/expert/care/{m.id}" data-sveltekit-reload>Messages, ticket from {new Date(m.created_at).toLocaleTimeString()}</a></p>{/if}
         </li>
       {/each}
@@ -80,6 +81,30 @@
   {#if data.returned.length}
     <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
   {/if}
+
+  <!-- F301 ⟦COPY-UNREVIEWED⟧: closed by default, so the queue stays near; opens without JavaScript -->
+  {#if !data.heldWaiting}
+    <p class="err" role="status" data-held-waiting="failed">Held, and no answer yet: this list could not be read. Men may be waiting. Load the page again.</p>
+  {:else}
+    <details class="held" data-held-waiting={data.heldWaiting.length}>
+      <summary>Held, and no answer yet: {data.heldWaiting.length}{#if data.heldWaiting.length}<span class="longest">, the longest from {ago(Date.parse(data.heldWaiting[0].since), data.now)}</span>{/if}</summary>
+      <p class="meta">A professional holds these requests, and the man still waits for an answer. Longest wait first. This list takes nothing back and alerts nobody.</p>
+      {#if data.heldWaiting.length}
+        <ol>
+          {#each data.heldWaiting as h, i (i)}
+            <li><b>{h.tier ? `Tier ${h.tier}` : 'Unassessed'}</b>: {h.written ? 'he wrote' : 'taken'} {ago(Date.parse(h.since), data.now)}, no answer since.{#if h.stillAt}{' '}“Still with him” recorded {ago(Date.parse(h.stillAt), data.now)}.{/if}</li>
+          {/each}
+        </ol>
+      {/if}
+    </details>
+  {/if}
+
+  <p class="alerts-link"><a href="/expert/practice" data-sveltekit-reload>Practice shift: made-up requests</a></p>
+  <!-- PR-17 -->
+  <p class="alerts-link"><a href="/expert/follow-ups" data-sveltekit-reload>From last night: {data.lastNight ?? 'could not be counted, open the list'}</a></p>
+
+  <!-- PR-11: worries about a man; shown to a professional on call -->
+  <p class="alerts-link"><a href="/expert/worries" data-sveltekit-reload data-worries>Worried about a man: {data.worries ? `${data.worries.waiting} waiting, ${data.worries.mine} yours` : 'could not be counted, open the list'}</a></p>
 
   <!-- M3.7: the on-call switch (the design's E4 toggle, as a plain form). Never removed from the roster by anything but this. -->
   <form method="POST" action="?/oncall" class="oncall">
@@ -140,12 +165,14 @@
         <span class="src">{t.source}</span>
         <span class="status">{t.status}</span>
       </div>
+      {#if t.unassessed}<p>Nobody has assessed it yet, so it is treated as Tier 1.</p>{/if}
+      {#if t.gone}<p>He deleted his account. No message can reach him here.</p>{/if}
       <div class="row meta">
         <span>{new Date(t.created_at).toLocaleTimeString()}</span>
         {#if t.timeout_at}<span>fallback at {new Date(t.timeout_at).toLocaleTimeString()}</span>{/if}
       </div>
       <div class="row">
-        <form method="POST" action="?/claim" onsubmit={claiming}>
+        <form method="POST" action="?/claim">
           <input type="hidden" name="ticketId" value={t.id} />
           <button aria-label="Claim ticket from {new Date(t.created_at).toLocaleTimeString()}">Claim</button>
         </form>
@@ -171,6 +198,10 @@
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; }
   .empty { color: var(--muted); }
+  .held { border: 1px solid var(--wash); border-radius: 14px; padding: 0 14px; background: var(--white); overflow-wrap: anywhere; font-size: 1rem; }
+  .held summary { min-height: 48px; padding: 12px 0; box-sizing: border-box; font-weight: 700; cursor: pointer; }
+  .held ol { margin: 0 0 12px; padding-left: 1.6em; display: flex; flex-direction: column; gap: 8px; }
+  .held .meta { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
   .paging { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .paging p { flex-basis: 100%; margin: 0; color: var(--muted); }
   .paging a, .tier1-elsewhere a, .alerts-link a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }

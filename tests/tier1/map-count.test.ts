@@ -225,6 +225,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     const a = await man();
     await map.setMap(a, { on: true, province: 'Mpumalanga' });
     await checkin.storeCheckin(a, 'okay');
+    await settle(); // F78: each is counted after its answer, so sent together either may be the one that counts
     await checkin.storeCheckin(a, 'okay');
     await settle(); // F113: the download was read with no wait at all for the count
     const x = JSON.parse(JSON.stringify(await rights.exportData(a)));

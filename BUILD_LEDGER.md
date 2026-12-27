@@ -6256,6 +6256,48 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - **Launch blocker added:** `privacy-contact` in `config/prelaunch-gates.v0.json`.
 GUARD: `tests/unit/not-our-address.test.ts` (3 of its 4 tests failed first; the fourth reads the built files).
 
+### F78 — A map test of ours assumed which of two check-ins is counted (25 Dec)
+- **Limits first:** a test change only. Seen once, in a full run of the database tests; passed 6 of 6 alone. Not reproduced on purpose: the cause is read from the code.
+- Each check-in is counted on the map after it is saved, and nothing waits for that. Of two sent one right after the other, the second can be counted first. The day still counts one; only the test expected the first. It now waits between the two.
+GUARD: `tests/tier1/map-count.test.ts`.
+
+### F77 — "Someone from MCSA would like to check in. Open to it?": the question, his answer and the thread, no screens yet (25 Dec; operator 19 Oct; HP-06, PR-12)
+- **Limits first:** it is switched OFF (`askOn` in `config/worried.v0.json`) and has no pages, so no man is asked anything. Turn it on only when a clinician has signed the words and times and both pages exist. Built for a worry only: a rally request and a ticket he did not ask for himself have no question yet. His phone is not alerted, he gets a line in his notices.
+- **Unsigned:** the words on the question's page, 7 days before a new worry may lead to another question (`askAgainDays`), and 24 hours a professional may be quiet after his yes (`threadHours`) ⟦CLINICIAN-UNSIGNED⟧. Whether this yes is valid consent for health information ⟦LAWYER-UNSIGNED⟧.
+- **Not built on purpose:** when he does not answer, the plan's unsigned guess is that the professional writes to him in the care thread. That would reach him without his yes, against "permission before communication". For the clinician.
+- **Built:** the one holding a worry, who has read it, can ask once. The professional sees sent, seen, yes or no. "Not now" opens nothing. Yes stores his consent with the exact words (`check_in_yes`, once), then opens one private thread with whoever holds the worry at that moment, or puts it in the queue and tells the team on call. The thread has no severity tier: nobody has assessed him. If the professional goes quiet it returns to the queue and the team is told.
+- **What he can learn:** that MCSA asked, when, and what he said. Not that there was a worry, nor who: his side has its own id for the question, and no entry in the audit log holds both him and the case.
+- **Two pages corrected:** `/care` and `/expert/care/[id]` said he had asked for help. For a man who only said yes they now say so.
+- **Changed on the crisis path:** `claimTicket`, `recordProgress` and the sweep in `triage.ts` also handle a claim that came from his yes. Tier 1 is as it was.
+- **Checked:** ten deliberate breaks. Eight failed the tests at once; two did not (two asks at the same moment, and a claim that ran out before his yes), so the tests were made stricter and both now fail. The stricter test also found a wrong answer: of two asks at once, the later could be told "too soon" instead of "already asked". Fixed. The tests were not run before the code existed.
+GUARD: `tests/tier1/check-in-ask.test.ts`, `tests/unit/notification-lines.test.ts`.
+
+### F81 — The pages for "I'm worried about him" and "Open to it?" (25 Dec; operator, "Build pieces 1 and 2")
+- **Limits first:** all words are unsigned (clinician, lawyer). "Open to it?" stays switched off, so a professional can read a worry but can't reach the man yet; his page says so. With no signal a worry is not kept to send later: his words about another man would stay on the phone (for the operator). No page sends one from a crew yet, though the server knows that kind. The live banner on the expert desk does not count worries; the phone alert and the desk's own line do. Not tried on a real phone or with a screen reader.
+- **Built:** `/worried` (MJ-14, MS-16, GM-23, then MS-17 / GM-24): help link, numbers, then the form; works without scripts; a send repeated after a lost answer counts once; never cut off when the server is busy. `/expert/worries` (PR-11, PR-12), `/moderate/worried/[report]` (MD-14: its own page, so the reports queue still touches nothing of the on-call side), `/care/question` (HP-06).
+- **DEFECT (found by the tests, never shipped):** on a slow phone, what he typed before the page's script arrived was wiped. Now kept.
+- **DEFECT (found by the tests, never shipped):** the notice that leads to his question opened a blank page inside the app, numbers and all, because plain pages need a full load.
+- **Changed on purpose:** the old tests that pinned "/worried is not connected"; the notice "MCSA has a question for you." now has somewhere to lead.
+- **Checked:** see the commit. The switched-on journey ran in Chromium, Firefox and WebKit from a copy of the app; its browser test starts running by itself the day `askOn` is turned on.
+GUARD: `tests/tier1/worried-pages.test.ts`, `tests/e2e/worried.spec.ts`, `tests/unit/plain-page-links.test.ts`.
+
+### F80 — In a lockdown, a professional may re-read a worry he already claimed (25 Dec; operator, in chat)
+- **Limits first:** if his account is the one broken into, the worries he has claimed could be read (accepted by the operator; for the auditor). "Before the lockdown" compares times from two databases, so their clocks must agree, as for the 23 Dec rule.
+- **Built:** the 23 Dec rule for a conversation he already held, used for a worry; no second rule. Each read is logged with its reason, marked as made during the lockdown. Everywhere else an entry that can't be written is kept and written later; here the read is refused.
+- Nobody can claim a worry in a lockdown. A help request can still be claimed: only the worry code asks (source check).
+- **Checked:** the tests failed first; four deliberate breaks each failed them.
+GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/lockdown.test.ts`, `tests/tier1/decrypt-guard.test.ts`.
+
+### F74 — "I'm worried about him" reaches the on-call professionals: the store and the rules, no screens yet (25 Dec; operator 19 Oct, 25 Oct and 23 Dec; `needs-crisis.md`)
+- **Limits first:** nothing in the app sends one yet: `/worried` still says so, and the full build owns the screens (MJ-14, MS-16, MS-17, PR-11, MD-14). **The button must not be connected before the professional's page exists**, or a worry is stored where nobody looks. A professional can claim, read and record what he decided, but can't reach the man until F77 is switched on. There is one alert for a new case and no reminder while it waits. A worry sent while nobody is on call alerts nobody later; the sender's page is told nobody is on duty, and the case waits in the list.
+- **Unsigned:** 5 a day per man (`perDay`), 24 hours per claim (`claimHours`), all wording, and how urgent a worry is ⟦CLINICIAN-UNSIGNED⟧. ⟦LAWYER-UNSIGNED⟧: keeping a worry about a man without his knowledge, and leaving it out of his download.
+- **Built:** `clinical.worries` (one open case per man) and `clinical.worry_reports` (0056), `src/lib/server/worried.ts`, `config/worried.v0.json`. Only a verified professional on call sees that one waits, with no name. The one who claims it reads who it is about and the notes, with a typed reason, logged first. Who sent it is shown to nobody. A staff moderator learns only that one is open. Later worries join the open case, and a case with words its holder has not read can't be closed.
+- **Different from the drawings:** PR-11 shows the handle before the claim. Here it shows after, as with help requests, so fewer people learn it. A professional who knows the man can put it back.
+- **His download says it plainly:** one sentence, the same for every man, says that a worry someone sent about him is not listed. It adds to the general line PR 5 brought.
+- **Reads:** counted apart from help requests, as questions are (F59), so a flood of worries pauses worries and never holds an account. In a lockdown: F80.
+- **Checked:** six deliberate breaks in the code (the limit's lock, unread words, a worry about the reader himself, a claim that ran out, the on-call check, a name in the audit log) each failed the tests.
+GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/unit/notification-lines.test.ts`.
+
 ### F73 — DEFECT: on Safari's engine the crisis screen stayed blank until the app's code arrived; and a slightly faster "I'm not safe right now" (25 Dec; both found by the full build, `needs-crisis.md`)
 - **Limits first:** measured in Playwright's WebKit, not on a real iPhone: a person must check that with a slow line. The faster tap is a small gain, not a cure: on a slow, busy machine the tap can still pass the 200 ms limit. The limit was not changed.
 - **DEFECT:** with the app's code held back, the crisis screen drew nothing at all (no first paint in 10 s). Every other page drew at once. Measured cause: that engine waits for about 200 letters, or a picture of more than 32 by 32 pixels, while files are still arriving; the crisis screen has 114 letters. `src/app.html` now holds one empty, hidden 48 by 48 picture. Nothing on any screen changes, and no words were added to the crisis screen.
@@ -6282,6 +6324,89 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F159 — FEAT: the follow-ups: from last night, quiet after a reply, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 4)
+**Limits first.**
+- The gentle message is built and switched OFF (`config/follow-up.v0.json` gentleAfterHours null): the clinical lead sets the time. The line in his app about a new message is off too, because it can be read on a shared phone.
+- So today a man learns of a morning message only when he opens his messages.
+- No call-back: the app holds no phone number for him.
+- "Overnight" means from before 07:00 South African time; that hour is the build's proposal. Wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧, except the morning line, which is the operator's.
+
+**What it does**
+- **PR-17:** requests from before this morning that nobody took, most urgent first, no name. Following one up is an ordinary claim: the first wins, and someone whose reads are held cannot take back the one he lost.
+- **HP-10:** the operator's line stands in the box as a suggestion. A person changes it or sends it. Nothing goes out by itself.
+- **PR-16, HP-11:** one gentle message for each silence, whoever holds him, never after he closed, never while he waits for an answer; then "We're here when you're ready."
+**Test moved, not loosened:** the rule that a held professional can't claim his own request back is now one function (`claimBarred`), so `held-handback` checks that function and every page that claims.
+GUARD: `tests/tier1/follow-up.test.ts`, `tests/tier1/held-handback.test.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
+
+### F160 — FEAT: who checked which number, and a practice shift (25 Dec; operator: "Build pieces 3 to 9", piece 5)
+**Limits first.**
+- **Admins can record a check** (operator, 25 Dec: "The system logs all occurrences"). The build's reading: the system logs who recorded it and when. A person still makes the check. No check is on file yet, so every line shows "Not yet checked".
+- **No "Publish" button.** A check recorded here changes no number, no label and no help card. That stays a change by hand in the build, with its source (§12.4). A failed check tells the admin to tell the operator; the line stays until it is withdrawn there.
+- The card's own line about a check on 4 September is not touched here. Nothing on file proves that check.
+- A check is not kept on the phone when there is no signal. AD-19 (blind re-dial sample) is not built.
+- **The practice shift keeps a record** (operator, 25 Dec: "keep records"): when, how far, finished or not. It is not a score: no step has a right or wrong answer. How long it is kept is OPEN (lawyer). Its wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- **AD-08, AD-09:** police and ambulance only against an official source with its name and date; every other line only by a person who called or messaged it. The app can add a check, never change or remove one. A check belongs to the number it was made on, so a changed number starts at "Not yet checked".
+- **PR-19:** one made-up page to the next. It has no way to reach the real queue. What he types is never sent; the page tells him what is kept and who sees it. Admins see the list at `/admin/practice`; it is in his own download and goes with his account.
+**DEFECT (mine, found by the full browser run before a push):** the three admin pages were in the professionals' list, so the accessibility sweep looked at their refusal and passed. They are now swept as an admin, and a staff page that refuses is a failure.
+GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`, `tests/e2e/a11y.spec.ts`.
+
+### F162 — FEAT: his Net (25 Dec; operator: "Build pieces 3 to 9", piece 8)
+**Limits first.**
+- **Switched OFF** (`config/net.v0.json`) until a clinician signs its wording. The limits are the operator's (25 Dec): 5 invites a day, 3 calls a day, 10 calls a week to any one man. They are the build's recommendation, a judgement and not research. If one is ever missing, the Net stays closed. Until it opens, the pages say so and show the help numbers.
+- The invite and call forms have not been seen in a browser, because the Net is closed. Their rules are tested on a real database.
+- A call is a notice inside MCSA. **Nobody's phone rings or lights up**, and the page says he sees it when he next opens the app. It is not an emergency route.
+- With no signal nothing is kept to send later, and he sees the browser's own error, not our words (HP-17 "not sent yet" is not built). His grootman is not added by himself: he counts as one of the five if he is asked.
+- No page links to `/net` yet, only its own notices. How long a call is kept is OPEN (lawyer).
+- "How to respond" and all other wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- Up to five men, each of whom said yes. A no reads as "not yet" to the man who asked, and he is not asked twice.
+- Only his own button calls them. The notice never says from whom or why; the card opens only for a man still in that Net.
+- Nothing from a check-in, a post or a help request is read or sent. His line is encrypted.
+- Leaving and removing are silent and work while the Net is closed. A block ends it both ways.
+- A yes takes away the "Can we talk?" step between the two. Messages must still be earned first (LOCKED).
+- It is in his download, without the other man's words, and goes with either account.
+**DEFECT (mine, found by the unit tests before a push):** a Net notice opened its page through the app's own router, which leaves a plain page blank, numbers and all. The notice list now asks for a full load, and the test checks every notice that leads to a plain page.
+**Checks, F159 to F162 together (the four branches stacked, not each alone; one build machine, not CI):** 2,304 unit tests; 27 of 27 audits. Whole Chromium set 1,372 passed, 2 failed, 2 skipped; this work's page tests and their neighbours in the other four browsers 76 passed, 4 failed; full Tier 1 998 passed, 1 failed. Of the 7 failures, 5 were one page test of mine that signed in as a moderator on an admin page, and 1 was a source test that looked where the claim rule used to be: both corrected and passing on a rerun, in every browser they failed in. The seventh, `tests/e2e/delete-reply-lost.spec.ts` line 41, failed once and then passed 45 of 45 under load and again on the rerun; its cause is not known. The Net's limits were set after the browser runs; its database tests ran again.
+GUARD: `tests/tier1/net.test.ts`, `tests/unit/plain-page-links.test.ts`, `tests/e2e/net.spec.ts`.
+
+### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)
+**Limits first.**
+- **The ready-made message is switched OFF** (`config/grootman-handoff.v0.json` messageOn) until a clinician signs it (operator, 25 Oct). Until then the page tells him what to say.
+- When it is on, it goes only where the two can already write to each other. A grootman who has not earned messages reads that it was not sent.
+- **Outside lines** (operator, 25 Dec: "all the lines applicable"): GM-26 shows every support line on the help card, from there, each with its own "not yet checked" note. Police and ambulance stay on GM-25. None of these lines is for grootmen only, and the page does not say so.
+- "The coordinator" is the MCSA team's inbox, because the founders coordinate for now (operator, 19 Oct). Nobody is alerted at once, and the page does not say so.
+- The page needs signal; the help card does not. The link is on the grootman's worry page only: the full-features build is changing the grootman pages, so the link there is theirs to add.
+- All wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- **GM-25:** the numbers, then the message, then "I'm worried about him". The card writes nothing about the man anywhere.
+- **GM-26:** one note, always the same words, naming no man. "Not now" is a link; nothing is noted.
+GUARD: `tests/tier1/grootman-handoff.test.ts`, `tests/e2e/grootman-handoff.spec.ts`.
+
+### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
+**Limits first.**
+- Closing a request is built and switched OFF (`config/crisis-desk.v0.json` closeOn): what "finished" means is a clinician's decision. The outcomes are the build's proposal. "Invite him to talk" is off with the ask-first question. "Refer to a service" shows only once a service is listed; none is.
+- All new wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Never tried on a real phone. The countdown needs JavaScript; the time itself does not.
+- Handing over needs a second professional who is on call and says yes. If there is none, the page says so. End of shift (PR-51) does not send him here yet.
+- His download says that staff wrote a note about his request and when, not its words ⟦LAWYER-UNSIGNED: s23⟧.
+- Left out, for the operator: may a staff moderator pick all five review outcomes; may a message be kept on his phone with no signal; voice input (it would use an outside service); SMS and a named clinical lead.
+
+**What it does**
+- **PR-18, N43, PR-09:** one page per request he holds. The giver keeps the man until the other professional accepts; a claim that ran out wins over a late yes. Notes are sealed and read with a logged reason.
+- **Closing (off):** only its holder, after contact, and not while his last message has no answer. If he writes again, or sends the same request again, it opens again and the team is alerted.
+- **PR-10:** five outcomes, none chosen beforehand; one reviewer wins; no crisis request under his name without his consent.
+- **PR-07, PR-13, HP-05, HP-12:** where an alert lands; his handle after a logged reason; whether a professional has his request; a question before he closes the messages.
+- Closing and handing over are in the ticket table, the random-sequence test and the Alloy model (7 properties, 3 sanity runs).
+
+**A staff moderator may pick any of the five review results** (operator, 25 Dec, passed on by the MCSA supervisor). The build already allowed it; a test now holds it. That a moderator may choose "No action needed" is ⟦CLINICIAN-UNSIGNED⟧ and needs a clinician before launch. The log keeps who decided and when, for every decision. Which result it was is kept in the clinical store, for the latest decision only, because it says something about a man's health.
+**DEFECT (found by the guard's own list before this was pushed):** the review page opened reviewers' notes by itself, up to 50 a load, uncounted. Now one at a time, with a reason, through `beforeDecrypt` (kind 'review', its own count).
+**Lists extended, not loosened:** the closed list of sealed fields has three new names; the list of files that may use the read guard has `desk.ts`, held to the same order check as the others.
+**Checks on 42a0047e:** 2,247 unit tests; 27 of 27 audits; the whole Chromium set 1,368 passed, 0 failed, 1 skipped; this piece's page tests and their neighbours in Firefox, WebKit, mobile Chrome and mobile Safari 104 passed, 0 failed; full Tier 1 on a real database 954 passed, 0 failed. All on one build machine, not in CI. The other four browsers did not run the whole set.
+GUARD: `tests/tier1/decrypt-guard.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/e2e/crisis-desk.spec.ts`, `tests/e2e/care-thread.spec.ts`.
+
 ### F82 — Piece 2 of the help screens: the heavy-day card, whose request, where it is, writing instead, home safety, the demo label (25 Dec; operator: "Yes, build pieces 1 and 2")
 - **Limits first:** every new word is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧; the home-safety lines also need a lawyer and a GBV-sector reviewer. Not tried on a real phone or with a screen reader. Not built because they belong to later pieces: "Call my net", the safety plan, a call-back. The post under the home-safety card still goes up at once (HP-15 waits for the operator).
 - **N20:** with his Crisis-features switch off, one screen asks both questions with three answers. With it on, the request goes at once as before, because an unanswered question must not hold up help; "I'm not <handle>" then takes the name off the same request, unless it already has messages. **Limit:** the audit log can't be changed, so its entry for a request that had already gone still holds the account id.
@@ -6298,6 +6423,14 @@ GUARD: `tests/tier1/request-status.test.ts`, `tests/unit/request-watch.test.ts`,
 - **Limits first:** nothing was built. No screen is marked "works": 13 partly work, one page is not connected, 35 are not built, 6 wait for the operator. Chrome only. The written tracker (`docs/plan/screens-612-tracker.md`) was already out of date and was not remade here.
 - Marks and tests: `config/screens-612.v0.json`. Plan and open decisions: `docs/plan/help-55-2026-12-25.md`.
 - **Checked:** the browser tests cited (45 passed) and the four Tier 1 files closest to them (50 passed).
+
+### F76 — DEFECT: Claim, pressed before the page's code had arrived, showed nothing (25 Dec; found re-reading L127)
+- **Limits first:** not tried on a real phone. Without JavaScript the button still shows nothing while the claim is sent; the server is the guard there, as before.
+- **DEFECT:** the "Claiming…" state came with the page's code. On a slow line a professional who pressed Claim before that saw nothing happen, and could press again. No ticket was ever claimed twice: the server answers "it is yours".
+- **Fixed:** `static/staff-claim.js` loads before the button is drawn and is now the only place that does this, before and after the code arrives. When the code takes over it writes the button's own label again, so a waiting button is given its words back.
+- **The first version of the new test failed for the wrong reason** (the test tool cannot read a page while a form is being sent). It was rewritten, then failed on the old code for the right one: the button still said "Claim".
+- `src/service-worker.ts` never saves a `/staff-` file on a man's phone. It named one file before.
+GUARD: `tests/e2e/claim-repeat.spec.ts`, `tests/unit/saved-pages.test.ts`.
 
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
@@ -8206,6 +8339,122 @@ GUARD: `tests/e2e/kept-after-log-out.spec.ts`, `tests/e2e/not-him-log-out.spec.t
 - The page that waits before it leaves: it waits for such a request off HELP too, as long as for a kept one. After the last try he is taken to the numbers once, with "Not sent" there. The request is not called off, and goes if signal comes while he is on HELP.
 - No new words, no wait before the numbers, no migration.
 GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
+
+### F267 — An outside review of the five crisis pieces: twelve findings put right (26 Dec 2026)
+- **Limits first:** the full browser suite has not run on this yet. The four hours, the five minutes and every new sentence are ⟦CLINICIAN-UNSIGNED⟧ / ⟦COPY-UNREVIEWED⟧. "A phone took it" means the push service accepted it, not that anyone looked. Worries, the invite, the gentle message, closing and the Net keep the switches they had.
+- **DEFECT 1 (on by default):** a worry about a man could wait with nobody told: raised with nobody on call, put back, or its claim ran out. A first repair counted "told" when only a line in the app was written. Now it counts only when a phone took the alert; else the phones are tried every five minutes, the admins see it on their alerts page, and whoever is left hears it when everyone who was told goes off call. Migrations 0123 and 0124: times, and the ids of the professionals whose phone took it.
+- **DEFECT 2, 3, 5 (switched off today):** the gentle message could go just after he had written; "Invite him to talk" could be recorded while the worry was lost; blocking and unblocking a man wiped his "no" and the day's limit.
+- **DEFECT 11 (on by default):** a professional who could not stay with a man had no way to give him back when nobody else was on call, and the page told him to let the claim run out, which most claims never do. "Give him back" now works for every claim, also after contact, and alerts the others.
+- **DEFECT 4, 6 to 10:** a reviewer was sent to a choice that is switched off; reading a reviewer's note was in no watch on staff reads; a number check could be kept under another line; a date like 31 February broke the page and a future one was taken; "From last night" was not true of every request; his download left out the Net requests he took back or said no to. After a gentle message the reply form had lost its reason.
+- **DEFECT (found by a second reader of these fixes):** his download listed a request that a block had hidden as one he took back, which was false and hinted at the block; the page for giving a man back said he is not told, though his own page changes; a man who is on call himself could be alerted about his own request; and an alert about a given-back request that no phone took was not tried again. All four are put right (migration 0125). The retry covers every waiting request below Tier 1 that comes back or is opened by staff or a yes; Tier 1 keeps its own ladder.
+- **Limits of that:** a request a block hid is in neither list of his download, only gone from his page as before. The admins' page counts worries nobody's phone was told of, not these requests. "No professional has your request right now." is ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧, and so is the new line for the professional.
+- **DEFECT (found by the CI builder, L812 on `gemini/taken-requests`):** a professional's desk listed only the 20 requests he took first, so a newer one, a Tier 1 included, could not be read or kept. All are listed now, Tier 1 first; `tests/tier1/taken-requests.test.ts` came over from that branch and failed here before.
+- **To do before launch:** the list of waiting worries stops at 200, oldest first. Past that the newest are not listed until others are taken, and the count goes on saying 200 (`waitingWorries` in `src/lib/server/worried.ts`). It needs pages, and a true count.
+- **To do before launch:** if the man who asks is the only one on call, nobody is told of his request below Tier 1. It is tried again every five minutes with only a line in the log, and the admins' page does not show it.
+- **Finding 4 is not settled:** a man with no crisis consent and a reviewer who thinks he is in danger. The page says so and offers Waiting. Pointing the reviewer to "Worried about him" would pass his name on without the consent he did not give: for the clinician and the lawyer.
+- **Finding 12, before launch:** while `askOn` is off, a professional who claims a worry can only read it, close it or put it back. Nobody can reach the man through it.
+- **Checked:** each new test failed on the old code first. Unit tests 2,300 passed, 27 of 27 audits. Full Tier 1 and the browsers: see the commit after this one.
+GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/crisis-desk.test.ts`, `tests/tier1/follow-up.test.ts`, `tests/tier1/net.test.ts`, `tests/tier1/number-checks.test.ts`, `tests/unit/crisis-page-words.test.ts`.
+
+### F269 — Deleting an account no longer waits for a help request, first part (26 Dec 2026)
+**Limits first:** the page words are COPY-UNREVIEWED, ⟦LAWYER-UNSIGNED⟧ and ⟦CLINICIAN-UNSIGNED⟧. Not built yet: deletion waiting for a request that is still unsent. Stopping goal sharing is another builder's. A kept request cannot be ended while the admin's switch for it is off (F283). The words he wrote and the professionals' notes stay in it, and the audit log still holds his account id beside the request's id. A request that lands in the very last moment of a deletion, after his records were cleared the second time, would stay under an id that belongs to nobody.
+- **DEFECT:** the operator decided on 30 Nov that an account is erased on its day while his open help request stays without his name. It was built on a branch that was never merged. Here an open request held the whole deletion back, and nothing could close one, so his account was never deleted.
+- **Now:** the deletion runs on its day. His own help requests, and his yes to a check-in, stay in the queue where they were, without his name. His lines in them carry a blank mark instead of his id. Automatic items, closed requests and everything else of his go. The professional who holds such a request can read it, with a reason and logged as before. Nobody can write in it.
+- The decisions of 29 Nov to 8 Dec are copied word for word into the operator's answers, with the three of 26 Dec.
+- Changed test: the old one checked that an open request holds a deletion back. It now checks that it does not.
+- Checks: the new tests fail on the old code. 228 tests in 18 files pass on a fresh database; 27 of 27 audits pass.
+- **DEFECT, second part:** a kept urgent request reminded everybody on call, the backups and the admins every ten minutes for ever, and each claim that ran out started a new round of alerts, about a man nobody can reach. **Now:** it gets its own round and the backups' once, then no reminder. A send that failed, or nobody on call, does not count as that round. If somebody held it when the account went and that claim runs out, one more round begins, and only one. A kept yes to a check-in stops once a phone has really taken its alert. The request stays on the list, which says he deleted his account, and the admin's page counts them. `owner_gone_at` (migration 0126) holds only when, never who.
+- **Third part:** once a deletion has begun he cannot sign in, recover or keep the account (operator, 8 Dec), because part of his records may be gone; the answers are the ones for a wrong passphrase. **DEFECT:** all due accounts went in one step, so one that failed held back every other, with their clinical records already gone. Each now goes on its own and is tried again. His clinical records are cleared a second time just before the deletion is final, for a request that was on its way. `purge_started_at` (migration 0127).
+- Checks: each new test failed on the old code. 27 of 27 audits. 41 browser tests of the delete panel, goodbye page, privacy, sign-in and expert queue pass in Chromium.
+- **A man's yes to a check-in** (operator, 26 Dec) is told again every hour until somebody claims it, also after a phone took the alert. It stays out of the urgent alarm, and it never goes to the man himself. The hour is a proposal, ⟦CLINICIAN-UNSIGNED⟧, `config/worried.v0.json`.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+GUARD: `tests/tier1/crisis-desk.test.ts`
+GUARD: `tests/unit/delete-words.test.ts`
+
+### F283 — An admin can close a request nobody can reach, switched off (26 Dec 2026)
+**Limits first:** the switch (`adminClose.on` in `config/crisis-desk.v0.json`) is off, so nothing can be closed yet. The outcome word and the wait of 24 hours are proposals of the build, ⟦CLINICIAN-UNSIGNED⟧; the page's words are ⟦COPY-UNREVIEWED⟧. With nobody on the backup roster an urgent request never gets its backup round, so it cannot be closed. No page shows the reason again yet. What a closed kept request still holds, his words included, stays: how long is for the lawyer and the operator.
+- **Decided by the operator** on 6 and 8 Dec. An admin closes it as `not_reachable`, with a typed reason. Only a request without a name, or of a man who deleted his account; never while a professional holds it or once one recorded contact; an urgent one only after its own alert round and the backup's have really gone out; any other only after a phone took its alert; and then a wait, counted from the last thing that happened to it.
+- `/admin/unreachable` lists them, oldest first, with what stands in the way. It shows no words of his and not how urgent it is. The reason is sealed; the audit log gets the ids only.
+GUARD: `tests/tier1/close-unreachable.test.ts`
+
+### F284 — A request that nobody assessed is alerted as urgent (26 Dec 2026)
+**Limits first:** no page of ours sends such a request today; this is for one that comes in without saying which it is. There is no "assess" step, so it stays urgent for its whole life. Requests stored before this change keep having no severity. The level is ⟦CLINICIAN-UNSIGNED⟧ (`unassessed` in `config/triage.v0.json`).
+- **DEFECT:** the operator decided on 8 Dec that a request with no severity is treated as urgent until a professional assesses it. Here it was stored without a level and waited at the bottom of the list, with no alert.
+- **Now:** it is alerted like Tier 1, and the list says that nobody has assessed it yet. His yes to a check-in stays out of the urgent alarm (operator, 26 Dec), and a mood tap alone is never urgent.
+- **DEFECT, from the supervisor's review:** the help route also accepts a request marked "check-in" that names no mood. It stayed without a level. A real mood tap always names its mood and does not use this route, so that one is now unassessed, and urgent. No page of ours sends one.
+- **DEFECT, from the same review:** a deletion that failed every night was logged as a number only. The line now carries the database's own error code (or the error's class), never its message, his id or anything of his.
+- Changed tests: those that used such a request as an example of one that is not urgent.
+GUARD: `tests/tier1/triage-routing.test.ts`
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+GUARD: `tests/tier1/alert-outbox.test.ts`
+GUARD: `tests/unit/triage-routing.test.ts`
+
+### F291 — His message could be kept while his closed request stayed closed, and nobody was told (26 Dec 2026)
+**Limits first:**
+- If the server stops in the moment between saving and telling, the professional who holds the request gets no notice on their phone. The message and the open conversation are there when they look, and a closed request still goes back to the team's alerts, because those are read from the store.
+- His message now waits its turn on his request, as a gentle message already did: moments, not measured under load.
+
+**DEFECT (found by the helper session, L847; the same on `main`):** a message in a conversation he had ended, or on a request the team had closed, was saved in one step and the reopening in the next. If the second step failed he saw an error; his second press found the message there and said it went. The conversation stayed closed and the professional was never told. **Where the team had closed the request, nobody on call was alerted at all.**
+**FIX (`care.ts`, `triage.ts`):** the message, the request and the conversation are saved together or not at all, under the lock on his request. A failure is an error and nothing is kept, so his second press does all of it. Two presses at once are still one message and one notice. The log's lines are timed as they are written, so a message that waited behind the team's closing reads "closed", then "reopened".
+GUARD: `tests/tier1/half-saved.test.ts`
+
+### F292 — A request could be claimed with no line in the log saying who took it (26 Dec 2026)
+**Limits first:** the audit log is another store, so it can't be part of the same step. If it can't be written, the entry is kept and tried again (AD1), as before; if the server stops in the moment between the two, that entry is missing. The request's own log then still says who took it.
+
+**DEFECT (found by the helper session, L847):** the claim was saved, then its line. If the second step failed, the professional held the request, their second press said "yours", and neither the request's log nor the audit log ever said so.
+**FIX (`claimTicket()`, `triage.ts`):** one statement does both. If the line can't be written the request is still free for anybody on call, and the second press claims it. First to claim still wins, by the same condition.
+GUARD: `tests/tier1/half-saved.test.ts`
+
+### F293 — A man stayed stuck with a professional who had left (27 Dec 2026)
+**Limits first:**
+- A verified professional who stays and simply stops answering still keeps a request that has no time limit. Not covered here; the time is the clinical lead's to set.
+- The deletion mark and the requests are in two stores. If the very last step of the deletion fails, the requests are already back with the team and no deletion is planned: the safe way round. A request claimed at that same moment is returned by the sweep, up to 30 seconds later.
+- That everything he holds goes back at once, also when he is in contact with the man: approved by the operator, 27 Dec. The clinical lead has not seen it.
+- The same on `main` (f873c290), by reading, not run.
+
+**DEFECT (found by the older crisis session, by reading):** a Tier 1 request and a yes to a check-in have a time limit and come back by themselves. Any other request does not, and nothing gave it back when the professional asked for deletion, lost approval or role, or was gone. It stayed "claimed", another professional was told it was taken, and the man waited for good.
+**FIX:**
+- Asking for deletion hands back everything he holds, as "give it back" does, also after contact, because his sessions end in that same step. If it can't be done, no deletion is planned. Keeping the account does not bring the request back, and an offer he had made of it is withdrawn.
+- Every 30 seconds the server returns whatever is held by somebody who is not a verified professional, or whose deletion is planned (`sweepLeavers()`). That frees what is stuck already, and covers the role removal on the pro-supervision line. If the accounts can't be read, nothing is taken from anybody. One that can't go back is logged and tried again, and never holds up the others (found by the supervisor session's read of 55f92ffa).
+- The request keeps its tier and its place by how long he has waited; the alerts start again. His conversation stays readable to him, and no longer says that somebody has it.
+GUARD: `tests/tier1/leaving-staff.test.ts`
+
+### F294 — A help request that landed late kept a deleted man's account number (27 Dec 2026)
+**Limits first:**
+- The full guarantee needs `gemini/db-time-limits` (L819), where the database itself ends a statement after 8 seconds and an idle transaction after 15. Without it the app stops waiting after 8 seconds but the database may still finish the statement; one held up for longer than the wait here would still leave the number. The request itself is safe either way and the team sees it.
+- An account is erased at the first hourly run at least 10 minutes after its door was closed, so up to about an hour later than before. In that time he can't sign in or keep the account, and his handle stays taken.
+- The 10 minutes are the build's own technical number, not a retention period. The new words on the keep-your-account page are unreviewed.
+
+**DEFECT (a limit already stated in the code; confirmed by the older crisis session):** a request that had passed the sign-in check just before the account went, and was saved after the second clearing, kept an account number that belongs to nobody.
+**FIX:** the server closes the account's door (no sign-in, open sessions end, no keeping it), waits, and erases at a later run, so what was on its way has landed and is cleared with the rest. No migration: `purge_started_at` was there. The idea and the 10 minutes come from the older crisis session's work.
+**Also:** the page said "It was deleted just before you pressed", which could now show before it was true. It says "We had started deleting it just before you pressed". The dates he is given ("after" that day, "can go at any time now") stay true.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`
+
+### F300 — A help request kept on the phone was deleted because its man was signed out (27 Dec 2026)
+**Limits first:**
+- While he is signed out the request waits on the phone, and nobody has it. He is told "Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.", with the help numbers and Sign in beside it. The words are ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. If the help or crisis page is up, that notice waits until he leaves it; the numbers are already in front of him. The notice does not say what was kept: somebody else may be holding the phone.
+- If another man signs in on that phone first, the request is lost: it is dropped, as before (L94), and nobody sees it. The notice says it goes only if he signs in first, and not to wait for it; nothing tells him afterwards that it was dropped. Whether it should then reach the team without a name is on the clinical lead's list.
+- The same on `main` (f873c290), by reading, not run. The older crisis session has its own fix, local (caf2a623); this one was made separately and the two must not both go in.
+
+**DEFECT (found by another session, by reading; confirmed here in a browser):** a request kept from an earlier visit was sent just after his session ended, with the page still open. The server answered 409, "someone else's", which the phone takes as final: it deleted the request, no person had seen it, and he was told nothing. The same happened when the server could not look his session up at that moment. A Tier 1 test held that 409 in place.
+**FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged. The app's own text size setting did not reach these notices or their buttons (fixed sizes); now it does, checked at 320 px and 200%.
+GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
+
+### F301 — "Held, and no answer yet" on the crisis desk (27 Dec 2026)
+Operator, 27 Dec, word for word: "Yes, build it". That covers the list only: not the return after a time, and not a merge.
+**Limits first:**
+- It shows, and that is all: it takes nothing back and alerts nobody. A return after a time waits for the clinical lead's number.
+- The desk has no dark look yet, so the list has none either; with dark chosen it stays light and readable.
+- A man who deleted his account, or ended the conversation himself, can stay on the list: the request is still held, and nobody has recorded contact. A request with no messages leaves it only when first contact is recorded, handed back or closed.
+- It is as new as the page: it does not update by itself.
+- The words are ⟦COPY-UNREVIEWED⟧. Nobody has read it with a screen reader.
+
+**What it does:** every request a professional holds, with a tier or without one, whose man still waits for an answer; the longest wait first. Urgency and times only: nothing is decrypted, and no name, number, words or professional leaves the server. He waits from his first message since the last answer (a second message never makes his wait look shorter), or from the taking if he wrote nothing. An answer is a professional's message, or first contact recorded; it answers only what came before it. "Still with him" is not an answer and shows as a time. If the list can't be read the page says so, and the queue still opens. It is part of `/expert`, so the server gives it to verified professionals only.
+**Also checked:** "your claimed tickets" has no limit on this line (L812); `main` (f873c290) still shows only the 20 oldest.
+GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
+
+On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
+GUARD: `tests/e2e/claim-repeat.spec.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

@@ -110,3 +110,8 @@ describe('savedFiles', () => {
     fs.rmSync(root, { recursive: true });
   });
 });
+
+it('F76: no staff script is saved on a man\'s phone', () => {
+  expect(fs.readdirSync('static').filter((f) => f.startsWith('staff-')).length).toBeGreaterThan(0);
+  expect(sw).toContain("!f.startsWith('/staff-')");
+});

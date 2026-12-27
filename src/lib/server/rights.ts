@@ -11,6 +11,8 @@ import { myNotes } from './contact';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
+import { handBackAll } from './triage';
+import { tellOfRequests } from './on-call';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
 import { decryptField, open as openField } from './crypto';
@@ -193,15 +195,22 @@ export async function exportData(accountId: string) {
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
 export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
   const client = await getPool('operational').connect();
+  let back: Awaited<ReturnType<typeof handBackAll>> = [];
   try {
     await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
-    await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    const me = await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1 RETURNING role`, [accountId, ref ? refHash(ref) : null]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+    // F293: before this is final, so a planned deletion never leaves a man with a professional who has gone. If it can't be done, no deletion
+    // is planned; if the last step then fails, the requests are back with the team all the same
+    if (me.rows[0]?.role === 'expert') back = await handBackAll(accountId);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+    await tellOfRequests(back.filter((b) => b.severity_tier !== 1).map((b) => b.id), undefined, { not: accountId }); // it never throws
+  }
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 

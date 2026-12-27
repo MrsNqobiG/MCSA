@@ -268,6 +268,36 @@ export const handBackHeld = async (ticketId: string, expertId: string): Promise<
 /** 'gave_back' (PR-18): he gives it back himself, also after contact. Null = not his now. */
 export async function handBack(ticketId: string, expertId: string, why: 'held' | 'gave_back'): Promise<{ tier: number | null } | null> {
   if (!TICKET_ID.test(ticketId)) return null;
+  const [back] = await backToQueue(expertId, why, ticketId);
+  return back ? { tier: back.severity_tier } : null;
+}
+
+/**
+ * F293: a professional who is leaving, or is no longer one, holds nothing: everything he has goes back, also after contact, because nobody is
+ * with the man any more. The caller tells the team (`tellOfRequests`) once its own work is final; Tier 1's ladder starts again by itself.
+ */
+export const handBackAll = (expertId: string): Promise<Back[]> => backToQueue(expertId, 'left', null);
+
+/**
+ * F293: requests held by somebody who is no longer a verified professional, or whose deletion is planned, go back to the queue. A Tier-1 claim
+ * and a yes to a check-in have a time limit and come back anyway (ST5, HP-06); nothing else did. If the accounts can't be read it throws and
+ * nothing is taken from anybody.
+ */
+export async function sweepLeavers(tell: (ids: string[]) => Promise<unknown> = tellOfRequests): Promise<number> {
+  const by = (await getPool('clinical').query(`SELECT DISTINCT claimed_by AS id FROM clinical.crisis_tickets WHERE status = 'claimed' AND claimed_by IS NOT NULL`)).rows.map((r) => r.id as string);
+  if (!by.length) return 0;
+  const stay = new Set((await getPool('operational').query(
+    `SELECT id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [by])).rows.map((r) => r.id as string));
+  let n = 0;
+  for (const id of by.filter((x) => !stay.has(x))) {
+    const back = await handBackAll(id); n += back.length;
+    const quiet = back.filter((b) => b.severity_tier !== 1).map((b) => b.id); if (quiet.length) await tell(quiet);
+  }
+  return n;
+}
+
+/** ticketId null: everything this expert holds */
+async function backToQueue(expertId: string, why: 'held' | 'gave_back' | 'left', ticketId: string | null): Promise<Back[]> {
   const { rows } = await getPool('clinical').query(
     `WITH back AS (
        UPDATE clinical.crisis_tickets t
@@ -275,10 +305,10 @@ export async function handBack(ticketId: string, expertId: string, why: 'held' |
               claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
               timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
               ${NEW_ROUND}
-        WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
-          -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
+        WHERE ($1::uuid IS NULL OR t.id = $1) AND t.status = 'claimed' AND t.claimed_by = $2
+          -- L368 review, when he is held: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
           -- with the man: the refusal stops his next read, and the claim stays his
-          AND ($3 = 'gave_back' OR NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.at >= t.claimed_at
+          AND ($3 <> 'held' OR NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.at >= t.claimed_at
                             AND (e.kind = 'progress' OR (e.kind = 'decrypted' AND e.meta->>'by' = $2::text))))
         RETURNING t.id, t.severity_tier
      ), ev AS (
@@ -288,16 +318,22 @@ export async function handBack(ticketId: string, expertId: string, why: 'held' |
         WHERE v.kind = 'lease_lapsed' OR b.severity_tier = 1
         ORDER BY b.id, v.o
        RETURNING 1
+     ), offers AS ( -- one who left can't have an offer of it open, should he come back
+       UPDATE clinical.ticket_notes n SET answer = 'withdrawn', answered_at = now()
+         FROM back b WHERE $3 = 'left' AND n.ticket_id = b.id AND n.by_ref = $2 AND n.kind = 'handover' AND n.answer IS NULL
+       RETURNING 1
      )
      SELECT id, severity_tier FROM back`,
     [ticketId, expertId, why]
   );
-  if (!rows.length) return null;
   // the same entries as a lapsed lease (sweepOnce), with the reason
-  await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: why });
-  await auditEvent('system', 'ticket.returned', { ticketId, reason: why });
-  if (rows[0].severity_tier === 1) log.warn('tier1_claims_returned', { count: 1 });
-  return { tier: rows[0].severity_tier };
+  for (const r of rows as Back[]) {
+    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id, reason: why });
+    await auditEvent('system', 'ticket.returned', { ticketId: r.id, reason: why });
+  }
+  const urgent = rows.filter((r) => r.severity_tier === 1).length;
+  if (urgent) log.warn('tier1_claims_returned', { count: urgent });
+  return rows as Back[];
 }
 
 /** L368 review: the tickets handed back from THIS expert because he was held (he must not claim them again while held). */

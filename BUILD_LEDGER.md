@@ -8118,6 +8118,20 @@ GUARD: `tests/tier1/half-saved.test.ts`
 **FIX (`claimTicket()`, `triage.ts`):** one statement does both. If the line can't be written the request is still free for anybody on call, and the second press claims it. First to claim still wins, by the same condition.
 GUARD: `tests/tier1/half-saved.test.ts`
 
+### F293 — A man stayed stuck with a professional who had left (27 Dec 2026)
+**Limits first:**
+- A verified professional who stays and simply stops answering still keeps a request that has no time limit. Not covered here; the time is the clinical lead's to set.
+- The deletion mark and the requests are in two stores. If the very last step of the deletion fails, the requests are already back with the team and no deletion is planned: the safe way round. A request claimed at that same moment is returned by the sweep, up to 30 seconds later.
+- That it goes back at once, also when he is in contact with the man, was agreed with the supervisor session; the clinical lead has not seen it.
+- The same on `main` (f873c290), by reading, not run.
+
+**DEFECT (found by the older crisis session, by reading):** a Tier 1 request and a yes to a check-in have a time limit and come back by themselves. Any other request does not, and nothing gave it back when the professional asked for deletion, lost approval or role, or was gone. It stayed "claimed", another professional was told it was taken, and the man waited for good.
+**FIX:**
+- Asking for deletion hands back everything he holds, as "give it back" does, also after contact, because his sessions end in that same step. If it can't be done, no deletion is planned. Keeping the account does not bring the request back, and an offer he had made of it is withdrawn.
+- Every 30 seconds the server returns whatever is held by somebody who is not a verified professional, or whose deletion is planned (`sweepLeavers()`). That frees what is stuck already, and covers the role removal on the pro-supervision line. If the accounts can't be read, nothing is taken from anybody.
+- The request keeps its tier and its place by how long he has waited; the alerts start again. His conversation stays readable to him, and no longer says that somebody has it.
+GUARD: `tests/tier1/leaving-staff.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

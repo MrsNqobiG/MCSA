@@ -3,7 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
-import { sweepTimeouts } from './lib/server/triage';
+import { sweepLeavers, sweepTimeouts } from './lib/server/triage';
 import { alertWaiting } from './lib/server/worried';
 import { retryPhones } from './lib/server/on-call';
 import { settle } from '$lib/server/challenges';
@@ -48,6 +48,7 @@ function initOnce() {
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {
+    every(30_000, () => sweepLeavers().catch(() => { log.error('leaver_sweep_failed', {}); recordFailOpen('sweep_failed'); })); // F293
     every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again

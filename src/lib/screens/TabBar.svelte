@@ -38,8 +38,10 @@
   .tab.on { color: var(--t-text); background: var(--t-wash); border-radius: var(--lk-radius-btn); }
   .tab.help { color: var(--t-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .ic { width: 28px; height: 28px; display: grid; place-items: center; }
+  .help .ic { width: auto; } /* L1119: the badge is wider than an icon: it began at the icon's left edge and hung out to the right */
   .me { width: 26px; height: 26px; border-radius: 50%; padding: 2px; background: var(--ring); }
   .me img { width: 100%; height: 100%; border-radius: 50%; display: block; }
-  .hb { min-height: 22px; padding: 0 7px; display: flex; align-items: center; border: 1.75px solid currentColor; border-radius: 3px; font: 800 calc(10px * var(--access-text, 1)) / 1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.08em; }
+  /* L1119: the badge grows with his text only as far as its tab is wide; at 200% on a 320 px phone it ran off the edge. The word under it grows in full */
+  .hb { min-height: 22px; padding: 0 7px; display: flex; align-items: center; border: 1.75px solid currentColor; border-radius: 3px; font: 800 min(calc(10px * var(--access-text, 1)), 4.5vw) / 1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.08em; }
   .tab:focus-visible { outline: 3px solid var(--w-glow); outline-offset: -3px; }
 </style>

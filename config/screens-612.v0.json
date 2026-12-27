@@ -1297,14 +1297,14 @@
       "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
     },
     "AD-03": {
-      "status": "partly",
-      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
-      "note": "F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason"
+      "status": "works",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts, tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts",
+      "note": "F171: every staff role, last use, second step, and a line when a role is not used. F183, F359: one admin can end or stop a role, with a reason. How often the review must happen is not decided"
     },
     "AD-05": {
-      "status": "partly",
-      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
-      "note": "F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide"
+      "status": "works",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-stops.spec.ts",
+      "note": "F171, F359: due every six months, the number shown with a logged reason, the result kept, and an admin can stop his work by hand until a person has checked a newer paper. Nothing stops by itself"
     },
     "N98": {
       "status": "partly",
@@ -1372,14 +1372,14 @@
       "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not"
     },
     "PR-47": {
-      "status": "partly",
-      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183, F189: removed, why, what it changes, and a second look by an admin who did not decide it. Suspended, lapsed and below a rating threshold are not built: nobody has decided what happens then"
+      "status": "works",
+      "evidence": "/staff/ended, /admin/access — tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-removal.spec.ts, tests/e2e/role-stops.spec.ts",
+      "note": "F183, F189, F359: ended, stopped for now, or stopped because his registration lapsed; why, what it changes, a newer paper after a lapse, and a second look by an admin who did not decide it. A person always checks him before he works again. No rating stops anybody by itself: that line is not decided, and an admin can stop a role by hand"
     },
     "MD-25": {
       "status": "partly",
-      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open)"
+      "evidence": "/staff/ended, /admin/access — tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-removal.spec.ts, tests/e2e/role-stops.spec.ts",
+      "note": "F183, F359: the role ended or stopped for now, and why; a stop is lifted by an admin and agreed by another. The page does not say what happened to a moderator's open items, and he can't open his old staff record (open)"
     },
     "MD-07": {
       "status": "partly",
@@ -1744,7 +1744,7 @@
     "PR-05": {
       "status": "works",
       "evidence": "/expert/registration, /admin/access — tests/tier1/staff-access.test.ts, tests/tier1/newer-paper.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/newer-paper.spec.ts, tests/e2e/admin-access.spec.ts",
-      "note": "F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. F347: he sends a newer paper and an admin looks again. What follows a registration that has lapsed is for the operator (PR-47)"
+      "note": "F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. F347: he sends a newer paper and an admin looks again. A lapsed registration: F359 (PR-47)"
     },
     "N121": {
       "status": "partly",

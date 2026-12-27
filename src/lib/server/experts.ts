@@ -44,12 +44,16 @@ export function sniff(buf: Buffer): 'application/pdf' | 'image/jpeg' | 'image/pn
 /** SQL: when anything a person checks on this file (`p`, his profile row) last changed, exact to the microsecond */
 const FILE_AS_OF = `(SELECT greatest(p.updated_at, max(c.uploaded_at)) FROM operational.expert_credentials c WHERE c.account_id = p.account_id)::text`;
 /** F167: his file may change only while nobody has approved it (`checked`: only once somebody has, for a newer paper, F347). The lock makes a change and an approval wait for each other. */
-async function whileUnchecked<T>(accountId: string, job: (q: PoolClient) => Promise<T>, checked = false): Promise<T | 'not_expert' | 'already_checked' | 'not_verified'> {
+type Gate = (q: PoolClient) => Promise<string | null>;
+/** `gate` (F359): another reason why it may change now; it answers null when it may, in the same transaction. */
+async function whileUnchecked<T>(accountId: string, job: (q: PoolClient) => Promise<T>, checked = false, gate?: Gate): Promise<T | string> {
   const c = await getPool('operational').connect();
   try {
     await c.query('BEGIN');
-    const acc = (await c.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
-    const no = !acc || acc.role !== 'expert' ? 'not_expert' as const : checked !== (acc.expert_status === 'verified') ? (checked ? 'not_verified' as const : 'already_checked' as const) : null;
+    const no = await (gate ?? (async () => {
+      const acc = (await c.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
+      return !acc || acc.role !== 'expert' ? 'not_expert' : checked !== (acc.expert_status === 'verified') ? (checked ? 'not_verified' : 'already_checked') : null;
+    }))(c);
     const out = no ?? await job(c);
     await c.query(no ? 'ROLLBACK' : 'COMMIT');
     return out;
@@ -78,8 +82,8 @@ export async function saveProfile(accountId: string, p: ProfileInput): Promise<{
 export const forgetPapers = (accountId: string): void => fs.rmSync(path.join(credentialDir(), accountId), { recursive: true, force: true });
 
 /** F347 (PR-05): a newer paper once he is checked. It never replaces one that was approved; an admin sees it with his next check, which is due from then. */
-export const addNewerPaper = (me: string, name: string, buf: Buffer) => addCredential(me, 'renewal', name, buf);
-export async function addCredential(accountId: string, kind: CredentialKind | 'renewal', originalName: string, buf: Buffer)
+export const addNewerPaper = (me: string, name: string, buf: Buffer, gate?: Gate) => addCredential(me, 'renewal', name, buf, gate);
+export async function addCredential(accountId: string, kind: CredentialKind | 'renewal', originalName: string, buf: Buffer, gate?: Gate)
   : Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   if (kind !== 'renewal' && !(CREDENTIAL_KINDS as readonly string[]).includes(kind)) return { ok: false, reason: 'bad_kind' };
   if (buf.length === 0 || buf.length > MAX_CREDENTIAL_BYTES) return { ok: false, reason: 'bad_size' };
@@ -104,7 +108,7 @@ export async function addCredential(accountId: string, kind: CredentialKind | 'r
       [id, accountId, kind, originalName.slice(0, 200), actual, buf.length, sha256, rel]
     );
     return { storage_path: (was?.storage_path ?? null) as string | null };
-  }, kind === 'renewal').catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
+  }, kind === 'renewal', gate).catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
   if (typeof prev === 'string') { fs.rmSync(abs, { force: true }); return { ok: false, reason: prev }; }
   if (prev.storage_path && prev.storage_path !== rel) { try { fs.unlinkSync(path.join(credentialDir(), prev.storage_path)); } catch { /* already gone */ } }
   await auditEvent(accountId, 'expert.credential_uploaded', { kind, bytes: buf.length }); // never the name
@@ -180,7 +184,8 @@ export async function pendingExperts(me: string | null = null, most = 50) {
     // what was said before, so the next one does not start from nothing; `look`: he asked for a second look, and `mine`: I am the one who said no
     const before = (await op.query(`SELECT decision, note, to_him, decided_at, decided_by::text AS by FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at DESC LIMIT 5`, [r.id])).rows;
     const look = (await op.query(`SELECT l.words, d.decided_by::text AS by FROM ${OPEN_LOOK} WHERE l.account_id = $1 AND l.closed_at IS NULL`, [r.id])).rows[0];
-    out.push({ accountId: r.id, before: before.map((b) => ({ decision: b.decision as VerifyDecision, note: b.note as string, toHim: b.to_him as string | null, at: b.decided_at.toISOString() as string })), look: look ? { words: look.words as string | null, mine: !!me && look.by === me } : null, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
+    const stop = (await op.query('SELECT kind, reason, removed_at FROM operational.role_removals WHERE account_id = $1 ORDER BY removed_at DESC LIMIT 1', [r.id])).rows[0]; // F359: he worked here before
+    out.push({ accountId: r.id, stopped: stop ? { kind: stop.kind as 'ended' | 'paused' | 'lapsed', reason: stop.reason as string, at: stop.removed_at.toISOString() as string } : null, before: before.map((b) => ({ decision: b.decision as VerifyDecision, note: b.note as string, toHim: b.to_him as string | null, at: b.decided_at.toISOString() as string })), look: look ? { words: look.words as string | null, mine: !!me && look.by === me } : null, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
       hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, seen: r.seen as string, documents: docs }); // L362: nothing decrypted here
   }
   return out;

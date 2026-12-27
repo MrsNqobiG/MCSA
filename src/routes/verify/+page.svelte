@@ -59,6 +59,7 @@
           {/each}
           {#if item.documents.filter((d) => d.kind !== 'renewal').length < 3}<li class="meta">Only {item.documents.filter((d) => d.kind !== 'renewal').length} of 3 documents attached.</li>{/if}
         </ul>
+        {#if item.stopped}<p class="body">He worked here before. {item.stopped.kind === 'lapsed' ? 'An admin stopped it because his registration had lapsed' : item.stopped.kind === 'paused' ? 'An admin paused it' : 'An admin ended it'} on {when(item.stopped.at)}: {item.stopped.reason} Look his registration up again before you say yes.</p>{/if}
         {#each item.before as b (b.at)}<p class="meta">{b.decision === 'declined' ? 'Declined' : b.decision === 'more_info' ? 'Asked for more' : 'Verified'} {when(b.at)}. {b.toHim ? `He was told: ${b.toHim} ` : ''}Note: {b.note}</p>{/each}
         {#if item.look?.mine}<p class="body">You said no the first time, so somebody else answers this.</p>
         {:else}<form method="POST" action="?/decide" class="decide">

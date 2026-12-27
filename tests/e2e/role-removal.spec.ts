@@ -15,9 +15,9 @@ test('the role ends at once, for him and for men', async ({ page, browser, baseU
     const e = await ec.newPage(), expert = await signInAsSyntheticExpert(e); test.skip(!expert || !process.env.PG_URL_OWNER, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
     const admin = await signInAsSyntheticAdmin(page); expect(admin).toBeTruthy(); expect((await ec.request.get('/expert/bookings')).status()).toBe(200);
     await page.goto('/admin/access'); await expect(page.locator('li', { hasText: admin as string }).first()).toContainText('This is you.');
-    const row = page.locator('li', { hasText: `Take the role away from ${expert}` }); await row.getByText(`Take the role away from ${expert}`).click(); await clean(page);
-    await row.getByLabel('Why').fill('synthetic: left the team'); await row.getByRole('button', { name: 'Take the role away' }).click();
-    await expect(page.getByRole('status')).toContainText('Done. The role is taken away'); await expect(row).toHaveCount(0); await expect(page.locator('li', { hasText: expert as string })).toContainText('synthetic: left the team'); await clean(page);
+    const row = page.locator('li', { hasText: `Stop or end the role of ${expert}` }); await row.getByText(`Stop or end the role of ${expert}`).click(); await clean(page);
+    await row.getByLabel('End the role').check(); await row.getByLabel('Why').fill('synthetic: left the team'); await row.getByRole('button', { name: 'Save this for' }).click();
+    await expect(page.getByRole('status')).toContainText('Done. It holds from now'); await expect(row).toHaveCount(0); await expect(page.locator('li', { hasText: expert as string })).toContainText('synthetic: left the team'); await clean(page);
     expect((await ec.request.get('/expert/bookings')).status()).toBe(403); expect((await ec.request.get('/staff/ended')).status()).toBe(401); // signed out everywhere
     const { default: pg } = await import('pg'), { randomBytes } = await import('node:crypto'), sid = randomBytes(32).toString('base64url'), db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
     try { await db.query(`INSERT INTO operational.sessions (id, account_id, expires_at) SELECT $1, id, now() + interval '1 hour' FROM operational.accounts WHERE handle = $2`, [sid, expert]); } finally { await db.end(); }

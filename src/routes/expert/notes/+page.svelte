@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import { NOTE_STATE } from '$lib/note-words';
   import { WHEN } from '$lib/sa-time';
   let { data } = $props();
@@ -10,6 +11,7 @@
 <!-- F352: PR-26 Session notes (the list), PR-28 the copy for his own records, PR-29 and PR-30 who asked. ⟦COPY-UNREVIEWED⟧ Server-only (csr = false). -->
 <svelte:head><title>Session notes</title></svelte:head>
 <HelpLink />
+<PlainForms />
 <main class="plain-page" data-screen-code="PR-26">
   <h1>Session notes</h1>
   <p>Only you can open the notes you write, and the man when he asks for them. Each time you open one is written down where he can see it.</p>

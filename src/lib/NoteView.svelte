@@ -12,5 +12,5 @@
 <style>
   h3 { font-size: 15px; margin: 8px 0 0; }
   p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .after { border-left: 3px solid var(--ink); padding-left: 12px; }
+  .after { border-top: 1px solid var(--line); padding-top: 10px; }
 </style>

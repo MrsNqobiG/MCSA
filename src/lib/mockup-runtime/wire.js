@@ -292,11 +292,11 @@ export function wire(logic, host) {
       }));
       const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((/** @type {{ handle: string }} */ e) => 'real:' + e.handle));
       v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));
-      v.expertList = real.filter((e) => shown.has(e.id)).map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e, ...(e.modes.includes(s.bookMode) ? {} : { bookMode: e.modes[0] }) }) }));
+      v.expertList = real.filter((/** @type {any} */ e) => shown.has(e.id)).map((/** @type {any} */ e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e, ...(e.modes.includes(s.bookMode) ? {} : { bookMode: e.modes[0] }) }) }));
       if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) {
-        const one = real.find((e) => e.id === s.expertId);
+        const one = real.find((/** @type {any} */ e) => e.id === s.expertId);
         v.expert = one ?? v.expert;
-        if (one && Array.isArray(v.bookModes)) v.bookModes = v.bookModes.filter((m) => one.modes.includes(m.label)); // F167 (N49): only the ways he holds sessions
+        if (one && Array.isArray(v.bookModes)) v.bookModes = v.bookModes.filter((/** @type {{ label: string }} */ m) => one.modes.includes(m.label)); // F167 (N49): only the ways he holds sessions
       }
     }
     // A26 (M5.1): the man's real notifications replace the demo list once signed in; the design's

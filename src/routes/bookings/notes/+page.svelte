@@ -5,7 +5,10 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
-  const kept = (id: string) => (form && 'words' in form && form.ref === id ? String(form.words ?? '') : '');
+  const kept = (id: string) => {
+    const f = form as { ref?: string; words?: string } | null; // what he typed comes back beside the note it was about
+    return f?.ref === id ? (f.words ?? '') : '';
+  };
 </script>
 
 <!-- F352: Notes about my sessions, the man's side of PR-26, PR-29 and PR-30. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ Server-only (csr = false). -->

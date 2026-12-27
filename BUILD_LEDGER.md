@@ -8153,6 +8153,19 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`
 **FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged.
 GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
 
+### F301 — "Held, and no answer yet" on the crisis desk (27 Dec 2026)
+Operator, 27 Dec, word for word: "Yes, build it". That covers the list only: not the return after a time, and not a merge.
+**Limits first:**
+- It shows, and that is all: it takes nothing back and alerts nobody. A return after a time waits for the clinical lead's number.
+- The desk has no dark look yet, so the list has none either; with dark chosen it stays light and readable.
+- A man who deleted his account, or ended the conversation himself, can stay on the list: the request is still held, and nobody has recorded contact. A request with no messages leaves it only when first contact is recorded, handed back or closed.
+- It is as new as the page: it does not update by itself.
+- The words are ⟦COPY-UNREVIEWED⟧. Nobody has read it with a screen reader.
+
+**What it does:** every request a professional holds, with a tier or without one, whose man still waits for an answer; the longest wait first. Urgency and times only: nothing is decrypted, and no name, number, words or professional leaves the server. He waits from his first message since the last answer (a second message never makes his wait look shorter), or from the taking if he wrote nothing. An answer is a professional's message, or first contact recorded; it answers only what came before it. "Still with him" is not an answer and shows as a time. If the list can't be read the page says so, and the queue still opens. It is part of `/expert`, so the server gives it to verified professionals only.
+**Also checked:** "your claimed tickets" has no limit on this line (L812); `main` (f873c290) still shows only the 20 oldest.
+GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

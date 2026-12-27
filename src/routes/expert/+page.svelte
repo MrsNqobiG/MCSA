@@ -5,6 +5,7 @@
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
   import { onMount } from 'svelte';
+  import { ago } from '$lib/ago.js';
   let { data, form } = $props();
   // L127, F76: static/staff-claim.js, in the head below, shows "Claiming…" and stops a second send, before this code
   // arrives too. As it takes over, this code writes the button's own label again: here a waiting button gets its words back.
@@ -79,6 +80,23 @@
   {/if}
   {#if data.returned.length}
     <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
+  {/if}
+
+  <!-- F301 ⟦COPY-UNREVIEWED⟧: closed by default, so the queue stays near; opens without JavaScript -->
+  {#if !data.heldWaiting}
+    <p class="err" role="status" data-held-waiting="failed">Held, and no answer yet: this list could not be read. Men may be waiting. Load the page again.</p>
+  {:else}
+    <details class="held" data-held-waiting={data.heldWaiting.length}>
+      <summary>Held, and no answer yet: {data.heldWaiting.length}{#if data.heldWaiting.length}<span class="longest">, the longest from {ago(Date.parse(data.heldWaiting[0].since), data.now)}</span>{/if}</summary>
+      <p class="meta">A professional holds these requests, and the man still waits for an answer. Longest wait first. This list takes nothing back and alerts nobody.</p>
+      {#if data.heldWaiting.length}
+        <ol>
+          {#each data.heldWaiting as h, i (i)}
+            <li><b>{h.tier ? `Tier ${h.tier}` : 'Unassessed'}</b>: {h.written ? 'he wrote' : 'taken'} {ago(Date.parse(h.since), data.now)}, no answer since.{#if h.stillAt}{' '}“Still with him” recorded {ago(Date.parse(h.stillAt), data.now)}.{/if}</li>
+          {/each}
+        </ol>
+      {/if}
+    </details>
   {/if}
 
   <p class="alerts-link"><a href="/expert/practice" data-sveltekit-reload>Practice shift: made-up requests</a></p>
@@ -180,6 +198,10 @@
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; }
   .empty { color: var(--muted); }
+  .held { border: 1px solid var(--wash); border-radius: 14px; padding: 0 14px; background: var(--white); overflow-wrap: anywhere; font-size: 1rem; }
+  .held summary { min-height: 48px; padding: 12px 0; box-sizing: border-box; font-weight: 700; cursor: pointer; }
+  .held ol { margin: 0 0 12px; padding-left: 1.6em; display: flex; flex-direction: column; gap: 8px; }
+  .held .meta { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
   .paging { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .paging p { flex-basis: 100%; margin: 0; color: var(--muted); }
   .paging a, .tier1-elsewhere a, .alerts-link a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }

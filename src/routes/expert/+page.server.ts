@@ -12,6 +12,7 @@ import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
 import { answerHandover, claimBarred, handoversFor } from '$lib/server/desk';
+import { heldWaiting } from '$lib/server/held-waiting';
 import { fromLastNight } from '$lib/server/follow-up';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
@@ -85,8 +86,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     .then(([w, m]) => ({ waiting: w.length, mine: m.length })).catch(() => null);
   const handovers = await handoversFor(me.accountId); // PR-18
   const lastNight = await fromLastNight().then((l) => l.length).catch(() => null); // PR-17: never in the way of the queue
+  // F301: never in the way of the queue; null = could not be read, and the page says so
+  const waiting = await heldWaiting().then((l) => l.map((r) => ({ tier: r.tier, since: r.since.toISOString(), written: r.written, stillAt: r.stillAt?.toISOString() ?? null }))).catch(() => null);
   return {
-    mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed', back: url.searchParams.get('done') === 'back',
+    heldWaiting: waiting, now: Date.now(), mark, worries, handovers, lastNight, closed: url.searchParams.get('done') === 'closed', back: url.searchParams.get('done') === 'back',
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: !pushPublicKey() || !(await devicesOf(me.accountId)).some((d) => !d.gone), // SG4

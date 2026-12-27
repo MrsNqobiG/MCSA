@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- G85 (X-17) · the read-aloud control for words the app wrote: read, pause, carry on, stop, speed. The phone's own voice, with the
      voice and speed he picked in Accessibility. One sentence at a time: Android ignores a real pause, so Pause ends the
      sentence and Carry on says it again. Wrap it in {#key} where the words change under it. Nothing is sent. -->

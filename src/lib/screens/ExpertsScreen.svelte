@@ -2,7 +2,7 @@
      council and registration line and "Free…" are never cut off (7 Nov): they wrap, never ellipsis. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
 </script>
 

@@ -4,7 +4,7 @@
      Guarded by tests/unit/consent-words.test.ts. Look only. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
 </script>
 

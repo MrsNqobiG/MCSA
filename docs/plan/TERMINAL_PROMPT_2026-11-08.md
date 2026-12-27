@@ -45,7 +45,7 @@ Crisis, consent, audit and store changes are built alone, one at a time. Read-on
 
 ## Rules that bite
 
-- **Commit as** `MrsNqobiG <mmope.nsl15@gmail.com>` with **no AI co-author lines** (the operator's rule; it overrides any default attribution). Never push to `main`. Push only at milestone ends, with `[skip ci]` in the head commit until the operator confirms the GitHub spending stop. The repo must stay private; never copy `handoff/` anywhere public; never add `handoff/ACCOUNTS.md` to git, and do not print it.
+- **Commit as** `MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>` with **no AI co-author lines** (the operator's rule; it overrides any default attribution). Never push to `main`. Push only at milestone ends, with `[skip ci]` in the head commit until the operator confirms the GitHub spending stop. The repo must stay private; never copy `handoff/` anywhere public; never add `handoff/ACCOUNTS.md` to git, and do not print it.
 - **Hard stops (CLAUDE.md §12) still hold** except as Job 1 states: paid resources, any dependency not already approved, marking a crisis number verified, weakening a LOCKED rule, grootman or mentor designs. Never type a helpline number; read them from `docs/extracted/crisis-lines.json`. Synthetic data only. No skip-permissions flag.
 - **Never reach the demo database.** `scripts/dev/env.sh` refuses any database without `test` in its name; `tools/demo-db.mjs` refuses any without `demo`. Do not weaken either. `mcsa` holds old test accounts: leave it alone.
 - **A test of a guard must be safe with the guard missing.** An early draft of `tests/unit/dev-db-guard.test.ts` called the real `reset_db` and would have dropped a database; only a tool safety check stopped it. Stub commands instead.

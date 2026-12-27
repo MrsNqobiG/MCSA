@@ -4956,7 +4956,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 **ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
 - **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
-- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+- **Author email:** L370 re-committed under 131915232+MrsNqobiG@users.noreply.github.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
 
 ## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
@@ -8626,3 +8626,35 @@ GUARD: `tests/e2e/today-card.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, 
 - **Now:** what the phone kept counts only if the phone does not say that another man is here (`notHim()`, asked in `onPhone()`, the one place all of it goes through). So a report, a mute, a block, a draft and the inbox are covered together.
 - The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
 GUARD: `tests/e2e/who-is-here.spec.ts`
+
+### G102 — The first visit is 7 kB lighter (25 Dec 2026)
+- **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
+- **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
+- **Out of the first visit:** the icons only other pages use (`FirstIcon.svelte` draws the base set alone; `Icon.svelte` is the same for every other page), and Notifications, which has to wait for the server anyway. It loads when opened, as 20 other screens do; a signed-in man's phone fetches it quietly while he is on Home. It is still saved for no signal.
+- **Tried and put back:** You and Settings loaded later too, for 2 kB more. Opened directly on a slow phone they then came empty, and an early tap on a phone mode was lost (`early-tap-counts.spec.ts` caught it).
+- **Found by the new guard:** the My awards row on You asked for a `heart` icon that was in neither set, so it showed an empty circle. It is there now; the guard also checks names kept in lists.
+- **Not touched:** the help button, the help pages, the crisis card, the check-in and everything on their path.
+- GUARD: `tests/unit/icon-names.test.ts`
+
+### L891 — Batch 1 was over the first-visit limit; PR 133 brings it under (2026-12-27)
+**Limits first.** Room is thin: 2.1 kB is left for everything that comes after. The limit stays 140 kB.
+- DEFECT: batch 1 joined twelve branches that each passed, and together they made Home's first download 141.3 kB. GitHub's `size-limit` step caught it on 3ef95b2f. My own checks before the push did not: that step was missing from the list I run on a join.
+- Now: PR 133 (G102, 0fa855d8) is merged in, as the commit itself. Measured on the build: 137.9 kB. In `RoomScreen.svelte` both sides stay: the help offer of PR 129 and the lighter icons.
+GUARD: `.size-limit.cjs` (already runs in CI; now also in the checks before a batch is pushed), `tests/unit/icon-names.test.ts`, `tests/e2e/notifs-later.spec.ts` (the bell on a slow line, when the page never comes, and with no signal)
+
+### L890 — A changed check: CI runs the speed test on the way to the help numbers by itself (27 Dec 2026)
+**Limits first: this makes the check easier to pass than it is today.** Until now it ran beside another test, on a machine with other work. By itself it says how fast the app is on a quiet machine, and no longer shows a slowdown that only comes with other work. It is not a real phone. The new CI step has not run on GitHub yet: its script is tested here with stand-ins for Playwright.
+- FINDING: PR 138 failed on GitHub with 312 ms from home to help (limit 200). Measured here with a heavy test beside it, main went over 200 in 12 of 30 tries (slowest 600 ms) and PR 138 in 9 of 29 (slowest 496 ms). Alone, neither did in 25 tries each (slowest 152 and 136 ms). On a busy machine it measured its neighbour as much as the app.
+- **Unchanged:** the limit of 200 ms, the 4 times slowdown, the three tests and their steps, no retry. A unit test pins them.
+- **Now:** the Chromium part that has this file runs it first, with one worker, and then its other files. If it is over the limit the others still run, and the part fails.
+- **It can't quietly drop out:** the report job fails if the speed test did not run by itself, ran beside others, ran twice, or is gone from Chromium's list. Its figures are copied out before the second run empties the folder. Its sign-ups are still counted, in the same database.
+GUARD: `tests/unit/ci-speed-alone.test.ts`, `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`
+- *Brought forward from batch 3 into batch 1 as this one commit (cherry-pick of 5182df72): its branch holds the rest of batch 3 too.*
+
+### L892 — The busy-machine time of the tap to the help numbers is written down on every run (27 Dec 2026)
+**Limits first.** These figures never turn a run red, so a slowdown that only shows beside other work must be seen by a person. They come from Chromium on GitHub's machine, not a phone. For a pull request they are on the run's own page and in its artifact; the `ci-results` branch gets them only when main runs, as with every other result. If the browser itself can't start, this test fails like every other.
+- **Why:** L890 runs the speed test by itself. On batch 1 (3ef95b2f) the tap on "I'm not safe right now" took 208 ms on GitHub beside another test, limit 200. By itself, here, it was 96 ms in the middle and 128 at most, in 24 rounds. The slower figure should not disappear with the change.
+- **The operator's words (27 Dec, passed on by the supervisor):** "Yes, run the Help speed test by itself from batch 1, with the 200 ms limit unchanged. Keep recording the busy-machine time as well, without failing on it. This is not a yes to merge."
+- **Now:** `interaction-latency-busy.spec.ts` does the same three taps five times each, beside whatever other test is running. The summary gives the middle, the slowest, how many were over 200 ms, and how busy the processors were (this test's own work counted in). A round without a figure is called NOT MEASURED, and so is the speed test by itself if its figures are gone.
+- The taps moved unchanged to `latency-taps.ts`, so both tests do the same thing. The limit stays in `interaction-latency.spec.ts`; by itself, over 200 ms is still red.
+GUARD: `tests/unit/latency-busy.test.ts`, `tests/unit/ci-report-step.test.ts`, `tests/unit/ci-speed-alone.test.ts`

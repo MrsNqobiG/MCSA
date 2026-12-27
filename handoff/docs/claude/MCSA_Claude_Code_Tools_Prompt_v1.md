@@ -27,7 +27,7 @@
 6. **Never run bundled third-party scripts** (`*.py`, `*.js`, `install.sh`, `curl | sh`) from a repo you copy skills from.
 7. **Learn legally:** public docs and open code only. No decompiling, no copying non-public code, no getting around paywalls or licence checks.
 8. **Synthetic data only.** Never rewrite `audit.log` rows. Never type a phone number: crisis lines come only through `tools/gen-crisis-card.mjs` from `docs/extracted/crisis-lines.json` and its override file.
-9. **Commits:** only when I ask. Author as **MrsNqobiG <mmope.nsl15@gmail.com>**, on a new branch, with no AI co-author lines. Never push to the main branch; never deploy.
+9. **Commits:** only when I ask. Author as **MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>**, on a new branch, with no AI co-author lines. Never push to the main branch; never deploy.
 10. **Limits first** in every report, and give your confidence with a reason.
 
 ## 1. What the repo already has: use these first

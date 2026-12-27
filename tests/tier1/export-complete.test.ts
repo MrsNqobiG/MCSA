@@ -23,7 +23,8 @@ const IN_FILE: Record<string, string> = {
   dm_messages: 'messagesYouWrote', dm_threads: 'messagesYouWrote', dm_edits: 'messagesBeforeEdits', dm_removed: 'conversationsRemoved', dm_blocks: 'menYouBlocked', mutes: 'menYouMuted', message_settings: 'readReceipts',
   expert_profiles: 'expertFile', expert_credentials: 'expertFile', verification_decisions: 'expertFile', staff_alert_devices: 'staffAlerts', staff_alert_phones: 'staffAlerts',
   recovery_codes: 'signIn', webauthn_credentials: 'signIn', on_call: 'staffDuty', staff_holds: 'staffDuty',
-  'clinical.checkins': 'checkIns', 'clinical.crisis_tickets': 'helpRequests', 'clinical.care_messages': 'careMessages', 'clinical.expert_questions': 'expertQuestions', 'clinical.review_items': 'postsShownToAReviewer'
+  'clinical.checkins': 'checkIns', 'clinical.crisis_tickets': 'helpRequests', 'clinical.care_messages': 'careMessages', 'clinical.expert_questions': 'expertQuestions', 'clinical.review_items': 'postsShownToAReviewer',
+  'clinical.worry_reports': 'worriesYouSent', net_members: 'yourNet', net_calls: 'yourNet', net_call_to: 'yourNet', practice_runs: 'practiceShifts'
 };
 /** table → why it is not in the file */
 const NOT_IN_FILE: Record<string, string> = {
@@ -33,7 +34,9 @@ const NOT_IN_FILE: Record<string, string> = {
   rating_groups: 'five or more men\'s ratings of a professional added up: no man can be told apart',
   lockdowns: 'when all staff reading was stopped: about the service, not about one person',
   lockdown_unlocks: 'which admins agreed to open it again: about the service',
-  'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request'
+  'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request',
+  // OPEN, for the operator and the lawyer (s23): a worry another man sent about him is left out, to protect the man who sent it; worried.test.ts proves it
+  'clinical.worries': 'OPEN: that somebody told the on-call team he was worried about him. The file says so in the same words for every man (notListed)'
 };
 /** a link that is emptied when he goes (SET NULL), column by column → the part of the file it is in */
 const EMPTIED_IN_FILE: Record<string, string> = {
@@ -45,7 +48,7 @@ const STAFF_WORK = 'work done as staff, about the service or another man; the au
 const EMPTIED_NOT_IN_FILE: Record<string, string> = Object.fromEntries([
   'rooms.held_by', 'posts.rally_decided_by', 'posts.reviewed_by', 'reports.decided_by', 'verification_decisions.decided_by', 'ai_suggestions.requested_by', 'fireside_requests.decided_by',
   'room_rules.updated_by', 'room_pins.pinned_by', 'fireside_rituals.updated_by', 'fireside_ritual_opens.opened_by', 'staff_notices.decided_by', 'second_looks.decided_by', 'crews.held_by',
-  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by'
+  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by', 'line_checks.checked_by'
 ].map((c) => [c, STAFF_WORK]));
 
 describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
@@ -56,6 +59,7 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     id = await import('../../src/lib/server/identity');
     rights = await import('../../src/lib/server/rights');
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    await (await import('../../src/lib/server/posts')).ensureRooms(); // on a new database nothing has made them yet
     return async () => { await owner.end(); };
   });
   const man = async () => {

@@ -8504,6 +8504,17 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`, `tests/tier1/experts.test.ts`
 **FIX:** the same step puts them back and tells those on call, except him; if they can't go back, no deletion is planned. The same check as for requests finds what a professional who is gone still holds. Logged as given back, with the reason "left".
 GUARD: `tests/tier1/worried.test.ts`
 
+### F312 — A deleted man's id is looked for in every table, and the two coverage lists are up to date (27 Dec 2026)
+**Limits first:**
+- **OPEN, for the operator and the lawyer (s23):** a worry another man sent about him is not in his download, to protect the man who sent it. The download says that in the same words for every man.
+- A professional's id stays where staff work is recorded (who took a request, wrote a note, was told), after the account is gone. How long is not decided.
+- The search goes through the four stores it can read, and not the audit log, which keeps the id by design.
+
+Nine new id columns and six tables from the crisis branches were on neither list (L815, L805). Looked at one by one: nothing was left behind and nothing of his own was missing from his download. One fault did come out of it: F311.
+- The deletion test now also deletes a man with rows in all of those tables, and searches every table for his id. Two deletes were taken out to see that it goes red. A request that still waits stays, and nothing leads from him to it.
+- The download test failed when run alone on a new database, because no rooms were there yet. It makes them now.
+GUARD: `tests/tier1/deletion-covers.test.ts`, `tests/tier1/export-complete.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

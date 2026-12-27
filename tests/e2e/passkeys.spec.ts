@@ -37,7 +37,7 @@ const post = (page: Page, path: string, body?: unknown) =>
   }, [path, body] as const);
 
 /** F283: the answer that signs him in (or renews his session) says in the same breath whose phone this is */
-const namedIn = (page: Page, path: string) => page.waitForResponse((r) => r.url().endsWith(path)).then(async (r) => (await r.headersArray()).filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => h.value).join('\n').match(/mcsa_(named|session)(?==[^;\s])/g)?.sort());
+const namedIn = (page: Page, path: string) => page.waitForResponse((r) => r.url().endsWith(path)).then(async (r) => (await r.headersArray()).filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => h.value).join('\n').match(/mcsa_(here|named|session)(?==[^;\s])/g)?.sort());
 
 async function passphraseStep(page: Page, handle: string) {
   await page.goto('/signin');

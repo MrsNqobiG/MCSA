@@ -218,7 +218,7 @@ export async function decidedReports(
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
        LEFT JOIN LATERAL (SELECT min(n.account_id::text) AS account_id, min(n.room_id) AS room_id, max(n.until_at) AS until_at, bool_or(n.kind = 'warning') AS warned FROM operational.staff_notices n WHERE n.derived_from = r.id::text) x ON true
        LEFT JOIN operational.rooms o ON o.id = COALESCE(p.room_id, x.room_id)
-      WHERE r.status <> 'open' AND ($4::text IS NULL OR o.id = $4)
+      WHERE r.status IN ('kept', 'removed') /* L977: 'care' is not a decision about a man */ AND ($4::text IS NULL OR o.id = $4)
         AND ($1::bigint IS NULL OR ((extract(epoch FROM r.decided_at) * 1000000)::bigint, r.id) < ($1::bigint, $2::uuid))
       ORDER BY (extract(epoch FROM r.decided_at) * 1000000)::bigint DESC, r.id DESC
       LIMIT $3`,

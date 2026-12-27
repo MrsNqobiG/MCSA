@@ -171,7 +171,7 @@ export async function pin(staff: Staff, roomId: string, p: { postId?: string; ti
   if (p.postId) {
     if (!UUID.test(p.postId)) return { ok: false, reason: 'not_found' };
     // security review of L613: a Trusted post (L609) is never pinned: a pin shows its words to everyone who reads the room
-    const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND deleted_at IS NULL AND visibility <> 'trusted' AND parent_id IS NULL`, [p.postId, roomId])).rowCount;
+    const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND covered_at IS NULL AND deleted_at IS NULL AND visibility <> 'trusted' AND parent_id IS NULL`, [p.postId, roomId])).rowCount;
     if (!ok) return { ok: false, reason: 'not_found' };
     const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, post_id, pinned_by) VALUES ($1, $2, $3) RETURNING id`, [roomId, p.postId, staff.accountId]);
     await auditEvent(staff.accountId, 'room.pinned', {});
@@ -229,7 +229,7 @@ export async function rulesAndPins(roomId: string) {
   const pins = (await op.query(
     `SELECT p.id, COALESCE(p.title, left(x.body, 120)) AS title, p.url, p.post_id AS "postId", a.role AS "byRole"
        FROM operational.room_pins p
-       LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
+       LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.covered_at IS NULL AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
          AND NOT EXISTS (SELECT 1 FROM operational.accounts xa WHERE xa.id = x.account_id AND xa.deletion_requested_at IS NOT NULL)
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
       WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at, p.id`, [roomId])).rows;

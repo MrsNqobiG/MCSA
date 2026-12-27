@@ -23,6 +23,8 @@ export interface FeedPost {
   rallyOpenedAt: string | null; rallyAsked: number; myRallyRequest: boolean;
   /** U9: he saved it (A17); only ever his own flag, never a count */
   mySaved: boolean;
+  /** L977: only he sees it now; never true on another man's post, because he is never sent one */
+  covered: boolean;
 }
 
 // Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
@@ -38,7 +40,7 @@ const REACTIONS = `
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id AND (p.rally_opened_at IS NOT NULL OR q.account_id = $1)) AS rally_asked, -- F6: before it is open, only his own ask
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
-  EXISTS (SELECT 1 FROM operational.saved_posts sp WHERE sp.post_id = p.id AND sp.account_id = $1) AS my_saved`;
+  EXISTS (SELECT 1 FROM operational.saved_posts sp WHERE sp.post_id = p.id AND sp.account_id = $1) AS my_saved, p.covered_at IS NOT NULL AS covered`;
 
 /**
  * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has messaged (he sent a message in
@@ -74,7 +76,8 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   rallyOpenedAt: r.rally_opened_at ? (r.rally_opened_at as Date).toISOString() : null,
   rallyAsked: r.rally_asked as number,
   myRallyRequest: r.my_rally_request as boolean,
-  mySaved: r.my_saved as boolean
+  mySaved: r.my_saved as boolean,
+  covered: r.covered as boolean
 });
 
 /** F28: where a page of the feed ends: "1 or 0 (his room or not), when in microseconds, which post". The order is his rooms first, so the time alone would skip posts. */

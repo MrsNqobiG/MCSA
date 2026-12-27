@@ -91,7 +91,7 @@ export async function openRallyRequests() {
        FROM operational.posts p LEFT JOIN operational.rally_requests q ON q.post_id = p.id
        JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE (q.post_id IS NOT NULL OR p.rally_answer = 'yes') -- his yes stands even when the brother took his ask back
-        AND p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND p.rally_answer IS DISTINCT FROM 'no' AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
+        AND p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND p.rally_answer IS DISTINCT FROM 'no' AND NOT p.hidden AND p.covered_at IS NULL AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
       GROUP BY p.id, r.name, a.handle ORDER BY (p.rally_answer IS NOT DISTINCT FROM 'yes') DESC, COALESCE(min(q.created_at), p.rally_answered_at) LIMIT 50`);
   return rows; // `author` is for the access log (L350) only; the moderator page strips it
 }
@@ -113,7 +113,7 @@ export async function decideRally(mod: { accountId: string; role: string }, post
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
   const col = decision === 'opened' ? 'rally_opened_at' : 'rally_declined_at';
   const done = await onTheWordsHeRead(postId,
-    `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND NOT hidden AND deleted_at IS NULL AND rally_opened_at IS NULL AND rally_declined_at IS NULL${decision === 'opened' ? ` AND rally_answer = 'yes'` : ''}
+    `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND NOT hidden AND covered_at IS NULL AND deleted_at IS NULL AND rally_opened_at IS NULL AND rally_declined_at IS NULL${decision === 'opened' ? ` AND rally_answer = 'yes'` : ''}
         AND (SELECT count(*) FROM operational.post_edits e WHERE e.post_id = posts.id) = $3 RETURNING account_id`, [postId, mod.accountId, editsSeen]); // F1: only for the words he read
   if (!done) return { ok: false, reason: 'decided' };
   await auditEvent(mod.accountId, `rally.${decision}`, { postId });
@@ -137,7 +137,7 @@ export async function rallyView(accountId: string, postId: string) {
   const { rows } = await op.query(
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, a.role, a.expert_status AS "expertStatus", c.reviewed_at AS "reviewedAt", (c.account_id = $2) AS mine
        FROM operational.posts c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
+      WHERE c.parent_id = $1 AND NOT c.hidden AND (c.covered_at IS NULL OR c.account_id = $2) AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
   const words = rows.map((c) => {
     const staff = STAFF.has(c.role) && (c.role !== 'expert' || c.expertStatus === 'verified');
     const badge = staff ? (rallyCfg.staffBadges as Record<string, string>)[c.role === 'admin' ? 'moderator' : c.role] ?? '' : '';
@@ -165,7 +165,7 @@ export async function wordsInReview() {
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, c.account_id::text AS author, p.account_id::text AS "postAuthor", p.id AS "postId", left(p.body, 80) AS "postExcerpt",
             (SELECT count(*)::int FROM operational.post_edits e WHERE e.post_id = c.id) AS edits
        FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.accounts a ON a.id = c.account_id
-      WHERE p.rally_opened_at IS NOT NULL AND c.reviewed_at IS NULL AND NOT c.hidden AND c.deleted_at IS NULL
+      WHERE p.rally_opened_at IS NOT NULL AND c.reviewed_at IS NULL AND NOT c.hidden AND c.covered_at IS NULL AND p.covered_at IS NULL AND c.deleted_at IS NULL
         AND NOT (a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND a.expert_status = 'verified'))
       ORDER BY c.created_at LIMIT 100`);
   return rows;

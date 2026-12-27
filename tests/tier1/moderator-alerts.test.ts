@@ -58,6 +58,18 @@ describe.skipIf(!HAVE_DB)('MD-24: alerts for moderators', () => {
     await again(m); await db.query('UPDATE operational.moderator_alerts SET last_told_at = NULL'); await file(); await settle(); expect(await sent(m)).toBe(false);
     await db.query('UPDATE operational.posts SET is_demo = true WHERE id = $1', [p]); await reports.fileReport(man, { kind: 'post', ref: p, roomId: 'father', reason: 'synthetic' }); await settle(); expect(await sent(m)).toBe(false);
   });
+  it('on the real roads: a report about a moderator, his own held post and his own second look tell the others, never him', async () => {
+    const [holds, notices] = await Promise.all(['post-holds', 'notices'].map((f) => import(/* @vite-ignore */ `../../src/lib/server/${f}.ts`)));
+    await db.query('DELETE FROM operational.moderator_alerts'); const his = await ready(), other = await ready(), mate = await account('member'), handle = (await db.query('SELECT handle FROM operational.accounts WHERE id = $1', [his])).rows[0].handle;
+    const p = (await db.query(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'father', 'synthetic') RETURNING id`, [his])).rows[0].id as string;
+    const n = (await db.query(`INSERT INTO operational.staff_notices (account_id, kind, target_kind, target_ref, reason) VALUES ($1, 'removal', 'post', $2, 'synthetic') RETURNING id`, [his, p])).rows[0].id as string;
+    const roads: [string, () => Promise<unknown>][] = [['a report on his post', () => reports.fileReport(mate, { kind: 'post', ref: p, roomId: 'father', reason: 'synthetic' })], ['a report on him', () => reports.fileReport(mate, { kind: 'member', ref: handle, reason: 'synthetic' })],
+      ['his held post', () => holds.tellHeld(his, p)], ['his second look', async () => expect(await notices.askSecondLook(his, n, { answers: [] })).toEqual({ ok: true })]];
+    for (const [road, go] of roads) {
+      await again(his); await again(other); await db.query('UPDATE operational.moderator_alerts SET last_told_at = NULL'); await go();
+      await vi.waitFor(async () => expect(await sent(other), road).toBe(true)); await new Promise((r) => setTimeout(r, 100)); expect(await sent(his), road).toBe(false);
+    }
+  });
   it('the line says nothing about what waits, and never takes the place of "someone is waiting for a person"', async () => {
     expect(alerts.LINE).not.toMatch(/report|post|held|room|man\b|brother|abuse|help|look|distress/i);
     const { generateVAPIDKeys } = await import('web-push'), k = generateVAPIDKeys(); Object.assign(process.env, { ALERT_SENDER: 'push', VAPID_PUBLIC_KEY: k.publicKey, VAPID_PRIVATE_KEY: k.privateKey, VAPID_SUBJECT: 'https://example.org' });

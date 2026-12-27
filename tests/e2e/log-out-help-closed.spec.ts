@@ -262,8 +262,9 @@ async function takenThenBack(page: Page, context: BrowserContext) {
   await goHome(page); await page.waitForTimeout(1500); await homeUp(page); return bodies;
 }
 const signal = async (page: Page, context: BrowserContext) => {
-  await context.unroute('**/api/crisis/tickets');
-  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  // listens before the way is open: the page tries by itself too, and that answer may be the one
+  const got = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()); await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([got, page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   expect((await answer.json()).ok).toBe(true);
 };
 test('F306: a log-out in another tab took the kept copy and he goes back from HELP: the page stays, the request goes without his name when signal is back, and he sees that it did', async ({ page, context }) => {
@@ -291,6 +292,8 @@ for (const end of ['signal comes back', 'signal never comes']) test(`F306: he is
   else { for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000); await told('Not sent: no connection, and this phone could not keep it.'); }
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
 });
+/** remembers each screen but HELP that is drawn and not hidden, for a moment or longer */
+const watchHome = (page: Page) => page.evaluate(() => { const w = window as unknown as { saw: string[] }; w.saw = []; new MutationObserver(() => { const el = document.querySelector('.phone'); if (el && el.getAttribute('data-screen') !== 'help' && getComputedStyle(el).visibility !== 'hidden') w.saw.push(String(el.getAttribute('data-screen'))); }).observe(document.body, { subtree: true, childList: true, attributes: true }); });
 for (const from of ['Home', 'HELP']) test(`F306: another man signs in on the phone while the page waits on ${from}: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name`, async ({ page, context, browser }) => {
   const b = name(), elsewhere = await browser.newContext(); const p = await elsewhere.newPage(); await join(p, b); await elsewhere.close();
   const bodies = refs(page); await askedThenOut(page, context);
@@ -300,7 +303,13 @@ for (const from of ['Home', 'HELP']) test(`F306: another man signs in on the pho
   await expect(page.locator('body')).not.toContainText(/sl_[a-z0-9]{4,}/);
   await signal(page, context); await expect(page.locator('.phone')).toContainText('without your name'); await onceWithoutName(page, bodies); await expect(page.locator('body')).not.toContainText(/sl_[a-z0-9]{4,}/);
   // off HELP: never his Home, not for a moment
-  await page.evaluate(() => { const w = window as unknown as { saw: string[] }; w.saw = []; new MutationObserver(() => { const el = document.querySelector('.phone'); if (el && el.getAttribute('data-screen') !== 'help' && getComputedStyle(el).visibility !== 'hidden') w.saw.push(String(el.getAttribute('data-screen'))); }).observe(document.body, { subtree: true, childList: true, attributes: true }); });
+  await watchHome(page);
   await goHome(page); const saw = await page.evaluate(() => (window as unknown as { saw?: string[] }).saw ?? []).catch(() => [] as string[]); expect(saw).toEqual([]);
-  await page.waitForURL((u) => u.pathname === '/' && u.searchParams.get('screen') !== 'help');
+  await expect.poll(() => { const u = new URL(page.url()); return u.pathname === '/' && u.searchParams.get('screen') !== 'help'; }).toBe(true); // it may ask to go twice, and the browser drops the first
+});
+test('F306: another man has just signed in and only his cookie says so, nothing has told this page yet: off HELP, the first man\'s Home is not drawn for a moment', async ({ page, context }) => {
+  const bodies = refs(page); await askedThenOut(page, context); await signal(page, context); await expect(page.locator('.phone')).toContainText('without your name'); await onceWithoutName(page, bodies);
+  await page.evaluate(() => { document.cookie = 'mcsa_named=' + 'ab'.repeat(8) + '; path=/; secure; samesite=lax'; });
+  await watchHome(page); await goHome(page); const saw = await page.evaluate(() => (window as unknown as { saw?: string[] }).saw ?? []).catch(() => [] as string[]); expect(saw).toEqual([]);
+  await expect.poll(() => { const u = new URL(page.url()); return u.pathname === '/' && u.searchParams.get('screen') !== 'help'; }).toBe(true); // it may ask to go twice, and the browser drops the first
 });

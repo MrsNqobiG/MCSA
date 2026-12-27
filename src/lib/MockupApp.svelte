@@ -782,17 +782,21 @@ import { createRequestWatch } from './request-watch.js';
   // F306: somebody else has signed in on this phone meanwhile. Nothing of his is shown to them: the numbers, then this page goes. His request still goes
   // from HELP, and never as theirs.
   let elseHere = $state(false);
+  /** his own short hash; null: not worked out yet, and then anybody named here counts as somebody else @type {string | null} */
+  let hisTag = $state(null);
+  /** asked anew each time the screen changes: a sign-in in another tab leaves its cookie some moments before anything tells this page */
+  const notHim = () => { const w = whose(), now = cookieMan() ?? w.men[w.now]; return !!now && now !== hisTag; };
   $effect(() => {
     if (!outElsewhere) { elseHere = false; return; }
-    const his = myHandle ? tagOf(myHandle).catch(() => '') : Promise.resolve('');
-    const look = () => { const w = whose(), now = cookieMan() ?? w.men[w.now]; if (now) void his.then((tag) => { if (now === tag || elseHere) return; elseHere = true; }); };
-    look(); addEventListener('storage', look); addEventListener('pageshow', look); document.addEventListener('visibilitychange', look);
+    const look = () => { if (hisTag !== null && !elseHere && notHim()) elseHere = true; };
+    void (myHandle ? tagOf(myHandle).catch(() => '') : Promise.resolve('')).then((tag) => { hisTag = tag; look(); });
+    addEventListener('storage', look); addEventListener('pageshow', look); document.addEventListener('visibilitychange', look);
     return () => { removeEventListener('storage', look); removeEventListener('pageshow', look); document.removeEventListener('visibilitychange', look); };
   });
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
-    if (elseHere) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; untrack(() => { infoNotice = ''; v.goHelp(); }); } else location.replace('/'); return; }
+    if (elseHere || (hisTag !== null && notHim())) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; untrack(() => { infoNotice = ''; v.goHelp(); }); } else location.replace('/'); return; }
     if (asking()) { askedThen = true; lastWord = false; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
     if (!lastWord && helpRequester.unanswered()) {
       if (help) told = true; else if (helpRequester.taken() && !told) { told = true; untrack(() => { infoNotice = ''; v.goHelp(); }); return; }
@@ -1142,7 +1146,7 @@ import { createRequestWatch } from './request-watch.js';
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" style:visibility={elseHere && !codes && !v.is?.help && !v.is?.crisis ? 'hidden' : undefined} data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
+<main class="phone" style:visibility={outElsewhere && !codes && !v.is?.help && !v.is?.crisis && (elseHere || notHim()) ? 'hidden' : undefined} data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus

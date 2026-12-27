@@ -81,8 +81,8 @@ describe.skipIf(!HAVE_DB)('session notes (Tier 1)', () => {
     const t = await n.takeOut(p.id, [b]); expect(t.ok && t.notes).toMatchObject([{ man: m.handle, addedLater: [], hisStatements: [] }]); expect((await owner.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'note.exported'`, [p.id])).rows).toMatchObject([{ meta: { notes: 1 } }]);
   });
   it('his download has what he was given; his account takes every note along; a professional who goes leaves the signed ones to the man', async () => {
-    const x = await given(), draft = await book(x.m, x.p); await save(x.p, draft); const out = JSON.stringify((await rights.exportData(x.m.id)).sessionNotes); expect(out).toContain(WORDS); expect(out).toContain('"draftBeingWritten":true');
-    const y = await signed(); expect(JSON.stringify((await rights.exportData(y.m.id)).sessionNotes)).not.toContain(WORDS); await n.askForNotes(y.m.id, (await n.myNotes(y.m.id))[0].ref);
+    const x = await given(), draft = await book(x.m, x.p); await save(x.p, draft); const out = JSON.stringify((await rights.exportData(x.m.id)).notesAboutYou); expect(out).toContain(WORDS); expect(out).toContain('"draftBeingWritten":true');
+    const y = await signed(); expect(JSON.stringify((await rights.exportData(y.m.id)).notesAboutYou)).not.toContain(WORDS); await n.askForNotes(y.m.id, (await n.myNotes(y.m.id))[0].ref);
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '400 days' WHERE id = ANY($1)`, [[x.m.id, y.p.id]]); await expect.poll(async () => { await rights.purgeDueDeletions(); return (await owner.query(`SELECT 1 FROM operational.accounts WHERE id = ANY($1)`, [[x.m.id, y.p.id]])).rowCount; }).toBe(0);
     expect((await owner.query(`SELECT 1 FROM clinical.session_notes WHERE man_ref = $1 UNION ALL SELECT 1 FROM clinical.note_asks WHERE man_ref = $1`, [x.m.id])).rowCount).toBe(0); expect((await n.myNotes(y.m.id))[0]).toMatchObject({ pro: null, asked: null, notes: [{ note: { given: true } }] });
   });

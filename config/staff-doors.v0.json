@@ -229,15 +229,25 @@
       ]
     },
     {
+      "name": "A professional's name, before men see it",
+      "men": "After he said yes and a person checked it against his papers.",
+      "expert": "no",
+      "moderator": "yes",
+      "admin": "yes",
+      "note": "No typed reason is asked. Each time the list is opened is logged. He can see his own.",
+      "doors": [
+        "verify/names"
+      ]
+    },
+    {
       "name": "A professional's papers and registration number",
       "men": "Men see his page in the list. His name, council and number only after he said yes and a person checked them.",
       "expert": "no",
       "moderator": "reason",
       "admin": "reason",
-      "note": "He can see his own. On the page with names to check, opening it is logged without a typed reason.",
+      "note": "He can see his own.",
       "doors": [
         "verify",
-        "verify/names",
         "api/verify/credentials/[id]"
       ],
       "reasonLater": [
@@ -390,8 +400,10 @@
     "expert/check",
     "expert/notice",
     "expert/pause",
+    "expert/pay",
     "expert/hours",
     "expert/profile",
+    "expert/profile/name",
     "expert/reports",
     "expert/welcome",
     "staff/choices",

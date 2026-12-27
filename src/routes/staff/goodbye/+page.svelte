@@ -64,7 +64,7 @@
   @media print {
     :global(body:has(.letter) *) { visibility: hidden; }
     .letter, .letter :global(*) { visibility: visible !important; }
-    .letter { position: absolute; inset: 0 0 auto 0; border: 0; color: #000; background: #fff; }
+    .letter { position: absolute; inset: 0 0 auto 0; border: 0; color-scheme: light; color: CanvasText; background: Canvas; }
   }
   dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
   dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }

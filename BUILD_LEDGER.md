@@ -8212,9 +8212,11 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
 
 ### L1092 — WIP, paused: a log-out in another Firefox tab can wait on a page left too early (27 Dec 2026)
-**Limits first:** nothing on this branch has been run: not the repair, not its tests, not the next-man test. Not merged.
+**Limits first:** the repair and its tests have been built and never run. Not merged.
+- The next-man test on `cba102d6` as it is: 2 of 2 in Firefox, Chromium and WebKit. Nothing private of the first man's was seen or sent. Its line that looked for his request on the server could not fail (that address only takes POST); it now looks in the database, and that version has not been run or shown red.
 - FINDING, on main (`cba102d6`), Firefox: a store still being opened when its page goes stays open to that dead page. The note of it was kept for that tab only, so a log-out in another tab waited: the queue 5 s, 9 s and over 80 s (3 of 3 that hit the moment; the last ended when the other tab was closed), the goals about 10 s (6 of 6, by a cruder way). The moment was forced, so how often it happens by itself is not known.
-- Not tried yet: a kept request in the queue during the wait, what he sees on the screen, and the next man signing in meanwhile. `next-man-while-clearing.spec.ts` is written for that and goes on main first.
+- Seen there, not changed: My goals tells the next man the browser won't let the app keep anything, which is not the reason; the front page does not say a clearing is still going on.
+- Joins with `813bdb57`: one code line in `makeRoom` where both edits stay.
 - Repair (operator, 27 Dec: allowed, no merge): the store's name is also written down for the whole phone (`mcsa.half.<store>`, one key each), kept through the clearing, and removed when it is over. A full or blocked phone works as before.
 - Known limit: once removed, a page Firefox still holds can slow a second log-out from another tab.
 GUARD: `tests/e2e/two-tab-log-out.spec.ts`, `tests/e2e/next-man-while-clearing.spec.ts`

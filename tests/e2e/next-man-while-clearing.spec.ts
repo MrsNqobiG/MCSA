@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import pg from 'pg';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
 
@@ -7,6 +8,7 @@ import { NUMBERS } from './lines';
  * first man had open and never lets go until the test says so, as Firefox does for a page that was left too early: the clearing cannot finish
  * by luck. The first man had a journal entry, a goal, a private message not sent yet and a kept request for a person.
  */
+test.describe.configure({ mode: 'parallel' });
 test.use({ serviceWorkers: 'block', actionTimeout: 10_000 });
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(240_000); });
 const PASS = 'correct horse battery', name = (p: string) => p + Math.random().toString(36).slice(2, 10);
@@ -16,6 +18,7 @@ const owed = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.out.
 const post = (page: Page, url: string, body: unknown) => page.evaluate(async ([u, b]) => { const r = await fetch(u as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json().catch(() => ({})) }; }, [url, body] as const);
 const join = async (page: Page, handle: string) => { await page.goto('/help'); expect((await post(page, '/api/auth/signup', { handle, passphrase: PASS, role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200); };
 const signIn = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
+const tickets = async (ref: string) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE client_ref = $1', [ref])).rows[0].n; } finally { await db.end(); } };
 const write = async (page: Page, words: string) => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); };
 type Held = { held: IDBDatabase[] };
 /** the tab that never lets go; it can still read what is in there */
@@ -44,7 +47,7 @@ for (const how of ['signs in', 'makes a new account']) test(`while the first man
   await page.goto('/goals'); await page.getByRole('button', { name: 'Set a goal' }).click(); await page.getByLabel('Body & fitness').check(); await page.getByLabel('Your goal, in your own words').fill(HIS.goal); await page.getByLabel('When (a time or a place)').fill('after supper'); await page.getByLabel('I will (one tiny step)').fill('put on my shoes'); await page.getByRole('button', { name: 'Save my goal' }).click(); await expect(page.locator('main')).toContainText(HIS.goal);
   await page.goto('/messages'); await page.waitForLoadState('networkidle'); await page.goto(talk); await expect(page.locator('main')).toContainText(HIS.sent);
   await page.route('**/api/dm/*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); await page.getByLabel(`Message ${bro}`).fill(HIS.draft); await page.waitForTimeout(1500);
-  await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.goto('/?screen=crisis'); await page.waitForLoadState('networkidle');
+  const refs = new Set<string>(); await page.route('**/api/crisis/tickets', (r) => { refs.add(String(r.request().postDataJSON()?.clientRef)); return r.abort(); }); await page.goto('/?screen=crisis'); await page.waitForLoadState('networkidle');
   await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); await page.waitForTimeout(1500);
   // his other tab: left early, and then his journal, still open
   const old = await context.newPage(); await old.goto('/?screen=home', { waitUntil: 'commit' }); await old.goto('/journal'); await expect(old.locator('main')).toContainText(HIS.journal);
@@ -62,7 +65,8 @@ for (const how of ['signs in', 'makes a new account']) test(`while the first man
   await page.waitForTimeout(4000); expect(await owed(page), 'still going on with the next man here').toContain('w');
   const look = async (signal: string) => {
     for (const at of ['/?screen=home', '/journal', '/goals', '/messages', talk, '/?screen=crisis', '/?screen=notifs', '/?screen=settings']) {
-      await page.goto(at); await page.waitForTimeout(4000); const sees = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+      await page.goto(at); await page.waitForTimeout(4000); // his two posts in Fatherhood are public, with the name he chose: every man sees them. His name may stand there and nowhere else
+      const sees = (await page.locator('body').innerText()).replace(/\s+/g, ' ').replace(new RegExp(`${a} · Fatherhood · \\S+ me (one|two)`, 'g'), 'a public post');
       for (const w of [...Object.values(HIS), a]) expect.soft(sees, `${at}, ${signal}`).not.toContain(w);
       const boxes = await page.locator('textarea, input[type="text"]').evaluateAll((all) => all.map((x) => (x as HTMLInputElement).value)); for (const w of Object.values(HIS)) expect.soft(boxes.join('|'), `a box on ${at}, ${signal}`).not.toContain(w);
       if (/journal|goals|messages$/.test(at) || at.includes('crisis')) say(`${signal} ${at === talk ? 'the talk' : at}: ${sees.replace(/^.*?(?=Better Man|Journal|Goals|My goals|Messages|Inbox|Now)/, '').slice(0, 330)}`);
@@ -82,6 +86,6 @@ for (const how of ['signs in', 'makes a new account']) test(`while the first man
   await helpOpens(context, 'at the end');
   say('sent since the next man came: ' + JSON.stringify([...new Set(out.map((o) => o.split(' ').slice(0, 2).join(' ')))]));
   for (const o of out) { for (const w of Object.values(HIS)) expect.soft(o, 'sent').not.toContain(w); expect.soft(o, 'a request for a person that is not his').not.toMatch(/crisis\/tickets/); }
-  expect.soft(JSON.stringify((await (await page.request.get('/api/crisis/tickets')).json().catch(() => ''))), 'no request stands under his name').not.toContain('"id"');
+  expect([...refs].filter((x) => x.length > 10), 'his request was tried once, and did not get through').toHaveLength(1); for (const x of refs) expect.soft(await tickets(x), 'his kept request never reached the server').toBe(0);
   await far.close();
 });

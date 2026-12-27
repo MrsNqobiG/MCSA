@@ -417,7 +417,12 @@ for (const how of ['goes', 'can not go']) test(`his request for a person is on i
   const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
   if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+  const leave = () => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await leave();
+  if (how !== 'goes') { // F306 (operator, 27 Dec 2026): it has tries left, so the page waits for it; the last one takes him back to HELP, once
+    await expect(homeOf(page)).toBeVisible(); for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000);
+    await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await leave();
+  }
+  await outAt(page);
 });
 
 test('signing in for the first time does not move a man off what he is writing: it is his', async ({ page, context }) => {

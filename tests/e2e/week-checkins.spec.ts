@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
+import { leftOf } from './left';
 
 /** F46 (MJ-24): his own taps, only if he turned it on, on this phone only. */
 test.use({ viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' });
@@ -55,7 +56,7 @@ test('off until he turns it on: a tap before that is not kept, one after it is, 
   await expect(main(page)).toContainText('One day you stopped'); await clean(page);
   await expect(main(page).getByRole('link', { name: 'Talk to a real person' })).toHaveAttribute('href', '/help');
   // unreadable to somebody looking at the browser's storage
-  expect(await page.evaluate(() => new Promise<string>((ok) => { const r = indexedDB.open('mcsa-week'); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(new TextDecoder().decode(new Uint8Array(g.result.flatMap((e: { ct: Uint8Array }) => [...e.ct])))); }; }; }))).not.toMatch(/good|mood/);
+  expect(await page.evaluate(() => new Promise<string>((ok, no) => { const r = indexedDB.open('mcsa-week'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(new TextDecoder().decode(new Uint8Array(g.result.flatMap((e: { ct: Uint8Array }) => [...e.ct])))); }; }; }))).not.toMatch(/good|mood/);
   await page.locator('[data-action="mj24.off"]').click();
   await expect(main(page)).toHaveAttribute('data-state', 'off'); await expect(main(page).getByRole('status')).toContainText('the picture is cleared');
   await page.locator('[data-action="mj24.on"]').click(); await expect(main(page).locator('ol li.none')).toHaveCount(7);
@@ -85,7 +86,7 @@ test('no health consent: it stays off and says why; taking the consent back, her
   await page.goto(URL_);
   await expect(main(page)).toHaveAttribute('data-state', 'off'); await expect(main(page)).toContainText('it needs your yes'); await clean(page);
   await expect(page.locator('[data-action="mj24.on"]')).toHaveCount(0);
-  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([]);
   await other.context().close();
 });
 
@@ -94,7 +95,7 @@ test('taking the consent back in the privacy centre clears the picture straight 
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
   await page.goto('/?screen=privacy'); await page.waitForLoadState('networkidle');
   await page.locator('[data-action="feelings.withdraw"]').click(); await page.locator('[data-action="confirmWithdrawFeelings"]').click();
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  await expect.poll(() => leftOf(page, /^mcsa-week/)).toEqual([]);
 });
 
 test('another man on the same phone sees none of it, and the first finds his again; logging out clears it', async ({ page }) => {
@@ -107,8 +108,9 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await expect(main(page)).toHaveAttribute('data-state', 'off');
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
-  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForLoadState('networkidle');
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-week')).length).catch(() => -1)).toBe(0);
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page he left is gone, so nothing of it is still being asked
+  await expect.poll(() => leftOf(page, /^mcsa-week/).catch(() => ['the page was leaving'])).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one)
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

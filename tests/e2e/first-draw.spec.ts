@@ -21,9 +21,11 @@ test('the crisis screen is drawn before the app\'s code arrives, and its buttons
   await expect(page.locator('[data-action="crisisNotSafe"]')).toBeVisible();
 });
 
-test('so is every other page', async ({ browser }) => {
+/** In four parts: in one, Firefox used 2.4 of its 3 minutes in CI, and every new page adds to it (F278). Each page is in exactly one part. */
+const PARTS = 4;
+for (let part = 0; part < PARTS; part++) test(`so is every other page (${part + 1} of ${PARTS})`, async ({ browser }) => {
   test.setTimeout(180_000);
-  const urls = TARGETS.map((t) => t.url), blank: string[] = [];
+  const urls = TARGETS.map((t) => t.url).filter((_, i) => i % PARTS === part), blank: string[] = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let url = urls.shift(); url; url = urls.shift()) {
       const context = await browser.newContext({ serviceWorkers: 'block' });

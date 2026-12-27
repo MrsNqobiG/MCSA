@@ -5,6 +5,7 @@
   // No member counts. L415: members read and write the conversation here.
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import cfg from '../../../config/firesides.v0.json';
 
   type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
@@ -127,6 +128,7 @@
                     <button type="submit" class="primary" disabled={busy || !draft.trim()}>Send</button>
                   </form>
                 {/if}
+                <HeavyOffer text={draft} verb="send" />
               </section>
             {/if}
             <button type="button" class="secondary" disabled={busy} onclick={() => leave(f)}>Leave this Fireside</button>

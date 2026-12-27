@@ -1,6 +1,7 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
 import { goTrulyOffline } from './offline';
+import { leftOf } from './left';
 
 /**
  * L309 — the offline session hint (operator, 10 Nov: "Yes, build it"; OPERATOR_ANSWERS_2026-11-08.md). Written BEFORE
@@ -74,7 +75,6 @@ const keptCount = (page: Page) => page.evaluate(async () => {
     r.onerror = () => resolve(0);
   });
 });
-const queueExists = (page: Page) => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'));
 
 /** Everything this origin keeps in JS-readable storage, as text (CryptoKeys shown only as their type). */
 const everythingStored = (page: Page) => page.evaluate(async () => {
@@ -231,7 +231,7 @@ test('after log-out, no signal at start-up: the hint went with the log-out; numb
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  expect(await queueExists(page), 'log-out removed the queue database, and the hint in it').toBe(false);
+  expect(await leftOf(page, /^mcsa-queue$/), 'log-out removed the queue database, and the hint in it').toEqual([]);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await openWithNoSignal(context, page, browserName);
   await tapNotSafe(page);

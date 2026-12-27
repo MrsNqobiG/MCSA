@@ -84,7 +84,7 @@ test('stored encrypted; gone after the phone\'s log-out wipe', async ({ page }) 
   await page.goto('/goals');
   await setGoal(page);
   const plain = await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-goals'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-goals'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const rows: unknown[] = await new Promise((res) => { const q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result); });
     db.close();
     const asText = (v: unknown): string => v instanceof Uint8Array ? Array.from(v, (b) => String.fromCharCode(b)).join('') : typeof v === 'object' && v ? Object.values(v).map(asText).join('|') : String(v);

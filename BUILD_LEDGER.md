@@ -8051,6 +8051,17 @@ GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 - Seen once there in Firefox, and NOT from this change: `slow-log-out.spec.ts:434` ("a store that can't be emptied") found a lock still held 1.5 s after the log-out. On the code before this change it failed 1 of 8 times, on this one 0 of 8. The cause is not known. Looked at again for the join: 30 of 30 clean in Firefox, and 39 of 39 with the machine overloaded, so it was not seen here. By reading, a lock is let go as soon as the phone answers the delete or the emptying. That store stays owed on purpose in this test, so every later look at it takes its lock again for a moment, and one look at 1.5 s can meet that. The test now waits, up to 10 s, until no such lock is held; one that is never let go still fails it. While a lock is held, that one store stays shut: the next man's page gives up after 3 s and says it can't open, his next log-out waits at most 3 s, and nobody is shown anything.
 GUARD: `tests/e2e/hint-after-log-out.spec.ts`, `tests/unit/hint-marker.test.ts`
 
+### F314 — The HELP tab is whole at every text size (27 Dec 2026)
+**Limits first:**
+- The other four tabs' words stop growing where they no longer fit beside HELP: 16 px on a 320 px phone at 200% (they were 22 px and ran into each other). Their icons, places and press areas are unchanged.
+- A browser from before late 2022 does not know the unit that stops them (`cqi`): there the four words can still run into each other at large text. HELP is whole there too, by the same rule; that was not run on such a browser.
+- Checked in browsers on this machine, not on a real phone, and not with TalkBack.
+- The title of a page can still break letter by letter at 200% on 320 px (seen on Inbox). Not part of this.
+
+**DEFECT:** the word HELP in the tab bar was cut off at the right edge from 130% text on phones up to 360 px wide, and from 150% at 412 px. The bar was wider than the phone, so it could also push the page sideways.
+**FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
+GUARD: `tests/e2e/help-tab-large-text.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

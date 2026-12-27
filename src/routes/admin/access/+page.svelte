@@ -55,11 +55,11 @@
         {:else}{#if s.role === 'moderator'}<details><summary>Pause the access of {s.handle}</summary>
           <form method="POST" action="?/pause" class="fields"><input type="hidden" name="id" value={s.id} />
             <p>This happens at once. {s.handle} is signed out, opens no staff page and gets no staff alerts. What {s.handle} was busy with is free for the others. The other admins are told. Only a different admin can give the access back.</p>
-            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Pause the access</button></form></details>{/if}
+            <label>Why you pause {s.handle} ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Pause the access</button></form></details>{/if}
           <details><summary>Take the role away from {s.handle}</summary>
           <form method="POST" action="?/remove" class="fields"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="was" value={s.role} />
             <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. Giving it back needs two admins.</p>
-            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Take the role away</button></form></details>{/if}
+            <label>Why you take the role away from {s.handle} ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Take the role away</button></form></details>{/if}
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>

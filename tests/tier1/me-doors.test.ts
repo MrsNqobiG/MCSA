@@ -67,6 +67,33 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     }
   });
 
+  it('his own record: what he set, counts of what he wrote and gave, his thread and when he joined; a lost lookup is not "signed out"', async () => {
+    const man = await join(), other = await join(), gbvRoom = (await import('../../config/gbv.v0.json')).default.room.id;
+    const ask = async (role = 'member') => (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: man.accountId, handle: man.handle, role, expertStatus: 'none', mfaEnrolled: false } } })).json();
+    const bare = await ask();
+    expect([bare.avatarRecipe, bare.scene, bare.role, Array.isArray(bare.rooms), Math.abs(Date.now() - Date.parse(bare.joinedAt)) < 60_000]).toEqual([{}, null, 'member', true, true]);
+    expect(bare.doors.map((d: { href: string }) => d.href)).not.toContain('/care');
+    await op.query(`INSERT INTO operational.profiles (account_id, avatar_recipe, scene) VALUES ($1, '{"skin":2}', 'dawn') ON CONFLICT (account_id) DO UPDATE SET avatar_recipe = excluded.avatar_recipe, scene = excluded.scene`, [man.accountId]);
+    const room = (await op.query(`SELECT id FROM operational.rooms WHERE id <> $1 AND id NOT LIKE 'fs-%' ORDER BY id LIMIT 1`, [gbvRoom])).rows[0].id;
+    const post = async (by: string, where: string) => (await op.query(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, $2, 'synthetic words') RETURNING id`, [by, where])).rows[0].id as string;
+    await post(man.accountId, room); await post(man.accountId, gbvRoom); // the sensitive room is never counted
+    const theirs = await post(other.accountId, room);
+    await op.query(`INSERT INTO operational.reactions (post_id, account_id, kind) VALUES ($1, $2, 'respect')`, [theirs, man.accountId]);
+    await op.query(`UPDATE operational.accounts SET deletion_requested_at = '2026-12-01T08:00:00Z' WHERE id = $1`, [man.accountId]);
+    const { ticketId } = await (await import('../../src/lib/server/triage')).raiseTicket({ raisedBy: man.accountId, source: 'help', hint: 'not_safe' });
+    try {
+      const full = await ask();
+      expect(full).toMatchObject({ stats: { posts: 1, respectGiven: 1 }, avatarRecipe: { skin: 2 }, scene: 'dawn', deletionRequestedAt: '2026-12-01T08:00:00.000Z' });
+      expect(full.doors.map((d: { href: string }) => d.href)).toContain('/care');
+    } finally {
+      const cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+      await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticketId]); await cl.end();
+      await op.query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [man.accountId]);
+    }
+    const lost = await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: null, sessionUnknown: true } });
+    expect([lost.status, await lost.json()]).toEqual([503, { ok: false, reason: 'unavailable' }]);
+  });
+
   it('signed out: no doors field at all', async () => {
     const body = await (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: null } })).json();
     expect(body).toEqual({ signedIn: false });

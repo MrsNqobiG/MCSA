@@ -85,4 +85,35 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     expect(seen).not.toContain('could not');
     expect(await page({ ...d, tickets: [], queue: { ...d.queue, total: 0 } })).toContain('No open tickets.');
   });
+  it('a long list comes in pages of 50: most urgent first, then longest waiting; any page address lands on a real page', async () => {
+    const triage = await import('../../src/lib/server/triage');
+    const more = await Promise.all(Array.from({ length: 56 }, () => triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })));
+    const at = async (q: string) => { const set: Record<string, string>[] = []; const d = await (load as (e: unknown) => Promise<any>)({ url: new URL('http://x/expert' + q), setHeaders: (h: Record<string, string>) => set.push(h), locals: { session: { id: 's', accountId: EXPERT, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } }); return { ...d, set }; };
+    try {
+      const one = await at(''), total = one.queue.total, pages = Math.ceil(total / 50);
+      expect(total).toBeGreaterThan(56);
+      expect(one.set).toEqual([{ 'cache-control': 'no-store' }]);
+      expect(one.queue).toMatchObject({ page: 1, pages, from: 1, to: 50, nextCount: Math.min(50, total - 50), size: 50 });
+      const last = await at('?page=' + pages);
+      expect(last.queue).toMatchObject({ page: pages, from: (pages - 1) * 50 + 1, to: total, nextCount: 0 });
+      expect(last.tickets).toHaveLength(total - (pages - 1) * 50);
+      for (const [q, n] of [['?page=999', pages], ['?page=0', 1], ['?page=-4', 1], ['?page=x', 1], ['?page=2', 2]] as const) expect((await at(q)).queue.page, q).toBe(n);
+      const all: { id: string; severity_tier: number | null; created_at: string; timeout_at: string | null }[] = [];
+      for (let p = 1; p <= pages; p++) all.push(...(await at('?page=' + p)).tickets);
+      expect(new Set(all.map((t) => t.id)).size).toBe(total);
+      const key = (t: (typeof all)[0]) => `${t.severity_tier ?? 9} ${t.created_at}`;
+      expect(all.map(key)).toEqual(all.map(key).sort());
+      for (const t of all) for (const time of [t.created_at, t.timeout_at]) if (time !== null) expect(time).toMatch(/^\d{4}-.*Z$/);
+      expect(all.some((t) => t.timeout_at), 'and one with no time set is not a fault').toBe(true);
+      await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = NULL WHERE id = $1`, [more[0].ticketId]);
+      const again = [...(await at('')).tickets, ...(await at('?page=2')).tickets].find((t) => t.id === more[0].ticketId);
+      if (again) expect(again.timeout_at).toBeNull();
+      expect(one.mine[0]).toMatchObject({ id: held, care: false, severity_tier: 1, created_at: expect.stringMatching(/Z$/), lease_until: expect.stringMatching(/Z$/) });
+    } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [more.map((m) => m.ticketId)]); }
+  }, 60_000);
+  it('a pending professional is led to his waiting page; anyone else is refused', async () => {
+    const as = (session: unknown) => load({ url: new URL('http://x/expert'), setHeaders: () => {}, locals: { session } }).then(() => null, (e: { status: number; location?: string }) => [e.status, e.location]);
+    expect(await as({ accountId: EXPERT, role: 'expert', expertStatus: 'pending' })).toEqual([303, '/?screen=pro3']);
+    expect(await as({ accountId: EXPERT, role: 'member', expertStatus: 'none' })).toEqual([403, undefined]);
+  });
 });

@@ -7,17 +7,17 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 const look = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return { ink: c.color, paper: c.backgroundColor, light: c.backgroundImage }; });
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 320, height: 800 }); await page.addInitScript(() => localStorage.setItem('mcsa.theme.v1', 'dark')); });
 
-test('app screens and standalone pages have the warm light; the check-in sheet still shows the page behind it', async ({ page }) => {
-  for (const url of ['/?screen=rooms', '/better-man']) {
+test('app screens and standalone pages have the warm light; the check-in has its own night, without that light', async ({ page }) => {
+  for (const [url, sel] of [['/?screen=rooms', '.lk:not(.lk-layer)'], ['/better-man', 'html']]) { // a standalone page: behind its help link too
     await page.goto(url);
-    const s = await look(page, '.lk:not(.lk-layer)');
+    const s = await look(page, sel);
     expect(s.light, url).toContain('radial-gradient');
     expect(s.paper, url).toBe(rgb(W.ink.dark));
   }
   await page.goto('/?screen=home&overlay=checkin');
   const veil = await look(page, '.lk.veil');
   expect(veil.light).toBe('none');
-  expect(veil.paper).not.toBe(rgb(W.ink.dark));
+  expect(veil.paper).toBe(rgb(W.ink.dark));
 });
 
 test('help and crisis screens are plain and light, as before', async ({ page }) => {

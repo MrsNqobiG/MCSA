@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** G113: inside a crew (its page, goal, huddle, awards, leave, merge) and joining or starting one, without cards (docs/design/fire-2026-12-25). Only the look changed. */

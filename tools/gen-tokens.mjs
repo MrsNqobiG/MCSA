@@ -41,7 +41,9 @@ function themeCss() {
   const page = theme.map.find((m) => m.name === 'page');
   const has = ':has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"]))';
   const root = `html${has} {\n  background: ${page.light};\n}\nhtml[data-theme="dark"]${has} {\n  background: ${page.dark};\n}\n`;
-  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
+  // the dark pages' warm light starts at the very top, behind the help link, or its edge shows under that link (operator, 26 Dec). It is the
+  // same light as look.css's --lk-lamp; look.css then lets a standalone page show it.
+  const lamp = theme.darkDeparture ? `html[data-theme="dark"]:has(.phone.lk.lk-page) {\n  background: radial-gradient(130% 340px at 88% -40px, color-mix(in srgb, ${theme.darkDeparture.tokens.ember} 38%, transparent), transparent 72%) no-repeat ${page.dark};\n}\n` : '';
   const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${((n === 'paper' || n === 'ember-text') && theme.darkDeparture?.tokens?.[n]) || theme.website[n].dark};`).join('\n');
   // operator, 25 Dec: the brighter dark mode never reaches a help surface. The help and crisis screens keep the accents they
   // had, and a plain help card inside a dark screen (the heavy-day card) keeps the website's own dark values, all as before.
@@ -53,7 +55,7 @@ function themeCss() {
   const keepL = Object.keys(theme.lightDeparture?.tokens ?? {}).map((n) => `  --w-${n}: ${theme.website[n].light};`).join('\n');
   const help = `.phone:is([data-screen="crisis"], [data-screen="help"]), .phone [data-plain] {\n${keepL}\n}\n[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {\n${keepW}\n}\n` +
     `[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {\n${keepT}\n${old.replace(/\n  background:[^\n]*/, '')}\n}\n`;
-  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${root}${help}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${root}${lamp}${help}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
   // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
   //   never theme-switched (emitted last, after the dark block).
 }

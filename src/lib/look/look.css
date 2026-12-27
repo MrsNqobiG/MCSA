@@ -19,6 +19,7 @@
   --lk-display: "Cormorant Garamond", Georgia, serif;
   --lk-hand: "Caveat Brush", "Cormorant Garamond", Georgia, serif;
   --lk-label: "Montserrat", "DM Sans", sans-serif;
+  --lk-body: "DM Sans", system-ui, sans-serif;
   position: absolute;
   inset: 0;
   /* each rebuilt screen is its own stacking context, so its photo layers never rise above the app's panels or overlays

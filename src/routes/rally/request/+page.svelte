@@ -49,7 +49,7 @@
       {#if !post.rallyOpen && post.rallyAsk !== 'closed'}
         <button type="button" class={post.rallyAsk === 'asked' ? 'lk-btn ghost wide' : 'lk-btn wide'} data-action="mj15.send" disabled={busy} onclick={() => ask(post.rallyAsk === 'can')}>{busy ? 'Sending…' : post.rallyAsk === 'can' ? copy.sendLabel : 'Take my request back'}</button>
       {/if}
-      <a class="lk-btn ghost wide" href="/posts/{post.id}">Back to the post</a>
+      <a class="go" href="/posts/{post.id}">Back to the post</a>
     {:else}
       <PageState state={got?.state ?? 'loading'} what="this post" retry={load}/>
     {/if}
@@ -60,6 +60,7 @@
   .rally-req { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel .words { white-space: pre-wrap; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .panel .words { white-space: pre-wrap; font: 500 min(calc(30px * var(--lk-a)), 11vw) / 1.16 var(--lk-display); font-synthesis: none; }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .go { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 </style>

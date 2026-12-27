@@ -64,8 +64,9 @@ describe('the session lookup failed: that is not "signed out"', () => {
     expect([unknown.status, await unknown.json()]).toEqual([503, { ok: false, reason: 'unavailable' }]);
     expect([none.status, await none.json()]).toEqual([200, { signedIn: false }]);
   });
+  const routes = import.meta.glob('../../src/routes/api/**/+server.ts');
   /** the real routes a man uses, asked while the lookup fails */
-  const real = (path: string, verb: string) => async (e: never) => ((await import(/* @vite-ignore */ `../../src/routes${path}/+server.ts`)) as Record<string, (e: never) => Promise<Response>>)[verb](e);
+  const real = (path: string, verb: string) => async (e: never) => ((await routes[`../../src/routes${path}/+server.ts`]()) as Record<string, (e: never) => Promise<Response>>)[verb](e);
   it.each([['/api/dm', 'GET'], ['/api/dm', 'POST'], ['/api/posts', 'POST'], ['/api/reports', 'POST'], ['/api/mutes', 'POST'], ['/api/checkin', 'POST'], ['/api/feed', 'GET'], ['/api/contact', 'GET'],
     ['/api/consent', 'GET'], ['/api/consent', 'POST'], ['/api/me/export', 'POST'], ['/api/me/delete', 'POST'], ['/api/me/sessions', 'GET'], ['/api/profile/avatar', 'POST'], ['/api/cosign', 'GET'], ['/api/firesides', 'GET'], ['/api/notifications', 'GET']] as const)('%s %s: busy, try again; never "signed out"', async (path, method) => {
     auth.getSession.mockRejectedValue(new Error('down'));

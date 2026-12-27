@@ -70,15 +70,47 @@ describe('the help card: checked with our server, stored whole, reported only wh
     const on2 = await raw('/directory');
     expect([await on2.text(), on2.headers.get('cache-control')]).toEqual(['kept card', 'no-store']);
   });
-  it('a kept card and no signal: he has the numbers, so nothing is reported; no card at all: it is, once', async () => {
-    net = 'fails'; await raw('/help'); expect(beacons()).toEqual([]);
-    for (net of ['fails', 'error page'] as Net[]) { sent = []; store = 'empty'; await raw('/help'); expect(beacons(), net).toEqual(['help_fetch_failed']); }
-    expect(puts, 'an error page is never stored').toEqual([]);
+  it('a kept card that could not be checked is one thing (he has the numbers); no card at all is another; each is said once', async () => {
+    await raw('/help'); await Promise.all(held); expect(beacons(), 'checked').toEqual([]);
+    for (net of ['fails', 'error page'] as Net[]) { sent = []; held = []; await raw('/help'); await Promise.all(held); expect(beacons(), net).toEqual(['help_refresh_failed']); }
+    for (net of ['fails', 'error page'] as Net[]) { sent = []; store = 'empty'; held = []; await raw('/help'); await Promise.all(held); expect(beacons(), net).toEqual(['help_fetch_failed']); }
+    expect(puts, 'an error page is never stored').toEqual(['from the network']);
   });
   it('the browser cannot even ask (fetch throws, headers cannot be copied): the kept card, as it is', async () => {
     vi.stubGlobal('fetch', () => { throw new Error('no'); });
     vi.stubGlobal('Headers', class { constructor() { throw new Error('no'); } });
     expect(await (await raw('/help')).text()).toBe('kept /help');
+  });
+});
+describe('a check that never answers', () => {
+  const open = () => on.fetch({ request: { url: ORIGIN + '/help', method: 'GET', mode: 'navigate' }, respondWith: () => {}, waitUntil: (p: Promise<unknown>) => { held.push(p); } });
+  it('is given up after half a minute, and the worker is not held open by it', async () => {
+    net = 'never'; open(); let ended = false; void held[0].then(() => { ended = true; });
+    await vi.advanceTimersByTimeAsync(29_999); expect([dropped, ended]).toEqual([0, false]);
+    await vi.advanceTimersByTimeAsync(1); expect([dropped, ended]).toEqual([1, true]);
+  });
+  it('a store that never takes the new card holds the worker for a minute at most', async () => {
+    vi.stubGlobal('caches', { match: async () => new Response('kept'), open: async () => ({ put: () => never() }) });
+    open(); let ended = false; void held[0].then(() => { ended = true; });
+    await vi.advanceTimersByTimeAsync(59_999); expect(ended).toBe(false);
+    await vi.advanceTimersByTimeAsync(1); expect(ended).toBe(true);
+  });
+});
+describe('our own "busy, try again" page', () => {
+  const answer = (headers: Record<string, string>) => vi.stubGlobal('fetch', async () => new Response('busy page', { status: 503, headers }));
+  it('his kept page first; then the busy page itself, not the help card', async () => {
+    answer({ 'x-mcsa-busy': '1' });
+    expect(await (await raw('/grootman')).text()).toBe('kept /grootman');
+    store = 'empty';
+    const r = await raw('/grootman'); expect([r.status, await r.text()]).toEqual([503, 'busy page']);
+  });
+  it("a proxy's error page is never shown: the card, or the numbers", async () => {
+    answer({}); store = 'empty';
+    expect(await (await raw('/grootman')).text()).not.toBe('busy page');
+  });
+  it('a staff page keeps its own words', async () => {
+    answer({ 'x-mcsa-busy': '1' });
+    expect(await (await raw('/expert')).text()).toContain('Server not answering');
   });
 });
 describe('a new release on his phone', () => {
@@ -99,7 +131,7 @@ describe('a new release on his phone', () => {
   let names: string[] = [];
   it('the card first, fresh from our server and never another page; then the app; a page that fails stops nothing', async () => {
     const { did, req, result } = await step('install', ['/', '/tools']);
-    expect([did[0].endsWith(' /help'), req, did.at(-1), result]).toEqual([true, { cache: 'reload', redirect: 'error' }, 'ready', 'done']);
+    expect([did[0].endsWith(' /help'), req, did.at(-1), result]).toEqual([true, { cache: 'reload', redirect: 'error', signal: expect.any(AbortSignal) }, 'ready', 'done']);
     for (const p of ['/_app/start.js', '/tools', '/journal', '/settings/contact']) expect(did.some((d) => d.endsWith(` ${p}`)), p).toBe(true);
     expect(beacons()).toEqual([]);
   });

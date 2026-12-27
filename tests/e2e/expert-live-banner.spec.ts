@@ -99,3 +99,23 @@ test.describe('with the service worker on', () => {
     await ex!.context().close();
   });
 });
+
+test('the list could not load: the banner never says "since this list was loaded"; one that comes while he watches is new', async ({ browser }) => {
+  const ex = await expertPage(browser);
+  test.skip(!ex, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await aManAsksForHelp(browser); // so somebody is waiting
+  // the page as the server sends it when the list's read fails: no list, nobody counted
+  await ex!.route('**/expert', async (r) => {
+    const res = await r.fetch(), html = await res.text();
+    const failed = html.replace(/queueFailed:false/, 'queueFailed:true').replace(/mark:\{open:\d+,latest:("[^"]*"|null)\}/, 'mark:{open:0,latest:null}');
+    expect(failed, 'the page data was found and changed').not.toBe(html);
+    await r.fulfill({ response: res, body: failed });
+  });
+  await ex!.goto('/expert');
+  const banner = ex!.locator(BANNER);
+  await expect(banner).toContainText('Help requests are waiting.', { timeout: 15_000 });
+  await expect(banner).not.toContainText('since this list was loaded');
+  await aManAsksForHelp(browser);
+  await expect(banner).toContainText('A new help request has arrived.', { timeout: 20_000 });
+  await ex!.context().close();
+});

@@ -139,6 +139,10 @@ await run('audit store write failure (simulated counter: 1 lost entry)', 'audit_
 await run('audit queue stalled (simulated: 3 events queued, oldest 600 s, none lost)', 'audit_queue_stalled',
   async () => {}, undefined, { auditQueue: { buffered: 3, replayed: 0, lost: 0, depth: 3, oldestAgeSeconds: 600 } });
 
+// L943: an on-call expert opens the page and the waiting list cannot be read (simulated counter; tests/tier1/expert-queue-fails.test.ts drives the real page)
+await run('waiting list unreadable for an on-call expert (simulated counter: 1)', 'expert_queue_unreadable',
+  async () => {}, undefined, { failOpen: { expert_queue_failed: 1 } });
+
 // ---- Phase C (AD4): the slow boil ----
 // An insider who raises decryption volume slowly enough teaches an EWMA that the new level is
 // normal. The same slow rise is fed to all three adaptive detectors — decryptions by one actor

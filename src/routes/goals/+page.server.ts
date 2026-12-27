@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import type { Actions } from './$types';
 import { STEP_MAX } from '$lib/plans.js';
 import { shareGoal, stopSharing } from '$lib/server/grootman';
@@ -14,6 +15,7 @@ const Stop = z.object({ shareId: z.string().uuid() });
 
 export const actions: Actions = {
   share: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) return fail(401, { message: 'Sign in first to share a goal.' });
     const parsed = Share.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Tick the box to share, and keep the goal under 300 characters.' });
@@ -23,6 +25,7 @@ export const actions: Actions = {
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },
   stopShare: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { message: 'That did not work. He still has his copy. Try again.' });
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const parsed = Stop.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'That share is already gone.' });

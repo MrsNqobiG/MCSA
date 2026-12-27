@@ -1,5 +1,6 @@
 <!-- F35 (N34): every consent he gave or took back, with the date. Plain words: a proof screen. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -17,10 +18,12 @@
 
 <HelpLink />
 <LookPage>
-  <main class="receipts" data-screen-code="N34" data-state={data.signedIn ? 'ok' : 'signed_out'}>
+  <main class="receipts" data-screen-code="N34" data-state={data.state}>
     <h1>Your receipts</h1>
     <p class="lede">Each time you say yes or no to how we use your data, we keep a receipt.</p>
-    {#if !data.signedIn}
+    {#if data.state === 'failed'}
+      <p role="alert">We couldn't load this just now. It may be our side. <a href={page.url.pathname} data-sveltekit-reload>Try again</a></p>
+    {:else if data.state === 'signed_out'}
       <p>Sign in to see your receipts. Help never needs an account.</p><a class="lk-btn wide" href="/signin">Sign in</a>
     {:else if !data.list.length}<ConsentWaits /><EmptyState icon="book" text="No receipts yet." />
     {:else}

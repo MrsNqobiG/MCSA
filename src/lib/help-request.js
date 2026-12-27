@@ -1,5 +1,6 @@
 import cfg from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
+import { secondsSince } from './offline-queue.js';
 import { classifyAnswer } from './server-answer.js';
 
 /**
@@ -20,7 +21,7 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'notTaken' | 'notSure' | '') => void,
  *   pageHandle?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
@@ -37,10 +38,12 @@ export function createHelpRequester(deps) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
-    let outcome = 'retry', line;
+    let outcome = 'retry', line, heard = false;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.max(0, Math.round((Date.now() - run.tappedAt) / 1000)), pageHandle: deps.pageHandle?.() || undefined };
+      const ago = secondsSince(run.tappedAt);
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      heard = true;
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
       if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
@@ -58,7 +61,8 @@ export function createHelpRequester(deps) {
       return;
     }
     run.attempt++;
-    deps.setState(run.kept ? 'queued' : 'notSaved');
+    // nothing is kept, so the line must not blame his signal for our fault, nor say "not sent" when it may have been
+    deps.setState(run.kept ? 'queued' : heard ? 'notTaken' : ctrl.signal.aborted ? 'notSure' : 'notSaved');
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal
   }
@@ -111,10 +115,10 @@ export function createHelpRequester(deps) {
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */
     goNow() {
-      if (!cur || cur.busy) return;
+      if (!cur || cur.busy) return Promise.resolve();
       deps.setState('sending');
       cur.done = false;
-      void attempt(cur);
+      return attempt(cur);
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

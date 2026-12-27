@@ -15,7 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
-  import { reportStuck, watchKept } from './help-stuck.js';
+  import { reportStuck, watchKept, sendWith } from './help-stuck.js';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
@@ -107,7 +107,7 @@
     lostPosts.delete(key);
     const m = await import('./post-store').catch(() => null);
     const r = await m?.share(fetch, post, myHandle, logic.state.posts.find((/** @type {any} */ p) => p.id === id)?.room ?? '', () => !!logic.state.text.trim());
-    if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE; return false; }
+    if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE(); return false; }
     const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
     if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
     await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
@@ -134,7 +134,7 @@
   // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
-  const NOT_SENT_LINE = 'Not sent — we could not check it is you. Try again when you have signal.';
+  const NOT_SENT_LINE = () => `Not sent — we could not check it is you. Try again ${navigator.onLine === false ? 'when you have signal' : 'in a moment'}.`; // ⟦COPY-UNREVIEWED⟧
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
@@ -314,7 +314,7 @@
   });
   const SYNC_LINE = /** @type {const} */ ({
     sending: 'Sending…',
-    waiting: 'Saved on this phone, not sent yet. It goes when there is signal.',
+    waiting: 'Saved on this phone, not sent yet. It goes when MCSA can be reached.',
     failed: 'Not sent: it was not taken. Try again when you can.',
     sent: 'Sent.'
   }); // ⟦COPY-UNREVIEWED⟧
@@ -515,13 +515,13 @@
     },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
     checkinNotSent: () => {
-      if (sessionFailed) queuedNotice = NOT_SENT_LINE;
+      if (sessionFailed) queuedNotice = NOT_SENT_LINE();
       else { queuedNotice = NO_ONE_LINE; signedOutHere = true; }
       queueMicrotask(() => logic.setState({ checkedIn: false }));
     },
-    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
+    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE(); else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
-    choiceNotSent: (always = false) => { if (sessionFailed && (always || !choiceNoticeShown)) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
+    choiceNotSent: (always = false) => { if (sessionFailed && (always || !choiceNoticeShown)) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE(); } },
     downloadData: async () => {
       await new Promise((ok) => whenKnown(() => ok(null)));
       if (!signedIn) { del = 'signin'; return; }
@@ -902,6 +902,8 @@
       clearTimeout(next);
       const wait = navigator.onLine !== false && [10, 30, 90][timed];
       if (wait) { timed++; next = setTimeout(recheck, wait * 1000); }
+      // a request kept here waits on this check too: watched from the first failure, told to the monitor from the second
+      void (check > 1 || !wait ? reportStuck() : watchKept());
       const hint = signedInHint().catch(() => false);
       const inTime = await Promise.race([hint, new Promise((r) => setTimeout(() => r(null), 1500))]);
       const useHint = (/** @type {boolean} */ yes) => {
@@ -916,11 +918,12 @@
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     again = recheck;
+    sendWith(() => (signedIn ? flushQueue() : recheck())); // at each age step of a kept request
     let rechecking = false;
     function recheck() {
-      if (signedIn || rechecking) return;
+      if (signedIn || rechecking) return Promise.resolve();
       rechecking = true;
-      askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
+      return askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
@@ -943,9 +946,11 @@
         if (wasHinted) logic.setState({});
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
-        if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
-        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
-        void reportStuck(); // his sign-in has ended, so a request kept here cannot go: the monitor is told that one waits, not whose
+        if (['sending', 'queued'].includes(logic.state.x_ticket)) { void watchKept(); void helpRequester.goNow().then(reportStuck); }
+        else {
+          keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
+          void reportStuck(); // his sign-in has ended, so a request kept here cannot go: the monitor is told that one waits, not whose
+        }
         return;
       }
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now

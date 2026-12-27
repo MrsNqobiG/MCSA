@@ -17,12 +17,23 @@ import { deviceClassOf } from './device-class.js';
 const said = new Set();
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let wake;
+/** Tries to send what is kept; set by the page. @type {(() => Promise<unknown>) | undefined} */
+let trySend;
+/** @param {() => Promise<unknown>} send */
+export const sendWith = (send) => { trySend = send; };
+const TRY_MS = 30_000;
+/** An age step has come: one more try to send it (config/crisis-retry.v0.json), and only what is still kept then is reported. */
+async function step() {
+  if (trySend) await Promise.race([Promise.resolve().then(trySend).catch(() => {}), new Promise((ok) => setTimeout(ok, TRY_MS))]);
+  await reportStuck();
+}
 /** Something was just kept: only set the clock for its first age step. It is about to be sent, so nothing is said yet. */
 export async function watchKept() {
   const kept = await keptHelpAges().catch(() => []);
   clearTimeout(wake);
   const next = Math.min(...kept.map((k) => untilNextBucket(k.ageSeconds)));
-  if (Number.isFinite(next)) wake = setTimeout(() => void reportStuck(), next * 1000 + 1000);
+  // up to a minute late, at random: the moment it is reported then does not give away the moment he pressed
+  if (Number.isFinite(next)) wake = setTimeout(() => void step(), next * 1000 + 1000 + Math.random() * 60_000);
   return kept;
 }
 export async function reportStuck() {

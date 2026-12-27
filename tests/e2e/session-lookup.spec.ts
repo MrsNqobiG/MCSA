@@ -24,3 +24,25 @@ for (const [why, answer] of [['our server says it does not know', { status: 503,
   await page.locator('[data-host="help-not-safe"] button').click();
   await expect(page.locator('[data-host="ticket-status"]'), 'his switch is on, so nothing more is asked').toContainText('Sent to the on-call team.');
 });
+
+test('it asks again after 10, 30 and 90 seconds, then stops; a good answer ends it, and signal coming back asks at once', async ({ page }) => {
+  await page.clock.install();
+  let asked = 0, ok = false;
+  await page.route('**/api/me', (r) => { asked++; return r.fulfill(ok ? { json: { signedIn: false } } : { status: 503, contentType: 'application/json', body: '{"ok":false,"reason":"unavailable"}' }); });
+  const settle = async (n: number) => { await expect.poll(() => asked).toBe(n); await page.clock.runFor(2_000); }; // 2 s: the wait for what this phone remembers
+  await page.goto('/?screen=home');
+  await settle(1);
+  for (const [wait, n] of [[10, 2], [30, 3], [90, 4]] as const) {
+    await page.clock.runFor((wait - 4) * 1000);
+    expect(asked, `not before ${wait} s`).toBe(n - 1);
+    await page.clock.runFor(4_000);
+    await settle(n);
+  }
+  await page.clock.runFor(3600_000);
+  expect(asked, 'no loop').toBe(4);
+  ok = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => asked).toBe(5);
+  await page.clock.runFor(3600_000);
+  expect(asked).toBe(5);
+});

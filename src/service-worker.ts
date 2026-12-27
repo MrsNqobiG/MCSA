@@ -53,7 +53,7 @@ function avatarPlaceholder(): Response {
 }
 
 /** Content-free net-health beacon (Block M): event name + coarse device class. Never awaited. */
-function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
+function beacon(event: 'sw_install_failed' | 'help_fetch_failed' | 'help_refresh_failed') {
   const deviceClass = deviceClassOf(self.navigator.userAgent);
   fetch('/api/telemetry/net', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, deviceClass }), keepalive: true }).catch(() => {});
 }
@@ -127,7 +127,8 @@ self.addEventListener('install', (event) => {
       const help = await caches.open(HELP);
       try {
         // the card MUST cache or install fails loudly; 'reload': never the copy the browser itself kept from before a correction
-        await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error' }));
+        // a minute is long for a card this small: past it the line is dead, and an install that hangs would never be told or tried again
+        await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: AbortSignal.timeout(60_000) }));
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -164,20 +165,23 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
     // 'no-cache': our server is asked every time, so a corrected card is kept for the next open; unchanged, it costs one short
     // "not changed" answer. redirect 'error': another page is never kept as the card. Inside then(): nothing here can throw.
-    let stored: Promise<unknown> | undefined;
-    const refresh = Promise.resolve().then(() => fetch(HELP_URL, { cache: 'no-cache', redirect: 'error' }))
+    let stored: Promise<unknown> | undefined, shown = false;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 30_000); // to the first of the answer, not to the end of it
+    const refresh = Promise.resolve().then(() => fetch(HELP_URL, { cache: 'no-cache', redirect: 'error', signal: ctrl.signal }))
       .then((res) => { if (res.ok) stored = keep(HELP, HELP_URL, res); return res; })
-      .catch(() => undefined);
-    event.waitUntil(refresh.then(() => stored)); // he already has the old card: the worker lives on until the new one is stored
-    event.respondWith(
-      (async () => {
-        // L164: never a proxy's error page in place of the numbers
-        const card = await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS));
-        if (card) return askMeNextTime(card);
-        beacon('help_fetch_failed'); // no card at all, kept or fetched. With a kept one he has the numbers, and that is no fault to report
-        return numbersPage();
-      })()
-    );
+      .catch(() => undefined).finally(() => clearTimeout(t));
+    const answer = (async () => {
+      // L164: never a proxy's error page in place of the numbers
+      const card = await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS));
+      if (card) { shown = true; return askMeNextTime(card); }
+      beacon('help_fetch_failed'); // no card at all, kept or fetched
+      return numbersPage();
+    })();
+    event.respondWith(answer);
+    // he already has the old card: the worker lives on until the new one is stored, for a minute at most. If it could not be
+    // checked he may be reading a number that was since corrected, and that is told apart from having no card
+    event.waitUntil(within(Promise.all([refresh, answer]).then(([res]) => { if (shown && !res?.ok) beacon('help_refresh_failed'); return stored; }), 60_000));
     return;
   }
 
@@ -224,7 +228,7 @@ self.addEventListener('fetch', (event) => {
     const staff = STAFF.test(url.pathname);
     event.respondWith(
       (async () => {
-        let answeredBadly = false, late = false;
+        let answeredBadly = false, late = false, busy: Response | undefined;
         // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
         // (asked for together, once: a store that does not answer costs him one wait, not three)
         let asked: Promise<Response | undefined>[] | undefined;
@@ -237,7 +241,8 @@ self.addEventListener('fetch', (event) => {
           clearTimeout(t);
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
-          if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
+          if (failedAnswer(res.status)) { answeredBadly = true; if (res.headers.get('x-mcsa-busy')) busy = res; // our own "try again" page (hooks.server.ts), not a proxy's
+            throw new Error('failed answer'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
@@ -250,6 +255,7 @@ self.addEventListener('fetch', (event) => {
           const [page, app, card] = look();
           const kept = (await page) ?? (await app);
           if (kept) return kept;
+          if (busy) return busy; // it says what happened and has the help link; the card would leave him no way back to his page
           const numbers = await card;
           return numbers ? askMeNextTime(numbers) : numbersPage(); // under this address too, the browser must not keep the card
         } finally {

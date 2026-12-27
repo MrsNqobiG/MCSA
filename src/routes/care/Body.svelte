@@ -48,6 +48,13 @@
     {/if}
   {:else if !data.down}
     <p>You have no messages here.</p>
+  {:else if form?.text && form.id}
+    <!-- the thread could not load, but the message can still go: the same words, the same thread, once (ref) -->
+    <form method="POST" action="?/send&t={form.id}#messages" class="fields">
+      <input type="hidden" name="id" value={form.id} /><input type="hidden" name="ref" value={form.ref} />
+      <label>Your message<textarea name="text" rows="4" maxlength="2000" required>{form.text}</textarea></label>
+      <button>Send again</button>
+    </form>
   {:else if form?.text}
     <p>What you wrote:</p><p class="msg">{form.text}</p>
   {/if}

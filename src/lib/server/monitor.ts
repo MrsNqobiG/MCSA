@@ -2,7 +2,7 @@ import cfg from '../../../config/monitor.v0.json';
 import { runOnce } from './run-once';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
-import { snapshotAndReset } from './metrics';
+import { snapshotAndReset, recordFailOpen } from './metrics';
 import { runDetectors } from './monitor-core.js';
 
 /**
@@ -31,7 +31,8 @@ export async function monitorTick(now: Date = new Date()): Promise<number> {
 
 async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<number> {
   const q = (sql: string, params?: unknown[]) => client.query(sql, params);
-  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms' });
+  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms', inTransaction: true,
+    onFail: (name: string) => { log.error('detector_failed', { name }); recordFailOpen('detector_failed'); } }); // counted now, seen by background_failures on the next tick
   lastTickAt = Date.now();
   for (const a of alerts) {
     // counts only: the logger whitelist would drop anything else anyway

@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
+import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
@@ -25,6 +26,18 @@ import { recordFailOpen } from '$lib/server/metrics';
 const PAGE_SIZE = 50;
 const OPEN = `status IN ('open','broadcast','fallback')`;
 
+// L948: how long a request waited on his phone before it came to us, or that nobody knows (his phone's clock was changed)
+const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown') FROM clinical.ticket_events e
+              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late`;
+type Late = { seconds: number | null; unknown: boolean | null } | null;
+/** Said only when it changes what he should think: a minute or more, or not known. ⟦COPY-UNREVIEWED⟧ */
+function lateLine(late: Late, source: string | undefined, created: Date): string {
+  const what = source === 'checkin' ? 'This check-in' : 'This';
+  if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.`;
+  const s = late?.seconds ?? 0;
+  return s < 60 ? '' : `${what} waited on his phone before it reached us. It is from ${FMT_DATE_TIME.format(new Date(created.getTime() - s * 1000))}.`;
+}
+
 async function waitingList(url: URL) {
   // the count and the page come from ONE snapshot (review, 10 Nov), so the line and the list never disagree
   const client = await getPool('clinical').connect();
@@ -42,7 +55,7 @@ async function waitingList(url: URL) {
     // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
     // is always one tap away (review, 10 Nov).
     const rows: Record<string, any>[] = (await client.query(
-      `SELECT id, created_at, source, severity_tier, status, timeout_at
+      `SELECT id, created_at, source, severity_tier, status, timeout_at, ${LATE}
          FROM clinical.crisis_tickets
         WHERE ${OPEN}
         ORDER BY severity_tier NULLS LAST, created_at, id
@@ -64,17 +77,17 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
-  // Neither the sweep nor the waiting list may take the page down with it: the men he already holds are read on their own below.
+  // No one read may take the page down with it: not the sweep, the waiting list, or the men he already holds.
   // A failure is counted for the monitor, and the page says which part it could not load; it never guesses.
   const miss = (name: 'sweep_failed' | 'expert_queue_failed' | 'expert_page_part_failed') => () => { log.error(name, {}); recordFailOpen(name); return null; };
   const part = <T>(p: Promise<T>) => p.then((value) => ({ value }), miss('expert_page_part_failed'));
   await sweepTimeouts().catch(miss('sweep_failed'));
   // together, so several slow reads never add up. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
-  const [mine, list, booked, onCallRead, returnedRead, devices] = await Promise.all([
-    getPool('clinical').query(
-      `SELECT id, created_at, severity_tier, lease_until, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
-              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId]).then((r) => r.rows),
+  const [held, list, booked, onCallRead, returnedRead, devices] = await Promise.all([
+    part(getPool('clinical').query(
+      `SELECT id, created_at, severity_tier, lease_until, source, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
+              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care, ${LATE} FROM clinical.crisis_tickets
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId]).then((r) => r.rows)),
     waitingList(url).catch(miss('expert_queue_failed')),
     // M3.6: his session requests. L350, N33: the men's ids stay on the server, and nothing is shown that was not recorded as read
     part((async () => {
@@ -91,11 +104,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const bookings = (booked?.value ?? []).map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   return {
     mark,
-    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
-    mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
+    tickets: rows.map((r: Record<string, any>) => ({ ...r as { id: string; source: string; severity_tier: number | null; status: string }, late: lateLine(r.late, r.source, r.created_at), created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    mine: (held?.value ?? []).map((r: Record<string, any>) => ({ id: r.id as string, late: lateLine(r.late, r.source, r.created_at), care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: devices ? !devices.value.some((d) => !d.gone) : null, // SG4; null: not known
     returned: returnedRead?.value ?? [], returnedLine: RETURNED_LINE, bookings, onCall: onCallRead?.value ?? null,
-    failed: { bookings: !booked, onCall: !onCallRead, returned: !returnedRead },
+    failed: { mine: !held, bookings: !booked, onCall: !onCallRead, returned: !returnedRead },
     queueFailed: list === null,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }

@@ -13,16 +13,17 @@ const send = async (body: string) => {
 beforeEach(() => { vi.clearAllMocks(); db.getPool.mockReturnValue({ query: db.query }); db.storeConfigured.mockReturnValue(true); rate.limited.mockResolvedValue(false); });
 
 describe('the content-free net-health line', () => {
-  it.each(['sw_install_failed', 'help_fetch_failed'])('%s: stored in the analytics store with the kind of phone and nothing else, never the address', async (event) => {
+  it.each(['sw_install_failed', 'help_fetch_failed', 'help_refresh_failed'])('%s: stored in the analytics store with the kind of phone and nothing else, never the address', async (event) => {
     expect(await send(JSON.stringify({ event, deviceClass: 'ios' }))).toEqual([200, { ok: true }]);
     expect([db.storeConfigured.mock.calls[0], db.getPool.mock.calls[0]]).toEqual([['analytics'], ['analytics']]);
-    expect(db.query.mock.calls[0][0]).toBe("INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, $3)");
-    expect(db.query.mock.calls[0][1]).toEqual([event, JSON.stringify({ deviceClass: 'ios' }), 'sw-beacon']);
+    expect(db.query.mock.calls[0][0]).toBe("INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, 'sw-beacon')");
+    expect(db.query.mock.calls[0][1]).toEqual([event, JSON.stringify({ deviceClass: 'ios' })]);
     expect(rate.limited).toHaveBeenCalledWith('beacon:198.51.100.7', 30, 10 * 60 * 1000);
   });
   it('a stuck help request comes from the open page, and is stored as that', async () => {
     expect(await send(JSON.stringify({ event: 'help_queue_stuck', deviceClass: 'android', ageBucket: '2h' }))).toEqual([200, { ok: true }]);
-    expect(db.query.mock.calls[0][1]).toEqual(['help_queue_stuck', JSON.stringify({ deviceClass: 'android', ageBucket: '2h' }), 'page-beacon']);
+    expect(db.query.mock.calls[0][1]).toEqual(['help_queue_stuck', JSON.stringify({ deviceClass: 'android', ageBucket: '2h' })]);
+    expect(db.query.mock.calls[0][0]).toMatch(/at, captured_at\) VALUES \(\$1, \$2, 'page-beacon', date_bin\('15 minutes', now\(\), 'epoch'\), date_bin\('15 minutes', now\(\), 'epoch'\)\)$/);
   });
   it('not JSON, or not one of ours: refused, nothing stored', async () => {
     for (const b of ['nope', '{}', JSON.stringify({ event: 'sw_install_failed', deviceClass: 'ios', handle: 'x' })]) expect(await send(b)).toEqual([400, { ok: false }]);

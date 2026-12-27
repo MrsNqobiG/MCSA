@@ -15,13 +15,15 @@ import { Component } from '../mockup/logic.js';
  */
 const MOOD_IDS: string[] = new Component({}).renderVals().moods.map((m: { id: string }) => m.id);
 
-export async function storeCheckin(accountId: string, moodId: string, queuedSeconds?: number, clientRef?: string): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' }> {
+export async function storeCheckin(accountId: string, moodId: string, waited?: number | 'unknown', clientRef?: string): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' }> {
   if (!MOOD_IDS.includes(moodId)) return { ok: false, reason: 'bad_mood' };
   // consent is asked live, at arrival: a check-in queued offline and withdrawn since is refused here
   if (!(await hasConsent(accountId, 'special_info_feelings'))) return { ok: false, reason: 'consent_required' };
   // G1 provenance: a check-in that waited on the phone says so, and for how long (its own clock's
   // difference, so the phone's time-of-day being wrong does not matter)
-  const queued = typeof queuedSeconds === 'number';
+  // 'unknown': it waited, and his clock was changed meanwhile. It is dated when it came, and says that its age is not known.
+  const queued = waited !== undefined;
+  const queuedSeconds = typeof waited === 'number' ? waited : 0;
   // L91 DG1: the check-in and the ticket it raises are ONE clinical transaction — a failure part-way leaves neither,
   // so the phone's retry (same clientRef) raises the escalation once: never zero times, never twice.
   const client = await getPool('clinical').connect();
@@ -33,7 +35,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     const ins = await client.query(
       `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref, captured_at) VALUES ($1, $2, $3, $4, $5, now() - make_interval(secs => $6))
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0] // F62: captured_at is when he tapped
+      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', !queued ? null : waited === 'unknown' ? 'queued on device, wait not known' : `queued on device ${waited}s`, clientRef ?? null, queuedSeconds] // F62: captured_at is when he tapped
     );
     checkinId = ins.rows[0]?.id ?? '';
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy
@@ -43,7 +45,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     // nobody mistakes an hours-old check-in for a live one. Whether a late one should still reach
     // the queue at all is a clinician question (ledger L61) — the build does not decide it.
     if (fresh && (triageCfg.checkinEscalates as string[]).includes(moodId)) {
-      raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(queued ? { meta: { queuedSeconds } } : {}) });
+      raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(queued ? { meta: waited === 'unknown' ? { ageUnknown: true } : { queuedSeconds } } : {}) });
     }
     await client.query('COMMIT');
   } catch (e) {

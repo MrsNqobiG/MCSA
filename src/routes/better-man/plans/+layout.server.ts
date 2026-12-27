@@ -1,3 +1,4 @@
+import { notKnown } from '$lib/server/authz';
 import type { LayoutServerLoad } from './$types';
 import { myGrootman, mySharedGoals } from '$lib/server/grootman';
 import { myBackers, whoCanBack } from '$lib/server/plan-backers';
@@ -9,6 +10,8 @@ import { myBackers, whoCanBack } from '$lib/server/plan-backers';
  */
 export const load: LayoutServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
+  const failed = { signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true };
+  if (notKnown(locals)) return failed; // his Plans are on his phone, so they still open
   if (!locals.session) return { signedIn: false, grootman: null, brothers: [], shares: [], sharesFailed: false };
   try {
     const me = locals.session.accountId;
@@ -21,6 +24,6 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders }) => {
       sharesFailed: false
     };
   } catch {
-    return { signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true };
+    return failed;
   }
 };

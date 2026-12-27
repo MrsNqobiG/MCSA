@@ -1,5 +1,6 @@
 <!-- F35 (ST-19): one receipt, with the exact words he saw. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ConsentWaits from '$lib/ConsentWaits.svelte';
@@ -13,8 +14,10 @@
 
 <HelpLink />
 <LookPage>
-  <main class="receipt" data-screen-code="ST-19" data-state={r ? 'ok' : 'signed_out'}>
-    {#if !r}
+  <main class="receipt" data-screen-code="ST-19" data-state={data.state}>
+    {#if data.state === 'failed'}
+      <h1>Receipt</h1><p role="alert">We couldn't load this just now. It may be our side. <a href={page.url.pathname} data-sveltekit-reload>Try again</a></p>
+    {:else if !r}
       <h1>Receipt</h1><p>Sign in to see your receipts. Help never needs an account.</p><a class="lk-btn wide" href="/signin">Sign in</a>
     {:else}
       <h1>{r.title}</h1>

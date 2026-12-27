@@ -102,8 +102,50 @@ describe('F41: another man has signed in on this phone since the page was opened
       r.notHisSession(bodies[0].clientRef);
       await vi.advanceTimersByTimeAsync(1000);
       expect(bodies.length).toBe(spent + 1);
-      expect(states.at(-1), 'nothing is kept any more, and he is told so').toBe('notSaved');
+      expect(states.at(-1), 'nothing is kept any more, and he is told so').toBe('notTaken');
       r.cancel();
     } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('nothing could be kept on his phone: the line says only what is known', () => {
+  const words = async (key: string) => (await import('../../config/copy-overrides.v0.json')).default.additions[key as 'ticketNotSaved'].value;
+  async function lost(fetchImpl: typeof fetch) {
+    const states: string[] = [];
+    const r = createHelpRequester({ enqueue: async () => { throw new Error('storage is full'); }, removeQueued: async () => {}, setState: (s) => { states.push(s); }, fetchImpl });
+    const run = r.start();
+    return { r, states, run };
+  }
+  it('nobody could be reached: "no connection"', async () => {
+    const { r, states, run } = await lost(async () => { throw new TypeError('x'); }); await run; r.cancel();
+    expect(states.at(-2)).toBe('notSaved');
+    expect(await words('ticketNotSaved')).toContain('no connection');
+  });
+  it.each([502, 503])('something answered %i: not his signal', async (status) => {
+    const { r, states, run } = await lost(async () => html(status)); await run; r.cancel();
+    expect(states.at(-2)).toBe('notTaken');
+    expect(await words('ticketNotTaken')).not.toContain('connection');
+  });
+  it('no answer in time: it may have gone, so it never says that it did not', async () => {
+    vi.useFakeTimers();
+    try {
+      const { r, states, run } = await lost(((_u: string, o: RequestInit) => new Promise((_ok, no) => { o.signal!.addEventListener('abort', () => no(new DOMException('late', 'AbortError'))); })) as unknown as typeof fetch);
+      await vi.advanceTimersByTimeAsync(12_000); await run; r.cancel();
+      expect(states.at(-2)).toBe('notSure');
+      expect(await words('ticketNotSure')).toMatch(/^We can't tell if it was sent/);
+    } finally { vi.useRealTimers(); }
+  });
+  it('each line sends him to a number, and each state has its line on the screen', async () => {
+    const wire = (await import('node:fs')).readFileSync('src/lib/mockup-runtime/wire.js', 'utf8');
+    for (const [state, key] of [['notSaved', 'ticketNotSaved'], ['notTaken', 'ticketNotTaken'], ['notSure', 'ticketNotSure']]) {
+      expect(await words(key)).toContain('Please use a number above now.');
+      expect(wire).toContain(`${state}: '${key}'`);
+    }
+  });
+  it('goNow gives back its end, also when there is nothing to send, so the report waits for it', async () => {
+    const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: () => {}, fetchImpl: async () => html(502) });
+    await expect(r.goNow()).resolves.toBeUndefined();
+    await r.start(); let ended = false;
+    const p = r.goNow().then(() => { ended = true; }); expect(ended).toBe(false); await p; expect(ended).toBe(true); r.cancel();
   });
 });

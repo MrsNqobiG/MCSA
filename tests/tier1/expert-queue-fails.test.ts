@@ -51,20 +51,53 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
       const { snapshotAndReset } = await import('../../src/lib/server/metrics');
       const cfg = (await import('../../config/monitor.v0.json')).default;
-      const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg, metrics: snapshotAndReset(), only: ['background_failures'] } as never);
-      expect(alerts[0]?.summary).toMatchObject({ expertQueueFailures: 1, expertPagePartFailures: 0 });
+      const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg, metrics: snapshotAndReset(), only: ['expert_queue_unreadable', 'background_failures'] } as never);
+      expect(alerts.map((a: { detector: string; summary: unknown }) => [a.detector, a.summary])).toEqual([['expert_queue_unreadable', { expertQueueFailures: 1 }]]);
     } finally { broken.list = false; }
   });
   it('everything beside the list and his own fails: he still sees the man he holds, and nothing is guessed', async () => {
     broken.rest = true;
     try {
       const d = await open();
-      expect([d.mine.map((m) => m.id), d.queueFailed, d.bookings, d.noAlerts, d.failed]).toEqual([[held], false, [], null, { bookings: true, onCall: true, returned: true }]);
+      expect([d.mine.map((m) => m.id), d.queueFailed, d.bookings, d.noAlerts, d.failed]).toEqual([[held], false, [], null, { mine: false, bookings: true, onCall: true, returned: true }]);
       expect(names().filter((n) => n === 'expert_page_part_failed')).toHaveLength(4);
       const seen = await page(d);
       for (const line of ['if you are on call', 'if a phone of yours will be alerted', 'if a ticket of yours went back', 'Session requests could not load']) expect(seen).toContain(line);
       for (const guess of ['Go on call', 'Not on the roster', 'No phone of yours', 'No session requests', 'synthetic_man']) expect(seen).not.toContain(guess);
     } finally { broken.rest = false; }
+  });
+  it('his own tickets cannot be read: the page still opens, says so where they stand, and never that he holds none', async () => {
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.query.bind(pool);
+    const spy = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p?: unknown[]) => (String(sql).includes('claimed_by = $1 ORDER BY') ? Promise.reject(new Error('down')) : real(sql, p))) as never);
+    try {
+      const d = await open();
+      expect([d.mine, d.failed.mine, d.queueFailed]).toEqual([[], true, false]);
+      const seen = await page(d);
+      expect(seen).toContain('We could not load the tickets you hold just now. If you hold one, it is still yours until its renew time.');
+      expect(seen).toMatch(/until its renew time\. <a href="\/expert" data-sveltekit-reload="" [^>]*>Load this page again<\/a>/);
+      expect(seen).toContain('open ticket');
+    } finally { spy.mockRestore(); }
+  });
+  it('a request that waited on his phone says so, on the list and among his own; one that came at once says nothing', async () => {
+    const triage = await import('../../src/lib/server/triage');
+    const raise = async (meta: object, source: 'help' | 'checkin' = 'help') => (await triage.raiseTicket({ raisedBy: null, source, hint: source === 'help' ? 'not_safe' : 'heavy', meta })).ticketId;
+    const ids = [await raise({ attemptedSeconds: 7200 }), await raise({ ageUnknown: true }), await raise({ attemptedSeconds: 59 }), await raise({ attemptedSeconds: 60 }), await raise({ queuedSeconds: 90_000 }, 'checkin')];
+    try {
+      expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true);
+      const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string; created_at: string }[]; queue: { pages: number } };
+      expect(d.queue.pages, 'all on this page').toBe(1);
+      const late = (id: string) => [...d.mine, ...d.tickets].find((t) => t.id === id)!.late;
+      const { FMT_DATE_TIME } = await import('../../src/lib/sa-time');
+      const when = (id: string, s: number) => FMT_DATE_TIME.format(new Date(Date.parse(d.tickets.find((t) => t.id === id)!.created_at) - s * 1000));
+      expect(late(ids[0])).toBe(`This waited on his phone before it reached us. It is from ${when(ids[0], 7200)}.`);
+      expect(late(ids[1])).toBe("This waited on his phone before it reached us. We can't tell for how long.");
+      expect([late(ids[2]), late(held)]).toEqual(['', '']);
+      expect(late(ids[3])).toContain(when(ids[3], 60));
+      expect(late(ids[4])).toBe(`This check-in waited on his phone before it reached us. It is from ${when(ids[4], 90_000)}.`);
+      const seen = await page(d);
+      expect(seen.match(/waited on his phone before/g)!.length).toBe([...d.mine, ...d.tickets].filter((t) => t.late).length);
+      expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
+    } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
   it('only the sweep failed: the list is there', async () => {
     broken.sweep = true;
@@ -79,7 +112,7 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     const d = await open();
     expect([d.queueFailed, d.mine.map((m) => m.id)]).toEqual([false, [held]]);
     expect(d.mark.open).toBeGreaterThan(0);
-    expect(d.failed).toEqual({ bookings: false, onCall: false, returned: false });
+    expect(d.failed).toEqual({ mine: false, bookings: false, onCall: false, returned: false });
     const seen = await page(d);
     for (const line of ['Go on call', 'No session requests', 'No phone of yours']) expect(seen).toContain(line);
     expect(seen).not.toContain('could not');

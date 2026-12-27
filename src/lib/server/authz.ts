@@ -13,6 +13,11 @@ import { error, redirect } from '@sveltejs/kit';
 export type StaffRole = 'expert' | 'moderator' | 'admin';
 export type Session = NonNullable<App.Locals['session']>;
 
+/** The session lookup FAILED (hooks.server.ts): he may well be signed in. So a page says it could not load, a form says "not
+ *  sent" and hands his words back, and nothing tells him to sign in. Every page that asks "is there a session?" asks this first. */
+export const notKnown = (locals: App.Locals): boolean => !locals.session && locals.sessionUnknown === true;
+export const NOT_SENT = 'Not sent. Please try again.'; // ⟦COPY-UNREVIEWED⟧
+
 /** Is this session allowed on a surface open to `roles`? (Pure; no throw.) */
 export function isStaff(session: App.Locals['session'], roles: readonly StaffRole[]): session is Session {
   if (!session) return false;

@@ -30,6 +30,8 @@ const Body = z.object({
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only:
   // nonsense from a clock that jumped is not used, and never refuses him (the phone deletes what we refuse).
   attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(undefined),
+  // L948: the phone's clock was changed since he pressed, so it cannot say how long ago that was. The human is told so.
+  ageUnknown: z.boolean().optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
@@ -63,15 +65,18 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // his consent. A session lookup that FAILED is not "signed out" (L93): the phone tries again, so he keeps his name.
   const asked = parsed.data.consented === true || parsed.data.askedNow === true;
   if (asked && !locals.session && locals.sessionUnknown) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  const ageUnknown = parsed.data.attemptedSeconds === undefined && (parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
   const nameless = shared || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
     if (!parsed.data.queuedBy) return {};
-    const s = parsed.data.attemptedSeconds ?? 0;
+    const s = parsed.data.attemptedSeconds;
+    const name = named ? '' : ', without your name';
+    if (s === undefined) return { notice: `Your request for help has reached the on-call team${name}.` }; // never "1 minute ago" for an age nobody knows
     const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
     const age = Math.max(1, Math.round(n));
-    return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${named ? '' : ', without your name'}.` };
+    return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${name}.` };
   };
   /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
   const sent = (tier: number | null, named: boolean) =>
@@ -109,7 +114,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.

@@ -1,6 +1,7 @@
 /** F42 (N38): what a log-out still has to do, written down before it starts, so closing the app or losing signal never undoes it.
  *  'o': the server has not said his sign-in ended. 'w': this phone is not cleared yet. No name, nothing of his. */
 const OUT = 'mcsa.out.v1';
+const MARK = 'mcsa.outmark.v1';
 const NAMED = 'mcsa_named='; // the server sets it at each new sign-in (/signin/next): then this log-out is not that man's
 
 /** @param {'o' | 'w'} what */
@@ -11,8 +12,12 @@ export function owes(what) {
     return !!v?.includes(what);
   } catch { return false; } // storage is blocked: nothing could be written down
 }
+/** Changes at every log-out on this phone (a random word, no time and nothing of his), so a page that Back brings here again can tell
+ *  that someone logged out since it was opened (+layout.svelte). Null: storage is blocked, so nobody can tell. */
+export function outMark() { try { return localStorage.getItem(MARK) ?? ''; } catch { return null; } }
 /** @param {string} what */
 export function owe(what) {
+  try { localStorage.setItem(MARK, Math.random().toString(36).slice(2)); } catch { /* full or blocked: nothing below may depend on it */ }
   try {
     if (!what) { localStorage.removeItem(OUT); return; }
     localStorage.setItem(OUT, what);

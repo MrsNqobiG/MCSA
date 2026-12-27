@@ -1,3 +1,4 @@
+import { notKnown } from '$lib/server/authz';
 import type { PageServerLoad } from './$types';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 import { accessLogFor } from '$lib/server/access-log';
@@ -9,8 +10,11 @@ import { accessLogFor } from '$lib/server/access-log';
  */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  if (!locals.session) return { signedIn: false as const, lines: [] };
+  if (notKnown(locals)) return { state: 'failed' as const, lines: [] };
+  if (!locals.session) return { state: 'signed_out' as const, lines: [] };
   // only the words he reads leave the server: never the internal kind (its name says "distress" or "report")
-  const lines = (await accessLogFor(locals.session.accountId)).map((l) => ({ at: l.at, who: l.who, purpose: l.purpose, when: FMT_DATE_TIME.format(new Date(l.at)) }));
-  return { signedIn: true as const, lines };
+  const log = await accessLogFor(locals.session.accountId).catch(() => null);
+  if (!log) return { state: 'failed' as const, lines: [] }; // never an empty list: that would say nobody has looked
+  const lines = log.map((l) => ({ at: l.at, who: l.who, purpose: l.purpose, when: FMT_DATE_TIME.format(new Date(l.at)) }));
+  return { state: 'ok' as const, lines };
 };

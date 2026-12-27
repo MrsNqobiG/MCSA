@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { version } from '$app/env';
   import { readParts } from '$lib/phone-mode.js';
-  import { owes, settleOut } from '$lib/log-out-owed.js';
+  import { owes, settleOut, outMark } from '$lib/log-out-owed.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
 
@@ -19,6 +19,13 @@
       addEventListener('input', () => { typed = true; }, { once: true });
       void settleOut().then(() => { if (!app && !help && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
     }
+  }
+
+  // L949: Back can bring a page here exactly as it was left, with his typed words, and with what it showed about him. After a log-out
+  // on this phone the next person must not see that, so the page is emptied and opened again. The help pages are never touched.
+  if (typeof window !== 'undefined' && !/^\/help(\/|$)/.test(location.pathname)) {
+    const mark = outMark();
+    window.addEventListener('pageshow', (e) => { if (e.persisted && (mark === null || outMark() !== mark)) { document.body.hidden = true; location.reload(); } });
   }
 
   // F24: a new version took over while this page was open (N82), or the help card this phone had kept is gone (N83).

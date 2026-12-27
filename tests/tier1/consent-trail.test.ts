@@ -91,6 +91,15 @@ describe.skipIf(!HAVE_DB)('what sign-up and consent leave behind (Tier 1)', () =
     expect(await kept({ wordingVersion: 'ffffffffffffffff', queuedSeconds: 60 })).toEqual({ ...row, source: 'offline_queue', derived_from: 'queued on device 60s; words on his phone not known' });
   });
 
+  it('L948: it waited, and nobody knows how long: the record says so; a no counts from now, a yes can never undo a no', async () => {
+    const { accountId } = await join();
+    await id.recordConsent(accountId, 'messages', true); // on, live
+    await id.recordConsent(accountId, 'messages', false, { ageUnknown: true, clientRef: randomUUID() });
+    expect(await last(accountId)).toMatchObject({ purpose: 'messages', granted: false, source: 'offline_queue', derived_from: 'queued on device, wait not known' });
+    await id.recordConsent(accountId, 'messages', true, { ageUnknown: true, clientRef: randomUUID() });
+    expect((await id.currentConsents(accountId)).messages).toBe(false);
+  });
+
   it('a yes that waited two days does not undo a no he gave one day ago', async () => {
     const { accountId } = await join();
     await owner.query(`UPDATE operational.consent_records SET captured_at = now() - interval '1 day' WHERE account_id = $1 AND purpose = 'research'`, [accountId]); // sign-up's own "no"

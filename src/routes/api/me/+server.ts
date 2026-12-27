@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
 import { checkedInToday } from '$lib/server/checkin-today';
 import { getPool } from '$lib/server/db';
+import { recordFailOpen } from '$lib/server/metrics';
 import { myRooms } from '$lib/server/posts';
 import { myCard } from '$lib/server/welcome';
 import { ownThreads } from '$lib/server/care';
@@ -14,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session && locals.sessionUnknown) return json({ ok: false, reason: 'unavailable' }, { status: 503 });
   if (!locals.session) return json({ signedIn: false });
   try { return await his(locals.session); }
-  catch { return json({ ok: false, reason: 'unavailable' }, { status: 503 }); } // a read he needs failed: the phone asks again, and nothing is guessed (never "no consents")
+  catch { recordFailOpen('session_answer_failed'); return json({ ok: false, reason: 'unavailable' }, { status: 503 }); } // a read he needs failed: the phone asks again, and nothing is guessed (never "no consents")
 };
 
 async function his(session: NonNullable<App.Locals['session']>): Promise<Response> {

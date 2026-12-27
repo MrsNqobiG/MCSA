@@ -101,8 +101,9 @@ function secure(response: Response): Response {
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   response.headers.set('X-Frame-Options', 'DENY');
   // L365 (ASVS 5.0 V3.4.6): an answer with no policy of its own (the JSON API) still says no site may frame it.
-  // Pages keep SvelteKit's nonce policy and /help its own; neither is touched here.
-  if (!response.headers.has('Content-Security-Policy')) response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  // Pages keep SvelteKit's nonce policy and /help its own; neither is touched here. Never on a 304 ("not changed"): the browser
+  // writes a 304's headers over the copy it keeps, so this weak line would replace the help card's own strict policy.
+  if (response.status !== 304 && !response.headers.has('Content-Security-Policy')) response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   return response;
 }
 // L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
@@ -113,21 +114,34 @@ const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; 
 
 // Their HTML is the same for everyone, so Back may show them again with what he typed still there (the words under
 // /settings/contact, say, after a look at Help). Anything not on this list is never kept, so a new page starts out safe.
-const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact)?$/;
+// Some of them also show, once open, what the page asked for by itself (a brother's handle, his crew). So +layout.svelte loads a
+// page again when Back brings it here after a log-out or a sign-in on this phone: only the same man gets his words back.
+const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact|better-man\/lookback|goals|goodbye|wins\/new|messages\/ask|bookings\/(share|questions)|firesides)?$/;
+/** Told to the service worker (src/service-worker.ts): this 503 is our own "busy, try again" page, so it is shown, not the help card. */
+const BUSY = 'x-mcsa-busy';
+const NUMBERS = /^\/help(\/numbers)?\/?$/;
+let lookupSaid = 0;
 
 /** The session lookup FAILED, and a route that saw no session answered as if he were signed out, or as if what his phone kept
  *  were another man's. His phone acts on both: it deletes the kept request, block or post. Our fault, so: busy, try again.
  *  Only those answers: a wrong passphrase stays a wrong passphrase. */
-async function notSignedOut(path: string, response: Response): Promise<Response> {
+async function notSignedOut(path: string, response: Response, inApp: 'data' | 'form' | ''): Promise<Response> {
   const headers = { 'retry-after': '10', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP };
   if (!path.startsWith('/api/')) {
-    const to = response.status >= 300 && response.status < 400 ? response.headers.get('location') ?? '' : '';
-    return /^\/signin(\?|$)/.test(to) ? new Response(BUSY_HTML, { status: 503, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } }) : response;
+    // Inside the app a redirect is JSON with status 200 (SvelteKit), so it is read there. The answers below are the shapes its own
+    // code reads: a page's data as {message}, a form's as an ActionResult. A form's page keeps what he typed.
+    const said = inApp && response.headers.get('content-type')?.includes('json') ? ((await response.clone().json().catch(() => null)) as { type?: unknown; location?: unknown } | null) : null;
+    const to = said ? (said.type === 'redirect' ? String(said.location) : '') : response.status >= 300 && response.status < 400 ? response.headers.get('location') ?? '' : '';
+    if (!/^\/signin(\?|$)/.test(to)) return response;
+    if (!inApp) return new Response(BUSY_HTML, { status: 503, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
+    const message = 'The app is busy right now. Try again in a few seconds.'; // ⟦COPY-UNREVIEWED⟧ the busy page's own words
+    return new Response(JSON.stringify(inApp === 'data' ? { message } : { type: 'error', status: 503, error: { message } }), { status: 503, headers: { ...headers, 'content-type': 'application/json' } });
   }
-  if (![200, 401, 409].includes(response.status) || !response.headers.get('content-type')?.includes('json')) return response;
+  if (![200, 401, 403, 409].includes(response.status) || !response.headers.get('content-type')?.includes('json')) return response;
   const reason = ((await response.clone().json().catch(() => null)) as { reason?: unknown } | null)?.reason;
   const bare = response.status === 401 && reason === undefined && !path.startsWith('/api/auth/');
-  if (reason !== 'signed_out' && reason !== 'queued_by_someone_else' && !bare) return response;
+  // 'not_expert' and 'not_staff': he may be on call, so never "you are not allowed"
+  if (!['signed_out', 'queued_by_someone_else', 'not_expert', 'not_staff'].includes(String(reason)) && !bare) return response;
   return new Response(JSON.stringify({ ok: false, reason: 'busy', helpUrl: '/help' }), { status: 503, headers: { ...headers, 'content-type': 'application/json' } }); // 'busy': every store on the phone keeps the thing and tries later
 }
 
@@ -147,7 +161,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (path.startsWith('/api/')) {
       return secure(new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
     }
-    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
+    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP, [BUSY]: '1' } }));
   }
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
@@ -162,8 +176,11 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   }
   try {
-    event.locals.session = await getSession(event.cookies.get('mcsa_session'));
+    // the numbers ask nothing about him, so they never wait for a database that hangs
+    event.locals.session = NUMBERS.test(path) ? null : await getSession(event.cookies.get('mcsa_session'));
   } catch {
+    recordFailOpen('session_lookup_failed');
+    if (Date.now() - lookupSaid > 60_000) { lookupSaid = Date.now(); log.error('session_lookup_failed', {}); } // one line a minute at most: the count says how many
     event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
@@ -172,7 +189,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
-  if (event.locals.sessionUnknown) response = await notSignedOut(path, response);
+  if (event.locals.sessionUnknown) response = await notSignedOut(path, response, event.isDataRequest ? 'data' : event.request.headers.get('x-sveltekit-action') === 'true' ? 'form' : '');
+  if (event.locals.sessionUnknown && response.status === 503) response.headers.set(BUSY, '1');
   if (event.request.method === 'POST' && path === '/api/crisis/tickets') recordTicketEndpoint(response.status);
   // An answer that says nothing about being kept is never kept: a browser may otherwise hold his name, messages or notices
   // and show them after he has logged out. What is public says so itself (the help card, the directory, the expert list).

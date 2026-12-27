@@ -41,13 +41,16 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
   });
 
   it('the beacon stores the event name, the age bucket and the device class — and nothing else', async () => {
-    const before = new Date(Date.now() - 1000);
+    const before = new Date(Math.floor(Date.now() / 900_000) * 900_000 - 1);
     const r = await call({ event: 'help_queue_stuck', deviceClass: 'android', ageBucket: AGE_BUCKETS[1].label });
     expect(r.status).toBe(200);
     const rows = (await owner.query(`SELECT event, props, source FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1`, [before])).rows;
     expect(rows.length).toBeGreaterThanOrEqual(1);
     expect(rows).toContainEqual({ event: 'help_queue_stuck', props: { ageBucket: AGE_BUCKETS[1].label, deviceClass: 'android' }, source: 'page-beacon' });
     for (const row of rows) expect(Object.keys(row.props).sort()).toEqual(['ageBucket', 'deviceClass']);
+    const times = (await owner.query(`SELECT at, captured_at FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1 AND source = 'page-beacon'`, [before])).rows as Record<string, Date>[];
+    for (const t of times) expect([t.at.getTime() % 900_000, t.captured_at.getTime() % 900_000], 'a quarter of an hour, never the moment').toEqual([0, 0]);
+    expect(cfg.detectors.help_queue_stuck.windowSeconds, 'so the monitor looks back far enough to see it').toBeGreaterThanOrEqual(1800);
   });
 
   it('refuses anything more: an unknown bucket, a missing bucket, a bucket on another event, an extra field', async () => {

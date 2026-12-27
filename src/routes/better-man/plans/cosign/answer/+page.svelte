@@ -49,7 +49,7 @@
   {#if !data.signedIn}
     <p>Sign in to see your co-sign answers. <a href="/signin">Sign in</a></p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so the answer can't load. Your Plan carries on.</p>
+    <p role="alert">The answer couldn't load just now. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}

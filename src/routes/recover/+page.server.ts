@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { notKnown } from '$lib/server/authz';
 import type { Actions } from './$types';
 import { recoverWithCode, regenerateRecoveryCodes } from '$lib/server/identity';
 import { storeConfigured } from '$lib/server/db';
@@ -39,6 +40,7 @@ export const actions: Actions = {
 
   // F69: his passphrase first. New codes cancel the ones he saved, and whoever holds them can set a new passphrase.
   regenerate: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { renew: true, message: 'We could not make new codes just now. The codes you have still work. Try again.' });
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const no = await whyNotHim(locals.session, (await request.formData()).get('passphrase'));
     if (no) return fail(no.status, { renew: true, message: NOT_HIM[no.reason] });

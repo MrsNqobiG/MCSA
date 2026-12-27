@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { notKnown } from '$lib/server/authz';
 import type { Actions } from './$types';
 import { stopSharing } from '$lib/server/grootman';
 import { takeBackAsk } from '$lib/server/plan-backers';
@@ -13,6 +14,7 @@ const Stop = z.object({ shareId: z.string().uuid() });
 
 export const actions: Actions = {
   cancel: async ({ locals, request, url }) => {
+    if (notKnown(locals)) return fail(503, { message: 'The request was not cancelled. Try again.' });
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const parsed = Stop.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'That request is already gone.' });
@@ -20,7 +22,7 @@ export const actions: Actions = {
     try {
       const { accountId } = locals.session, { shareId } = parsed.data;
       ok = (await takeBackAsk(accountId, shareId)) || (await stopSharing(accountId, shareId)); }
-    catch { return fail(503, { message: 'No connection to the server, so the request was not cancelled. Try again.' }); }
+    catch { return fail(503, { message: 'The request was not cancelled. Try again.' }); }
     if (!ok) return fail(404, { message: 'That request was not found.' });
     const plan = planIdOf(url.searchParams.get('plan'));
     throw redirect(303, plan === null ? '/better-man/plans' : url.searchParams.get('then') === 'choose' ? `/better-man/plans/cosign/choose?plan=${plan}` : `/better-man/plans/${plan}`);

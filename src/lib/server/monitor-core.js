@@ -46,6 +46,15 @@ async function saveBaseline(q, detector, series, b, now) {
   );
 }
 
+/** Content-free beacons from the service worker, counted per event and kind of phone. */
+async function phoneBeacons({ q, now, c }) {
+  const { rows } = await q(
+    `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events
+      WHERE event = ANY($3) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1 GROUP BY 1, 2 ORDER BY 3 DESC`,
+    [now, c.windowSeconds, c.events]);
+  return rows.reduce((s, r) => s + r.n, 0) >= (c.threshold ?? 1) ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
+}
+
 const DETECTORS = {
   // ---------- net-health: tuned for RECALL ----------
   async tier1_unclaimed({ q, now, c }) {
@@ -98,8 +107,13 @@ const DETECTORS = {
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
     // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_queue_failed ?? 0) + (f.expert_page_part_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertQueueFailures: f.expert_queue_failed ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0 } : null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_page_part_failed ?? 0) + (f.session_lookup_failed ?? 0) + (f.session_answer_failed ?? 0) + (f.sign_out_failed ?? 0) + (f.detector_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0, sessionLookupFailures: f.session_lookup_failed ?? 0, sessionAnswerFailures: f.session_answer_failed ?? 0, signOutFailures: f.sign_out_failed ?? 0, detectorFailures: f.detector_failed ?? 0 } : null;
+  },
+  // L943: an on-call expert opened his page and could not see who is waiting. The list says so to him; this tells the people running it.
+  async expert_queue_unreadable({ c, metrics }) {
+    const n = metrics?.failOpen?.expert_queue_failed ?? 0;
+    return n >= c.threshold ? { expertQueueFailures: n } : null;
   },
   // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
   // is a degradation a person reviews; shedding the app itself means men could not open it — page.
@@ -113,13 +127,10 @@ const DETECTORS = {
     const l = metrics?.load; if (!l?.shed) return null;
     return (l.shed.everything_else ?? 0) >= c.threshold ? { shedEverythingElse: l.shed.everything_else, eventLoopLagMs: l.eventLoopLagMs ?? 0 } : null;
   },
-  async help_path_client_failure({ q, now, c }) {
-    const { rows } = await q(
-      `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events
-        WHERE event = ANY($3) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1 GROUP BY 1, 2 ORDER BY 3 DESC`,
-      [now, c.windowSeconds, c.events]);
-    return rows.length ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
-  },
+  help_path_client_failure: phoneBeacons,
+  // L943: a phone showed the card it had kept and could not check it for a corrected number. One phone on a weak line does this
+  // every day, so it is counted for review and never pages; many at once can mean we serve the card badly.
+  help_card_not_refreshed: phoneBeacons,
   // O6: a help request kept on a man's phone is still unsent after a flush (the page's content-free beacon). Counts per
   // age bucket and device class only. A phone with no signal cannot say so: this sees only phones that reach us.
   /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: { age_bucket: string, device_class: string, n: number }[] }>, now: Date, c: { windowSeconds: number } }} ctx */
@@ -204,18 +215,29 @@ const DETECTORS = {
 
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean }} ctx
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void }} ctx
  */
-export async function runDetectors({ q, now, cfg, metrics, only, smsOff }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {} }) {
   const alerts = [];
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
     const c = cfg.detectors[name];
     if (!c) continue;
-    const summary = await fn({ q, now, c, metrics, smsOff });
-    if (!summary) continue;
-    await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
-    alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
+    // each on its own: one that fails (a store that is down, a read stopped for taking too long) is counted and said, and the rest
+    // still run. Inside a transaction (the server's tick) the savepoint is what lets them.
+    try {
+      if (inTransaction) await q('SAVEPOINT detector');
+      const summary = await fn({ q, now, c, metrics, smsOff });
+      if (summary) {
+        await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
+        alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
+      }
+      if (inTransaction) await q('RELEASE SAVEPOINT detector');
+    } catch (e) {
+      if (!inTransaction) throw e;
+      await q('ROLLBACK TO SAVEPOINT detector'); // if this fails too the connection is gone: the whole tick fails, and is counted
+      onFail(name);
+    }
   }
   return alerts;
 }

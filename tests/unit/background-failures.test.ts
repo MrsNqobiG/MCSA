@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import cfg from '../../config/monitor.v0.json';
-// @ts-expect-error plain JS core
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
 
 /**
@@ -18,7 +17,7 @@ describe('background_failures (LF2)', () => {
       metrics: metrics({ sweep_failed: 2, deletion_sweep_failed: 1, audit_drain_failed: 0, ensure_rooms_failed: 0, audit_write_failed: 0 }) });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'background_failures', class: 'investigative', severity: 'review' });
-    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, expertQueueFailures: 0, expertPagePartFailures: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
+    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, expertPagePartFailures: 0, sessionLookupFailures: 0, sessionAnswerFailures: 0, signOutFailures: 0, detectorFailures: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
     expect(Object.values(alerts[0].summary).every((v) => typeof v === 'number')).toBe(true);
   });
 
@@ -28,7 +27,7 @@ describe('background_failures (LF2)', () => {
     expect((alerts[0].summary as Record<string, number>).decryptGuardBlind).toBe(50);
   });
 
-  it.each([['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['expert_queue_failed', 'expertQueueFailures'], ['expert_page_part_failed', 'expertPagePartFailures']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
+  it.each([['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['expert_page_part_failed', 'expertPagePartFailures'], ['session_lookup_failed', 'sessionLookupFailures'], ['session_answer_failed', 'sessionAnswerFailures'], ['sign_out_failed', 'signOutFailures'], ['detector_failed', 'detectorFailures']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
     const alerts = await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ [counter]: 50 }) });
     expect(Object.entries(alerts[0].summary).filter(([, n]) => n !== 0)).toEqual([[name, 50]]);
   });
@@ -36,5 +35,46 @@ describe('background_failures (LF2)', () => {
   it('a quiet window fires nothing; missing counters fire nothing', async () => {
     expect(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ sweep_failed: 0 }) })).toEqual([]);
     expect(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: undefined })).toEqual([]);
+  });
+
+  it('the waiting list that an expert could not see pages by itself; nothing else does it, and a quiet window says nothing', async () => {
+    const run = (failOpen?: object) => runDetectors({ q, now: new Date(), cfg, only: ['expert_queue_unreadable'], metrics: failOpen && metrics(failOpen as Record<string, number>) });
+    expect(await run({ expert_queue_failed: 1 })).toEqual([{ detector: 'expert_queue_unreadable', class: 'net-health', severity: 'page', summary: { expertQueueFailures: 1 } }]);
+    for (const quiet of [{ expert_queue_failed: 0, expert_page_part_failed: 9 }, {}, undefined]) expect(await run(quiet)).toEqual([]);
+    expect(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ expert_queue_failed: 5 }) }), 'and it is not said twice').toEqual([]);
+  });
+});
+
+describe('one detector that cannot run does not silence the rest', () => {
+  const down = (stop: string) => { const did: string[] = []; return { did, q: async (sql: string) => { did.push(sql.trim().split(/\s+/).slice(0, 3).join(' ')); if (sql.includes(stop)) throw new Error('down'); return { rows: sql.includes('primary_n') ? [{ primary_n: 0, backup_n: 0 }] : [{ n: 0 }] }; } }; };
+  const only = ['alerts_undelivered', 'roster_empty'];
+  it("in the server's tick: it is undone alone, named, and the next one still alerts", async () => {
+    const failed: string[] = [], { q, did } = down('alert_outbox');
+    const alerts = await runDetectors({ q, now: new Date(), cfg, only, inTransaction: true, onFail: (n: string) => failed.push(n) });
+    expect([failed, alerts.map((a: { detector: string }) => a.detector)]).toEqual([['alerts_undelivered'], ['roster_empty']]);
+    expect(did.filter((d) => /SAVEPOINT/.test(d))).toEqual(['SAVEPOINT detector', 'ROLLBACK TO SAVEPOINT', 'SAVEPOINT detector', 'RELEASE SAVEPOINT detector']);
+  });
+  it('nobody listening for the name: still no fault', async () => {
+    expect(await runDetectors({ q: down('alert_outbox').q, now: new Date(), cfg, only, inTransaction: true })).toHaveLength(1);
+  });
+  it('the connection itself is gone: the tick fails, and is counted as such', async () => {
+    const gone = async (sql: string) => { if (!/^SAVEPOINT/.test(sql)) throw new Error('gone'); return { rows: [] }; };
+    await expect(runDetectors({ q: gone, now: new Date(), cfg, only, inTransaction: true })).rejects.toThrow('gone');
+  });
+  it('a measurement run (no transaction) still fails loudly, and sets no savepoint', async () => {
+    const { q, did } = down('alert_outbox');
+    await expect(runDetectors({ q, now: new Date(), cfg, only })).rejects.toThrow('down');
+    expect(did.some((d) => d.includes('SAVEPOINT'))).toBe(false);
+  });
+});
+
+describe('phones that could not check the help card for a newer one', () => {
+  const rows = (n: number) => async (sql: string, p?: unknown[]) => { if (/^INSERT/.test(sql)) return { rows: [] }; expect(p![2]).toEqual(['help_refresh_failed']); return { rows: [{ event: 'help_refresh_failed', device_class: 'android', n: n - 1 }, { event: 'help_refresh_failed', device_class: 'ios', n: 1 }] }; };
+  it('a few are ordinary; ten in a quarter of an hour are worth a look, and never a page', async () => {
+    const c = cfg.detectors.help_card_not_refreshed;
+    expect([c.class, c.severity, c.threshold]).toEqual(['investigative', 'review', 10]);
+    expect(cfg.detectors.help_path_client_failure.events, 'the paging one does not count them').toEqual(['sw_install_failed', 'help_fetch_failed']);
+    expect(await runDetectors({ q: rows(9), now: new Date(), cfg, only: ['help_card_not_refreshed'] })).toEqual([]);
+    expect((await runDetectors({ q: rows(10), now: new Date(), cfg, only: ['help_card_not_refreshed'] }))[0].summary).toEqual({ failures: [{ event: 'help_refresh_failed', deviceClass: 'android', n: 9 }, { event: 'help_refresh_failed', deviceClass: 'ios', n: 1 }], windowSeconds: 900 });
   });
 });

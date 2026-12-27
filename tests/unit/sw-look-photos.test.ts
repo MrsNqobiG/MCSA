@@ -35,7 +35,7 @@ describe('the worker and the photographs', () => {
     expect(block).not.toContain('avatarPlaceholder');
   });
   it('the help card is still precached first and alone (unchanged)', () => {
-    expect(sw).toContain("await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error' }))");
+    expect(sw).toContain("await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: AbortSignal.timeout(60_000) }))");
   });
 });
 

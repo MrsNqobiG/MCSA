@@ -15,20 +15,20 @@ afterEach(() => { auth.getSession.mockReset(); auth.signOut.mockReset(); });
 
 let last: Request | undefined;
 const jar = (sid?: string) => ({ gone: false, get: (n: string) => (n === 'mcsa_session' ? sid : undefined), delete(n: string, o: { path: string }) { this.gone = n === 'mcsa_session' && o.path === '/'; } }); // any other path would leave the cookie there
-function ask(path: string, o: { method?: string; origin?: string; sid?: string; body?: string; answer?: (e: never) => Response | Promise<Response> } = {}) {
+function ask(path: string, o: { data?: boolean; enhanced?: boolean; method?: string; origin?: string; sid?: string; body?: string; answer?: (e: never) => Response | Promise<Response> } = {}) {
   const url = new URL('https://mcsa.test' + path), cookies = jar(o.sid), resolve = vi.fn(async (e: unknown) => (o.answer ?? (() => new Response('{}')))(e as never));
-  const event = { url, cookies, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', body: o.body, headers: o.origin ? { origin: o.origin } : {} }) };
+  const event = { url, cookies, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', body: o.body, headers: { ...(o.origin ? { origin: o.origin } : {}), ...(o.enhanced ? { 'x-sveltekit-action': 'true' } : {}) } }), isDataRequest: o.data === true };
   last = event.request;
   return handle({ event, resolve }).then((res) => ({ res, resolve, cookies, locals: event.locals }));
 }
 
 describe('an answer that does not say it may be kept is never kept by his browser', () => {
-  it.each(['/', '/tools', '/welcome/story', '/settings/contact'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
+  it.each(['/', '/tools', '/welcome/story', '/settings/contact', '/goals', '/goodbye', '/better-man/lookback', '/wins/new', '/messages/ask', '/bookings/share', '/bookings/questions', '/firesides'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-cache');
     expect((await ask(path, { method: 'POST', origin: 'https://mcsa.test' })).res.headers.get('cache-control'), 'an answer to a form').toBe('private, no-store');
     expect((await ask(path, { answer: () => new Response('', { status: 500 }) })).res.headers.get('cache-control'), 'an error').toBe('private, no-store');
   });
-  it.each(['/api/me', '/api/dm', '/api/notifications', '/messages', '/tools/private', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
+  it.each(['/api/me', '/api/dm', '/api/notifications', '/messages', '/tools/private', '/firesides/request', '/wins', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-store');
   });
   it('what is public keeps its own words', async () => {
@@ -182,5 +182,62 @@ describe('the session lookup failed: that is not "signed out"', () => {
     auth.getSession.mockRejectedValueOnce(new Error('down'));
     expect((await ask('/api/auth/signout', post)).res.status).toBe(200);
     expect(auth.signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe('inside the app, a page and a form ask in their own way, and are answered in it', () => {
+  const to = (location: string) => () => Response.json({ type: 'redirect', location });
+  it('a page that would send him to sign in: the page says busy; the shape is the one the app reads', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { res } = await ask('/grootman/__data.json', { data: true, answer: to('/signin?next=%2Fgrootman') });
+    expect([res.status, res.headers.get('content-type'), res.headers.get('retry-after'), res.headers.get('x-mcsa-busy'), await res.json()]).toEqual([503, 'application/json', '10', '1', { message: 'The app is busy right now. Try again in a few seconds.' }]);
+  });
+  it('a form that would: an error he sees where he is, so what he typed stays', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    const { res } = await ask('/goals', { method: 'POST', enhanced: true, answer: to('/signin') });
+    expect([res.status, await res.json()]).toEqual([503, { type: 'error', status: 503, error: { message: 'The app is busy right now. Try again in a few seconds.' } }]);
+  });
+  it('any other answer goes out as it is; and when he really is signed out, he is led to sign in', async () => {
+    auth.getSession.mockRejectedValue(new Error('down'));
+    for (const answer of [to('/goodbye'), to('/signin-help'), () => Response.json({ type: 'data', nodes: [] }), () => new Response('not json', { headers: { 'content-type': 'application/json' } })]) expect((await ask('/x', { data: true, answer })).res.status).toBe(200);
+    auth.getSession.mockResolvedValue(null);
+    expect((await ask('/grootman/__data.json', { data: true, answer: to('/signin') })).res.status).toBe(200);
+  });
+  it.each(['not_expert', 'not_staff'])('an expert or moderator we could not look up is never told "%s"', async (reason) => {
+    auth.getSession.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(null);
+    const answer = () => Response.json({ ok: false, reason }, { status: 403 });
+    expect([(await ask('/api/expert/oncall', { answer })).res.status, (await ask('/api/expert/oncall', { answer })).res.status]).toEqual([503, 403]);
+  });
+});
+
+describe('the people running this hear of it, and the numbers never wait', () => {
+  const counts = async () => (await import('../../src/lib/server/metrics')).snapshotAndReset().failOpen;
+  it('every failed lookup is counted; the log gets one line a minute at most, with nothing about him', async () => {
+    await counts();
+    const line = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.useFakeTimers({ now: Date.now() + 3600_000 });
+    try {
+      auth.getSession.mockRejectedValue(new Error('synthetic secret'));
+      for (let i = 0; i < 3; i++) await ask('/tools', { sid: 'synthetic-session' });
+      const said = () => line.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('session_lookup_failed'));
+      expect([(await counts()).session_lookup_failed, said().length]).toEqual([3, 1]);
+      expect(said()[0]).not.toMatch(/synthetic/);
+      vi.advanceTimersByTime(60_001); await ask('/tools'); expect(said()).toHaveLength(2);
+    } finally { vi.useRealTimers(); line.mockRestore(); }
+  });
+  it.each(['/help', '/help/', '/help/numbers'])('%s asks nothing about him, so a database that hangs cannot hold it up', async (path) => {
+    auth.getSession.mockImplementation(() => new Promise(() => {}));
+    const { res, locals } = await ask(path, { answer: () => new Response('numbers') });
+    expect([await res.text(), auth.getSession.mock.calls.length, locals.sessionUnknown]).toEqual(['numbers', 0, undefined]);
+  });
+  it('any other page does ask, also one that only starts like it', async () => {
+    auth.getSession.mockResolvedValue(null);
+    for (const path of ['/helpers', '/help/numbers/x', '/']) await ask(path);
+    expect(auth.getSession).toHaveBeenCalledTimes(3);
+  });
+  it('"not changed" carries no policy: the browser would write it over the help card\'s own strict one', async () => {
+    const { res } = await ask('/help', { answer: () => new Response(null, { status: 304 }) });
+    expect(res.headers.get('content-security-policy')).toBeNull();
+    expect((await ask('/help', { answer: () => new Response('x') })).res.headers.get('content-security-policy')).not.toBeNull();
   });
 });

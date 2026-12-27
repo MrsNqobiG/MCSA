@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   // L350 — N33. Plain words, no kasi voice: this is a proof screen about his data. ⟦COPY-UNREVIEWED⟧
@@ -10,11 +11,13 @@
 <HelpLink />
 
 <LookPage>
-<main class="access" data-screen-code="N33" data-state={data.signedIn ? 'ok' : 'signed_out'}>
+<main class="access" data-screen-code="N33" data-state={data.state}>
   <h1>Who has seen your record</h1>
   <p class="lead">When a staff member's screen shows something of yours, it is written in our audit log, and it is listed here: their role, why, and when. Their name is never shown, and nor is anyone else's.</p>
 
-  {#if !data.signedIn}
+  {#if data.state === 'failed'}
+    <p class="empty" role="alert">We couldn't load this just now. It may be our side. <a href={page.url.pathname} data-sveltekit-reload>Try again</a></p>
+  {:else if data.state === 'signed_out'}
     <p class="empty">Sign in to see who has seen your record. <a href="/signin">Sign in</a></p>
   {:else if data.lines.length === 0}
     <p class="empty">Nothing is listed yet.</p>

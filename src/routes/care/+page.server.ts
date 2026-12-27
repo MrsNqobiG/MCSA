@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { notKnown } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { closeThread, ownThreads, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 
@@ -17,7 +18,7 @@ const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z
 const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const none = { signedIn: Boolean(locals.session) || locals.sessionUnknown === true, down: locals.sessionUnknown === true, // the lookup failed: that is not "signed out"
+  const none = { signedIn: Boolean(locals.session) || notKnown(locals), down: notKnown(locals), // the lookup failed: that is not "signed out"
      thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
   if (!locals.session) return none;
   try {
@@ -36,14 +37,14 @@ export const actions: Actions = {
   send: async ({ locals, request }) => {
     const { id, ref, text } = await read(request);
     // his words always come back to him when they were not sent
-    if (!locals.session && locals.sessionUnknown) return fail(503, { text, message: 'Not sent. Please try again.' });
-    if (!locals.session) return fail(401, { text, message: 'Not sent: you are signed out. Sign in, then send it again.' });
+    if (notKnown(locals)) return fail(503, { text, id, ref, message: 'Not sent. Please try again.' });
+    if (!locals.session) return fail(401, { text, id: '', ref: '', message: 'Not sent: you are signed out. Sign in, then send it again.' });
     try {
       const r = await postCareMessage({ ticketId: id, senderId: locals.session.accountId, text, clientRef: ref });
       if (r.ok) return { done: 'Sent.' };
-      return fail(400, { text, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
+      return fail(400, { text, id, ref, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
     } catch {
-      return fail(503, { text, message: 'Not sent. Please try again.' });
+      return fail(503, { text, id, ref, message: 'Not sent. Please try again.' });
     }
   },
   close: async ({ locals, request }) => {

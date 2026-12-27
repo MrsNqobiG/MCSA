@@ -15,6 +15,10 @@
   let said = $state('');
   let busy = $state(false);
 
+  /** The request never reached anyone. A time limit, or an answer we could not use, is not "no connection". */
+  const noSignal = (e: unknown) => e instanceof TypeError;
+  let cut = $state(false);
+
   async function load() {
     try {
       const ctrl = new AbortController();
@@ -25,7 +29,7 @@
       if (j.reason === 'signed_out') { phase = 'signed_out'; return; } // an ordinary answer, not a refusal (L769)
       if (!j.ok) throw new Error(String(r.status));
       list = j.firesides; mine = j.mine; phase = 'ready';
-    } catch { phase = 'error'; }
+    } catch (e) { cut = noSignal(e); phase = 'error'; }
   }
   onMount(load);
 
@@ -34,7 +38,7 @@
     try {
       const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string };
-    } catch { return { ok: false, reason: 'offline' }; } finally { busy = false; }
+    } catch (e) { return { ok: false, reason: noSignal(e) ? 'offline' : 'late' }; } finally { busy = false; }
   }
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
@@ -58,7 +62,7 @@
       clearTimeout(t);
       if (!r.ok) throw new Error(String(r.status));
       posts = (await r.json()).posts; threadPhase = 'ready';
-    } catch { threadPhase = 'error'; }
+    } catch (e) { cut = noSignal(e); threadPhase = 'error'; }
   }
   async function send(f: F) {
     const body = draft.trim();
@@ -92,7 +96,7 @@
   {:else if phase === 'signed_out'}
     <p>Sign in to see the private Firesides. <a href="/signin">Sign in</a></p>
   {:else if phase === 'error'}
-    <p role="alert">No connection, so the Firesides can't load. <button type="button" onclick={load}>Try again</button></p>
+    <p role="alert">{cut ? "No connection, so the Firesides can't load." : "The Firesides can't load just now. It may be our side."} <button type="button" onclick={load}>Try again</button></p>
   {:else if list.length === 0}
     <p class="empty">No private Fireside is open yet. Each one opens once a moderator from that community holds it. The help card is always there: <a href="/help" data-sveltekit-reload>help numbers</a>.</p>
   {:else}
@@ -109,7 +113,7 @@
               <section class="thread" aria-labelledby="fs-thread-{f.id}">
                 <h3 id="fs-thread-{f.id}">The conversation</h3>
                 {#if threadPhase === 'loading'}<p role="status">Loading…</p>
-                {:else if threadPhase === 'error'}<p role="alert">No connection, so the conversation can't load. <button type="button" onclick={() => openThread(f)}>Try again</button></p>
+                {:else if threadPhase === 'error'}<p role="alert">{cut ? "No connection, so the conversation can't load." : "The conversation can't load just now. It may be our side."} <button type="button" onclick={() => openThread(f)}>Try again</button></p>
                 {:else}
                   {#if posts.length === 0}<p class="empty">{f.welcome} Be the first to say howzit.</p>{/if}
                   <ol class="posts">

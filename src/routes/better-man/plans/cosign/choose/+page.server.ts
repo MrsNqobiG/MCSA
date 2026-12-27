@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import type { Actions } from './$types';
 import { shareGoal } from '$lib/server/grootman';
 import { askBrother } from '$lib/server/plan-backers';
@@ -24,6 +25,7 @@ const NO = {
 
 export const actions: Actions = {
   brother: async ({ locals, request, url }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) return fail(401, { message: 'Sign in first to ask a brother to co-sign.' });
     if (locals.session.role !== 'member') return fail(403, { message: 'Co-signing is for members. Nothing was sent.' });
     const plan = planIdOf(url.searchParams.get('plan'));
@@ -37,6 +39,7 @@ export const actions: Actions = {
     throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
   },
   share: async ({ locals, request, url }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) return fail(401, { message: 'Sign in first to ask your grootman to co-sign.' });
     const plan = planIdOf(url.searchParams.get('plan'));
     if (plan === null) return fail(400, { message: 'That Plan was not found. Nothing was sent.' });
@@ -46,7 +49,7 @@ export const actions: Actions = {
     try {
       r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
     } catch {
-      return fail(503, { message: 'No connection to the server, so nothing was sent. Your Plan carries on.' });
+      return fail(503, { message: 'MCSA could not save that, so nothing was sent. Your Plan carries on. Try again.' });
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });

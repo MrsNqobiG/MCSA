@@ -49,7 +49,7 @@
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so a co-signer can't be asked. Your Plan carries on.</p>
+    <p role="alert">We couldn't load your grootman and your brothers just now, so a co-signer can't be asked. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading your Plan…</p>
   {:else if view === 'unavailable'}

@@ -104,7 +104,12 @@ test('his sign-in has ended and a request is still kept: staff are told that one
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
   await page.route('**' + TICKET, (r) => r.abort());
   await page.locator('[data-action="crisisNotSafe"]').click();
-  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'))).toBe(true);
+  // the request itself is stored, not only the database it goes in
+  await expect.poll(() => page.evaluate(async () => !((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue') ? 0 : new Promise<number>((ok) => {
+    const o = indexedDB.open('mcsa-queue');
+    o.onerror = () => ok(0);
+    o.onsuccess = () => { try { const c = o.result.transaction('items').objectStore('items').count(); c.onsuccess = () => { ok(c.result); o.result.close(); }; } catch { ok(0); o.result.close(); } };
+  }))).toBeGreaterThan(0);
   await page.context().clearCookies({ name: 'mcsa_session' });
   await page.clock.setFixedTime(base + 6 * 60_000);
   const said = page.waitForRequest((r) => new URL(r.url()).pathname === BEACON && (r.postData() ?? '').includes('help_queue_stuck'));

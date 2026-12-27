@@ -202,6 +202,17 @@ async function pending() {
 }
 
 /**
+ * How long ago a moment on this phone's clock was, in whole seconds, rounded down. Undefined when it lies ahead of the clock by
+ * more than a minute, or is no time at all: the clock was changed meanwhile, so nobody can say how old it is. Never 0 then: 0
+ * would tell the on-call team he pressed just now.
+ * @param {unknown} at @returns {number | undefined}
+ */
+export function secondsSince(at) {
+  const s = Math.floor((Date.now() - Number(at)) / 1000);
+  return Number(at) > 0 && s >= -60 ? Math.max(0, s) : undefined;
+}
+
+/**
  * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
@@ -262,14 +273,15 @@ export async function flush(send, owner) {
       if (later.length && msg.path !== '/api/crisis/tickets' && msg.path !== '/api/consent' && !(await reask())) { stopped = true; break; }
       const it = { id };
       // rounded DOWN (SG2): rounding up could date a "yes" just before the "no" it followed, and the server would drop it
-      const queuedSeconds = Math.max(0, Math.floor((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
+      const queuedSeconds = secondsSince(msg.queuedAt);
       // check-ins (G1) and consent answers (SG2) say how long they waited; a help request says how long since he tapped (L93), without its raw time
       // L94: every queued write says whose it was; the server refuses one that is not the session's (409)
       let body = { ...msg.body, queuedBy: msg.owner };
-      if (msg.path === '/api/checkin' || msg.path === '/api/consent') body = { ...body, queuedSeconds };
+      if (msg.path === '/api/checkin' || msg.path === '/api/consent') body = { ...body, ...(queuedSeconds === undefined ? { ageUnknown: true } : { queuedSeconds }) };
       else if (msg.path === '/api/crisis/tickets') {
         const { tappedAt, ...rest } = body;
-        body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
+        const attemptedSeconds = secondsSince(tappedAt || msg.queuedAt);
+        body = { ...rest, ...(attemptedSeconds === undefined ? { ageUnknown: true } : { attemptedSeconds }) };
       }
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
@@ -328,7 +340,9 @@ export function helpAgesOf(items, now) {
   for (const { id, msg } of items) {
     if (msg?.path !== '/api/crisis/tickets') continue;
     const at = Number(msg.body?.tappedAt || msg.queuedAt);
-    if (Number.isFinite(at) && at > 0) out.push({ id, ageSeconds: Math.max(0, Math.round((now - at) / 1000)) });
+    const age = Math.round((now - at) / 1000);
+    // ahead of the clock by more than the first step: the clock was changed, and the age is not known. It counts as just stuck, never as new
+    if (Number.isFinite(at) && at > 0) out.push({ id, ageSeconds: age < -300 ? 300 : Math.max(0, age) });
   }
   return out;
 }

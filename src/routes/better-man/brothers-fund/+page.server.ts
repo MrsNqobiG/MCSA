@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { askFund, fundHasMoney, myFund, takeBackFund, whoCanIName } from '$lib/server/brothers-fund';
 import { limited } from '$lib/server/ratelimit';
@@ -8,6 +9,7 @@ import { limited } from '$lib/server/ratelimit';
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const none = { hasMoney: false, asks: [], named: [], brothers: [] as string[] };
+  if (notKnown(locals)) return { state: 'failed' as const, ...none };
   if (!locals.session) return { state: 'signed_out' as const, ...none };
   if (locals.session.role !== 'member') return { state: 'staff' as const, ...none };
   const me = locals.session.accountId;
@@ -26,6 +28,7 @@ const NO = {
   too_many: 'You already have three brothers waiting. Nothing was sent.'
 };
 async function member(locals: App.Locals) {
+  if (notKnown(locals)) return fail(503, { bad: true, message: NOT_SENT });
   if (!locals.session) throw redirect(303, '/signin?next=%2Fbetter-man%2Fbrothers-fund');
   if (locals.session.role !== 'member') return fail(403, { bad: true, message: 'The fund is for members.' });
   if (await limited(`fund:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { bad: true, message: 'That was a lot at once. Try again in a few minutes. Nothing was sent.' });

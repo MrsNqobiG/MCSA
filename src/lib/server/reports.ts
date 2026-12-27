@@ -3,6 +3,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
 import { readRuling, writeNotices, type Ruling } from './notices';
+import { mayLandOnHim } from './leave-distress';
 
 /**
  * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
@@ -99,7 +100,7 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
   moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
-): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' | 'review_queue' | 'cannot_check' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
   const told = readRuling(ruling); // F5: the rule and the words he will read
   if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
@@ -117,6 +118,7 @@ export async function decideReport(
     const { target_kind: kind, target_ref: ref } = rows[0];
     // nothing here takes away a private message or a man, so a decision never says it did (F17)
     if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+    if (told?.hours && kind === 'post') { const may = await mayLandOnHim(client, ref); if (may !== 'yes') { await client.query('ROLLBACK'); return { ok: false, reason: may }; } } // L976
     if (decision === 'removed' && told) {
       const was = (await client.query(kind === 'post'
         ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`

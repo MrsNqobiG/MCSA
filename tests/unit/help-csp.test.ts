@@ -14,6 +14,9 @@ describe('/help Content-Security-Policy', () => {
     const res = await (GET as any)({});
     expect([res.headers.get('content-type'), res.headers.get('cache-control')]).toEqual(['text/html; charset=utf-8', 'public, max-age=86400, stale-while-revalidate=2592000']);
     const csp = res.headers.get('content-security-policy') ?? '';
+    expect(csp.split('; '), 'every rule apart').toHaveLength(9);
+    // the phone asks "has it changed?" with this: the card or its policy changing changes it
+    expect(res.headers.get('etag')).toBe(`"${createHash('sha256').update(csp).update(fs.readFileSync('src/lib/generated/crisis-card.html', 'utf8')).digest('base64url').slice(0, 32)}"`);
     const html = await res.text();
     const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
     expect(styles.length).toBeGreaterThan(0);

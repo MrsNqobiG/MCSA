@@ -81,6 +81,52 @@ describe('the help card: checked with our server, stored whole, reported only wh
     expect(await (await raw('/help')).text()).toBe('kept /help');
   });
 });
+describe('a new release on his phone', () => {
+  /** runs the step; what was kept, in order, and whether the new worker took over */
+  const step = async (name: 'install' | 'activate', failing: string[] = [], hangs = false) => {
+    const did: string[] = [], name0 = (k: unknown) => typeof k === 'string' ? k : new URL((k as Request).url, ORIGIN).pathname;
+    const add = async (cache: string, k: unknown) => { const n = name0(k); did.push(`${cache.replace(/-[^-]*$/, '')} ${n}`); if (typeof k !== 'string') req = k as Request; if (failing.includes(n)) throw new Error('no'); };
+    let req: Request | undefined, end: Promise<unknown> | undefined;
+    vi.stubGlobal('Request', class { constructor(public url: string, public o: RequestInit) { this.url = ORIGIN + url; } });
+    vi.stubGlobal('caches', { open: async (c: string) => ({ add: (k: unknown) => add(c, k), addAll: async (l: unknown[]) => { for (const k of l) await add(c, k); } }),
+      keys: async () => names, delete: (k: string) => { did.push(`gone ${k}`); return hangs ? never() : Promise.resolve(true); } });
+    (self as unknown as { skipWaiting: () => Promise<void> }).skipWaiting = async () => { did.push('ready'); };
+    on[name]({ waitUntil: (p: Promise<unknown>) => { end = p; } });
+    const result = end!.then(() => 'done', () => 'failed');
+    await vi.advanceTimersByTimeAsync(4000);
+    return { did, req: (req as unknown as { o: RequestInit })?.o, result: await Promise.race([result, Promise.resolve().then(() => 'still going')]) };
+  };
+  let names: string[] = [];
+  it('the card first, fresh from our server and never another page; then the app; a page that fails stops nothing', async () => {
+    const { did, req, result } = await step('install', ['/', '/tools']);
+    expect([did[0].endsWith(' /help'), req, did.at(-1), result]).toEqual([true, { cache: 'reload', redirect: 'error' }, 'ready', 'done']);
+    for (const p of ['/_app/start.js', '/tools', '/journal', '/settings/contact']) expect(did.some((d) => d.endsWith(` ${p}`)), p).toBe(true);
+    expect(beacons()).toEqual([]);
+  });
+  it('no card: the release is refused, the old one stays, and we hear of it', async () => {
+    const { did, result } = await step('install', ['/help']);
+    expect([did.length, result, beacons()]).toEqual([1, 'failed', ['sw_install_failed']]);
+  });
+  it('clears out old copies only: today\'s card, app and pictures stay; a store that hangs holds no page up', async () => {
+    names = ['mcsa-old-shell', 'something else'];
+    expect((await step('activate')).did).toEqual(['gone mcsa-old-shell', 'gone something else']);
+    expect(self.clients.claim).toHaveBeenCalledOnce();
+    const kept: string[] = [];
+    vi.stubGlobal('caches', { match: async () => undefined, open: async (c: string) => { kept.push(c); return { match: async () => undefined, put: async () => {}, add: async () => {}, addAll: async () => {} }; } });
+    let end: Promise<unknown> | undefined; on.install({ waitUntil: (p: Promise<unknown>) => { end = p; } }); await end;
+    await raw('/look/a.avif');
+    names = [...new Set(kept)];
+    expect(names).toHaveLength(3);
+    expect((await step('activate')).did).toEqual([]);
+    names = ['old'];
+    expect(await step('activate', [], true)).toMatchObject({ did: ['gone old'], result: 'done' });
+  });
+  it('what is not a plain read of our own site is left to the browser', () => {
+    const respondWith = vi.fn(), waitUntil = vi.fn();
+    for (const [url, method] of [[ORIGIN + '/help', 'POST'], ['https://other.test/help', 'GET'], ['https://other.test/help', 'POST']]) on.fetch({ request: { url, method, mode: 'navigate' }, respondWith, waitUntil });
+    expect(respondWith).not.toHaveBeenCalled();
+  });
+});
 const calls = crisisLines.filter((l) => l.href.startsWith('tel:'));
 
 describe('the numbers never wait on the phone\'s store', () => {

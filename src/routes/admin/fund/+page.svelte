@@ -65,8 +65,8 @@
             <label for="a-{r.id}">What {r.named ?? r.from} should know</label>
             <textarea id="a-{r.id}" name="answer" rows="2" maxlength="300" bind:value={words[r.id]}></textarea>
             <p class="meta">{r.named ? `Needed for a yes only. A no reaches nobody. Don't write that somebody named him.` : 'He sees these words with your answer, not your name.'}</p>
-            <label for="r-{r.id}">Cost in whole rands, for a yes</label>
-            <input id="r-{r.id}" name="rand" inputmode="numeric" autocomplete="off" />
+            {#if !r.lost}<label for="r-{r.id}">Cost in whole rands, for a yes</label>
+            <input id="r-{r.id}" name="rand" inputmode="numeric" autocomplete="off" />{/if}
             <div class="row">
               {#if !r.lost}<button type="submit" name="outcome" value="funded" class="lk-btn" disabled={busy}>Fund it</button>{/if}
               <button type="submit" name="outcome" value="declined" class="lk-btn ghost" disabled={busy}>Not this time</button>

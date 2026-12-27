@@ -1,8 +1,7 @@
 import { getPool } from './db';
 import { createHash } from 'node:crypto';
-import { z } from 'zod';
-import lostForGood from '../../../config/field-values-lost.v0.json';
-import { isCurrent, keyIds, open, readsOldFormat, seal, wouldOpen, writesMcs2, type FieldPurpose } from './crypto';
+import { readLost, type LostValue } from './lost-values';
+import { isCurrent, keyIds, LOST_FOR_GOOD, open, readsOldFormat, seal, wouldOpen, writesMcs2, type FieldPurpose } from './crypto';
 import { sealMood } from './mood-cipher';
 
 /**
@@ -136,6 +135,8 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
 const refuse = (code: string) => Object.assign(new Error(code), { code });
 /** If it can't tell, it throws: nothing is opened. Read here, not through security/lockdown.ts: the server start takes this file, and nothing on the help path may load that one. */
 const noLockdown = async () => { if ((await getPool('operational').query(`SELECT 1 FROM operational.lockdowns WHERE ended_at IS NULL`)).rowCount) throw refuse('LOCKDOWN'); };
+/** The operator's yes is for "an alert each time": where the monitor can't write one, the tool does not start. */
+const canAlert = async () => { try { await getPool('monitor').query(`SELECT 1 FROM monitor.alerts LIMIT 1`); } catch { throw refuse('NO_MONITOR'); } };
 /** Written directly, not through auditEvent(): that one never fails, and a run nobody can trace must not happen. */
 const audit = (event: string, meta: object) => getPool('audit').query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ('system', $1, $2)`, [event, JSON.stringify(meta)]);
 
@@ -147,6 +148,7 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
   try {
     if (!(await lock.query(`SELECT pg_try_advisory_lock(hashtext('mcsa.job.field-reseal')) AS got`)).rows[0].got) throw refuse('ALREADY_RUNNING');
     await noLockdown();
+    await canAlert();
     const mode = opts.apply ? 'apply' : 'count';
     await audit('field.reseal_started', { mode, reason, by });
     const counts = Object.fromEntries(COLUMNS.map((c) => [c.purpose, zero()])) as AllCounts;
@@ -187,24 +189,17 @@ export interface KeyProblems {
   wrong: number[]; // ids it holds, but the staff values under them do not open: another key was probably put under that id
   oldFormat: boolean; // values from before L942 are stored, and this server's settings can't read them
   noKey: boolean; // this server holds no key at all: nothing can be sealed or read, whatever is stored
-  unchecked: number; // columns that could not be read just now, and wrong entries in the list below: what the others show still counts
+  unchecked: number; // columns that could not be read just now: what the others show still counts
+  badEntries: number; // wrong entries in the list of values lost for good: left out, so the check is not complete
 }
-/** Values a named person has recorded as lost for good (docs/runbooks/field-key-rotation.md): that value alone is no news. A new one under the same key is. */
-export type LostValue = { purpose: FieldPurpose; sha256: string };
-const some = z.string().trim().min(1);
-const Lost = z.object({ purpose: z.string().refine((p) => COLUMNS.some((c) => c.purpose === p)), sha256: z.string().regex(/^[0-9a-f]{64}$/i), ledger: some, by: some, on: z.iso.date() });
-/** The list is typed by hand. A wrong entry is left out and counted, never thrown: the help page starts with this file too. */
-export function lostValues(list: readonly unknown[]): { values: LostValue[]; bad: number } {
-  const read = list.map((v) => Lost.safeParse(v));
-  return { values: read.flatMap((r) => (r.success ? [r.data as LostValue] : [])), bad: read.filter((r) => !r.success).length };
-}
-const LOST_FOR_GOOD = lostValues(lostForGood.values);
+/** The list of values lost for good, as the server reads it (lost-values.ts). */
+export const lostValues = (list: unknown) => readLost(list, COLUMNS.map((c) => c.purpose));
 /**
  * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
  * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
  */
 export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values): Promise<KeyProblems> {
-  let unchecked = LOST_FOR_GOOD.bad; // a wrong entry is told the same way as a column we could not read: the check is not complete
+  let unchecked = 0;
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   for (const c of COLUMNS) {
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
@@ -228,6 +223,6 @@ export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD
     // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at. v1 values are under key 1
     wrong: sorted([...new Set([...tried].filter(([i, t]) => readable(i) && t.not > 0 && t.not >= t.opened).map(([i]) => (i === OLD ? 1 : i)))]),
     oldFormat: ids.has(OLD) && !oldRead,
-    unchecked, noKey: !held.length
+    unchecked, badEntries: LOST_FOR_GOOD.bad, noKey: !held.length
   };
 }

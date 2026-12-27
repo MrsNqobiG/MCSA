@@ -7,6 +7,7 @@ import { getPool } from '$lib/server/db';
 import { careHeldBy, threadOpens, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
 import { handBackHeld } from '$lib/server/triage';
+import { log } from '$lib/server/log';
 
 // plain forms: the app's own code is not loaded here
 export const csr = false;
@@ -59,7 +60,8 @@ export const actions: Actions = {
   reply: async ({ locals, params, request }) => {
     const me = expert(locals);
     const { why, text, ref } = await fields(request);
-    const sent = await postCareMessage({ ticketId: params.id, senderId: me.accountId, text, clientRef: ref });
+    const sent = await postCareMessage({ ticketId: params.id, senderId: me.accountId, text, clientRef: ref }).catch(() => { log.error('care_reply_failed', {}); return null; });
+    if (!sent) return fail(503, { why, text, ref, mine: true, message: 'We cannot say that was sent. Your words are still here: try again. If it keeps failing, do not wait for it: tell an admin.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
     const r = await read(me, params.id, why);
     if (sent.ok) return { why, ...r, done: 'Sent.' };
     const not = sent.reason === 'closed' ? 'Not sent. He stopped these messages. If he writes again, you can answer.'

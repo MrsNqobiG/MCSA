@@ -76,8 +76,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${named ? '' : ', without your name'}.` };
   };
   /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
-  const sent = (tier: number | null, named: boolean) =>
-    json({ ok: true, tier, named, ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
+  const sent = (tier: number | null, named: boolean, lostWords = false) =>
+    json({ ok: true, tier, named, ...(lostWords ? { wordsNotKept: true } : {}), ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
   try {
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
@@ -120,8 +120,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     if (res.broadcast) requestTick(); // L103: debounced
     // two copies at once: if the one with the name was stored first, the name comes off now
     if (notHim && !shared && ref && account) await takeNameOff(ref, account);
-    if (nameless) return sent(res.tier, false);
-    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
+    if (nameless) return sent(res.tier, false, res.wordsNotKept);
+    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...(res.wordsNotKept ? { wordsNotKept: true } : {}), ...arrived(who.raisedBy !== null), helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });
   }

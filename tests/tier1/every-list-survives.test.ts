@@ -206,7 +206,7 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     } finally { await op.query(`DELETE FROM operational.fund_requests WHERE id = ANY($1)`, [made]); }
   });
 
-  it('a staff phone: a lost address is counted, not marked as sent or gone, and the next phone still rings', async () => {
+  it('a staff phone: a lost address is counted, not marked as sent or gone; the SMS number too', async () => {
     const who = await join('expert'), staff = await import('../../src/lib/server/staff-push'), sms = await import('../../src/lib/server/staff-sms'), hash = randomBytes(32);
     const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer') RETURNING id`, [who, hash, bad()])).rows[0].id;
     counted();

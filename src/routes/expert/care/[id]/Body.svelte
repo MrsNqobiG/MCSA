@@ -26,7 +26,7 @@
   {/if}
   {#if form?.mine}
     <form method="POST" action="?/reply" class="fields">
-      <input type="hidden" name="why" value={form.why} /><input type="hidden" name="ref" value={data.ref} />
+      <input type="hidden" name="why" value={form.why} /><input type="hidden" name="ref" value={form && 'ref' in form && form.ref ? form.ref : data.ref} />
       <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{'text' in form ? form.text : ''}</textarea></label>
       <button>Send</button>
     </form>

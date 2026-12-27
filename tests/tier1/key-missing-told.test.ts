@@ -5,10 +5,16 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLI
 if (!HAVE_DB) console.error('TIER-1 key-missing-told SKIPPED: database not configured. Not closable on a skip.');
 const keys = vi.hoisted(() => ({ keyProblems: vi.fn() }));
 vi.mock('../../src/lib/server/field-reseal', () => keys);
+// the other timed jobs are not this file's: its made-up key faults must never reach the real monitor's incidents, and no sweep runs for it
+const jobs = vi.hoisted(() => ({ monitorTick: vi.fn(async () => 0) }));
+vi.mock('../../src/lib/server/monitor', async (real) => ({ ...(await real<object>()), ...jobs }));
+vi.mock('../../src/lib/server/rights', async (real) => ({ ...(await real<object>()), purgeDueDeletions: async () => 0 }));
+vi.mock('../../src/lib/server/one-post', async (real) => ({ ...(await real<object>()), wipeDeletedPosts: async () => 0 }));
+vi.mock('../../src/lib/server/triage', async (real) => ({ ...(await real<object>()), sweepTimeouts: async () => 0 }));
 
 afterEach(() => { vi.restoreAllMocks(); vi.resetModules(); vi.useRealTimers(); });
-type Found = { missing: number[]; wrong: number[]; oldFormat: boolean; unchecked: number; noKey: boolean };
-const FINE: Found = { missing: [], wrong: [], oldFormat: false, unchecked: 0, noKey: false }, MINUTES = 5 * 60_000;
+type Found = { missing: number[]; wrong: number[]; oldFormat: boolean; unchecked: number; badEntries: number; noKey: boolean };
+const FINE: Found = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false }, MINUTES = 5 * 60_000;
 
 describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (Tier 1)', () => {
   const start = async (...answers: (Found | Error)[]) => {
@@ -64,6 +70,16 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     await r.later(2);
     expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
     await r.later(3); expect(await r.seen()).toEqual([]);
+  });
+  it('a wrong entry in the list of lost values never keeps an old fault alive', async () => {
+    const r = await start({ ...FINE, wrong: [79], badEntries: 1 }, { ...FINE, badEntries: 1 });
+    expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
+    await r.later(2); expect(await r.seen(), 'the value was put right; only the list is still wrong').toEqual([['background_failures', { fieldKeyChecksFailed: 1 }]]);
+  });
+  it('none of this reaches the real monitor', async () => {
+    const { Client } = (await import('pg')).default, c = new Client({ connectionString: process.env.PG_URL_MONITOR }); await c.connect();
+    const open = async () => (await c.query(`SELECT count(*)::int AS n FROM monitor.incidents WHERE detector = 'field_keys'`)).rows[0].n;
+    try { const before = await open(), r = await start({ ...FINE, missing: [77] }); await r.later(2); expect([await open(), jobs.monitorTick.mock.calls.length > 0]).toEqual([before, true]); } finally { await c.end(); }
   });
   it('the check can not run: the page still opens, the monitor counts it, and it is tried again', async () => {
     const r = await start(new Error('down'), { ...FINE, missing: [77] });

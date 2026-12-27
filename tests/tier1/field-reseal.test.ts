@@ -12,7 +12,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
  * Tier 1: real database, synthetic people and text. The tool runs over the whole database, so every assertion here is
  * about this test's own rows, or about totals that only go one way.
  */
-const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
+import { everyStoreIsTest } from '../helpers/test-db';
+
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.PG_URL_MONITOR && process.env.CLINICAL_FIELD_KEY);
 if (!HAVE_DB) console.error('TIER-1 field-reseal SKIPPED: database not configured. Not closable on a skip.');
 
 const MCS2 = Buffer.from('MCS2', 'latin1');
@@ -20,8 +22,7 @@ const keyIdOf = (b: Buffer) => (b.subarray(0, 4).equals(MCS2) ? b[4] : null);
 const SECOND_KEY = '5e'.repeat(32); // synthetic
 
 /** These tests re-seal the WHOLE database, once under a key that is public in this file. Only ever a test database on this machine. */
-const isTest = (url = '') => { const u = new URL(url); return ['localhost', '127.0.0.1'].includes(u.hostname) && (/_test(_|$)/.test(u.pathname) || (process.env.GITHUB_ACTIONS === 'true' && u.pathname === '/mcsa')); };
-const TEST_DB = HAVE_DB && [process.env.PG_URL_OPERATIONAL, process.env.PG_URL_CLINICAL, process.env.PG_URL_AUDIT].every(isTest); // every store: one wrong login is enough
+const TEST_DB = HAVE_DB && everyStoreIsTest(process.env);
 if (HAVE_DB && !TEST_DB) throw new Error('field-reseal: not a test database (its name must hold "_test"); nothing was run');
 const why = { reason: 'synthetic test', by: 'test' };
 
@@ -466,16 +467,28 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
     try {
       await reseal.resealAll(why);
-      const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['decrypt_volume'] } as never);
-      expect(Number((alerts[0]?.summary as { keyRotationRuns?: number }).keyRotationRuns)).toBeGreaterThanOrEqual(1);
-      const again = async () => runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['decrypt_volume'] } as never);
-      expect((await again()).filter((a: { summary: object }) => 'keyRotationRuns' in a.summary), 'the same run is not alerted again at the next tick').toEqual([]);
+      const tick = async (now = new Date(), c: pg.Pool | pg.PoolClient = mon) => (await runDetectors({ q: (sql: string, p?: unknown[]) => c.query(sql, p), now, cfg, only: ['decrypt_volume'] } as never)).map((a: { summary: { keyRotationRuns?: number } }) => a.summary.keyRotationRuns).filter(Boolean);
+      expect((await tick()).length).toBeGreaterThanOrEqual(1);
+      expect(await tick(), 'the same run is not alerted again at the next tick').toEqual([]);
+      for (const apply of [false, true, false]) await reseal.resealAll({ ...why, apply });
+      expect(await tick(new Date(Date.now() + 10_000)), 'three runs between two ticks are three alerts').toEqual([1, 1, 1]);
       await reseal.resealAll(why);
-      expect((await again())[0]?.summary, 'a new run is').toMatchObject({ keyRotationRuns: 1 });
+      expect(await tick(), 'the app\'s clock was ahead of the database\'s at the last tick: this run is still told').toEqual([1]);
       await reseal.resealAll(why);
-      const late = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(Date.now() + 3 * 86_400_000), cfg, only: ['decrypt_volume'] } as never);
-      expect(late[0]?.summary, 'the monitor was down for three days: it is still told').toMatchObject({ keyRotationRuns: 1 });
+      const one = await mon.connect(); // rolled back: an alert dated in the future must not stay behind
+      try { await one.query('BEGIN'); expect(await tick(new Date(Date.now() + 3 * 86_400_000), one), 'the monitor was down for three days: it is still told').toEqual([1]); } finally { await one.query('ROLLBACK'); one.release(); }
+      expect(await tick()).toEqual([1]);
+      const plan = async (c: pg.Pool, sql: string) => { const k = await c.connect(); try { await k.query('BEGIN'); await k.query('SET LOCAL enable_seqscan = off'); return JSON.stringify((await k.query('EXPLAIN ' + sql)).rows); } finally { await k.query('ROLLBACK'); k.release(); } };
+      expect(await plan(mon, `SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'`)).toContain('alerts_key_runs');
+      expect(await plan(au, `SELECT id FROM audit.log WHERE event_type = 'field.reseal_started' AND id > 5 ORDER BY id LIMIT 200`)).toContain('audit_log_reseal_runs');
+      expect(await plan(au, `SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY('{a,b}'::text[])`)).toContain('audit_log_contact_lost_told');
     } finally { await mon.end(); }
+    const last = await lastAudit(); // "an alert each time" is a condition of the operator's yes
+    for (const PG_URL_MONITOR of [undefined, 'postgres://nobody:wrong@localhost:1/none']) {
+      const { tool } = await withSettings({ PG_URL_MONITOR });
+      try { await expect(tool.resealAll({ ...why, apply: true })).rejects.toMatchObject({ code: 'NO_MONITOR' }); } finally { settingsBack(); }
+    }
+    expect(await auditSince(last), 'no alert possible: it did not start').toEqual([]);
     expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
   });
 
@@ -531,6 +544,15 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       for (const [args, says] of [[['--batch', '0', ...named], 'whole number'], [['--checks'], 'unknown argument'], [['--apply', '--check', ...named], 'nothing was done'], [[], 'both needed; nothing was read']] as const) {
         const r = await run([...args]); expect([r.code, r.out.includes(says)], says).toEqual([1, true]);
       }
+      const { PG_URL_MONITOR: _m, ...noMonitor } = process.env;
+      expect(await run(named, noMonitor), 'no monitor, so no alert: it does not start').toEqual({ code: 1, out: 'rekey-fields: PG_URL_MONITOR is not set for this process; nothing was done\n' });
+      // the release, with the real bundles: these stored values, and settings that hold another key
+      for (const step of ['migrate', 'provision-db']) fs.writeFileSync(path.join(image, `tools/${step}.mjs`), '');
+      const release = (env: NodeJS.ProcessEnv) => sh(image, ['tools/release.mjs'], { ...process.env, RELEASE_WITH_KEY_PROBLEMS: undefined, ...env }), other = { CLINICAL_FIELD_KEY: SECOND_KEY, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined };
+      const stopped = await release(other), through = await release({ ...other, RELEASE_WITH_KEY_PROBLEMS: 'true' }), bad = await release({ CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined });
+      expect([stopped.code, stopped.out.includes('1 key(s) do not open the staff values under them'), stopped.out.includes(SECOND_KEY)], stopped.out).toEqual([1, true, false]);
+      expect([through.code, through.out.includes('Take that setting away again')], through.out).toEqual([0, true]);
+      expect([bad.code, bad.out.includes('REFUSING TO START')], bad.out).toEqual([1, true]);
       const { PG_URL_AUDIT: _a, ...noAudit } = process.env;
       expect(await run(named, noAudit)).toEqual({ code: 1, out: 'rekey-fields: PG_URL_AUDIT is not set for this process; nothing was done\n' });
       const wrong = await run(named, { ...process.env, FIELD_KEYS: `2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: '2' });

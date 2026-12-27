@@ -167,11 +167,14 @@ const DETECTORS = {
     const one = rows[0]?.max_one_actor ?? 0;
     const hard = overCeiling(c, 'hardCeiling', total) || overCeiling(c, 'hardCeilingPerActor', one);
     await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
-    // L942: the key-rotation tool opens every stored value, so one run is always an alert (it never counts towards the lockdown)
-    // One alert for the runs since the last such alert, however long ago: a run while the app was down is not missed (0190 keeps this quick).
-    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at <= $1
-      AND at > coalesce((SELECT max(a.at) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationRuns' AND a.at <= $1), '-infinity')`, [now])).rows[0]?.n ?? 0;
-    return test.fired || hard || everyValueRead ? { ...(everyValueRead ? { keyRotationRuns: everyValueRead } : {}), decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
+    const burst = test.fired || hard ? [{ decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null }] : [];
+    // L942: the key-change tool opens every stored value, so each run is an alert of its own (operator, 27 Dec: "an alert each time"),
+    // however many start between two ticks and however long the app was down. Told apart by the log's own number, never by a clock:
+    // the app's and the database's may differ, and runs start one at a time. It never counts towards the lockdown (0190 keeps this quick).
+    const runs = (await q(`SELECT id::text AS id FROM monitor.audit_events WHERE event_type = 'field.reseal_started'
+      AND id > coalesce((SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'), 0) ORDER BY id LIMIT 200`)).rows;
+    const all = [...burst, ...runs.map((r) => ({ keyRotationRuns: 1, keyRotationUpTo: Number(r.id) }))];
+    return all.length ? all : null;
   },
   async justification_clustering({ q, now, c }) {
     const { rows } = await q(
@@ -205,9 +208,11 @@ export async function runDetectors({ q, now, cfg, metrics, only, smsOff }) {
     const c = cfg.detectors[name];
     if (!c) continue;
     const summary = await fn({ q, now, c, metrics, smsOff });
-    if (!summary) continue;
-    await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
-    alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
+    // a detector may have more than one thing to tell at once (decrypt_volume: a burst, and each run of the key-change tool)
+    for (const one of Array.isArray(summary) ? summary : summary ? [summary] : []) {
+      await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(one)]);
+      alerts.push({ detector: name, class: c.class, severity: c.severity, summary: one });
+    }
   }
   return alerts;
 }

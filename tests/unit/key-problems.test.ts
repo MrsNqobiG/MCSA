@@ -23,7 +23,7 @@ const load = async (env: Record<string, string>) => {
 const RING = { CLINICAL_FIELD_KEY: K1, FIELD_KEYS: `1:${K1},2:${K2}`, FIELD_ACTIVE_KEY_ID: '2' };
 const v1 = (key: string) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), iv), ct = Buffer.concat([c.update('synthetic'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); };
 const STAFF = ['auth.totp_secret', 'staff.alert.device', 'staff.alert.phone', 'expert.registration'] as const;
-const NONE = { missing: [], wrong: [], oldFormat: false, unchecked: 0, noKey: false };
+const NONE = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false };
 
 describe('is every key right?', () => {
   beforeEach(() => { kept = []; down = []; });
@@ -90,7 +90,9 @@ describe('is every key right?', () => {
   it('the shipped list: every entry is right, and a wrong one says the check is not complete', async () => {
     const shipped = (await import('../../config/field-values-lost.v0.json')).default.values;
     expect((await load(RING)).tool.lostValues(shipped).bad).toBe(0);
-    vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: { values: [{ purpose: 'x' }] } }));
-    try { const { tool } = await load(RING); expect(await tool.keyProblems()).toEqual({ ...NONE, unchecked: 1 }); } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
+    for (const typed of [{ values: [{ purpose: 'x' }] }, { values: { purpose: 'staff.alert.phone' } }, { values: null }, {}, null]) { // a slip in a file typed by hand never stops the server, the help page with it
+      vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: typed }));
+      try { const { tool } = await load(RING); expect(await tool.keyProblems()).toEqual({ ...NONE, badEntries: 1 }); } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
+    }
   });
 });

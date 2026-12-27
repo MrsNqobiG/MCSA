@@ -24,7 +24,7 @@
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
 import { getPool } from './db';
-import { canOpen, NOT_READABLE, openOrLost, seal } from './crypto';
+import { canOpen, NOT_READABLE, openOrLost, seal, wouldOpen } from './crypto';
 import { auditEvent } from './audit';
 import { recordProgress } from './triage';
 import { pushTo } from './staff-push';
@@ -142,14 +142,14 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   }
   const closed = await isClosed(input.ticketId);
   if (closed && role === 'expert') return { ok: false, reason: 'closed' };
+  const id = randomUUID();
+  const body = seal(PURPOSE, id, text); // first: with no key this throws, and then nothing may say he is still with him
   // the expert's reply renews his claim (ST5 progress) — and only while the claim is still his; if it lapsed between the
   // read above and now, he is not a participant any more and nothing is written
   if (role === 'expert') {
     const kept = await recordProgress(input.ticketId, input.senderId, 'still_with_him');
     if (!kept.ok) return { ok: false, reason: 'not_participant' };
   }
-  const id = randomUUID();
-  const body = seal(PURPOSE, id, text);
   const ins = await cl.query(
     `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref)
      VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
@@ -168,17 +168,24 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   return { ok: true, messageId: id };
 }
 
+const OUR_SIDE = '(Your side wrote here. It is not shown while his words cannot be opened.)'; // ⟦COPY-UNREVIEWED⟧
 /** `lost`: the words did not open, and `text` is our line in their place, never his */
 export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; lost: boolean };
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
- * L942: looked at by the guard before it counts a read: does any word in the thread open, his or a professional's? Yes when he
- * has written nothing. The thread as it then stands, for a "no": every message, who wrote it and when, each marked, and nothing decrypted for it.
+ * L942: looked at by the guard before it counts a read: does any word of HIS open? Yes when he has written
+ * nothing. A professional's own reply never makes it a read: nothing of the man's was seen. The thread as it then stands, for a "no": every
+ * message, who wrote it and when, and no words.
  */
 export async function threadOpens(ticketId: string): Promise<{ opens: () => boolean; marked: CareMessage[] }> {
   const { rows } = await getPool('clinical').query(`SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [ticketId]);
-  return { opens: () => !rows.some((r) => r.sender_role === 'member') || rows.some((r) => canOpen(PURPOSE, r.id, r.body_enc)), marked: rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: NOT_READABLE, lost: true })) };
+  return {
+    opens: () => { const his = rows.filter((r) => r.sender_role === 'member'); return !his.length || his.some((r) => canOpen(PURPOSE, r.id, r.body_enc)); },
+    get marked() {
+      return rows.map((r) => { const lost = r.sender_role === 'member' || !wouldOpen(PURPOSE, r.id, r.body_enc); return { role: r.sender_role, at: r.created_at, text: lost ? NOT_READABLE : OUR_SIDE, lost }; });
+    }
+  };
 }
 
 /**

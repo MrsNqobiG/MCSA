@@ -4,6 +4,8 @@ import { requireStaff } from '$lib/server/authz';
 import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice, unreachable } from '$lib/server/staff-push';
 import { phoneState, savePhone, smsOn } from '$lib/server/staff-sms';
 import { limited } from '$lib/server/ratelimit';
+import { canSeal } from '$lib/server/crypto';
+import { log } from '$lib/server/log';
 
 // plain forms: the app's own code is not loaded here
 export const csr = false;
@@ -13,11 +15,14 @@ const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'admin'], 
 const idOf = async (request: Request) => { const id = String((await request.formData()).get('id') ?? ''); return /^[0-9a-f-]{36}$/i.test(id) ? id : null; };
 const parse = (v: unknown) => { try { return JSON.parse(String(v)) as unknown; } catch { return null; } };
 
+// L942: on a server without its key nothing about a phone can be kept: said in words, never the general error page
+const notKept = () => { log.error('staff_phone_not_kept', {}); return fail(503, { message: 'That could not be saved. The fault is on our side. Tell an admin, and keep the on-call queue open: no alert may reach you.' }); }; // ⟦COPY-UNREVIEWED⟧
+
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = staff(locals);
   setHeaders({ 'cache-control': 'no-store' });
   return {
-    key: pushPublicKey(), devices: await devicesOf(me.accountId), back: me.role === 'admin' ? '/admin' : '/expert',
+    canKeep: canSeal(), key: pushPublicKey(), devices: await devicesOf(me.accountId), back: me.role === 'admin' ? '/admin' : '/expert',
     unreachable: me.role === 'admin' ? await unreachable() : null,
     sms: smsOn() ? { phone: await phoneState(me.accountId) } : null
   };
@@ -27,7 +32,8 @@ export const actions: Actions = {
   add: async ({ locals, request }) => {
     const me = staff(locals);
     const form = await request.formData();
-    const r = await addDevice(me.accountId, { subscription: parse(form.get('subscription')), old: form.get('old'), userAgent: request.headers.get('user-agent') ?? '' });
+    const r = await addDevice(me.accountId, { subscription: parse(form.get('subscription')), old: form.get('old'), userAgent: request.headers.get('user-agent') ?? '' }).catch(() => null);
+    if (!r) return notKept();
     if (r === 'too_many') return fail(400, { message: 'You already have five phones here. Remove one first.' });
     return r === 'added' ? { done: 'Added. Now press "Send a test" and check that it shows.' } : fail(400, { message: 'This browser cannot be used for alerts. Use Chrome, Firefox or Safari.' });
   },
@@ -46,6 +52,8 @@ export const actions: Actions = {
   },
   phone: async ({ locals, request }) => {
     const me = staff(locals);
-    return (await savePhone(me.accountId, String((await request.formData()).get('phone') ?? '').slice(0, 30))) ? { done: 'Saved.' } : fail(400, { message: 'That is not a South African cell number.' });
+    const saved = await savePhone(me.accountId, String((await request.formData()).get('phone') ?? '').slice(0, 30)).catch(() => null);
+    if (saved === null) return notKept();
+    return saved ? { done: 'Saved.' } : fail(400, { message: 'That is not a South African cell number.' });
   }
 };

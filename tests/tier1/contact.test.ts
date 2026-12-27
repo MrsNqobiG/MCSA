@@ -31,7 +31,7 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
 
   it('L942: the desk shows fifty of each at most, so lost notes never fill it; it opens also when the record of who was told cannot be read', async () => {
     const a = await man(), admin = { accountId: await man(), role: 'admin' }, { seal } = await import('../../src/lib/server/crypto');
-    const add = async (lost: boolean) => { const n = randomUUID(); await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref, captured_at) VALUES ($1, $2, 'idea', $3, $4, '2001-01-01')`, [n, a, lost ? randomBytes(60) : seal('contact.note.body', n, 'SYNTH'), randomUUID()]); return n; };
+    const add = async (lost: boolean) => { const n = randomUUID(); await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref, captured_at) VALUES ($1, $2, 'idea', $3, $4, $5)`, [n, a, lost ? randomBytes(60) : seal('contact.note.body', n, 'SYNTH'), randomUUID(), lost ? '2001-01-01' : '2001-01-02']); return n; };
     // other test files may have left a lost note whose man was told: counted only while the record can't be read
     const elsewhere = Number((await owner.query(`SELECT count(DISTINCT n.id)::int AS n FROM operational.contact_notes n WHERE n.answered_at IS NULL AND n.id::text = ANY($1)`,
       [(await (await import('../../src/lib/server/db')).getPool('audit').query(`SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told'`)).rows.map((r) => r.id)])).rows[0].n);
@@ -58,6 +58,21 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
       const pool = (await import('../../src/lib/server/db')).getPool('audit'), real = pool.query.bind(pool);
       const down = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p: unknown[]) => (/lost_told/.test(sql) ? Promise.reject(new Error('down')) : real(sql, p))) as never);
       try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); expect(await c.contactWaiting(), 'not known: all are counted').toBe(waiting + elsewhere); } finally { down.mockRestore(); }
+    } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
+  });
+
+  it('L942: lost notes that were told never hide a newer one that opens, however many; two presses tell him once', async () => {
+    const a = await man(), admin = { accountId: await man(), role: 'admin' }, { seal } = await import('../../src/lib/server/crypto'), words = 'SYNTH newer ' + randomUUID();
+    const add = async (body: (id: string) => Buffer) => { const n = randomUUID(); await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref, captured_at) VALUES ($1, $2, 'idea', $3, $4, '1999-01-01')`, [n, a, body(n), randomUUID()]); return n; };
+    const line = async () => (await owner.query(`SELECT count(*)::int AS n FROM operational.notifications WHERE account_id = $1`, [a])).rows[0].n;
+    try {
+      const lost: string[] = []; for (let i = 0; i < 7; i++) lost.push(await add(() => randomBytes(60)));
+      expect([(await Promise.all([c.tellLost(admin.accountId, lost[0]), c.tellLost(admin.accountId, lost[0].toUpperCase())])).sort(), await line()], 'a second press').toEqual([[false, true], 1]);
+      const record = await (await import('../../src/lib/server/db')).getPool('audit').query(`SELECT 1 FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = $1`, [lost[0]]); expect(record.rowCount).toBe(1);
+      for (const id of lost.slice(1)) expect(await c.tellLost(admin.accountId, id)).toBe(true);
+      await add((n) => seal('contact.note.body', n, words)); // same moment as the lost ones: the id decides which comes first
+      const desk = await c.contactDesk(admin, 3);
+      expect([desk.notes.filter((n) => n.words === words).length, desk.lost.filter((n) => lost.includes(n.id)).length]).toEqual([1, 7]);
     } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
   });
 

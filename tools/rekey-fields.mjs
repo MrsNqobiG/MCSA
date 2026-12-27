@@ -22,7 +22,7 @@ const batchSize = Number(a.batch);
 if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 10_000) end(1, 'rekey-fields: --batch must be a whole number from 1 to 10000');
 
 const target = [];
-for (const store of ['CLINICAL', 'OPERATIONAL', 'AUDIT']) {
+for (const store of ['CLINICAL', 'OPERATIONAL', 'AUDIT', 'MONITOR']) {
   try { const u = new URL(process.env[`PG_URL_${store}`] ?? ''); target.push(`${store.toLowerCase()} ${u.hostname}${u.pathname}`); }
   catch { end(1, `rekey-fields: PG_URL_${store} is not set for this process; nothing was done`); }
 }
@@ -43,9 +43,9 @@ try {
   end(v.code, v.line);
 } catch (err) {
   // a code only (ECONNREFUSED, 42501 ...): a message could quote a value. The settings check's own message names settings, never their content
-  const why = { LOCKDOWN: 'a security lockdown is on, and it stops this tool too; two admins must end it first', REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read', OLD_FORMAT_WRITER: 'this server still writes the old form (FIELD_WRITE_FORMAT is not mcs2); nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
+  const why = { NO_MONITOR: 'the monitor store can not be reached, so this run would raise no alert; nothing was read', LOCKDOWN: 'a security lockdown is on, and it stops this tool too; two admins must end it first', REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read', OLD_FORMAT_WRITER: 'this server still writes the old form (FIELD_WRITE_FORMAT is not mcs2); nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
   if (err?.finished) console.error(`${table(err.counts)}\nthe run finished (${a.apply ? 'values were re-sealed' : 'nothing was changed'}): ${tool.verdict(err.counts, a.apply === true, tool.readsOldFormat()).line}\nits last line may be missing from the audit log: write down this run and its counts yourself`);
   else if (err?.counts) console.error(`${table(err.counts)}\nstopped part way: what was re-sealed stays so, and it is safe to run again`);
-  else if (!['REASON_REQUIRED', 'ALREADY_RUNNING', 'OLD_FORMAT_WRITER'].includes(err?.code)) console.error('no field value was read or changed');
+  else if (!['REASON_REQUIRED', 'ALREADY_RUNNING', 'OLD_FORMAT_WRITER', 'NO_MONITOR'].includes(err?.code)) console.error('no field value was read or changed');
   end(1, `rekey-fields: ${why}`);
 }

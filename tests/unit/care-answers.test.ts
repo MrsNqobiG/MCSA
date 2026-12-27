@@ -64,6 +64,13 @@ describe('he writes back', () => {
     expect(m.post).toHaveBeenCalledWith({ ticketId: 't', senderId: id, text: 'SYNTH', clientRef: id });
     await act('reply', { ref: 'x' }); expect(m.post).toHaveBeenLastCalledWith({ ticketId: 't', senderId: id, text: '', clientRef: '' });
   });
+  it('L942: his message could not be stored: his words come back, and nothing else is opened or said', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    m.post.mockRejectedValue(new Error('no key'));
+    expect(await act('reply', { why: 'x', text: 'SYNTH', ref: id })).toMatchObject({ status: 503, data: { why: 'x', text: 'SYNTH', ref: id, mine: true, message: expect.stringContaining('We cannot say that was sent. Your words are still here') } });
+    expect([m.held, m.words, m.guard, m.thread].map((f) => f.mock.calls.length)).toEqual([0, 0, 0, 0]);
+    expect(said.mock.calls.join()).not.toContain('SYNTH'); said.mockRestore();
+  });
   it.each([['closed', 'Not sent. He stopped these messages. If he writes again, you can answer.'], ['empty', 'Write something first.'], ['too_long', 'Not sent: over 2000 letters. Send it in two parts.'], ['other', 'Not sent.']])('not sent, %s: he is told, and his words stay', async (reason, says) => {
     m.post.mockResolvedValue({ ok: false, reason });
     expect(await act('reply', { why: 'x', text: 'SYNTH', ref: id })).toMatchObject({ status: 400, data: { text: 'SYNTH', message: says } });

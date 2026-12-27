@@ -1,6 +1,9 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { env, parseFieldKeys } from './env';
 import { recordFailOpen } from './metrics';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import lostList from '../../../config/field-values-lost.v0.json';
+import { readLost } from './lost-values';
 
 /**
  * Field-level AES-256-GCM for the clinical store (Data-Lifecycle t4/t6). Keys live only in the environment
@@ -151,16 +154,34 @@ export class NotReadable extends Error {
   constructor() { super('field could not be opened'); }
 }
 export const NOT_READABLE = '(This could not be opened. The fault is on our side.)'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ (it stands in the care thread too)
+/** Read here and not where the keys are checked: a page that opens one of these must know it too. `auth.mfa_pending` is never stored. */
+export const LOST_FOR_GOOD = readLost((lostList as { values?: unknown } | null)?.values, FIELD_PURPOSES.filter((p) => p !== 'auth.mfa_pending'));
+const isLostForGood = (purpose: FieldPurpose, blob: Buffer) => LOST_FOR_GOOD.values.length > 0 && Buffer.isBuffer(blob)
+  && LOST_FOR_GOOD.values.some((l) => l.purpose === purpose && l.sha256.toLowerCase() === createHash('sha256').update(blob).digest('hex'));
+/** What did not open while his own file was made: counted where it happens, because a man may have written our own line himself. */
+export type NotOpened = { now: number; forGood: number };
+const tally = new AsyncLocalStorage<NotOpened>();
+export async function countNotOpened<T>(work: () => Promise<T>): Promise<[T, NotOpened]> {
+  const n = { now: 0, forGood: 0 };
+  return [await tally.run(n, work), n];
+}
 /** Wherever stored words are shown: one value that does not open never hides the rest. Counted, so the monitor shows it. */
 export const openOrSay = (purpose: FieldPurpose, rowRef: string, blob: Buffer): string => openOrLost(purpose, rowRef, blob).text;
 /** The same, where our line must never be taken for his words: to match, to quote, to act on. */
 export function openOrLost(purpose: FieldPurpose, rowRef: string, blob: Buffer): { text: string; lost: boolean } {
-  try { return { text: open(purpose, rowRef, blob), lost: false }; } catch { recordFailOpen('field_unreadable'); return { text: NOT_READABLE, lost: true }; }
+  try { return { text: open(purpose, rowRef, blob), lost: false }; } catch {
+    const gone = isLostForGood(purpose, blob), n = tally.getStore();
+    if (n) n[gone ? 'forGood' : 'now']++;
+    if (!gone) recordFailOpen('field_unreadable'); // recorded by a person already: no news
+    return { text: NOT_READABLE, lost: true };
+  }
 }
+/** Can this server store words at all? Without a key a page must not ask for what it can't keep. */
+export const canSeal = (): boolean => keyIds().length > 0;
 /** Will it open? Never gives the text. A "no" is counted for the monitor. */
 export function canOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
   const yes = wouldOpen(purpose, rowRef, blob);
-  if (!yes) recordFailOpen('field_unreadable');
+  if (!yes && !isLostForGood(purpose, blob)) recordFailOpen('field_unreadable');
   return yes;
 }
 /** The same, not counted: for a page that asks at every view about a value nobody is using now. */

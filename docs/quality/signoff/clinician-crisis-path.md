@@ -36,9 +36,9 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
-### When words can't be opened (27 Dec, L942): six lines, none read by a clinician yet
+### When words can't be opened (27 Dec, L942): nine lines, none read by a clinician yet
 
-A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there.
+A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there. With no key on the server at all, words sent with a new request are not kept (the request is, and says so, line 7); a check-in is not kept either, but a heavy one still puts its request on the queue.
 
 1. The professional, on the queue: "The words with this request could not be opened. The fault is on our side, and it is recorded. The request is still yours. Someone may still need help: do not wait for the words." Is that the right instruction, or should it name a first step, or go to a second professional?
 2. The professional, above the messages: "Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them."
@@ -46,6 +46,9 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 4. In place of the message itself, for both: "(This could not be opened. The fault is on our side.)"
 5. A professional who can't sign in, because the stored second factor can't be opened: "We could not check your code. The fault is on our side, not yours, and it is recorded. If you added a passkey, use that. If not, sign in with one of your recovery codes. Tell an admin too, and call another on-call professional if you are on duty." The same professional, when this server holds no key at all, already at the passphrase: "We could not finish your sign-in. The fault is on our side, not yours. Use one of your recovery codes, below. Tell an admin too, and call another on-call professional if you are on duty."
 6. A man whose note to the team is lost, sent only when an admin presses the button: "Something you wrote to MCSA could not be opened. The fault is on our side. Please write it again."
+7. The professional, when a request came with words the server could not keep: "(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)"
+8. The professional, when his own message could not be stored: "We cannot say that was sent. Your words are still here: try again. If it keeps failing, do not wait for it: tell an admin." He has no other way to reach the man: we hold no phone number. What should he do?
+9. In the man's own file, when a value is lost for good: "… of your entries are lost for good, and say that they could not be opened where they stand. The fault is on our side. Asking again will not bring them back."
 
 **Should he be told at once?** If the professional can't open a care message, the man is not alerted. He sees line 3 only if he opens his messages again. Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
 

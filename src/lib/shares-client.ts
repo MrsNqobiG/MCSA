@@ -22,6 +22,9 @@ export function copiesOf(goal: { title: string; ref?: string }, others: { title:
 /** L942: a copy whose name could not be read, and none found for this goal: it may be this one's, so nobody is told it is gone. */
 export const maybeMissed = (goal: { title: string }, c: Pick<Copies, 'shares'>): boolean => c.shares.some((s) => s.titleLost) && !c.shares.some((s) => !s.titleLost && s.title === goal.title);
 
+/** Asked when he deletes one. A copy we could not name may be a second one of this goal, also when another was found. */
+export const mayStay = (c: Pick<Copies, 'shares'>): boolean => c.shares.some((s) => s.titleLost);
+
 /** Take the copies back; true only when none is left ("not found" means it was gone already). */
 export async function takeBackCopies(ids: string[]): Promise<boolean> {
   const all = await Promise.all(ids.map((id) => send(fetch, 'DELETE', `/api/cosign/${id}`)));

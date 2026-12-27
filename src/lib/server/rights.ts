@@ -11,7 +11,7 @@ import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
-import { NOT_READABLE, openOrSay as openField } from './crypto'; // one value that does not open never costs him the rest of his file
+import { countNotOpened, openOrSay as openField } from './crypto'; // one value that does not open never costs him the rest of his file
 import { openMoodOrSay } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
@@ -27,7 +27,7 @@ import { forgetPapers } from './experts';
 export const deletionGraceDays = (): number => retention.deletionGraceDays;
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
-export async function exportData(accountId: string) {
+async function everythingHeld(accountId: string) {
   const op = getPool('operational');
   const cl = getPool('clinical');
 
@@ -172,12 +172,19 @@ export async function exportData(accountId: string) {
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
-    whoHasSeenYourRecord, accessLog, entriesWeCouldNotOpen: 0
+    whoHasSeenYourRecord, accessLog, entriesWeCouldNotOpen: 0, entriesLostForGood: 0
   };
-  // L942: what we hold but could not open now is counted in the finished file, whichever part it stands in, and said at the top of it
-  const notOpened = file.entriesWeCouldNotOpen = JSON.stringify(file).split(JSON.stringify(NOT_READABLE)).length - 1;
-  if (notOpened) file.notice = `THIS COPY IS NOT COMPLETE. ${notOpened} of your entries could not be opened now, and say so where they stand. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length, notOpened });
+  return { file, counts: { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length } };
+}
+
+/** s23: his own file. */
+export async function exportData(accountId: string) {
+  const [{ file, counts }, not] = await countNotOpened(() => everythingHeld(accountId));
+  // L942: what we hold but could not open is said at the top of the file; what no key can ever open is told apart, so nobody waits for it
+  file.entriesWeCouldNotOpen = not.now; file.entriesLostForGood = not.forGood;
+  if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. ${not.now} of your entries could not be opened now, and say so where they stand. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
+  if (not.forGood) file.notice = `${not.forGood} of your entries are lost for good, and say that they could not be opened where they stand. The fault is on our side. Asking again will not bring them back. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER⟧
+  await auditEvent(accountId, 'subject.access_export', { ...counts, notOpened: not.now + not.forGood });
   return file;
 }
 

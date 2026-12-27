@@ -38,13 +38,16 @@ describe('words that do not open, on the page', () => {
   });
   it('a staff phone whose address is lost: he is told no alert can reach it, and is offered no test', () => {
     const phone = (lost: boolean, gone = false) => ({ id: 'd', label: 'Android', added: at.toISOString(), sent: null, accepted: false, shown: false, opened: false, gone, lost });
-    const alerts = (devices: object[]) => page(Alerts, { data: { key: 'k', devices, sms: null }, form: null });
+    const alerts = (devices: object[], canKeep = true, sms: object | null = null) => page(Alerts, { data: { key: 'k', canKeep, devices, sms }, form: null });
     const html = alerts([phone(true)]);
     for (const line of ['No phone of yours can be told.', 'You will not be told when someone is waiting.', 'No alert can go to this phone now. The fault is on our side.']) expect(html).toContain(line);
     expect(html).not.toContain('Send a test');
     expect(html).toContain('Remove');
     expect(alerts([phone(true), { ...phone(false), id: 'e' }])).not.toContain('can be told');
     expect(alerts([phone(true, true)])).toContain('No phone of yours is set up.');
+    const noKey = alerts([phone(true)], false, { phone: 'lost' }), withKey = alerts([phone(true)], true, { phone: 'lost' });
+    expect(['action="?/add"', '>Save<', 'add it again from that phone', 'Type it again.'].map((l) => [withKey.includes(l), noKey.includes(l)]), 'a server with no key: nothing is asked for that it can not keep').toEqual(Array(4).fill([true, false]));
+    expect(noKey).toContain('No phone can be added now.'); expect(noKey).toContain('Do not add it again yet');
   });
 });
 
@@ -58,7 +61,9 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(mine(null)).not.toContain('Shared');
   });
   it('a brother: he can pass, never back or change words nobody can read', () => {
-    const ask = (over: object) => page(Ask, { data: { ask: { id: 'a', handle: 'synthetic', title: 'T', step: 'S', days: 1, answer: null, tweak: null, tweakLost: false, lost: false, ...over } }, form: null });
+    const ask = (over: object, form: object | null = null) => page(Ask, { data: { ask: { id: 'a', handle: 'synthetic', title: 'T', step: 'S', days: 1, answer: null, tweak: null, tweakLost: false, lost: false, ...over } }, form });
+    const back = { bad: true, line: 'SYNTH typed', message: 'x' };
+    expect([ask({ lost: true }, back).includes('Not sent. Your line was: SYNTH typed'), ask({}, back).includes('value="SYNTH typed"'), ask({ lost: true }).includes('Not sent.')], 'with our script off, the line he typed is never lost').toEqual([true, true, false]);
     const lost = ask({ lost: true });
     expect(lost).toContain(cannot); expect(lost).toContain(FAULT);
     expect(['?/cosign', '?/tweak', '?/pass'].map((a) => lost.includes(a))).toEqual([false, false, true]);
@@ -91,9 +96,10 @@ describe('words that do not open, on the pages where another man or the staff an
   });
   it('a request to the fund that nobody can read can be refused, never paid', () => {
     const desk = (o: object) => page(Fund, { data: { balance: 0, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: false, ...o }] }, form: null });
-    const pays = (h: string) => [h.includes('value="funded"'), h.includes('value="declined"')];
+    const pays = (h: string) => [h.includes('value="funded"'), h.includes('value="declined"')], cost = (h: string) => /id="r-[^"]*" name="rand"/.test(h);
     expect(pays(desk({ note: 'SYNTH' }))).toEqual([true, true]);
     expect(pays(desk({ lost: true }))).toEqual([false, true]);
+    expect([cost(desk({ note: 'SYNTH' })), cost(desk({ lost: true }))], 'no field for a yes: Enter in it would send the no').toEqual([true, false]);
     expect(desk({ lost: true })).toContain('nobody can read what he wrote');
     expect(pays(desk({ lost: true, named: 'other' })), 'a no would reach nobody').toEqual([false, false]);
     expect(desk({ lost: true, named: 'other' })).toContain('only the man who asked can take this back');

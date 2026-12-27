@@ -95,7 +95,8 @@ export function parseFieldKeys(value: string): Map<number, Buffer> {
 /**
  * For the release only (tools/release.mjs): a database and no key at all never goes live. A server that is running without one
  * is not refused, because "I'm not safe" with no words needs no key and is still stored. What such a server can't do:
- *  - store anything with words, or a check-in. A heavy check-in's own request goes with it: both wait on his phone and are sent again;
+ *  - keep any words, or a check-in. A request sent with words is stored without them and says so; a heavy check-in's own request is stored,
+ *    and the check-in waits on his phone and is sent again. Nobody can write in a care thread;
  *  - ring any staff phone (their addresses don't open), or let a professional with a second factor in without a recovery code. So
  *    a stored request may be seen by nobody but a professional who is already signed in and looking at the queue.
  * The monitor writes an incident that a person has to look for. It calls nobody (docs/runbooks/field-key-rotation.md, 4).

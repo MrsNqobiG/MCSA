@@ -25,17 +25,25 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   const queued = typeof queuedSeconds === 'number';
   // L91 DG1: the check-in and the ticket it raises are ONE clinical transaction — a failure part-way leaves neither,
   // so the phone's retry (same clientRef) raises the escalation once: never zero times, never twice.
+  const newId = randomUUID(), escalates = (triageCfg.checkinEscalates as string[]).includes(moodId); // the id is chosen here so the mood is sealed to this row
+  const ask = { raisedBy: accountId, source: 'checkin' as const, hint: moodId, clientRef, ...(queued ? { meta: { queuedSeconds } } : {}) };
+  let mood: Buffer;
+  try { mood = sealMood(newId, moodId); } catch (e) {
+    // L942: no field key here, so the mood can't be kept. The request it raises needs none, so it goes in now. His phone is still told
+    // "try again": the same clientRef then stores the mood and finds this request. With no clientRef a retry would make a second one.
+    if (escalates && clientRef) await auditRaised(accountId, await insertTicket(getPool('clinical'), ask));
+    throw e;
+  }
   const client = await getPool('clinical').connect();
   let fresh = false;
   let checkinId = '';
   let raised: Raised | null = null;
   try {
     await client.query('BEGIN');
-    const newId = randomUUID(); // chosen here so the mood is sealed to this row
     const ins = await client.query(
       `INSERT INTO clinical.checkins (id, account_ref, mood_enc, source, derived_from, client_ref, captured_at) VALUES ($7, $1, $2, $3, $4, $5, now() - make_interval(secs => $6))
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      [accountId, sealMood(newId, moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0, newId] // F62: captured_at is when he tapped
+      [accountId, mood, queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0, newId] // F62: captured_at is when he tapped
     );
     checkinId = ins.rows[0]?.id ?? '';
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy
@@ -44,8 +52,8 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     // A LATE one (queued offline) is routed exactly the same and carries its delay to the human, so
     // nobody mistakes an hours-old check-in for a live one. Whether a late one should still reach
     // the queue at all is a clinician question (ledger L61) — the build does not decide it.
-    if (fresh && (triageCfg.checkinEscalates as string[]).includes(moodId)) {
-      raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(queued ? { meta: { queuedSeconds } } : {}) });
+    if (fresh && escalates) {
+      raised = await insertTicket(client, ask);
     }
     await client.query('COMMIT');
   } catch (e) {

@@ -78,4 +78,16 @@ describe('what the documents say about changing the encryption key is true', () 
       const said = read(file).match(line)?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
     }
   });
+  it('after a restore: words he corrected and places he left are named, by table, and so is the rule for everything else', () => {
+    for (const t of ['room_members', 'room_prefs', 'crew_members', 'post_edits', 'dm_edits', 'in every table that names a man']) expect(read(RUNBOOK), t).toContain(t);
+  });
+  it('the health check is not called more than it is, and no launch gate asks for what nobody decided', () => {
+    expect(read('fly.toml')).not.toContain('whole app is well');
+    const gate = JSON.parse(read('config/prelaunch-gates.v0.json')).gates.find((g: { id: string }) => g.id === 'key-custody');
+    expect(gate.title).not.toMatch(/second/); expect(read('BUILD_LEDGER.md')).toContain('`key-custody`');
+  });
+  it("the sheet a clinician signs holds the page's own new lines", () => {
+    const sheet = read('docs/quality/signoff/clinician-crisis-path.md');
+    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(\(He sent words with this request[^']+)'/], ['src/routes/expert/care/[id]/+page.server.ts', /'(We cannot say that was sent\.[^']+)'/]] as const) expect(sheet, file).toContain(read(file).match(line)?.[1]);
+  });
 });

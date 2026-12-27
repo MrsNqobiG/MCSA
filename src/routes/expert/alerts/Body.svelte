@@ -6,7 +6,7 @@
   const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
   // accepted, shown and opened are three different facts: never say more than the last one known
   const state = (d: Device) => d.gone ? 'This phone stopped taking alerts. Add it again from that phone.'
-    : d.lost ? 'No alert can go to this phone now. The fault is on our side. Tell an admin, and add it again from that phone.' // ⟦COPY-UNREVIEWED⟧
+    : d.lost ? 'No alert can go to this phone now. The fault is on our side. Tell an admin' + (data.canKeep ? ', and add it again from that phone.' : '. Do not add it again yet: it can not be saved now.') // ⟦COPY-UNREVIEWED⟧
     : !d.sent ? 'Not tested yet.'
     : `Last alert ${when(d.sent)}: ${d.opened ? 'opened.' : d.shown ? 'shown on this phone, not opened.' : d.accepted ? 'sent. The phone has not said it was shown.' : 'it did not go out.'}`;
   const working = $derived(data.devices.some((d) => !d.gone && !d.lost));
@@ -26,12 +26,13 @@
     <p class="box"><b>Phone alerts are not switched on for this server.</b> Nobody's phone will be told. Keep the on-call queue open.</p>
   {:else}
     {#if !working}<p class="box"><b>{data.devices.some((d) => d.lost && !d.gone) ? 'No phone of yours can be told.' : 'No phone of yours is set up.'}</b> You will not be told when someone is waiting.</p>{/if}
-    <form method="POST" action="?/add" id="add" data-key={data.key}>
+    {#if !data.canKeep}<p class="box"><b>No phone can be added now.</b> The fault is on our side: tell an admin. Keep the on-call queue open.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+    {:else}<form method="POST" action="?/add" id="add" data-key={data.key}>
       <input type="hidden" name="subscription" /><input type="hidden" name="old" />
       <button>Turn on alerts on this phone</button>
     </form>
     <p id="say" role="status"></p>
-    <noscript><p class="box">Turning alerts on needs JavaScript.</p></noscript>
+    <noscript><p class="box">Turning alerts on needs JavaScript.</p></noscript>{/if}
   {/if}
 
   {#if data.devices.length}
@@ -53,9 +54,9 @@
   {#if data.sms}
     <h2>SMS</h2>
     <form method="POST" action="?/phone" class="fields">
-      <label>{data.sms.phone === 'saved' ? 'A number is saved. Type a new one, or leave it empty to remove it.' : data.sms.phone === 'lost' ? 'Your number could not be opened, so no SMS can reach you. The fault is on our side. Type it again.' : 'My cell number, for alerts only'}
+      <label>{data.sms.phone === 'saved' ? 'A number is saved. Type a new one, or leave it empty to remove it.' : data.sms.phone === 'lost' ? 'Your number could not be opened, so no SMS can reach you. The fault is on our side. ' + (data.canKeep ? 'Type it again.' : 'Do not type it again yet: tell an admin.') : 'My cell number, for alerts only'}
         <input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
-      <button class="ghost">Save</button>
+      {#if data.canKeep}<button class="ghost">Save</button>{/if}
     </form>
   {/if}
 

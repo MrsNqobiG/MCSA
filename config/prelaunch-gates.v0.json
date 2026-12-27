@@ -156,7 +156,7 @@
     },
     {
       "id": "key-custody",
-      "title": "A named person holds an offline copy of every field key in use or still needed for a backup, apart from the database backups, and a second named person can reach it",
+      "title": "A named person holds an offline copy of every field key in use or still needed for a backup, apart from the database backups",
       "owner": "Operator",
       "blockingForProduction": true,
       "signedOff": false,

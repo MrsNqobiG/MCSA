@@ -76,7 +76,7 @@
     <p>No answer yet. Your Plan has already started.</p>
     <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
   {:else}
-    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
+    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a class="tap" href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
     <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {/if}
   {#if row && cs.state !== 'none' && cs.state !== 'unknown' && cs.state !== 'waiting'}

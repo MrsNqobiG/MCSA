@@ -15,7 +15,7 @@
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
   import { copyLost } from '$lib/plans.js';
-  import { loadCopies, copiesOf, maybeMissed, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
+  import { loadCopies, copiesOf, maybeMissed, mayStay, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
   import type { SubmitFunction } from './$types';
   import grootman from '../../../config/grootman.v0.json';
@@ -149,8 +149,10 @@
       return;
     }
     const ids = copiesOf(g, rows.map((r) => r.goal), copies);
-    copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids)) || maybeMissed(g, copies);
-    if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');
+    const back = copies.state === 'ok' && (await takeBackCopies(ids)), another = mayStay(copies);
+    copyLeft = !back || another;
+    if (back && another && ids.length) await say('Goal deleted, and a copy you shared is taken back. Another copy could not be read and may still be there.'); // ⟦COPY-UNREVIEWED⟧
+    else if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');
     else if (ids.length) { copies = await loadCopies(); await say('Goal deleted, and the copy you shared is taken back.'); }
   }
 
@@ -240,7 +242,7 @@
                   </form>
                 </div>
               {:else if r.goal.status === 'active' && copies.state === 'ok'}
-                {#if maybeMissed(r.goal, copies)}<p>{copyLost('goal')} <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
+                {#if maybeMissed(r.goal, copies)}<p>{copyLost('goal')} <a class="copies" href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
                 <details class="share">
                   <summary>Share with my grootman</summary>
                   <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">

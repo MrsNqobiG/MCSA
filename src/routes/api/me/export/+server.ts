@@ -19,6 +19,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       'content-type': 'application/json; charset=utf-8',
       'content-disposition': `attachment; filename="mcsa-my-data-${new Date().toISOString().slice(0, 10)}.json"`,
       'x-mcsa-not-opened': String(file.entriesWeCouldNotOpen), // the page says so: the file itself goes straight to his phone
+      'x-mcsa-lost-for-good': String(file.entriesLostForGood),
       'cache-control': 'no-store'
     }
   });

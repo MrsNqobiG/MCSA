@@ -96,15 +96,21 @@ const labelOf = (ua: string) => (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) 
 export async function addDevice(accountId: string, input: { subscription: unknown; old?: unknown; userAgent: string }): Promise<'added' | 'bad' | 'too_many'> {
   const p = Subscription.safeParse(input.subscription);
   if (!p.success) return 'bad';
-  const op = getPool('operational');
-  if (typeof input.old === 'string' && input.old) await op.query(`DELETE FROM operational.staff_alert_devices WHERE endpoint_hash = $1 AND account_id = $2`, [hashOf(input.old), accountId]);
-  // a phone belongs to whoever added it last: a shared phone must not go on telling the person before
-  const r = await op.query(
-    `INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label)
-     SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM operational.staff_alert_devices WHERE account_id = $1 AND endpoint_hash <> $2) < $5
-     ON CONFLICT (endpoint_hash) DO UPDATE SET account_id = EXCLUDED.account_id, sub_enc = EXCLUDED.sub_enc, label = EXCLUDED.label, created_at = now(),
-       last_token = NULL, sent_at = NULL, accepted_at = NULL, shown_at = NULL, opened_at = NULL, gone_at = NULL`,
-    [accountId, hashOf(p.data.endpoint), seal('staff.alert.device', hashOf(p.data.endpoint).toString('hex'), JSON.stringify(p.data)), labelOf(input.userAgent), cfg.maxDevices]);
+  const hash = hashOf(p.data.endpoint), sealed = seal('staff.alert.device', hash.toString('hex'), JSON.stringify(p.data)); // first: with no key this throws, and then nothing may be taken off his list
+  const op = await getPool('operational').connect();
+  let r: { rowCount: number | null };
+  try {
+    await op.query('BEGIN');
+    if (typeof input.old === 'string' && input.old) await op.query(`DELETE FROM operational.staff_alert_devices WHERE endpoint_hash = $1 AND account_id = $2`, [hashOf(input.old), accountId]);
+    // a phone belongs to whoever added it last: a shared phone must not go on telling the person before
+    r = await op.query(
+      `INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label)
+       SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM operational.staff_alert_devices WHERE account_id = $1 AND endpoint_hash <> $2) < $5
+       ON CONFLICT (endpoint_hash) DO UPDATE SET account_id = EXCLUDED.account_id, sub_enc = EXCLUDED.sub_enc, label = EXCLUDED.label, created_at = now(),
+         last_token = NULL, sent_at = NULL, accepted_at = NULL, shown_at = NULL, opened_at = NULL, gone_at = NULL`,
+      [accountId, hash, sealed, labelOf(input.userAgent), cfg.maxDevices]);
+    await op.query('COMMIT');
+  } catch (e) { await op.query('ROLLBACK').catch(() => {}); throw e; } finally { op.release(); }
   if (!r.rowCount) return 'too_many';
   await auditEvent(accountId, 'staff.alert_device_added', {});
   return 'added';

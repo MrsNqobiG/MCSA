@@ -40,6 +40,7 @@ describe.skipIf(!HAVE_DB)('monitor (Tier 1)', () => {
   });
 
   it('decryption burst: quiet history, then 40 in an hour → one alert, carrying counts and no identifier', async () => {
+    await runDetectors({ q, now: new Date(), cfg, only: ['decrypt_volume'] }); // runs of the key-change tool from other files are told now, not in this story
     await mon.query(`DELETE FROM monitor.baselines WHERE detector = 'decrypt_volume'`);
     // L55: a synthetic past no other run writes into. The audit log is append-only, so a FIXED date filled up
     // with the previous run's rows and the "quiet history" was no longer quiet on a rerun. A random day in

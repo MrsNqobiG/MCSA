@@ -1,7 +1,7 @@
 <!-- F12 · N117 Co-sign request, a brother's view: the Plan's name, its next step and the days, and nothing else of his. Forms post
      to the server, so they work with JavaScript off. A grootman's own view stays at /grootman/[id]/cosign (§12.6). -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -12,7 +12,7 @@
   let { data, form } = $props();
   const a = $derived(data.ask);
   $effect.pre(() => { if (form?.line) line = form.line; });
-  let busy = $state(false), line = $state(''), lost = $state(false), report = $state(false);
+  let busy = $state(false), line = $state(untrack(() => form?.line ?? '')), lost = $state(false), report = $state(false);
   // an answer that never arrived keeps the page, and his words, as they are
   const once: SubmitFunction = () => { busy = true; lost = false; return async ({ result, update }) => {
     if (result.type === 'error') lost = true; else await update({ reset: false });
@@ -38,7 +38,7 @@
   {#if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
   {:else if a.answer === 'declined'}<p class="said">You passed on this one. His Plan carries on.</p>
   {:else}
-    {#if a.lost}<p class="said">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to cancel this request and ask again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+    {#if a.lost}<p class="said">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to cancel this request and ask again.</p>{#if form?.bad && form.line}<p>Not sent. Your line was: {form.line}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
     {:else}<form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>{/if}
     {#if a.answer === null}
       {#if !a.lost}<form method="POST" action="?/tweak" use:enhance={once} class="tweak">

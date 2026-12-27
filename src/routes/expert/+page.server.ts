@@ -163,7 +163,9 @@ export const actions: Actions = {
         : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
     }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
-    const content = enc ? open('crisis.ticket.content', rows[0].id, enc) : '(no text content)';
+    const content = enc ? open('crisis.ticket.content', rows[0].id, enc) : (await getPool('clinical').query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created' AND meta ? 'wordsNotKept'`, [ticketId])).rowCount
+      ? '(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)' // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+      : '(no text content)';
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]

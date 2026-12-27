@@ -56,7 +56,7 @@ A demo on synthetic data may deploy with gates open. **Before any real man uses 
 fly deploy
 ```
 
-The release command first checks the settings, as the server does at its first request (L942): a wrong or missing one stops the deploy and the version that works stays up. A change of secrets alone may not run this check ⟦not confirmed on a host⟧, so open the home page after one. Then it runs every migration in `db/migrations` that this database does not have yet and provisions the six store roles before traffic is served. Watch it: `fly logs`.
+The release command first checks the settings, as the server does at its first request (L942): a wrong or missing one stops the deploy and the version that works stays up. A change of secrets alone may not run this check ⟦not confirmed on a host⟧, so open the home page after one. Then it runs every migration in `db/migrations` that this database does not have yet and provisions the six store roles before traffic is served. Last it asks whether the keys open what is stored, and stops if one is missing or wrong (`docs/runbooks/field-key-rotation.md`, "Step 3"). Watch it: `fly logs`.
 
 **Stopping (F42).** On a stop signal the server finishes the alert it is sending, then exits. It needs up to 15 seconds.
 Before the first deploy, check how long the host waits before it kills a stopping machine, and set it to at least 20 seconds.

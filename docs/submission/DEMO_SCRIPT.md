@@ -140,7 +140,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
 - (10 Nov, offline and security) That the offline steps were tested on a real phone, in airplane mode, on an iPhone or Safari, in the installed home-screen app, or after the browser was closed: they ran in a phone-sized Chrome with the network cut by software. A new tab is not a browser restart.
 - That "I'm not safe" is kept if the app was opened with no signal: then it shows the numbers and keeps nothing. Nor that the on-call team received or claimed an offline request: the test saw only the server's answer.
-- That a check-in is "secure", "encrypted end to end" or that "nobody can read it": the server holds one key for every clinical field. Never show its size: the length hints at the mood. Nor "safe on a lost phone": say "encrypted with a key that never leaves the phone".
+- That a check-in is "secure", "encrypted end to end" or that "nobody can read it": the server holds the key that every stored field's own key is made from, so whoever holds it can read them. Nor "safe on a lost phone": say "encrypted with a key that never leaves the phone".
 - That the lockout is harmless (anyone who knows a member's handle can lock him out for 15 minutes) or "brute-force proof". Do not show it live: it locks the demo man out.
 - "All audits pass" without the time of the run the line comes from.
 - That the word lists or triage thresholds are clinically approved.

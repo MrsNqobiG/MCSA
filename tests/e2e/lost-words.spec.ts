@@ -56,9 +56,15 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
   await a.reload();
   await expect(a.locator('main')).toContainText("At least one copy you shared could not be read, so we can't say if it is this goal.");
   await clean(a);
+  // he does what the page leads him to: shares it again. The older copy, whose name is lost, is still with the other man
+  await a.locator('details.share summary').first().click();
+  await a.locator('input[name="consented"]').check();
+  await pressInView(a.getByRole('button', { name: 'Share this goal' }));
+  await expect(a.getByRole('status')).toHaveText(/Shared with your grootman/);
   await a.getByRole('link', { name: /Guided journal and co-signers/ }).click();
   await expect(a.locator('main[data-screen-code="BM-09"] h1')).toHaveText('Walk every morning');
   await pressInView(a.getByRole('button', { name: /^Delete/ }).first());
+  await expect(a.getByRole('alert')).toContainText('The copy you shared goes too. Another copy could not be read and may still be there.');
   await pressInView(a.getByRole('button', { name: /^Yes, delete/ }));
   await expect(a).toHaveURL(/\/cosign\?left=1$/);
   await expect(a.getByRole('alert')).toContainText('The Plan is deleted from this phone, but a copy you shared may not be.');
@@ -73,9 +79,9 @@ test('his file: when entries could not be opened, the page says the copy is not 
   const go = page.locator('main form button[type="submit"], main button').filter({ hasText: /download/i }).first();
   const pass = page.getByLabel(/passphrase/i);
   if (await pass.count()) await pass.first().fill('correct horse battery');
-  await page.route('**/api/me/export', async (r) => { const real = await r.fetch(); await r.fulfill({ response: real, headers: { ...real.headers(), 'x-mcsa-not-opened': '2' } }); });
+  await page.route('**/api/me/export', async (r) => { const real = await r.fetch(); await r.fulfill({ response: real, headers: { ...real.headers(), 'x-mcsa-not-opened': '2', 'x-mcsa-lost-for-good': '1' } }); });
   await go.click();
-  await expect(page.getByRole('status').filter({ hasText: 'It is not complete: 2 of your entries' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'It is not complete: 2 of your entries' })).toContainText('1 of your entries are lost for good.');
   await page.unroute('**/api/me/export');
   if (await pass.count()) await pass.first().fill('correct horse battery');
   await go.click();

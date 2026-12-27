@@ -14,7 +14,7 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { copyLost, cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
-  import { loadCopies, copiesOf, maybeMissed, takeBackCopies } from '$lib/shares-client';
+  import { loadCopies, copiesOf, mayStay, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
   import walls from '../../../../../config/walls.v0.json';
@@ -91,7 +91,7 @@
       // the copies other men have go too. F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
       const c = await loadCopies();
       // signed out on a phone where no man ever signed in: there is no copy to speak of
-      const left = c.state === 'signed_out' ? !!(await signedInHint().catch(() => null)) : c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))) || maybeMissed(g, c);
+      const left = c.state === 'signed_out' ? !!(await signedInHint().catch(() => null)) : c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))) || mayStay(c);
       await goto(left ? '/cosign?left=1' : '/better-man/plans');
     }
     catch { await say('That did not delete. Try again.'); }
@@ -171,7 +171,7 @@
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none' || cs.state === 'unknown'}
-        {#if cs.state === 'unknown'}<p>{copyLost('Plan')} <a href="/cosign">See your copies</a></p><!-- ⟦COPY-UNREVIEWED⟧ -->
+        {#if cs.state === 'unknown'}<p>{copyLost('Plan')} <a class="tap" href="/cosign">See your copies</a></p><!-- ⟦COPY-UNREVIEWED⟧ -->
         {:else}<p>Nobody co-signs this Plan. That's fine; it carries on either way.</p>{/if}
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Add a co-signer</a>
       {:else if cs.state === 'waiting'}
@@ -200,7 +200,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : cs.state === 'unknown' ? ' At least one copy you shared could not be read. If it is this Plan, take it back under Plans to back.' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : cs.state === 'unknown' ? ' At least one copy you shared could not be read. If it is this Plan, take it back under Plans to back.' : ' The copy you shared goes too.' + (mayStay(data) ? ' Another copy could not be read and may still be there.' : '')} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

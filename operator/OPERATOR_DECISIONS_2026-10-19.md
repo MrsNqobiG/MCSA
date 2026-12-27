@@ -1084,6 +1084,6 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 *Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
 - **Asked:** "May the key-change tool skip the staff reading limit, always logged and with an alert each time?" **Answer: "Yes, that tool only".**
 - **What it is:** a written exception under CLAUDE.md §12.5 to "decryption gated, rate-limited and logged" (§2), for `tools/rekey-fields.mjs` only (L942). No page, job, route or staff account gets it, and there is no general switch for it.
-- **Every use is in the audit log before the first value is read;** if that can't be written, the tool doesn't start. Every use raises the bulk-decryption alert.
+- **Every use is in the audit log before the first value is read;** if that can't be written, the tool doesn't start. Every use raises its own bulk-decryption alert, at the next tick of a running server; where the monitor's store can't be reached, the tool doesn't start.
 - **Not asked, so not allowed:** a security lockdown still stops the tool.
 - This is not a yes to merge.

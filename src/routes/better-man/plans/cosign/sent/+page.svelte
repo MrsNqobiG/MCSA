@@ -41,7 +41,7 @@
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'none' || cs.state === 'unknown'}
-    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
+    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a class="tap" href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {:else if cs.state === 'waiting'}
     <p class="lede">Sent to {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>

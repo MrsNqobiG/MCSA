@@ -51,20 +51,25 @@ export async function contactWaiting(): Promise<number> {
   const lost = told.length ? (await op.query('SELECT id, body_enc FROM operational.contact_notes WHERE id = ANY($1::uuid[])', [told])).rows.filter((r) => !wouldOpen('contact.note.body', r.id, r.body_enc)).length : 0;
   return ids.length - lost;
 }
-const DESK = 50, LOOKED_AT = 500;
+const DESK = 50, PAGE = 200;
 export interface DeskNote { id: string; from: string; topic: Topic; words: string; at: string }
 /**
  * The desk, oldest first. Each man sees in his own log that staff read it. L942: notes that do not open stand apart, so they
  * never fill the desk; the man is told of one by tellLost(), and his own log says the words were not read. Those not told yet come first.
- * `more`: some who were not told are not shown. ponytail: looks at the 500 oldest; more than that waiting needs pages.
+ * Read on, a page at a time, until the desk is full: lost notes stay unanswered for good and must never hide a newer one that opens.
+ * `more`: some who were not told are not shown.
  */
-export async function contactDesk(admin: { accountId: string; role: string }): Promise<{ notes: DeskNote[]; lost: (Omit<DeskNote, 'words'> & { told: boolean })[]; more: boolean }> {
-  const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.captured_at LIMIT ${LOOKED_AT}`);
+export async function contactDesk(admin: { accountId: string; role: string }, page = PAGE): Promise<{ notes: DeskNote[]; lost: (Omit<DeskNote, 'words'> & { told: boolean })[]; more: boolean }> {
   const notes: (DeskNote & { who: string })[] = [], unread: (Omit<DeskNote, 'words'> & { who: string })[] = [];
-  for (const r of rows) {
-    if (notes.length === DESK) break;
-    const w = openOrLost('contact.note.body', r.id, r.body_enc), n = { id: r.id as string, who: r.account_id as string, from: r.handle as string, topic: r.topic as Topic, at: (r.captured_at as Date).toISOString() };
-    if (!w.lost) notes.push({ ...n, words: w.text }); else unread.push(n);
+  for (let after = ['-infinity', '00000000-0000-0000-0000-000000000000'], full = false; !full; ) {
+    const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at, c.captured_at::text AS place ${OPEN} AND (c.captured_at, c.id) > ($1::timestamptz, $2::uuid) ORDER BY c.captured_at, c.id LIMIT $3`, [...after, page]);
+    for (const r of rows) {
+      if (notes.length === DESK) break;
+      const w = openOrLost('contact.note.body', r.id, r.body_enc), n = { id: r.id as string, who: r.account_id as string, from: r.handle as string, topic: r.topic as Topic, at: (r.captured_at as Date).toISOString() };
+      if (!w.lost) notes.push({ ...n, words: w.text }); else unread.push(n);
+      after = [r.place, r.id];
+    }
+    full = notes.length === DESK || rows.length < page;
   }
   const told = await toldOf(unread.map((n) => n.id)).catch(() => new Set<string>()); // not known: he may be told twice, never not at all
   const lost = [...unread.filter((n) => !told.has(n.id)), ...unread.filter((n) => told.has(n.id))].slice(0, DESK);
@@ -76,11 +81,16 @@ export async function contactDesk(admin: { accountId: string; role: string }): P
 const toldOf = async (ids: string[]): Promise<Set<string>> => new Set(ids.length ? (await getPool('audit').query(`SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY($1::text[])`, [ids])).rows.map((r) => r.id) : []);
 /** He is told once, in the app, that his words were lost on our side and that he can write again. The note stays: a key that comes back opens it. */
 export async function tellLost(admin: string, id: string): Promise<boolean> {
-  const note = (await getPool('operational').query('SELECT id, account_id, body_enc FROM operational.contact_notes WHERE id = $1 AND answered_at IS NULL', [id])).rows[0];
-  if (!note || wouldOpen('contact.note.body', note.id, note.body_enc) || (await toldOf([note.id]).catch(() => new Set())).has(note.id)) return false;
-  await storeLine(note.account_id, 'System', lines.contactLost(), null, 'contact', null); // first, and it throws: "told" is only written down once the line is stored
-  await auditEvent(admin, 'contact.lost_told', { noteId: note.id });
-  return true;
+  const turn = await getPool('operational').connect(); // held for the lock alone: a second press waits here, then finds him told
+  let broken: Error | undefined;
+  try {
+    await turn.query('BEGIN');
+    const note = (await turn.query('SELECT id, account_id, body_enc, pg_advisory_xact_lock(hashtextextended($2 || id::text, 0)) FROM operational.contact_notes WHERE id = $1 AND answered_at IS NULL', [id, 'contact-lost:'])).rows[0];
+    if (!note || wouldOpen('contact.note.body', note.id, note.body_enc) || (await toldOf([note.id]).catch(() => new Set())).has(note.id)) return false;
+    await storeLine(note.account_id, 'System', lines.contactLost(), null, 'contact', null); // first, and it throws: "told" is only written down once the line is stored
+    await auditEvent(admin, 'contact.lost_told', { noteId: note.id });
+    return true;
+  } finally { await turn.query('ROLLBACK').catch((e: Error) => { broken = e; }); turn.release(broken); }
 }
 /** one answer, by a person; false: answered already, or he took it back */
 export async function answerNote(admin: string, id: string, words: string): Promise<boolean> {

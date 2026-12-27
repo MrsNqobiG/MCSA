@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { createECDH, createHash, randomBytes, randomUUID } from 'node:crypto';
 
 /**
  * L942: a running server with a database and no field key at all. It is not refused, so that "I'm not safe" is still stored.
@@ -12,6 +12,8 @@ if (!HAVE_DB) console.error('TIER-1 no-key-help SKIPPED: database not configured
 describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
   let cl: pg.Pool, op: pg.Pool, man = '', expert = '';
   const tickets: string[] = [];
+  const noKey = () => { vi.resetModules(); vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined } })); };
+  const sub = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { endpoint: `https://fcm.googleapis.com/send/${randomBytes(12).toString('hex')}`, keys: { p256dh: e.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }; };
   beforeAll(async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'log').mockImplementation(() => {});
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL }); op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
@@ -19,8 +21,7 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const join = async (role: 'member' | 'expert') => { const r = await id.signUp({ handle: 'K_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role, acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed'); return r.accountId as string; };
     man = await join('member'); expert = await join('expert');
     await op.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [expert]);
-    vi.resetModules();
-    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined } }));
+    noKey();
   });
   afterAll(async () => {
     vi.doUnmock('$lib/server/private-env.js'); vi.resetModules(); vi.restoreAllMocks();
@@ -37,15 +38,54 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     expect(await his()).toEqual([r.ticketId]);
     expect(await triage.claimTicket(r.ticketId, expert)).toBe(true);
   });
-  it('with words it is refused and nothing is stored: it stays on his phone', async () => {
-    const triage = await import('../../src/lib/server/triage'), before = await his();
-    await expect(triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe', text: 'SYNTH words' })).rejects.toThrow();
-    expect(await his()).toEqual(before);
+  const born = async (id: string) => (await cl.query(`SELECT t.severity_tier, t.content_enc, e.meta FROM clinical.crisis_tickets t JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created' WHERE t.id = $1`, [id])).rows;
+  const staff = (role = 'expert') => ({ session: { id: 's', accountId: expert, handle: 'e', role, expertStatus: 'verified', mfaEnrolled: true } });
+  it('with words: the request is stored at the top tier, without them, and both sides are told so', async () => {
+    const { POST } = await import('../../src/routes/api/crisis/tickets/+server'), before = await his();
+    const url = new URL('http://x/api/crisis/tickets');
+    const res = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe', text: 'SYNTH words' }) }), url, cookies: { get: () => undefined }, locals: {}, getClientAddress: () => '10.0.0.8' });
+    const said = await res.json() as { ok: boolean; ticketId: string; wordsNotKept?: boolean }; tickets.push(said.ticketId);
+    expect([res.status, said.ok, said.wordsNotKept]).toEqual([200, true, true]);
+    expect(await born(said.ticketId)).toEqual([{ severity_tier: 1, content_enc: null, meta: expect.objectContaining({ hint: 'not_safe', wordsNotKept: true }) }]);
+    expect(await his(), 'he was not signed in, and no name was put on it').toEqual(before);
+    const triage = await import('../../src/lib/server/triage'), plain = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }); tickets.push(plain.ticketId);
+    const { actions } = await import('../../src/routes/expert/+page.server');
+    const view = async (id: string) => { expect(await triage.claimTicket(id, expert)).toBe(true); const body = new FormData(); body.set('ticketId', id); body.set('why', 'synthetic check'); return ((await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: staff() })).content); };
+    expect([await view(said.ticketId), await view(plain.ticketId)]).toEqual([expect.stringContaining('He sent words with this request, but we could not keep them.'), '(no text content)']);
   });
-  it('a check-in is refused too, and nothing of it is stored', async () => {
-    const { storeCheckin } = await import('../../src/lib/server/checkin'), before = await his();
-    await expect(storeCheckin(man, 'heavy')).rejects.toThrow();
-    expect([(await cl.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [man])).rowCount, await his()]).toEqual([0, before]);
+  it('a heavy check-in puts its request on the queue once; the mood waits on his phone and lands, with no second request, when the key is back', async () => {
+    const { storeCheckin } = await import('../../src/lib/server/checkin'), before = await his(), ref = randomUUID();
+    const moods = async () => (await cl.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [man])).rowCount;
+    for (const again of [1, 2]) await expect(storeCheckin(man, 'heavy', undefined, ref), `try ${again}: his phone is told to keep it`).rejects.toThrow();
+    const mine = (await his()).filter((t) => !before.includes(t)); tickets.push(...mine);
+    expect([mine.length, await moods()]).toEqual([1, 0]);
+    expect((await born(mine[0]))[0].meta).toMatchObject({ source: 'checkin', hint: 'heavy' });
+    await expect(storeCheckin(man, 'heavy'), 'with no number of its own a retry could make a second one').rejects.toThrow();
+    await expect(storeCheckin(man, 'good', undefined, randomUUID())).rejects.toThrow();
+    expect((await his()).length).toBe(before.length + 1);
+    vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
+    try { expect(await (await import('../../src/lib/server/checkin')).storeCheckin(man, 'heavy', undefined, ref)).toEqual({ ok: true }); expect([(await his()).length, await moods()]).toEqual([before.length + 1, 1]); }
+    finally { noKey(); }
+  });
+  it('a professional writes back: nothing is stored, nothing says he is still with the man, and his words come back', async () => {
+    const triage = await import('../../src/lib/server/triage'), t = await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe' }); tickets.push(t.ticketId);
+    expect(await triage.claimTicket(t.ticketId, expert)).toBe(true);
+    const state = async () => (await cl.query(`SELECT claimed_at, lease_until, (SELECT array_agg(kind ORDER BY id) FROM clinical.ticket_events WHERE ticket_id = t.id) AS kinds, (SELECT count(*)::int FROM clinical.care_messages WHERE ticket_id = t.id) AS n FROM clinical.crisis_tickets t WHERE id = $1`, [t.ticketId])).rows[0];
+    const before = await state(), { actions } = await import('../../src/routes/expert/care/[id]/+page.server'), body = new FormData(); body.set('why', 'x'); body.set('text', 'SYNTH reply');
+    const r = await (actions.reply as unknown as (e: unknown) => Promise<{ status: number; data: { text: string } }>)({ params: { id: t.ticketId }, request: new Request('http://x/', { method: 'POST', body }), locals: staff() });
+    expect([r.status, r.data.text]).toEqual([503, 'SYNTH reply']);
+    expect([await state(), before.n]).toEqual([before, 0]);
+  });
+  it('a professional adds his phone, or his number: told that it can not be saved, and the old phone stays on his list', async () => {
+    const { actions, load } = await import('../../src/routes/expert/alerts/+page.server'), old = 'https://fcm.googleapis.com/send/synthetic-old';
+    await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer')`, [expert, createHash('sha256').update(old).digest(), randomBytes(60)]);
+    vi.stubEnv('SMS_SENDER', 'winsms'); vi.stubEnv('WINSMS_API_KEY', 'synthetic');
+    try {
+      const go = async (name: 'add' | 'phone', o: Record<string, string>) => (await (actions[name] as unknown as (e: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/', { method: 'POST', body: new URLSearchParams(o) }), locals: staff() }));
+      for (const r of [await go('add', { subscription: JSON.stringify(sub()), old }), await go('phone', { phone: '0821234567' })]) expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('That could not be saved. The fault is on our side.')]);
+      expect((await op.query(`SELECT 1 FROM operational.staff_alert_devices WHERE account_id = $1`, [expert])).rowCount).toBe(1);
+      expect(await (load as unknown as (e: unknown) => Promise<object>)({ locals: staff(), setHeaders: () => {} })).toMatchObject({ canKeep: false });
+    } finally { vi.unstubAllEnvs(); await op.query(`DELETE FROM operational.staff_alert_devices WHERE account_id = $1`, [expert]); }
   });
   it('a professional with a second factor can not get past the passphrase, and is told what to do instead', async () => {
     const handle = (await op.query(`UPDATE operational.accounts SET mfa_totp_enc = $2, mfa_enrolled_at = now() WHERE id = $1 RETURNING handle`, [expert, randomBytes(60)])).rows[0].handle;
@@ -54,11 +94,17 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const r = await (actions.default as unknown as (e: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request(url, { method: 'POST', body }), url, cookies: { get: () => undefined, set, delete: () => {} }, getClientAddress: () => '10.0.0.9', locals: {} });
     expect([r.status, r.data.message, set.mock.calls.length]).toEqual([503, expect.stringContaining('Use one of your recovery codes'), 0]);
   });
-  it('no staff phone rings', async () => {
-    const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer') RETURNING id`, [expert, randomBytes(32), randomBytes(60)])).rows[0].id;
-    const sent = vi.fn(); vi.stubGlobal('fetch', sent);
-    try { expect([await (await import('../../src/lib/server/staff-push')).pushTo(expert, 'SYNTH'), sent.mock.calls.length]).toEqual([false, 0]); }
-    finally { vi.unstubAllGlobals(); await op.query(`DELETE FROM operational.staff_alert_devices WHERE id = $1`, [id]); }
+  it('no staff phone rings; the same phone rings when the key is back', async () => {
+    const { generateVAPIDKeys } = await import('web-push'), k = generateVAPIDKeys(), sent = vi.fn(async (_u: string, _i?: object) => new Response(null, { status: 201 }));
+    for (const [n, v] of Object.entries({ ALERT_SENDER: 'push', VAPID_PUBLIC_KEY: k.publicKey, VAPID_PRIVATE_KEY: k.privateKey, VAPID_SUBJECT: 'https://example.org' })) vi.stubEnv(n, v);
+    vi.stubGlobal('fetch', sent);
+    const rings = async () => { const was = sent.mock.calls.length; return [await (await import('../../src/lib/server/staff-push')).pushTo(expert, 'SYNTH'), sent.mock.calls.length - was]; };
+    try {
+      vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
+      expect(await (await import('../../src/lib/server/staff-push')).addDevice(expert, { subscription: sub(), userAgent: 'synthetic' })).toBe('added');
+      expect(await rings(), 'with the key').toEqual([true, 1]);
+      noKey(); expect(await rings(), 'without it').toEqual([false, 0]);
+    } finally { noKey(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); await op.query(`DELETE FROM operational.staff_alert_devices WHERE account_id = $1`, [expert]); }
   });
   it('the release refuses it, and the key check says there is no key', async () => {
     const { releaseEnv } = await import('../../src/lib/server/env'), { keyProblems } = await import('../../src/lib/server/field-reseal');

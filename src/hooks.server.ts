@@ -47,7 +47,7 @@ async function checkKeys() {
     setFieldKeys(keysFound = now);
     const right = now.missing + now.wrong + now.oldFormat === 0;
     if (!right) log.error('field_keys_not_right', {}); // no key id: the monitor's incident has the counts
-    if (k.unchecked) throw new Error('part of the check failed');
+    if (k.unchecked || k.badEntries) throw new Error('part of the check failed');
     if (right) keyRest = 11;
   } catch { log.error('field_key_check_failed', {}); recordFailOpen('field_key_check_failed'); }
 }

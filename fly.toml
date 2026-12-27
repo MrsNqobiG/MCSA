@@ -45,7 +45,7 @@ primary_region = "jnb"
     protocol = "http"
     timeout = "5s"
 
-# shows whether the whole app is well; it takes nobody away from the numbers
+# shows only that the server runs and its settings were accepted: it stays green when a database is down. It takes nobody away from the numbers
 [checks.app]
   type = "http"
   port = 8080

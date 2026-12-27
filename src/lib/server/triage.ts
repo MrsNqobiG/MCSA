@@ -4,6 +4,7 @@ import { getPool } from './db';
 import { seal } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { recordFailOpen } from './metrics';
 import type pg from 'pg';
 import { runOnce } from './run-once';
 
@@ -40,7 +41,7 @@ export type RaiseOpts = {
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
 };
-export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean };
+export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean; wordsNotKept?: boolean };
 type Q = Pick<pg.PoolClient, 'query'>;
 
 /**
@@ -51,7 +52,9 @@ type Q = Pick<pg.PoolClient, 'query'>;
 export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const tier = defaultTier(opts.source, opts.hint);
   const newId = randomUUID(); // chosen here so his words are sealed to this ticket (unused when the clientRef repeats)
-  const contentEnc = opts.text ? seal('crisis.ticket.content', newId, opts.text) : null;
+  // L942: a request never waits on its words. If they can't be sealed (no field key here) they are not kept, and the request says so.
+  let contentEnc: Buffer | null = null, wordsNotKept = false;
+  if (opts.text) try { contentEnc = seal('crisis.ticket.content', newId, opts.text); } catch { wordsNotKept = true; recordFailOpen('field_unreadable'); }
   const isTier1 = tier === 1;
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
   const ref = opts.clientRef ?? null;
@@ -70,11 +73,11 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
+    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(wordsNotKept ? { wordsNotKept } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
   ]);
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
-  return { ticketId, tier, broadcast: isTier1, created: true };
+  return { ticketId, tier, broadcast: isTier1, created: true, ...(wordsNotKept ? { wordsNotKept } : {}) };
 }
 
 /** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */
@@ -126,10 +129,10 @@ export async function requestState(ref: string, accountId: string): Promise<Requ
   return t.alerted && process.env.ALERT_SENDER === 'push' ? 'alerted' : 'waiting';
 }
 
-export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
+export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean; wordsNotKept?: boolean }> {
   const r = await insertTicket(getPool('clinical'), opts);
   await auditRaised(opts.raisedBy, r);
-  return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast };
+  return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast, ...(r.wordsNotKept ? { wordsNotKept: true } : {}) };
 }
 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */

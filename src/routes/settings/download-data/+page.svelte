@@ -51,6 +51,8 @@
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       statusLine = 'Your file should download now: mcsa-my-data.json. It stays on this phone after you log out.';
       const not = Number(res.headers.get('x-mcsa-not-opened'));
+      const gone = Number(res.headers.get('x-mcsa-lost-for-good'));
+      if (gone) statusLine += ` ${gone} of your entries are lost for good. The fault is on our side. Asking again will not bring them back.`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
       if (not) statusLine += ` It is not complete: ${not} of your entries could not be opened now. The fault is on our side. Download it again later, and before you delete your account.`; // L942 ⟦COPY-UNREVIEWED⟧
     } catch {
       errorText = 'Could not reach MCSA. Nothing was downloaded. The help numbers still work without signal.';

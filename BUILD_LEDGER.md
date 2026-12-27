@@ -8170,6 +8170,20 @@ Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse w
 **FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
 GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
 
+### F320 — What a man was still typing came back for the next man (27 Dec)
+
+**Limits first:** a page the browser kept whole was tested with the browser's own event made by the test, because this tool turns that feature off; a closed tab opened again, and a browser restored after closing, can't be driven here: both need a person with a real phone. If a phone blocks storage nobody can be told apart: words put back are emptied, and he loses his own too. An ended sign-in is noticed only once MCSA answers; without signal his words stay up to 12 hours after he typed them ("Only with signal"). A box that opens only after a press (goals, a private message, the check-in) is not filled by a browser; seen on two such pages, read for the rest. Staff who log in as the same person get their own words back.
+
+**DEFECT (on main, seen in Chromium, Firefox and WebKit):** he types without sending and logs out, or another man signs in; whoever holds the phone presses Back and reads it. Shown today: the journal, Ask an expert, the post composer, a room's box, and the handle on the sign-in page. Clean today: a new plan, starting a crew, contact, search. In Firefox also without Back (2 of 2): a page left open in another tab was reloaded, and Firefox refills boxes then.
+
+**DEFECT (on main, seen in Firefox):** going Back, the browser used its own old copy of `/api/me`: "signed in", after the sign-in was gone.
+
+**Now:** the tab notes who was here when a page was typed in (his short hash and a random word that every log-out clears, never a word of his), and a page that comes back is emptied unless he still is; once MCSA says nobody is signed in it is emptied too. His own Back button keeps his words, signed in or never signed in. Every API answer without its own rule is now `no-store`. The help numbers wait for none of it.
+
+**Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
+
+GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

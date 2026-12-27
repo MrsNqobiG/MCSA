@@ -176,6 +176,8 @@ export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$
 export const thisPage = { man: null };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
+/** F320: this page again, for another man. Not reload(): Firefox then puts back what the man before him had typed in it */
+export const startAgain = () => location.replace(location.pathname + location.search);
 /** a short hash per man, never his handle @param {string} handle */
 export const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 /** this tab's own notes go; which stores a page left open stays, it names nobody */

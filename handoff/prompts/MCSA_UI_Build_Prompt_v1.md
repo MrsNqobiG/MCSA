@@ -88,7 +88,7 @@ MCSA (Men's Conference SA) is a pseudonymous brotherhood app for South African m
 9. **Five languages:** English, isiZulu, isiXhosa, Setswana and Afrikaans. All copy goes through the i18n keys. Write English only; **no machine translation**. Other languages fall back to English and are marked incomplete ("· EN").
 10. **Offline states are honest:** "saved on this phone, not sent yet" until the server confirms. Nothing queued is ever shown as sent. Use the status line (C07).
 11. **Stickers are text-only** (the phrase alone) until the art arrives. Reaction counts are hidden by default.
-12. **Commits:** author every commit and PR as **MrsNqobiG <mmope.nsl15@gmail.com>**, with no AI co-author lines. Do not push to the main branch; work on a new branch and open one PR.
+12. **Commits:** author every commit and PR as **MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>**, with no AI co-author lines. Do not push to the main branch; work on a new branch and open one PR.
 
 ## Details that leave no doubt (7 Nov decision)
 

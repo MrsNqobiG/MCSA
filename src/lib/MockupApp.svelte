@@ -16,7 +16,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
-  import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
+  import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
@@ -138,6 +138,8 @@ import { createRequestWatch } from './request-watch.js';
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
+  /** F304: a copy from an earlier visit, taken off the phone. It may have reached MCSA then, with only the answer lost, and anyone may be holding the phone: it claims neither, and does not say what it was. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+  const REMOVED_LINE = "Something saved on this phone was removed, because nobody is signed in. We can't tell if it was sent before. If you need help, call a number now.";
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
   /** F300: his help request, kept, and nobody is signed in. If another man signs in here first it is dropped (L94), so no promise. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const HELP_KEPT_LINE = "Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.";
@@ -223,6 +225,12 @@ import { createRequestWatch } from './request-watch.js';
       // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
+      // F304: he logged out on this phone: no copy with his name stays on it, as for another man's session (F41)
+      if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && await loggedOutHere(myHandle)) {
+        signedOutHere = true;
+        if (!helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef))) queuedNotice = REMOVED_LINE; // left from before
+        refusedKinds.add(path); return 'sent';
+      }
       // F300: his session ended while this page was open: it stays on the phone, and he is told so
       if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && !helpRequester.sessionOver(/** @type {string | undefined} */ (body?.clientRef))) {
         signedOutHere = true; queuedNotice = HELP_KEPT_LINE;
@@ -301,7 +309,7 @@ import { createRequestWatch } from './request-watch.js';
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, HELP_KEPT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
-        if (r.sent) signedOutHere = false;
+        if (r.sent && !refusedKinds.has('/api/crisis/tickets')) signedOutHere = false;
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -1201,7 +1209,7 @@ import { createRequestWatch } from './request-watch.js';
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.startsWith('If you need help now') ? 'Help is open' : queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.startsWith('If you need help now') ? 'Help is open' : queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : queuedNotice === REMOVED_LINE ? 'Removed from this phone' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>

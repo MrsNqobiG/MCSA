@@ -8468,6 +8468,22 @@ GUARD: `tests/e2e/claim-repeat.spec.ts`
 - Checked: Tier 1 for this queue, the desk, own posts and the access log; the desk's browser tests in Chromium, Firefox, WebKit and both mobile projects, at 320 px with axe. Not checked: the whole browser suite, a real reviewer.
 GUARD: `tests/tier1/review-all-waiting.test.ts`, `tests/e2e/crisis-desk.spec.ts`
 
+### F304 — A help request kept under his name could outlive a log-out on a phone that keeps no marker (27 Dec 2026)
+
+**This is a join branch, for reading and for taking the F304 commit from. It is not to be merged as it is.** It holds batch 1 (e79da95f), F289, F290 and `gemini/second-step-faults` (e7915c1f), which never goes in after the log-out work without F304.
+*(Batch 4 join, 27 Dec: only this commit was taken, right behind `gemini/second-step-faults`.)*
+
+**Limits first.** A phone that can keep neither the marker nor the list of who is here (its storage is full or blocked) can't tell a log-out from a session that ended: there the kept copy goes, as it did before F300. A request still open on the page goes on without his name; one left from an earlier visit is then lost.
+
+F300 made a kept request survive when nobody is signed in. The repair of L883 relied on the refusal it replaced: that refusal is also what took his copy away after a log-out. Where the phone keeps its marker nothing changes, because a press after a log-out keeps nothing.
+
+DEFECT: on a phone that could not keep the marker, he was logged out in another tab, pressed "I'm not safe" with Help open, and the copy with his name stayed on the phone. Found by the supervisor's question, on the join only. Now, when MCSA says that nobody is signed in, the page first asks whether he logged out on this phone (`loggedOutHere`, `src/lib/offline-queue.js`). If so, the copy goes and the request goes on without a name. If his session merely ended, the copy stays his.
+
+What he reads: he is never told that it is saved once it was dropped. With Help open the line changes at once to "Not sent: you're signed out on this phone. Please use a number above now.", and then to how the request without his name went. For one left from an earlier visit the page says "Something saved on this phone was removed, because nobody is signed in. We can't tell if it was sent before. If you need help, call a number now.", under "Removed from this phone", with the help numbers. That request may have reached MCSA with only the answer lost, so the line claims neither, and it does not say what it was, because somebody else may be holding the phone. The first line existed already, the second is new; both are ⟦COPY-UNREVIEWED⟧ and the second ⟦CLINICIAN-UNSIGNED⟧. Limit: with Help open, "Not sent" can stand for a moment over a request whose answer was lost, until the try without his name is answered. The same is now true after F41, when another man has signed in: until now "Saved on this phone" could stand there until the next try.
+
+Also shown: once the live request has gone without his name, the kept copy is taken away, signing in sends nothing more, and there is one request under that reference.
+GUARD: `tests/e2e/logged-out-kept.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

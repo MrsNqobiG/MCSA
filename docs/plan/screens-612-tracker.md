@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 250 |
+| works (checked) | 251 |
 | partly works | 179 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 77 |
+| not found in code | 76 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 9 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 35 | 20 | 0 | 1 | 0 | 2 | 0 | 5 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 15 | 24 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 2 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
@@ -188,7 +188,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-37 | Tool evidence and source | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
 | BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: the tool and "Did that help?" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals |
 | BM-39 | "Is this normal?" cards | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
-| BM-41 | My patterns (on his phone) | [D] NEW | partly works | set by hand | /better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: his own counts with the reason, on, off and reset. "Share with my pro" not built: the regulatory adviser must look first; thresholds are stand-ins |
+| BM-41 | My patterns (on his phone) | [D] NEW | partly works | set by hand | /better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026); /better-man/share-tools — tests/e2e/tool-share.spec.ts — F16: his own counts with the reason, on, off and reset. F364: he can send a count per tool to a professional he has a session with. The numbers that decide when a pattern shows are stand-ins |
 | N118 | Goal reflection | [-] MERGED into BM-30 | removed or merged | list disposition | MERGED into BM-30 |
 | BM-10 | Plan done | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |
@@ -493,7 +493,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-48 | Request journal entries | [D] NEW | works (checked) | set by hand | /expert/journal — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only a man in his care, one open ask, once in 30 days. Waits for the clinician's and the lawyer's signature. A grootman has no way to ask |
 | PR-49 | Shared journal entries | [D] NEW | works (checked) | set by hand | /expert/journal/[id] — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only the one he sent it to, while the man is in his care and has not stopped it; every opening is logged first and the man sees it. Waits for the clinician's and the lawyer's signature. How long a copy is kept is open |
 | PR-50 | Set a task (pro) | [D] NEW | works (checked) | set by hand | /expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts — F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal |
-| PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
+| PR-52 | His tool use and trends (with consent) | [D] NEW | works (checked) | set by hand | /expert/tool-use, /expert/tool-use/[id] — tests/tier1/tool-share.test.ts, tests/e2e/tool-share.spec.ts, tests/unit/tool-count.test.ts — F364: counts per tool and per week, as the man sent them; no pattern, score or warning. Waits for the clinician's, the lawyer's and the regulatory adviser's signature (gate tool-share-regulator) |
 | PR-25 | Before the session | [P] changed | partly works | set by hand | /expert/session/[id] — tests/tier1/before-session.test.ts, tests/e2e/before-session.spec.ts — F363: every line blocks Start, checked by the server; who he is at the first session, the same man later. His location is asked but not kept (location waits for the operator); no start without signal. Waits for the clinician's and the lawyer's signature |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N47 | Session room | [R] keep | roadmap, not in scope now | list tag [R] |  |

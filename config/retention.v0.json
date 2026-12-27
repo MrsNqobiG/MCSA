@@ -30,6 +30,8 @@
     "journalShareNote": "F361: a professional's ask for journal entries, and the entries a man sent him (clinical.journal_asks, clinical.journal_copies). They go with either account. When the man stops, a copy is closed to the professional and stays readable to the man. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
     "sessionStarts": null,
     "sessionStartsNote": "F363: that a professional went through the checklist before a session, and when (clinical.session_starts). It goes with either account. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
+    "toolShares": null,
+    "toolSharesNote": "F364: how often a man used each tool, as he sent it to a professional (clinical.tool_shares). The newest replaces the one before. It goes with either account. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
     "proTasks": null,
     "proTasksNote": "F360: a task a professional set a man in his care (clinical.pro_tasks). It goes with either account, and when one of them takes it off. How long one is kept otherwise is OPEN (clinician + lawyer), not invented.",
     "handoverNotes": null,

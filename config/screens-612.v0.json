@@ -733,8 +733,8 @@
     },
     "BM-41": {
       "status": "partly",
-      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
-      "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
+      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026); /better-man/share-tools — tests/e2e/tool-share.spec.ts",
+      "note": "F16: his own counts with the reason, on, off and reset. F364: he can send a count per tool to a professional he has a session with. The numbers that decide when a pattern shows are stand-ins"
     },
     "A19": {
       "status": "works",
@@ -2159,6 +2159,11 @@
       "status": "partly",
       "evidence": "/expert/session/[id] — tests/tier1/before-session.test.ts, tests/e2e/before-session.spec.ts",
       "note": "F363: every line blocks Start, checked by the server; who he is at the first session, the same man later. His location is asked but not kept (location waits for the operator); no start without signal. Waits for the clinician's and the lawyer's signature"
+    },
+    "PR-52": {
+      "status": "works",
+      "evidence": "/expert/tool-use, /expert/tool-use/[id] — tests/tier1/tool-share.test.ts, tests/e2e/tool-share.spec.ts, tests/unit/tool-count.test.ts",
+      "note": "F364: counts per tool and per week, as the man sent them; no pattern, score or warning. Waits for the clinician's, the lawyer's and the regulatory adviser's signature (gate tool-share-regulator)"
     }
   }
 }

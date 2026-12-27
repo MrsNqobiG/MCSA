@@ -12,7 +12,23 @@ if (!HAVE_DB) console.error('TIER-1 deletion-covers SKIPPED: database not config
 
 /** removed by the deletion job itself: the clinical store has no link to the accounts */
 const PURGED = ['checkins.account_ref', 'crisis_tickets.raised_by', 'expert_questions.asked_by', 'review_items.account_ref'].map((c) => `clinical.${c}`);
+/** F362: removed by a function of its own that the deletion job calls: [file, function, the table, the ids it finds them by] */
+const FORGOTTEN = [
+  ['before-session', 'forgetStarts', 'session_starts', ['man_ref', 'pro_ref']],
+  ['handover-note', 'forgetHandovers', 'handover_notes', ['man_ref']],
+  ['journal-share', 'forgetJournalShare', 'journal_asks', ['man_ref', 'pro_ref']],
+  ['pro-task', 'forgetProTasks', 'pro_tasks', ['man_ref', 'pro_ref']],
+  ['session-notes', 'forgetNotes', 'note_asks', ['man_ref']],
+  ['session-notes', 'forgetNotes', 'session_notes', ['man_ref']],
+  ['supervision', 'forgetFlags', 'supervision_flags', ['flagged_by']],
+  ['tool-share', 'forgetToolShares', 'tool_shares', ['man_ref', 'pro_ref']]
+] as const;
+const GONE = FORGOTTEN.flatMap(([, , t, ids]) => ids.map((c) => `clinical.${t}.${c}`));
 const MAY_STAY: Record<string, string> = {
+  'clinical.journal_copies.man_ref': 'the copy goes with the ask it answered', 'clinical.journal_copies.pro_ref': 'the copy goes with the ask it answered',
+  'clinical.session_starts.booking_ref': 'the row goes with either account', 'clinical.session_notes.booking_ref': 'the note goes with the man', 'clinical.handover_notes.booking_ref': 'the note goes with the man',
+  'clinical.session_notes.pro_ref': 'staff: who wrote it; a draft goes with them, a signed note stays for the man it is about', 'clinical.note_asks.pro_ref': 'staff: who was asked',
+  'clinical.handover_notes.from_ref': 'staff: who wrote it', 'clinical.handover_notes.to_ref': 'staff: who it was for',
   'clinical.review_items.post_ref': 'the row goes with the man who wrote the post',
   'clinical.care_messages.sender_ref': "his own go with his request; a professional's id stays on what they answered",
   'clinical.crisis_tickets.claimed_by': 'staff: who took the request',
@@ -23,6 +39,7 @@ const MAY_STAY: Record<string, string> = {
   'operational.staff_holds.account_id': 'staff: whose reads were held', 'operational.staff_holds.released_by': 'staff: who released them',
   'operational.staff_notices.target_ref': 'the post or comment a notice is about; the notice goes with him',
   'operational.plan_backers.plan_ref': 'a plan on his phone; the row goes with him',
+  'operational.partner_opens.what': "a partner's listing or a lesson, with a count; never who opened it", 'operational.study_people.research_id': 'his number in one study; the row goes with him',
   'operational.staff_alert_devices.last_token': 'one alert, not a person'
 };
 
@@ -48,12 +65,18 @@ describe.skipIf(!HAVE_DB)('an account that is deleted is gone from everywhere (T
 
   it('every other id is removed by the deletion job or listed with a reason, and no reason is left over', () => {
     const loose = cols.filter((c) => !c.links.length).map((c) => c.name);
-    expect(loose.filter((c) => !PURGED.includes(c) && !(c in MAY_STAY)), 'new: remove it in purgeOnce(), link it to accounts, or list why it stays').toEqual([]);
-    expect([...PURGED, ...Object.keys(MAY_STAY)].filter((c) => !loose.includes(c)), 'listed, but gone or linked now').toEqual([]);
+    expect(loose.filter((c) => ![...PURGED, ...GONE].includes(c) && !(c in MAY_STAY)), 'new: remove it in purgeOnce(), link it to accounts, or list why it stays').toEqual([]);
+    expect([...PURGED, ...GONE, ...Object.keys(MAY_STAY)].filter((c) => !loose.includes(c)), 'listed, but gone or linked now').toEqual([]);
   });
 
   it('the deletion job removes each clinical one', () => {
     const job = fs.readFileSync('src/lib/server/rights.ts', 'utf8');
     for (const c of PURGED) expect(job).toContain(`DELETE FROM ${c.slice(0, c.lastIndexOf('.'))} WHERE ${c.slice(c.lastIndexOf('.') + 1)} = $1`);
+    for (const [file, fn, table, ids] of FORGOTTEN) {
+      expect(job, fn).toContain(`await ${fn}(id);`);
+      const body = fs.readFileSync(`src/lib/server/${file}.ts`, 'utf8').split(new RegExp(`export (?:const|async function) ${fn}\\b`))[1]?.split('\nexport ')[0] ?? '';
+      const sql = body.match(new RegExp(`DELETE FROM clinical\\.${table}\\b[^;]*;`))?.[0] ?? '';
+      for (const c of ids) expect(sql, `${fn}: ${table}.${c}`).toContain(c);
+    }
   });
 });

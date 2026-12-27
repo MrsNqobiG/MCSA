@@ -99,6 +99,7 @@
   <a class="back" href="/expert/notes">Session notes</a>
   <a class="back" href="/expert/tasks">Tasks you set</a>
   <a class="back" href="/expert/journal">Journal entries men send you</a>
+  <a class="back" href="/expert/tool-use">Tools men used</a>
   <a class="back" href="/expert/pay">My pay</a>
   <a class="back" href="/expert/handover">Can't make several? Tell the men together</a>
   <a class="back" href="/expert">Back to the on-call desk</a>

@@ -84,8 +84,10 @@ export function soloStep(c, action, ch, now) {
   return c.left || c.days.includes(today) ? c : { ...c, days: [...c.days, today] };
 }
 
-/** @param {string} id the tool's plain name; the two breathing tools are known by either of their addresses */
-const toolName = (id) => cfg.tools.find((t) => t.id === id || t.player === `/tools/${id}`)?.name ?? null;
+/** the two breathing tools are known by either of their addresses @param {string} id */
+export const toolAt = (id) => cfg.tools.find((t) => t.id === id || t.player === `/tools/${id}`);
+/** @param {string} id the tool's plain name */
+const toolName = (id) => toolAt(id)?.name ?? null;
 
 /** Two answers about the same tool within a minute are one finish (he reloaded or went back): the later answer stands.
  *  @param {ToolUse | undefined} last @param {ToolUse} next */

@@ -20,16 +20,16 @@
   let helped = $state<HelpRating | ''>('');
   let note = $state('');
   /** kept once, when he gets past the first question; a phone that keeps nothing still shows the rest */
-  let kept = $state<'no' | 'yes' | 'failed'>('no');
+  let kept = $state<'no' | 'saving' | 'yes' | 'failed'>('no'); // 'yes' only once the phone has written it
   // Back can swap one tool for another without reopening the page: start its questions afresh
   $effect(() => { void page.url.href; step = 1; helped = ''; note = ''; kept = 'no'; });
   /** the button he used is gone after each step, so the next question takes the focus */
   async function go(n: 2 | 3 | 4) { step = n; await tick(); document.getElementById('q' + n)?.focus(); }
   async function first(r: HelpRating | '') {
     helped = r; void go(2);
-    if (fromHeavy || !tool || kept === 'yes') return;
-    kept = 'yes';
-    try { await keepUse(tool.id, r || undefined, Date.now()); } catch { kept = 'failed'; }
+    if (fromHeavy || !tool || kept === 'saving' || kept === 'yes') return;
+    kept = 'saving';
+    try { await keepUse(tool.id, r || undefined, Date.now()); kept = 'yes'; } catch { kept = 'failed'; }
   }
   const next = $derived(afterToolNext({ helped, fromHeavy }));
 </script>
@@ -38,7 +38,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="after" data-screen-code="BM-38">
+<main class="after" data-screen-code="BM-38" data-kept={kept}>
   <h1>Well done for pausing.</h1>
   <p class="meta">{tool ? tool.name + '. ' : ''}{fromHeavy ? 'Nothing you answer here is kept.' : kept === 'failed' ? "Your phone wouldn't keep that answer. Nothing was sent." : 'Whether it helped is kept on this phone, for you only. How you feel and your note are not kept.'}</p>
 

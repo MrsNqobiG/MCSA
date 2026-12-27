@@ -84,6 +84,7 @@
       "taskConfirmed": "You see this because you told your grootman you finished his task.",
       "journalAsked": "You see this because you had something booked with them.",
       "journalAnswer": "You see this because you asked him.",
+      "toolsSent": "You see this because you have a session with him.",
       "proTaskSet": "You see this because you had something booked with them.",
       "proTaskAnswer": "You see this because you set him a task.",
       "proTaskConfirmed": "You see this because you told them you did it.",

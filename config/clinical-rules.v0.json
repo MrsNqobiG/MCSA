@@ -206,6 +206,12 @@
       "group": "staff"
     },
     {
+      "file": "tool-share",
+      "name": "Showing a professional which tools he used",
+      "what": "How many weeks a man's count covers, and the lines his professional reads beside it.",
+      "group": "staff"
+    },
+    {
       "file": "pro-tasks",
       "name": "Tasks a professional sets a man in his care",
       "what": "What kinds of task there are, how many at once, how long after a session, and what he is told not to set.",

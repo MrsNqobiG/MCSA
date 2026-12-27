@@ -209,6 +209,18 @@
       ]
     },
     {
+      "name": "How often a man used each tool, when he sends it",
+      "men": "Him. He sends it, and can stop it.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the one he sent it to, only while the man is in his care and has not stopped it. Each opening is logged.",
+      "doors": [
+        "expert/tool-use",
+        "expert/tool-use/[id]"
+      ]
+    },
+    {
       "name": "Tasks a professional set a man in his care",
       "men": "Him. He says yes or no, and can drop one any time.",
       "expert": "own",

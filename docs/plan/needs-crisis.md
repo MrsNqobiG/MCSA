@@ -210,3 +210,6 @@ Both work (`tests/e2e/front-door.spec.ts`). Three small things on your page `/si
 
 ## How many cases a professional holds (F343, N45, 27 Dec 2026)
 The clinical lead can now set how many men one professional has in hand (`src/lib/server/case-cap.ts`, `inHand(expertId)`: `full` is true at the number). It works for sessions. **Claiming a ticket is yours and does not ask it.** The screens list says "above the case cap, new cases go to others or the backup". My advice, for you and the clinician: never refuse a tier-1 claim; for the other tiers show "You have N of M in hand" beside the claim button and let him claim all the same. Nothing breaks if you leave it.
+
+## The end of an on-call shift (PR-51, 28 Dec 2026)
+PR-51 asks that "End shift" takes a professional off call, shows counts of what they handled, and waits until every open case is handed over. I did not build it: handing over (PR-18) and going off call are on your branches. When those are in main I can build the page on top of them. What I need from you: one function that lists the cases a professional still holds (ids and times, no words), and one that hands a case over.

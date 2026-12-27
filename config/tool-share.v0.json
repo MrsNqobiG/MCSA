@@ -1,0 +1,16 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F364 (PR-52, BM-41 \"Share with my pro\"). The words he says yes to are for the lawyer. How many weeks, from how many times a chart means something, and the lines the professional reads are our recommendation, for the clinician. A professional who follows trends may count as clinical monitoring: a regulatory adviser must look at it before real men use it.",
+  "weeks": 12,
+  "chartFrom": 5,
+  "proLines": {
+    "ask": "These are counts, not signs. The app looks for no patterns in them. Ask him what they mean.",
+    "gaps": "A week with nothing may mean that he did not need a tool, used one without finishing it here, or has a new phone.",
+    "still": "It does not change by itself. Nobody watches it."
+  },
+  "consent": {
+    "wording": "Only the professional you send it to can open it, and only while they work with you. It shows which tools you finished, and how many times each week. It can say things about your health. It does not show how you felt, what you answered, or your journal. Nobody watches it, and it warns nobody. Each time they open it is written down where you can see it. You can stop at any time: it is then closed to them, but what they have seen, they have seen. Your sessions never depend on this.",
+    "yes": "Yes, I am fine with that"
+  }
+}

@@ -163,6 +163,17 @@
       "source": { "file": "BUILD_LEDGER.md", "quote": "a clinician must decide what happens when a question shows danger" }
     },
     {
+      "id": "tool-share-regulator",
+      "title": "A professional who sees how often a man uses each tool may count as clinical monitoring: a regulatory adviser must look at it before real men use it",
+      "owner": "Regulatory adviser",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+        "quote": "the regulatory adviser must review it before real users"
+      }
+    },
+    {
       "id": "share-details-lawyer",
       "title": "A man sharing his real name and area with a professional: the consent wording, the privacy notice (it says MCSA takes no real name) and how long the copy is kept",
       "owner": "Lawyer",

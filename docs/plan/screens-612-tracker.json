@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 250,
+    "works": 251,
     "partly": 179,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 77,
+    "not-found": 76,
     "stub": 3,
     "not-started": 31,
     "blocked": 9,
@@ -1498,8 +1498,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
-      "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
+      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026); /better-man/share-tools — tests/e2e/tool-share.spec.ts",
+      "note": "F16: his own counts with the reason, on, off and reset. F364: he can send a count per tool to a professional he has a session with. The numbers that decide when a pattern shows are stand-ins"
     },
     {
       "code": "N118",
@@ -4576,10 +4576,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/tool-use, /expert/tool-use/[id] — tests/tier1/tool-share.test.ts, tests/e2e/tool-share.spec.ts, tests/unit/tool-count.test.ts",
+      "note": "F364: counts per tool and per week, as the man sent them; no pattern, score or warning. Waits for the clinician's, the lawyer's and the regulatory adviser's signature (gate tool-share-regulator)"
     },
     {
       "code": "PR-25",

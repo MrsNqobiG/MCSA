@@ -70,6 +70,7 @@ export const lines = {
   stopLifted: () => 'Your staff role is no longer stopped. Open this to see what happens next.',
   journalAsked: () => 'A professional who works with you asks something. Open this to answer, or to say no.',
   journalAnswer: () => 'A man in your care answered you. Open this to see.',
+  toolsSent: () => 'A man in your care sent you something. Open this to see.',
   roleTaken: () => 'Another admin ended or stopped a staff role. Look at it under Who has access.',
   roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
   staffLeaving: () => 'Somebody on the team is stepping back. See Who has access.',
@@ -232,6 +233,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
     case 'journalAsked': return '/journal/send';
     case 'journalAnswer': return '/expert/journal';
+    case 'toolsSent': return '/expert/tool-use';
     case 'proTaskSet': case 'proTaskConfirmed': return '/better-man/tasks/offer';
     case 'proTaskAnswer': return ref ? `/expert/tasks/${encodeURIComponent(ref)}` : '/expert/tasks';
     case 'taskAnswer': return ref ? `/grootman/task/${encodeURIComponent(ref)}` : null;

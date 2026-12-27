@@ -1,6 +1,6 @@
 <!-- BM-41 · My patterns (on his phone) [D] (Screens List §3; Δ042). F16: he turns it on; plain counting over his own answers,
-     each line with its reason; Reset forgets them. Not built: "Share with my pro" (a pro following trends is a likely
-     clinical task: the regulatory adviser must look at it first). -->
+     each line with its reason; Reset forgets them. "Share with my pro" (F364) is a page of its own: it sends counts, never these lines.
+     A regulatory adviser must look at it before real men use it. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -53,6 +53,7 @@
     {:else}<button type="button" id="reset" class="lk-btn ghost wide" onclick={() => ask(true)}>Reset</button>{/if}
   {/if}
   {#if unreadable}<p>{unreadable} saved {unreadable === 1 ? 'thing' : 'things'} on this phone can't be opened. Logging out removes them.</p>{/if}
+  {#if uses.length}<p><a class="back" href="/better-man/share-tools">Show a professional how often you use each tool</a></p>{/if}
   <p><a class="back" href="/better-man/tools">All tools</a></p>
 </main>
 </LookPage>

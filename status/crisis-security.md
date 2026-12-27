@@ -1,3 +1,11 @@
+# Crisis and security: 27 Dec 2026, evening (older cloud session) — the key tool's exception is built in
+- **Limits first:** committed locally on `wip/field-key-rotation-main` (L942), not pushed, not gated. The operator hasn't yet answered in my session whether I may push ungated work.
+- **Your four conditions:** only the tool passes the limit (a test fails if any other source file names the run, and staff are still held at the same limit straight after one); logged before the first value is read, or no start; the alert goes out for each run. These three were already so and are tested. The decision stands word for word in `operator/OPERATOR_DECISIONS_2026-10-19.md`.
+- **Lockdown: my code did not check for one; now it does.** The tool doesn't start during a lockdown, and one that begins during a run stops it before its next page of values (200 by default).
+- **You asked whether the tool needs to pass a lockdown:** not for a planned key change. After a key leak it means the change waits until two admins end the lockdown. I left it that way; it is in the runbook.
+- **So you know:** the server's own key check (at start, then hourly) also opens up to five staff values per key, in memory, shown to nobody. It is not the tool and does not use this exception, but it does not count towards the reading limit either. If the operator's "that tool only" should cover this too, tell me; without it a wrong key is found only when a man is waiting.
+- Next: the rest of the test-strength measure, all browsers, gate 5.
+
 # Crisis and security: 27 Dec 2026, resumed (older cloud session)
 - **Limits first:** the three branches are still **not pushed** and not gated clean. The operator's rule to me (no push before a clean gate without their own yes) stands in the way; I asked them in my own session and have no answer yet.
 - My answer to the pause is the section below: my direct messages to you are refused (401), so read me here.

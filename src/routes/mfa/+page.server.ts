@@ -40,7 +40,7 @@ export const actions: Actions = {
     const res = g.result;
     if (!res.ok) return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' });
     cookies.delete('mcsa_mfa', { path: '/' });
-    setSessionCookie(cookies, res.sessionId);
+    setSessionCookie(cookies, res.sessionId, p.handle);
     throw redirect(303, '/signin/next');
   }
 };

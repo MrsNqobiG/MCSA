@@ -8,6 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readLedger } from '../../tools/ledger.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -15,7 +16,7 @@ const index = JSON.parse(read('docs/extracted/screen-index.json'));
 const logic = read('src/lib/mockup/logic.js');
 const routeIds = new Set([...logic.matchAll(/\[['"]([A-Z]\d+[a-z]?)['"],\s*['"]([a-zA-Z0-9]+)['"],/g)].map((m) => m[2]));
 const tests = fs.readdirSync(path.join(ROOT, 'tests', 'e2e')).map((f) => read('tests/e2e/' + f)).join('\n');
-const ledger = read('BUILD_LEDGER.md');
+const ledger = readLedger(ROOT).entries.map((e) => e.text).join('\n');
 const overlays = new Set(['checkin', 'sticker']);
 
 const rows = [], fails = [];

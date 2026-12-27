@@ -2,6 +2,16 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 000000000000000. Update, 27 Dec 2026, 10:45 UTC (wins over the sections below where they differ)
+**New order of work: finishing screens comes first** (operator, 27 Dec, passed on by the parent session; words in status/operator-answers.md). It lifts "no new features until about 10 PRs are open". Merges, holds, tests, one yes per batch and the section 12 stops are unchanged.
+- **Who:** Screens: first visit, profile, Better Man, messages, shared, Majita last. Full build: its late "Saved on this phone" fix, then professionals, grootman, admin/partners/research. Crisis builder: F310, F306, kept-request-alone, F308, the purge step back; then checks the existing help screens; then builds. Helper 2: the desk banner (L970), then moderators. Helper 1 and the CI builder: tests and batches. The fork `mcsa-supervisor-fresh-fo` polishes the look on `look/polish-majita`, working Majita screens only.
+- **How:** partly built ones that need no clinician, lawyer or content first; one branch per area, no new PRs; new faults interrupt only for safety, privacy or lost data; WhatsApp and USSD last. Screens pushes `gemini/look-base` (S1 to S4 on main) to build on; it is never merged itself.
+- **Start, "works" on main / best claim on any pushed branch / total:** first visit 13/17/49, Majita 48/49/60, Better Man 16/18/58, help 8/16/55, messages 25/26/35, profile 25/35/59, grootman 0/12/54, professionals 4/15/76, moderators 2/7/40, admin 1/13/58, shared 8/22/51, WhatsApp and USSD 0/0/17. All 150/230/612. The builders' own marking, not checked by the supervisor.
+- **Batch 1 is draft PR 162** at `3ef95b2f` (opened with the operator's yes; merging needs its own). WebKit 1,505 and Firefox 1,514 passed; mobile Safari parts 2 and 3 running.
+- **PR 140** (no personal email in the documents) at `3eec1255`: needs its own yes once green. The address stays in the git history.
+- **Small batch 4 also gets** `helper/booking-own-days` `73bc6689` (L967, L968) and `helper/live-banner-test` `59d8f7aa` (L965, L969); both read; Firefox and WebKit runs with helper 1.
+- **L970, Helper 2:** the desk's banner can, rarely, miss a request saved late while another is claimed in the same 5 seconds. The request is in the queue and shows on reload. Main has it too.
+
 ## 00000000000000. Update, 27 Dec 2026, 10:00 UTC (wins over the sections below where they differ)
 **PR 138 (the log-out fix) is MERGED** with the operator's own yes ("Yes, merge 138", 09:55 UTC). Main is `8de74a1e`, same tree as `e303b2a5`, which had 19 of 19 checks green on its first run (7,344 browser tests). **All other merges stay on hold;** one yes per batch. "Read" means the supervisor read the code; results are the builders' own. No real phone was used.
 - **`e303b2a5`** splits every browser into three CI parts (one server counted 484 sign-ups, stop at 480). Every batch carries it.

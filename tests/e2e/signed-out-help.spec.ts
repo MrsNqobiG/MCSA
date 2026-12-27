@@ -168,13 +168,14 @@ test('F300: left on the phone from before, and his session ends with the page op
   await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
   await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const size of ['100%', '200%']) {
-    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `320 px, text ${size}: no sideways scroll`).toBe(true);
+  for (const size of ['1', '2']) { // the app's own text size: 100% and 200% (access-prefs.js)
+    await page.evaluate((s) => { document.documentElement.style.setProperty('--access-text', s); }, size);
+    expect(await page.locator(`${NOTICE} .head p`).evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'the line grows with it').toBe(16 * Number(size));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `320 px, text x${size}: no sideways scroll`).toBe(true);
     for (const name of ['See the help numbers', 'Sign in']) { const b = page.locator(NOTICE).getByRole('button', { name }); await b.scrollIntoViewIfNeeded(); await expect(b, `${name}, text ${size}`).toBeInViewport({ ratio: 0.99 }); }
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept-${size.replace('%', '')}.png` });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept-${size}.png` });
   }
-  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.evaluate(() => { document.documentElement.style.removeProperty('--access-text'); });
   await page.waitForTimeout(4000);
   expect(answers, 'asked once, not over and over').toEqual([401]);
   expect(await kept(page), 'still on the phone').toBe(1);

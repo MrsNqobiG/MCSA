@@ -60,7 +60,7 @@ Ultracode policy (8 Nov): declare MODE A/B/C before SPEC, by files touched; it o
 
 **Not available in the cloud:** `Projects/mcsaworld` (the website source Phase 5's look needs), a real Android phone, `handoff/ACCOUNTS.md`. Ask the operator before Phase 5.
 
-**Stops that still hold:** deployment or paid resources; a dependency not already approved; crisis-number verification; weakening a LOCKED rule; grootman/mentor designs (CLAUDE.md §12). Push only at milestone ends, with `[skip ci]` until the operator confirms the GitHub spending stop. Commit as MrsNqobiG <mmope.nsl15@gmail.com> with no AI co-author lines (operator's standing rule).
+**Stops that still hold:** deployment or paid resources; a dependency not already approved; crisis-number verification; weakening a LOCKED rule; grootman/mentor designs (CLAUDE.md §12). Push only at milestone ends, with `[skip ci]` until the operator confirms the GitHub spending stop. Commit as MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com> with no AI co-author lines (operator's standing rule).
 
 ---
 

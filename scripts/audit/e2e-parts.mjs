@@ -5,7 +5,8 @@
  * `playwright test --list` names, each once. Each part's artifact is a folder ci-<engine>-<part>-of-<parts> holding
  *   expected-tests.json  the engine's FULL list, unsharded, written before the tests start
  *   e2e-report.json      what this part ran (written by Playwright only when the run ends, so a cut-off part has none)
- * FAILS on: an engine with no part, a missing or repeated part, parts that disagree on how many there are, a part with no
+ *   e2e-speed-report.json  only in the part that has the speed test, which runs first and by itself (L890)
+ * FAILS on: a speed test that did not run by itself (L890), an engine with no part, a missing or repeated part, parts that disagree on how many there are, a part with no
  * list or no report, a part that ran nothing, a test in no part, a test in two parts, a test nobody listed.
  * It counts what ran, not what passed: a failed or skipped test is e2e-skips' job, inside each part.
  * Usage: node scripts/audit/e2e-parts.mjs <folder of artifacts>. Exit 0 = PASS, 1 = FAIL.
@@ -14,6 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const ENGINES = ['chromium', 'firefox', 'webkit', 'mobile-chrome', 'mobile-safari'];
+/** L890: how fast the way to the help numbers answers a tap. Only Chromium can slow the processor down for it. */
+export const SPEED = { engine: 'chromium', file: 'interaction-latency.spec.ts', report: 'e2e-speed-report.json' };
 
 /** @typedef {{ specs?: { id: string, file: string, title: string, tests?: { projectName: string }[] }[], suites?: Suite[] }} Suite */
 
@@ -56,12 +59,15 @@ export function checkParts(dir) {
     let expected = null;
     /** @type {Map<string, string>} */
     const ran = new Map();
+    let speed = 0;
     for (const p of parts) {
       /** @param {string} file */
       const read = (file) => {
         try { return testsIn(path.join(dir, p.name, file), engine); } catch { fails.push(`${engine}: part ${p.part} has no readable ${file}`); return null; }
       };
       const list = read('expected-tests.json'), mine = read('e2e-report.json');
+      const alone = fs.existsSync(path.join(dir, p.name, SPEED.report)) ? read(SPEED.report) : null;
+      for (const [id, name] of alone ?? []) { if (mine?.has(id)) fails.push(`${engine}: ran twice in part ${p.part}: ${name}`); mine?.set(id, name); if (name.startsWith(`${SPEED.file} › `)) speed++; }
       if (list) {
         if (!list.size) fails.push(`${engine}: part ${p.part}'s full list is empty`);
         const known = expected;
@@ -79,6 +85,7 @@ export function checkParts(dir) {
     const left = [...(expected ?? [])].filter(([id]) => !ran.has(id)).map(([, name]) => name);
     const full = expected;
     const extra = full ? [...ran].filter(([id]) => !full.has(id)).map(([, name]) => name) : [];
+    if (engine === SPEED.engine && !speed) fails.push(`${engine}: the speed test on the way to the help numbers (${SPEED.file}) did not run by itself`);
     if (left.length) fails.push(`${engine}: ${left.length} listed test(s) ran in no part: ${some(left)}`);
     if (extra.length) fails.push(`${engine}: ${extra.length} test(s) ran that the full list does not name: ${some(extra)}`);
     if (fails.length === before) lines.push(`${engine}: ${ran.size} of ${full?.size} tests in ${of} part(s)`);

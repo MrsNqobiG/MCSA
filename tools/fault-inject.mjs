@@ -97,6 +97,8 @@ const run = async (name, expect, inject, restore, metrics) => {
   clock += 3 * HOUR;
 };
 
+await run('an encryption key that stored words need is missing', 'field_keys', async () => {}, null, { fieldKeys: { missing: 1, wrong: 0, oldFormat: 0 } });
+
 await run('empty roster', 'roster_empty',
   () => db.operational.query('UPDATE operational.on_call SET active = false'),
   () => db.operational.query('UPDATE operational.on_call SET active = true'));

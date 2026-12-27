@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isPendingExpert } from '$lib/server/authz';
 import { completeSignIn, hasTotp, openPending } from '$lib/server/mfa';
+import { NotReadable } from '$lib/server/crypto';
 import { hasPasskey } from '$lib/server/passkeys';
 import { setSessionCookie } from '$lib/server/http';
 import { overLimit, guardedAttempt } from '$lib/server/ratelimit';
@@ -35,7 +36,8 @@ export const actions: Actions = {
     const code = String(form.get('code') ?? '').trim().slice(0, 12);
     if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code from your authenticator app.' });
     // L105: the try is reserved BEFORE the code is checked (refunded on success), so a burst cannot get past six
-    const g = await guardedAttempt(`mfa:${p.accountId}`, 6, 5 * 60 * 1000, () => completeSignIn(p.accountId, code));
+    const g = await guardedAttempt(`mfa:${p.accountId}`, 6, 5 * 60 * 1000, () => completeSignIn(p.accountId, code)).catch((e) => { if (e instanceof NotReadable) return null; throw e; });
+    if (!g) return fail(503, { message: 'We could not check your code. The fault is on our side, not yours, and it is recorded. If you added a passkey, use that. If not, tell an admin now, and call another on-call professional if you are on duty.' }); // ⟦COPY-UNREVIEWED⟧
     if (g.limited) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
     const res = g.result;
     if (!res.ok) return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' });

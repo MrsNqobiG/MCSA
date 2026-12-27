@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from './db';
-import { open, seal } from './crypto';
+import { canOpen, open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { beforeDecrypt } from './decrypt-guard';
@@ -131,7 +131,7 @@ export async function pendingExperts() {
  * stops it), refused during a lockdown (no break-glass: this is not the care path). Only verification staff, only an
  * expert waiting for review.
  */
-export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
+export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' | 'unreadable' }> {
   if (staff.role !== 'moderator' && staff.role !== 'admin') return { ok: false, reason: 'forbidden' };
   const reason = (why ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
@@ -140,6 +140,7 @@ export async function revealRegistration(staff: { accountId: string; role: strin
     `SELECT p.account_id, p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
+  if (!canOpen('expert.registration', row.account_id, row.registration_number_enc)) { await auditEvent(staff.accountId, 'registration.not_opened', { accountId, reason: reason.slice(0, 200) }); return { ok: false, reason: 'unreadable' }; }
   const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
   if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
   return { ok: true, registration: open('expert.registration', row.account_id, row.registration_number_enc) };

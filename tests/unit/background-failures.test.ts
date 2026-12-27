@@ -18,7 +18,7 @@ describe('background_failures (LF2)', () => {
       metrics: metrics({ sweep_failed: 2, deletion_sweep_failed: 1, audit_drain_failed: 0, ensure_rooms_failed: 0, audit_write_failed: 0 }) });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'background_failures', class: 'investigative', severity: 'review' });
-    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, valuesNotReadable: 0, fieldKeysMissing: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
+    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, valuesNotReadable: 0, fieldKeyChecksFailed: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
     expect(Object.values(alerts[0].summary).every((v) => typeof v === 'number')).toBe(true);
   });
 
@@ -28,7 +28,7 @@ describe('background_failures (LF2)', () => {
     expect((alerts[0].summary as Record<string, number>).decryptGuardBlind).toBe(50);
   });
 
-  it.each([['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['field_unreadable', 'valuesNotReadable'], ['field_key_missing', 'fieldKeysMissing']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
+  it.each([['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['field_unreadable', 'valuesNotReadable'], ['field_key_check_failed', 'fieldKeyChecksFailed']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
     const alerts = await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ [counter]: 50 }) });
     expect(Object.entries(alerts[0].summary).filter(([, n]) => n !== 0)).toEqual([[name, 50]]);
   });

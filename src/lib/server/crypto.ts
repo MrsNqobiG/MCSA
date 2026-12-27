@@ -72,6 +72,8 @@ function keyRing(): { active: number; keys: Map<number, Buffer> } {
 
 /** The key ids this server can read under. */
 export const keyIds = (): number[] => [...keyRing().keys.keys()];
+/** Can values from before L942 (v1) be read here at all? */
+export const readsOldFormat = (): boolean => env().ALLOW_LEGACY_FIELD_FORMAT !== 'false' && !!env().CLINICAL_FIELD_KEY;
 
 function checkBinding(purpose: FieldPurpose, rowRef: string) {
   if (!FIELD_PURPOSES.includes(purpose)) throw new Error('unknown field purpose');
@@ -93,9 +95,14 @@ export function seal(purpose: FieldPurpose, rowRef: string, plaintext: string): 
   return Buffer.concat([MAGIC, Buffer.from([active]), iv, cipher.getAuthTag(), ct]);
 }
 
+/** A sign-in token lives ten minutes, so only the key in use now may open one: an old key kept for stored words can't make a token. */
+const ACTIVE_ONLY: FieldPurpose = 'auth.mfa_pending';
+
 function openV2(purpose: FieldPurpose, rowRef: string, blob: Buffer): string | null {
   if (blob.length < V2_BODY + TAG_BYTES || !blob.subarray(0, MAGIC.length).equals(MAGIC)) return null;
-  const master = keyRing().keys.get(blob[MAGIC.length]);
+  const { active, keys } = keyRing(), id = blob[MAGIC.length];
+  if (purpose === ACTIVE_ONLY && id !== active) return null;
+  const master = keys.get(id);
   if (!master) return null;
   try {
     const decipher = createDecipheriv('aes-256-gcm', subkey(master, purpose), blob.subarray(MAGIC.length + 1, V2_BODY), { authTagLength: TAG_BYTES }); // L367 (semgrep gcm-no-tag-length): Node refuses any other tag length itself
@@ -119,7 +126,7 @@ export function isCurrent(purpose: FieldPurpose, rowRef: string, blob: Buffer): 
 /** Tries MCS2, then v1 (a v1 value can start with "MCS2" by chance; GCM makes a wrong parse fail safely). */
 export function open(purpose: FieldPurpose, rowRef: string, blob: Buffer): string {
   checkBinding(purpose, rowRef);
-  if (!Buffer.isBuffer(blob)) throw new Error('field could not be opened');
+  if (!Buffer.isBuffer(blob)) throw new NotReadable();
   const v2 = openV2(purpose, rowRef, blob);
   if (v2 !== null) return v2;
   if (env().ALLOW_LEGACY_FIELD_FORMAT !== 'false' && !V2_ONLY.has(purpose)) {
@@ -129,14 +136,27 @@ export function open(purpose: FieldPurpose, rowRef: string, blob: Buffer): strin
       // falls through to the one failure below, which names no text, row or key
     }
   }
-  throw new Error('field could not be opened');
+  throw new NotReadable();
 }
 
-export const NOT_READABLE = '(This could not be opened. The words are still stored.)'; // ⟦COPY-UNREVIEWED⟧
-/** For a list of a man's own words: one value that does not open never hides the rest. Counted, so the monitor shows it. */
+/** Says nothing about the value: not its text, its row or its key. */
+export class NotReadable extends Error {
+  constructor() { super('field could not be opened'); }
+}
+export const NOT_READABLE = '(This could not be opened. The fault is on our side.)'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ (it stands in the care thread too)
+/** Wherever stored words are shown: one value that does not open never hides the rest. Counted, so the monitor shows it. */
 export function openOrSay(purpose: FieldPurpose, rowRef: string, blob: Buffer): string {
   try { return open(purpose, rowRef, blob); } catch { recordFailOpen('field_unreadable'); return NOT_READABLE; }
 }
+/** Will it open? Never gives the text. A "no" is counted for the monitor. */
+export function canOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
+  try { open(purpose, rowRef, blob); return true; } catch { recordFailOpen('field_unreadable'); return false; }
+}
+/** Before a person answers, agrees to or pays out on somebody's words: they must be words he could read. Throws NotReadable, counted. */
+export function mustOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): void {
+  if (!canOpen(purpose, rowRef, blob)) throw new NotReadable();
+}
+export const NOT_READ = 'These words cannot be opened. The fault is on our side, and it is recorded. Nothing was changed.'; // ⟦COPY-UNREVIEWED⟧
 
 function key(): Buffer {
   const k = env().CLINICAL_FIELD_KEY;

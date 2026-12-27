@@ -109,6 +109,26 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect(t).not.toContain(e.accountId);
     expect(mfa.openPending<{ accountId: string; exp: number }>('sign-in', t)?.accountId).toBe(e.accountId);
     expect(mfa.openPending('sign-in', 'not-a-token')).toBeNull();
+    holdClock(mfa.openPending<{ accountId: string; exp: number }>('sign-in', t)!.exp);
+    expect(mfa.openPending('sign-in', t), 'its last moment').not.toBeNull();
+    holdClock(Date.now() + 1);
+    expect(mfa.openPending('sign-in', t), 'and past it: the passphrase again').toBeNull();
+  });
+
+  it('L942: his second factor can\'t be opened: he is told it is our fault, no try is used up, and it is on record', async () => {
+    const e = await verifiedExpert(), { secret } = mfa.beginEnrolment(e.handle);
+    expect((await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }))).ok).toBe(true);
+    await owner.query(`UPDATE operational.accounts SET mfa_totp_enc = $2 WHERE id = $1`, [e.accountId, randomBytes(60)]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { actions } = await import('../../src/routes/mfa/+page.server'), body = new FormData(); body.set('code', '123456');
+    const token = mfa.sealPending('sign-in', { accountId: e.accountId, handle: e.handle });
+    for (let i = 0; i < 8; i++) { // more than the six wrong codes he is allowed
+      const r = await (actions.default as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/mfa', { method: 'POST', body }), cookies: { get: () => token, set: () => {}, delete: () => {} } });
+      expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('The fault is on our side, not yours')]);
+    }
+    vi.restoreAllMocks();
+    const ev = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rows;
+    expect(ev).toEqual(Array(8).fill({ meta: { phase: 'unreadable' } }));
   });
 
   it('a used code stays refused in the next step, where a slightly late code would still be taken; the next code opens one session', async () => {

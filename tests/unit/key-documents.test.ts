@@ -13,6 +13,12 @@ describe('what the documents say about changing the encryption key is true', () 
   it('the security map and the summary do not call the new format unused', () => {
     for (const p of ['docs/standards/asvs-5.0-map.md', 'docs/submission/TECHNICAL_SUMMARY.md']) expect(read(p)).not.toMatch(/no call site uses it|does not record which key|rotation is not built/i);
   });
+  it('no document claims more than is true: which values are tied to their row, and what a check of the keys can see', () => {
+    expect(read('docs/standards/asvs-5.0-map.md')).not.toMatch(/no purpose binding|carry no type or purpose/i);
+    expect(read('docs/submission/TECHNICAL_SUMMARY.md')).toMatch(/Values written by earlier versions get both only when a tool re-seals them/);
+    expect(read(RUNBOOK)).toMatch(/It can't see a wrong key when no staff/);
+    expect(read('docs/runbooks/breach.md')).toContain('field.reseal_started');
+  });
   it('the deploy guide says how far back a rollback may go', () => expect(read('docs/DEPLOY.md')).toMatch(/do not roll back to a version from before the sealed field format/));
   it('the runbook names every setting and option that exists, keeps retired keys for old backups, and adds a key everywhere before using it', () => {
     const book = read(RUNBOOK), tool = read('tools/rekey-fields.mjs');

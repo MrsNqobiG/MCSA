@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { open, seal } from './crypto';
+import { canOpen, open, seal } from './crypto';
 
 /**
  * SG4 — the SMS step's carrier (WinSMS), built and SWITCHED OFF (operator, 23 Dec 2026: nothing paid). It runs only with
@@ -15,7 +15,7 @@ const Reply = z.object({ recipients: z.array(z.object({ accepted: z.literal(true
 export async function smsTo(accountId: string, text: string): Promise<boolean> {
   if (!smsOn()) return false;
   const { rows } = await getPool('operational').query(`SELECT phone_enc FROM operational.staff_alert_phones WHERE account_id = $1`, [accountId]);
-  if (!rows.length) return false;
+  if (!rows.length || !canOpen('staff.alert.phone', accountId.toLowerCase(), rows[0].phone_enc)) return false;
   const res = await fetch(cfg.smsUrl, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(cfg.sendTimeoutMs),
     headers: { 'content-type': 'application/json', AUTHORIZATION: process.env.WINSMS_API_KEY! },

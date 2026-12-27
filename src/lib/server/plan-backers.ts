@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/plans.v0.json';
 import { auditEvent } from './audit';
 import { getPool } from './db';
-import { open, seal } from './crypto';
+import { mustOpen, openOrSay, seal } from './crypto';
 import { lines, notify } from './notifications';
 import { notBlocked } from './post-access';
 
@@ -80,8 +80,8 @@ export async function myBackers(ownerId: string): Promise<Backing[]> {
     `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
   return rows.map((r) => ({
-    shareId: r.id, ref: r.plan_ref, title: open('plan.backer.title', r.id, r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
-    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null
+    shareId: r.id, ref: r.plan_ref, title: openOrSay('plan.backer.title', r.id, r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
+    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? openOrSay('plan.backer.tweak', r.id, r.tweak_enc) : null
   }));
 }
 
@@ -94,7 +94,7 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
 }
 
 export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
-const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: open('plan.backer.title', r.id, r.title_enc), step: open('plan.backer.step', r.id, r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null });
+const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: openOrSay('plan.backer.title', r.id, r.title_enc), step: openOrSay('plan.backer.step', r.id, r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? openOrSay('plan.backer.tweak', r.id, r.tweak_enc) : null });
 const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {
@@ -115,7 +115,12 @@ export type Answer = { as: 'cosigned' } | { as: 'declined' } | { as: 'tweak'; li
 export async function answerAsk(backerId: string, id: string, a: Answer): Promise<{ ok: true } | { ok: false; reason: 'empty' | 'not_found' | 'answered' }> {
   const line = a.as === 'tweak' ? a.line.replace(/\s+/g, ' ').trim() : null;
   if (line === '') return { ok: false, reason: 'empty' };
-  if (!(await openAsk(backerId, id))) return { ok: false, reason: 'not_found' };
+  const ask = (await getPool('operational').query(`${FOR_ME} AND p.id = $2`, [backerId, UUID.test(id) ? id : null])).rows[0];
+  if (!ask) return { ok: false, reason: 'not_found' };
+  if (a.as !== 'declined') { // he may always pass; he never backs, or suggests on, words he could not read
+    mustOpen('plan.backer.title', ask.id, ask.title_enc);
+    mustOpen('plan.backer.step', ask.id, ask.step_enc);
+  }
   const r = await getPool('operational').query(
     `UPDATE operational.plan_backers p SET answer = $3, answered_at = now(), seen_at = coalesce(seen_at, now()), tweak_enc = coalesce($4, tweak_enc)
       WHERE p.id = $2 AND p.backer_id = $1 AND (p.answer IS NULL OR (p.answer = 'tweak' AND $3 <> 'tweak')) RETURNING owner_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`,
@@ -133,7 +138,7 @@ export async function backersExport(accountId: string) {
     `SELECT p.*, a.handle, (p.owner_id = $1) AS mine FROM operational.plan_backers p JOIN operational.accounts a ON a.id = CASE WHEN p.owner_id = $1 THEN p.backer_id ELSE p.owner_id END
       WHERE $1 IN (p.owner_id, p.backer_id) ORDER BY p.captured_at`, [accountId]);
   return rows.map((r) => ({
-    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? open('plan.backer.tweak', r.id, r.tweak_enc) : null,
-    ...(r.mine ? { title: open('plan.backer.title', r.id, r.title_enc), step: open('plan.backer.step', r.id, r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
+    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? openOrSay('plan.backer.tweak', r.id, r.tweak_enc) : null,
+    ...(r.mine ? { title: openOrSay('plan.backer.title', r.id, r.title_enc), step: openOrSay('plan.backer.step', r.id, r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
   }));
 }

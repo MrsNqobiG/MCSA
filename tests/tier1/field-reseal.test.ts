@@ -20,8 +20,8 @@ const keyIdOf = (b: Buffer) => (b.subarray(0, 4).equals(MCS2) ? b[4] : null);
 const SECOND_KEY = '5e'.repeat(32); // synthetic
 
 /** These tests re-seal the WHOLE database, once under a key that is public in this file. Only ever a test database on this machine. */
-const { hostname, pathname } = new URL(process.env.PG_URL_CLINICAL ?? 'postgres://localhost/none_test');
-const TEST_DB = ['localhost', '127.0.0.1'].includes(hostname) && (/_test(_|$)/.test(pathname) || process.env.CI === 'true');
+const isTest = (url = '') => { const u = new URL(url); return ['localhost', '127.0.0.1'].includes(u.hostname) && (/_test(_|$)/.test(u.pathname) || (process.env.GITHUB_ACTIONS === 'true' && u.pathname === '/mcsa')); };
+const TEST_DB = HAVE_DB && [process.env.PG_URL_OPERATIONAL, process.env.PG_URL_CLINICAL, process.env.PG_URL_AUDIT].every(isTest); // every store: one wrong login is enough
 if (HAVE_DB && !TEST_DB) throw new Error('field-reseal: not a test database (its name must hold "_test"); nothing was run');
 const why = { reason: 'synthetic test', by: 'test' };
 
@@ -143,7 +143,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const careRow = async () => (await cl.query(`SELECT body_enc FROM clinical.care_messages WHERE id = $1`, [care])).rows[0].body_enc as Buffer;
     try {
       const { tool, c } = await withSettings(ring('2'));
-      expect(await tool.missingKeys(), 'both keys are held').toEqual([]);
+      expect((await tool.keyProblems()).missing, 'both keys are held').toEqual([]);
       const counts = await tool.resealAll({ ...why, apply: true });
       expect(counts['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1);
       for (const [name, b] of Object.entries(await rows.raw())) expect(keyIdOf(b), `${name}: under key 2`).toBe(2);
@@ -151,7 +151,11 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect([keyIdOf(await careRow()), c.open('care.message.content', care, await careRow())]).toEqual([2, 'SYNTH care words']);
       const under2 = (await rows.raw()).ticket;
       settingsBack();
-      expect(await (await import('../../src/lib/server/field-reseal')).missingKeys(), 'a server without key 2 knows it: nobody could read these words').toEqual([2]);
+      expect((await (await import('../../src/lib/server/field-reseal')).keyProblems()).missing, 'a server without key 2 knows it: nobody could read these words').toEqual([2]);
+      // key 2 is there, but it is the wrong one: the id alone would look right
+      expect(await (await withSettings({ ...ring('1'), FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},2:${'7a'.repeat(32)}` })).tool.keyProblems()).toMatchObject({ missing: [], wrong: expect.arrayContaining([2]), oldFormat: false });
+      expect((await (await withSettings(ring('1'))).tool.keyProblems()).wrong, 'the right one: nothing to say about it').not.toContain(2);
+      settingsBack();
       expect(() => crypto.open('crisis.ticket.content', rows.ticket, under2), 'the old ring (key 1 only) cannot open it: it really moved').toThrow('field could not be opened');
       expect(Object.values(await tool.resealAll(why)).every((x) => x.stale === x.kept), 'nothing left under key 1 but expert questions, which the database never lets change').toBe(true);
     } finally {
@@ -299,6 +303,52 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
   });
 
+  it('the work is done but its last audit line fails: the caller hears that it finished, with the counts, never that nothing changed', async () => {
+    const rows = await oldRows();
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('audit'), real = pool.query.bind(pool) as (...a: unknown[]) => Promise<unknown>;
+    const spy = vi.spyOn(pool, 'query').mockImplementation(((q: string, v: unknown[]) => (v?.[0] === 'field.reseal' ? Promise.reject(Object.assign(new Error('down'), { code: '57P01' })) : real(q, v))) as never);
+    try {
+      const e = await (await import('../../src/lib/server/field-reseal')).resealAll({ ...why, apply: true }).then(() => null, (x) => x as { code: string; finished: boolean; counts: Record<string, { resealed: number }> });
+      expect([e?.code, e?.finished]).toEqual(['57P01', true]);
+      expect(e?.counts['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1);
+    } finally { spy.mockRestore(); }
+    expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
+  }, 60_000);
+
+  it('crisis path during a run: older requests are claimed and read, a new one is raised, and a run after it reads the same', async () => {
+    const triage = await import('../../src/lib/server/triage'), man = await join(), expert = await join('expert');
+    await op.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [expert]);
+    const old = [] as string[];
+    for (const n of [1, 2]) old.push((await triage.raiseTicket({ raisedBy: await join(), source: 'help', hint: 'not_safe', text: `SYNTH waiting ${n}` })).ticketId);
+    for (const [i, t] of old.entries()) await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [t, v1(`SYNTH waiting ${i + 1}`)]);
+    const { actions } = await import('../../src/routes/expert/+page.server');
+    const view = async (id: string) => { const f = new FormData(); f.set('ticketId', id); f.set('why', 'synthetic'); return ((await (actions.view as unknown as (e: unknown) => Promise<{ content: string }>)({ locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } }, request: new Request('http://x/expert', { method: 'POST', body: f }) })).content); };
+    let raised = '';
+    const during: unknown[] = [], last = await lastAudit();
+    try {
+      await reseal.resealAll({ ...why, apply: true, beforeWrite: async (purpose, ref) => {
+        if (purpose !== 'crisis.ticket.content' || !old.includes(ref) || raised) return;
+        for (const t of old) during.push(await triage.claimTicket(t, expert), await view(t)); // the one being moved now, and one still old or already moved
+        raised = (await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe', text: 'SYNTH new' })).ticketId;
+      } });
+      expect(during).toEqual([true, 'SYNTH waiting 1', true, 'SYNTH waiting 2']);
+      expect(await triage.claimTicket(raised, expert)).toBe(true);
+      expect([await view(old[0]), await view(old[1]), await view(raised)]).toEqual(['SYNTH waiting 1', 'SYNTH waiting 2', 'SYNTH new']);
+      for (const t of [...old, raised]) expect(keyIdOf((await cl.query(`SELECT content_enc AS b FROM clinical.crisis_tickets WHERE id = $1`, [t])).rows[0].b)).toBe(1);
+      const reads = (await au.query(`SELECT actor FROM audit.log WHERE id > $1 AND event_type LIKE '%.decrypt' AND meta::text LIKE ANY($2)`, [last, [...old, raised].map((t) => `%${t}%`)])).rows;
+      expect(reads.map((r) => r.actor), 'only his own reads are reads: a run is on record as a run').toEqual(Array(5).fill(expert));
+    } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [[...old, raised].filter(Boolean)]); }
+  }, 60_000);
+
+  it('values from before L942 while the old format is switched off: the server knows it can not read them', async () => {
+    await oldRows();
+    try {
+      const p = await (await withSettings({ ...ring('1'), ALLOW_LEGACY_FIELD_FORMAT: 'false' })).tool.keyProblems();
+      expect([p.missing, p.oldFormat]).toEqual([[], true]);
+      expect((await reseal.keyProblems()).oldFormat, 'switched on: it can').toBe(false);
+    } finally { settingsBack(); await reseal.resealAll({ ...why, apply: true }); }
+  }, 60_000);
+
   it('a run always raises the bulk-decryption alert, and never counts towards the lockdown', async () => {
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     const cfg = (await import('../../config/monitor.v0.json')).default;
@@ -307,19 +357,25 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       await reseal.resealAll(why);
       const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['decrypt_volume'] } as never);
       expect(Number((alerts[0]?.summary as { keyRotationRuns?: number }).keyRotationRuns)).toBeGreaterThanOrEqual(1);
+      const again = async () => runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['decrypt_volume'] } as never);
+      expect((await again()).filter((a: { summary: object }) => 'keyRotationRuns' in a.summary), 'the same run is not alerted again at the next tick').toEqual([]);
+      await reseal.resealAll(why);
+      expect((await again())[0]?.summary, 'a new run is').toMatchObject({ keyRotationRuns: 1 });
     } finally { await mon.end(); }
     expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
   });
 
   it('what the counts allow, in words and as an exit code', () => {
-    const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, ...o } }) as never;
-    const says = (o: object, applied: boolean) => { const v = reseal.verdict(c(o), applied); return [v.code, v.line]; };
+    const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0, ...o } }) as never;
+    const says = (o: object, applied: boolean, oldRead?: boolean) => { const v = reseal.verdict(c(o), applied, oldRead); return [v.code, v.line]; };
     for (const applied of [true, false]) {
       expect(says({}, applied)).toEqual([0, expect.stringContaining('Nothing is left in this database')]);
       expect(says({ stale: 2, kept: 2 }, applied)).toEqual([2, expect.stringMatching(/2 can not .*must stay in FIELD_KEYS\. Running again changes nothing/)]);
       expect(says({ stale: 3, kept: 1, unreadable: 1, changedMeanwhile: 1 }, applied)).toEqual([2, expect.stringMatching(/^1 did not open.*Do not retire a key\.$/)]);
     }
     expect(says({ stale: 3, kept: 1 }, false)).toEqual([2, expect.stringMatching(/^2 can still be moved: run with --apply\. Do not retire/)]);
+    for (const [o, code] of [[{}, 0], [{ stale: 2, kept: 2 }, 2]] as const) expect([String(says(o, true)[1]).includes('ALLOW_LEGACY'), says(o, true, true)], 'the next step, while old values can still be read').toEqual([false, [code, expect.stringContaining('Next: set ALLOW_LEGACY_FIELD_FORMAT=false')]]);
+    expect(says({ unreadable: 3, damaged: 2 }, true, true)).toEqual([2, expect.stringMatching(/^3 did not open, 2 of them under a key this server holds.*Do not retire a key\.$/)]);
     expect(says({ stale: 3, resealed: 3 }, true)[0], 'all moved').toBe(0);
     expect(says({ stale: 3, resealed: 2, changedMeanwhile: 1 }, true)).toEqual([2, expect.stringMatching(/^1 can still be moved/)]);
   });

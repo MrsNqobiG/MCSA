@@ -91,6 +91,17 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(sealed + records).not.toContain(m.handle);
   });
 
+  it('L942: a question that can\'t be opened: he is told, may not answer it, and the man is not shown a read', async () => {
+    const m = await man(), p = await pro(), q = await asked(m, p);
+    const lost = randomUUID();
+    await cl.query(`UPDATE clinical.expert_questions SET question_enc = NULL, withdrawn_at = now() WHERE id = $1`, [q]);
+    await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', $4)`, [lost, m.id, p.id, randomBytes(60)]);
+    expect(await ask.openQuestion({ id: lost, expertId: p.id })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await ask.answerQuestion({ id: lost, expertId: p.id, text: 'synthetic' })).toEqual({ ok: false, reason: 'unreadable' });
+    expect((await row(lost)).answer_enc).toBeNull();
+    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type LIKE 'question.%'`, [p.id])).rows).toEqual([{ event_type: 'question.not_opened', meta: { questionId: lost } }]);
+  });
+
   it('no yes, no question: nothing is stored; with his yes it is recorded once, with the words he saw', async () => {
     const m = await man(), p = await pro(), p2 = await pro('Psychologist');
     expect(await send(m, p, { consented: false })).toEqual({ ok: false, reason: 'consent' });

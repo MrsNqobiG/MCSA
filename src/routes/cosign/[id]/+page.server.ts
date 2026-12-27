@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { NOT_READ, NotReadable } from '$lib/server/crypto';
 import type { Actions, PageServerLoad } from './$types';
 import { answerAsk, openAsk, type Answer } from '$lib/server/plan-backers';
 import { limited } from '$lib/server/ratelimit';
@@ -22,7 +23,7 @@ async function answer(locals: App.Locals, id: string, a: Answer, said: string) {
     const r = await answerAsk(locals.session.accountId, id, a);
     if (r.ok) return { bad: false, line: '', message: said };
     return fail(r.reason === 'not_found' ? 404 : 409, { bad: true, line, message: r.reason === 'not_found' ? 'This request is not here any more.' : 'You have already answered this one.' });
-  } catch { return fail(503, { bad: true, line, message: 'MCSA could not save that. Try again.' }); }
+  } catch (e) { return e instanceof NotReadable ? fail(409, { bad: true, line, message: NOT_READ }) : fail(503, { bad: true, line, message: 'MCSA could not save that. Try again.' }); }
 }
 
 export const actions: Actions = {

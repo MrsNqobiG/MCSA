@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { NOT_READ, NotReadable } from '$lib/server/crypto';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { decideFund, enterMoney, fundDesk } from '$lib/server/brothers-fund';
@@ -39,6 +40,6 @@ export const actions: Actions = {
       const r = await decideFund(me.accountId, p.data.id, p.data);
       if (r.ok) return { bad: false, message: 'Saved.' };
       return fail(409, { ...kept, message: { not_enough: 'The fund does not have that much. Nothing changed.', needs_words: 'Write a reason he can read. Nothing changed.', not_found: 'This one was already decided, or he took it back.' }[r.reason] });
-    } catch { return fail(503, { ...kept, message: DOWN }); }
+    } catch (e) { return e instanceof NotReadable ? fail(409, { ...kept, message: NOT_READ }) : fail(503, { ...kept, message: DOWN }); }
   }
 };

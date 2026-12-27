@@ -1,5 +1,6 @@
 import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { NOT_READ, NotReadable } from '$lib/server/crypto';
 import type { Actions, PageServerLoad } from './$types';
 import { menteeShares, coSign, suggestTweak } from '$lib/server/grootman';
 
@@ -24,11 +25,14 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 
 const Tweak = z.object({ line: z.string().trim().min(1).max(300) });
 
+const notReadable = (e: unknown) => { if (e instanceof NotReadable) return null; throw e; };
+
 export const actions: Actions = {
   cosign: async ({ locals, params }) => {
     if (!locals.session) throw redirect(303, '/signin');
     if (!UUID.test(params.shareId)) return fail(400, { message: 'That Plan is no longer there.' });
-    const ok = await coSign(locals.session.accountId, params.shareId);
+    const ok = await coSign(locals.session.accountId, params.shareId).catch(notReadable);
+    if (ok === null) return fail(409, { message: NOT_READ });
     return ok ? { message: 'Co-signed. He will see it.' } : fail(400, { message: "That Plan was already co-signed, or it is not one of your men's." });
   },
   tweak: async ({ locals, params, request }) => {
@@ -36,7 +40,8 @@ export const actions: Actions = {
     if (!UUID.test(params.shareId)) return fail(400, { message: 'That Plan is no longer there.' });
     const parsed = Tweak.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Write one line to suggest, under 300 characters.' });
-    const ok = await suggestTweak(locals.session.accountId, params.shareId, parsed.data.line);
+    const ok = await suggestTweak(locals.session.accountId, params.shareId, parsed.data.line).catch(notReadable);
+    if (ok === null) return fail(409, { message: NOT_READ });
     return ok ? { message: 'Your suggestion is saved. He decides.' } : fail(400, { message: "That Plan is not one of your men's." });
   }
 };

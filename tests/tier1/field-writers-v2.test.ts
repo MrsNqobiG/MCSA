@@ -76,6 +76,7 @@ describe.skipIf(!HAVE_DB)('every field writer seals bound to its column and row 
     expect(mfa.openPending('sign-in', v1), 'a v1 token: asked for the passphrase again').toBeNull();
     const asTicket = crypto.seal('crisis.ticket.content', 'mfa-pending', JSON.stringify({ accountId: 'x', exp: Date.now() + 60_000 })).toString('base64url');
     expect(mfa.openPending('sign-in', asTicket), 'a value sealed for another column').toBeNull();
+    expect(JSON.parse(crypto.open('auth.mfa_pending', 'mfa-pending:sign-in', Buffer.from(token, 'base64url'))).accountId, 'bound to its kind').toBe('synthetic-account');
   });
 
   it('a shared goal\'s title, step and his grootman\'s tweak: sealed to the share, each to its own column', async () => {

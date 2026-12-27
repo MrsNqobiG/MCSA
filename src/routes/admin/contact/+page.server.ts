@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { NOT_READ, NotReadable } from '$lib/server/crypto';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { answerNote, contactDesk } from '$lib/server/contact';
@@ -22,6 +23,6 @@ export const actions: Actions = {
     if (!p.success) return fail(400, { ...kept, message: 'Write an answer first. Nothing was sent.' });
     try {
       return (await answerNote(me.accountId, p.data.id, p.data.answer)) ? { bad: false, message: 'Sent. He sees it in the app.' } : fail(409, { ...kept, message: 'Somebody has answered this one already, or he deleted it. Nothing was sent.' });
-    } catch { return fail(503, { ...kept, message: 'MCSA could not save that. Your words are still here. Try again.' }); }
+    } catch (e) { return e instanceof NotReadable ? fail(409, { ...kept, message: NOT_READ }) : fail(503, { ...kept, message: 'MCSA could not save that. Your words are still here. Try again.' }); }
   }
 };

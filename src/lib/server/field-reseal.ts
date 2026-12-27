@@ -1,5 +1,5 @@
 import { getPool } from './db';
-import { isCurrent, keyIds, open, seal, type FieldPurpose } from './crypto';
+import { isCurrent, keyIds, open, readsOldFormat, seal, type FieldPurpose } from './crypto';
 import { sealMood } from './mood-cipher';
 
 /**
@@ -61,6 +61,7 @@ export interface ResealCounts {
   kept: number; // not current, and the database refuses any change to it: still needs its old key
   changedMeanwhile: number; // changed by the app between the read and the write: left as the app left it
   unreadable: number; // did not open (or would not fit its column's form): left untouched
+  damaged: number; // of those, the ones that name a key this server holds: no other key will open them
 }
 
 export interface ResealOptions {
@@ -75,7 +76,7 @@ export interface ResealOptions {
 }
 export type AllCounts = Record<FieldPurpose, ResealCounts>;
 
-const zero = (): ResealCounts => ({ current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0 });
+const zero = (): ResealCounts => ({ current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0 });
 
 /** The value sealed anew: a mood is padded to its one width (L303), which an old v1 mood never was. */
 function sealAgain(purpose: FieldPurpose, rowRef: string, text: string): Buffer {
@@ -101,6 +102,7 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
         fresh = sealAgain(c.purpose, ref, open(c.purpose, ref, row.v));
       } catch {
         counts.unreadable++; // never logged: not the value, not the row
+        if (row.v.length >= 33 && row.v.subarray(0, 4).toString('latin1') === 'MCS2' && keyIds().includes(row.v[4])) counts.damaged++;
         continue;
       }
       counts.stale++;
@@ -136,7 +138,9 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
       await audit('field.reseal_stopped', { mode, counts }).catch(() => {}); // what was done stays done: say how far it came
       throw Object.assign(refuse(String((e as { code?: string }).code ?? 'FAILED')), { counts });
     }
-    await audit('field.reseal', { mode, counts });
+    try { await audit('field.reseal', { mode, counts }); } catch (e) {
+      throw Object.assign(refuse(String((e as { code?: string }).code ?? 'FAILED')), { counts, finished: true }); // the work is done; only its last line is not on record
+    }
     return counts;
   } finally {
     await lock.query(`SELECT pg_advisory_unlock_all()`).catch(() => {}); // now, not when the server notices the closed connection
@@ -145,21 +149,49 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
 }
 
 /** What the counts allow. Someone may destroy a key on the strength of this, so it is one pure function with its own tests. */
-export function verdict(counts: AllCounts, applied: boolean): { code: 0 | 2; line: string } {
+export function verdict(counts: AllCounts, applied: boolean, oldRead = false): { code: 0 | 2; line: string } {
   const all = Object.values(counts), sum = (k: keyof ResealCounts) => all.reduce((n, c) => n + c[k], 0);
-  const kept = sum('kept'), unreadable = sum('unreadable'), movable = applied ? sum('changedMeanwhile') : sum('stale') - kept;
-  if (unreadable) return { code: 2, line: `${unreadable} did not open. Find out why first (a key missing from FIELD_KEYS, or a damaged value). Do not retire a key.` };
+  const kept = sum('kept'), unreadable = sum('unreadable'), damaged = sum('damaged'), movable = applied ? sum('changedMeanwhile') : sum('stale') - kept;
+  if (unreadable) return { code: 2, line: `${unreadable} did not open${damaged ? `, ${damaged} of them under a key this server holds (damaged, or a wrong key under that id)` : ''}. Find out why first: "Values that do not open" in the runbook. Do not retire a key.` };
   if (movable) return { code: 2, line: `${movable} can still be moved: run with --apply. Do not retire a key yet.` };
-  if (kept) return { code: 2, line: `Everything that can move has moved. ${kept} can not (expert questions): the key they are under must stay in FIELD_KEYS. Running again changes nothing.` };
-  return { code: 0, line: 'Nothing is left in this database. Before an old key leaves the servers, read "Retired keys and backups" in docs/runbooks/field-key-rotation.md.' };
+  const next = oldRead ? ' Next: set ALLOW_LEGACY_FIELD_FORMAT=false, so an old copy can no longer be read.' : '';
+  if (kept) return { code: 2, line: `Everything that can move has moved. ${kept} can not (expert questions): the key they are under must stay in FIELD_KEYS. Running again changes nothing.${next}` };
+  return { code: 0, line: `Nothing is left in this database.${next} Before an old key leaves the servers, read "Retired keys and backups" in docs/runbooks/field-key-rotation.md.` };
 }
+export { readsOldFormat };
 
-/** Key ids that stored values still need and this server does not hold. Reads one byte of each value, never opens one. */
-export async function missingKeys(): Promise<number[]> {
-  const held = keyIds(), missing = new Set<number>();
+/** Staff values, never a man's: these alone are opened to see whether a key is the right one. */
+const SAMPLES: readonly FieldPurpose[] = ['auth.totp_secret', 'staff.alert.device', 'staff.alert.phone', 'expert.registration'];
+const OLD = 0; // no key id: a value from before L942 (v1)
+export interface KeyProblems {
+  missing: number[]; // key ids that stored values need and this server does not hold
+  wrong: number[]; // ids it holds, but the staff values under them do not open: another key was probably put under that id
+  oldFormat: boolean; // values from before L942 are stored, and this server's settings can't read them
+}
+/**
+ * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
+ * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
+ */
+export async function keyProblems(): Promise<KeyProblems> {
+  const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   for (const c of COLUMNS) {
-    const { rows } = await getPool(c.store).query(`SELECT DISTINCT get_byte(${c.column}, 4) AS id FROM ${c.table} WHERE length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea`);
-    for (const { id } of rows) if (!held.includes(id)) missing.add(id);
+    const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
+    const pool = getPool(c.store);
+    for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${c.column} IS NOT NULL`)).rows) ids.add(r.id);
+    if (!SAMPLES.includes(c.purpose)) continue;
+    const { rows } = await pool.query(`SELECT id, ref, v FROM (SELECT ${id} AS id, ${c.ref}::text AS ref, ${c.column} AS v, row_number() OVER (PARTITION BY ${id} ORDER BY ${c.key}) AS n FROM ${c.table} WHERE ${c.column} IS NOT NULL) x WHERE n <= 5`);
+    for (const r of rows) {
+      const t = tried.get(r.id) ?? { opened: 0, not: 0 };
+      try { open(c.purpose, r.ref.toLowerCase(), r.v); t.opened++; } catch { t.not++; }
+      tried.set(r.id, t);
+    }
   }
-  return [...missing].sort((a, b) => a - b);
+  const sorted = (l: number[]) => l.sort((a, b) => a - b);
+  const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
+  return {
+    missing: sorted([...ids].filter((i) => i !== OLD && !held.includes(i))),
+    // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at. v1 values are under key 1
+    wrong: sorted([...new Set([...tried].filter(([i, t]) => readable(i) && t.not > 0 && t.not >= t.opened).map(([i]) => (i === OLD ? 1 : i)))]),
+    oldFormat: ids.has(OLD) && !oldRead
+  };
 }

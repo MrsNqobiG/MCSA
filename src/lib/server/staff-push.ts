@@ -3,7 +3,7 @@ import { generateRequestDetails } from 'web-push';
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { open, seal } from './crypto';
+import { canOpen, open, seal } from './crypto';
 import { auditEvent } from './audit';
 
 /**
@@ -67,11 +67,12 @@ async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promi
 }
 
 async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promise<boolean> {
-  const op = getPool('operational');
+  const op = getPool('operational'), ref = d.endpoint_hash.toString('hex');
+  if (!canOpen('staff.alert.device', ref, d.sub_enc)) return false; // counted; not marked as sent, nor as gone: it works again when the key is back
   const token = randomUUID();
   // recorded first: the phone can answer "shown" before the push service answers us
   await op.query(`UPDATE operational.staff_alert_devices SET last_token = $2, sent_at = now() WHERE id = $1`, [d.id, token]);
-  const r = await post(JSON.parse(open('staff.alert.device', d.endpoint_hash.toString('hex'), d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
+  const r = await post(JSON.parse(open('staff.alert.device', ref, d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
   if (r === 'accepted') await op.query(`UPDATE operational.staff_alert_devices SET accepted_at = now() WHERE id = $1`, [d.id]);
   if (r === 'gone') await op.query(`UPDATE operational.staff_alert_devices SET gone_at = now() WHERE id = $1`, [d.id]);
   return r === 'accepted';

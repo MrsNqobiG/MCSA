@@ -13,7 +13,7 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLI
 if (!HAVE_DB) console.error('TIER-1 words-not-readable SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
-  let cl: pg.Pool, op: pg.Pool, man = '', expert = '', ticket = '', good = '', bad = '';
+  let cl: pg.Pool, op: pg.Pool, au: pg.Pool, man = '', expert = '', ticket = '', good = '', bad = '';
   let triage: typeof import('../../src/lib/server/triage'), metrics: typeof import('../../src/lib/server/metrics'), crypto: typeof import('../../src/lib/server/crypto');
   const join = async (role: 'member' | 'expert') => {
     const res = await (await import('../../src/lib/server/identity')).signUp({ handle: 'N_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role, acks: [true, true, true], consents: [true, true, false, false] });
@@ -23,7 +23,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
   const events = async () => (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'decrypted'`, [ticket])).rowCount;
   beforeAll(async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL }); op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL }); op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL }); au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     triage = await import('../../src/lib/server/triage'); metrics = await import('../../src/lib/server/metrics'); crypto = await import('../../src/lib/server/crypto');
     man = await join('member'); expert = await join('expert');
     await op.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [expert]);
@@ -35,7 +35,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     return async () => {
       await cl.query(`DELETE FROM clinical.care_messages WHERE id = ANY($1::uuid[])`, [[good, bad]]);
       await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticket]);
-      await cl.end(); await op.end();
+      await cl.end(); await op.end(); await au.end();
     };
   });
   const view = async (id = ticket, why = 'synthetic check', who = expert) => {
@@ -78,18 +78,35 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     expect((await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'decrypted'`, [ticket])).rows[0].meta, 'who read it').toEqual({ by: expert });
     await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [ticket, randomBytes(60)]);
     metrics.snapshotAndReset();
-    const r = await view();
-    expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*he still needs someone/)]);
+    const count = async (type: string) => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = $2`, [expert, type])).rows[0].n as number;
+    const reads = await count('clinical.decrypt');
+    try {
+      guard.says = { ok: false, lockdown: true }; // he is told about the words, not that he is paused: nothing would be read
+      const r = await view();
+      expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*do not wait for the words/)]);
+    } finally { guard.says = null; }
     expect(await events(), 'he did not get the words').toBe(before + 1);
+    expect([await count('clinical.decrypt') - reads, await count('clinical.not_opened')], 'no read counted against him, and it is on record').toEqual([0, 1]);
     expect(vi.mocked(console.error).mock.calls.flat().join(), 'and it is in the log').toContain('"ticket_words_unreadable"');
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: metrics.snapshotAndReset(), only: ['background_failures'] } as never);
-    expect(alerts[0]?.summary).toMatchObject({ valuesNotReadable: 1, fieldKeysMissing: 0 });
+    expect(alerts[0]?.summary).toMatchObject({ valuesNotReadable: 1, fieldKeyChecksFailed: 0 });
   });
   it('a care thread: the message that does not open says so, the others are there', async () => {
     const { readCareThread } = await import('../../src/lib/server/care');
     const r = await readCareThread({ ticketId: ticket, readerId: man, reason: 'his own messages' });
-    expect(r.ok && r.messages.map((m) => m.text).sort()).toEqual([crypto.NOT_READABLE, 'SYNTH care words']);
+    expect(r.ok && r.messages.map((m) => [m.text, m.lost]).sort()).toEqual([[crypto.NOT_READABLE, true], ['SYNTH care words', false]]);
+  });
+  it('the professional\'s page: "decrypted" is on record only when he could read one of the man\'s messages', async () => {
+    const { actions } = await import('../../src/routes/expert/care/[id]/+page.server'), body = new FormData(); body.set('why', 'synthetic check');
+    const open = async () => (actions.read as unknown as (e: unknown) => Promise<{ messages?: { lost: boolean }[] }>)({ params: { id: ticket }, request: new Request('http://x/', { method: 'POST', body }), locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } });
+    const before = Number(await events());
+    expect((await open()).messages?.map((m) => m.lost).sort()).toEqual([false, true]);
+    expect(await events(), 'one of two opened').toBe(before + 1);
+    const enc = (await cl.query(`SELECT body_enc FROM clinical.care_messages WHERE id = $1`, [good])).rows[0].body_enc;
+    await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, randomBytes(60)]);
+    try { expect((await open()).messages?.map((m) => m.lost)).toEqual([true, true]); expect(await events(), 'none opened').toBe(before + 1); }
+    finally { await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, enc]); }
   });
   it('his own file still comes, with the one value marked', async () => {
     await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);

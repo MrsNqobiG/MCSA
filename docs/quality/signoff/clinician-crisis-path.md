@@ -36,6 +36,15 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
+### When words can't be opened (27 Dec, L942): four lines, none read by a clinician yet
+
+A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there.
+
+1. The professional, on the queue: "The words with this request could not be opened. The fault is on our side, and it is recorded. The request is still yours. Someone may still need help: do not wait for the words." Is that the right instruction, or should it name a first step, or go to a second professional?
+2. The professional, above the messages: "Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them."
+3. The man, above his messages: "One or more messages could not be opened. Please use a number above now."
+4. In place of the message itself, for both: "(This could not be opened. The fault is on our side.)"
+
 ### The word list, version 2 (25 Dec): 47 new English terms for suicide and self-harm, none read by a clinician yet
 
 A match shows him the help card, puts the post in the human queue (if his crisis features are on) and, by the operator's F1 decision, closes replies on that post. It never blocks the post and sets no tier.

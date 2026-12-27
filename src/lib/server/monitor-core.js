@@ -90,6 +90,12 @@ const DETECTORS = {
     const stalled = a.depth > 0 && a.oldestAgeSeconds > c.maxAgeSeconds;
     return stalled || a.lost > 0 ? { queuedEvents: a.depth, oldestAgeSeconds: a.oldestAgeSeconds, lostEvents: a.lost, maxAgeSeconds: c.maxAgeSeconds } : null;
   },
+  // L942: stored words this server can't read, because a key is missing, wrong, or reading the old format is off. It fires
+  // until the keys are right: nobody can read a waiting man's words meanwhile, so it is net-health and opens an incident.
+  async field_keys({ metrics }) {
+    const k = metrics?.fieldKeys;
+    return k && k.missing + k.wrong + k.oldFormat > 0 ? { keysMissing: k.missing, keysWrong: k.wrong, oldFormatUnreadable: k.oldFormat } : null;
+  },
   // LF2: the fail-open paths that are counted but were not watched — a failed sweep, deletion purge,
   // audit-queue drain or room bootstrap. Investigative: a person looks; nothing is decided.
   async background_failures({ c, metrics }) {
@@ -97,8 +103,8 @@ const DETECTORS = {
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
     // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.field_unreadable ?? 0) + (f.field_key_missing ?? 0); // L942: words that do not open, or a key stored words still need; L352: a blind decryption guard is a failure a person must see
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, valuesNotReadable: f.field_unreadable ?? 0, fieldKeysMissing: f.field_key_missing ?? 0 } : null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.field_unreadable ?? 0) + (f.field_key_check_failed ?? 0); // L942: words that do not open, or a key check that could not run; L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, valuesNotReadable: f.field_unreadable ?? 0, fieldKeyChecksFailed: f.field_key_check_failed ?? 0 } : null;
   },
   // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
   // is a degradation a person reviews; shedding the app itself means men could not open it — page.
@@ -162,7 +168,9 @@ const DETECTORS = {
     const hard = overCeiling(c, 'hardCeiling', total) || overCeiling(c, 'hardCeilingPerActor', one);
     await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
     // L942: the key-rotation tool opens every stored value, so one run is always an alert (it never counts towards the lockdown)
-    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`, [now, c.windowSeconds])).rows[0]?.n ?? 0;
+    // One alert for one run: not again at every tick while the run is still inside the window.
+    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
+      AND at > coalesce((SELECT max(a.at) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationRuns' AND a.at <= $1), '-infinity')`, [now, c.windowSeconds])).rows[0]?.n ?? 0;
     return test.fired || hard || everyValueRead ? { ...(everyValueRead ? { keyRotationRuns: everyValueRead } : {}), decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
   },
   async justification_clustering({ q, now, c }) {

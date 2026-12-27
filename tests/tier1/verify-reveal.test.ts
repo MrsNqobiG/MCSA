@@ -75,6 +75,17 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
     expect(JSON.stringify(await access.accessLogFor(e))).not.toContain(m.accountId);
   });
 
+  it('L942: a number that can\'t be opened: he is told, nothing is counted or shown as a read, and it is on record', async () => {
+    const e = await pendingExpert(), m = mod();
+    await owner.query(`UPDATE operational.expert_profiles SET registration_number_enc = $2 WHERE account_id = $1`, [e, randomBytes(60)]);
+    expect(await ex.revealRegistration(m, e, 'checking (synthetic)')).toEqual({ ok: false, reason: 'unreadable' });
+    expect((await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1`, [m.accountId])).rows).toEqual([{ event_type: 'registration.not_opened', meta: { accountId: e, reason: 'checking (synthetic)' } }]);
+    expect((await access.accessLogFor(e)).filter((l) => l.what === 'expert_registration')).toEqual([]);
+    const { actions } = await import('../../src/routes/verify/+page.server'), body = new FormData(); body.set('accountId', e); body.set('why', 'x');
+    const r = await (actions.reveal as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request('http://x/verify', { method: 'POST', body }), locals: { session: { id: 's', ...m, handle: 'm', expertStatus: null, mfaEnrolled: true } } });
+    expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('This number cannot be opened')]);
+  });
+
   it('only verification staff, only an expert waiting for review, and never without a reason', async () => {
     const e = await pendingExpert();
     expect(await ex.revealRegistration({ accountId: randomUUID(), role: 'member' }, e, 'x')).toEqual({ ok: false, reason: 'forbidden' });

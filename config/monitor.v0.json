@@ -31,6 +31,12 @@
       "maxAgeSeconds": 300,
       "reads": "in-process audit-queue counts and gauge (src/lib/server/metrics.ts, audit-queue.ts) — depth, age, lost; never an event"
     },
+    "field_keys": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "reads": "in-process result of the last encryption key check (src/lib/server/field-reseal.ts, metrics.ts) — how many keys are missing or wrong, never a key id, a key or a value"
+    },
     "roster_empty": {
       "class": "net-health",
       "severity": "page",

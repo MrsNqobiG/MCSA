@@ -44,9 +44,10 @@ export const actions: Actions = {
       not_found: 'That expert is no longer waiting for review, or gave no registration number.',
       held: 'Your reads are held for review: many numbers or help requests were read from this account in a short time. An admin reviews it.',
       lockdown: 'Reading numbers is paused for every staff account: a security lockdown. Two admins review it.',
-      unavailable: 'Numbers cannot be shown right now: the record of who read what is not reachable. Try again in a few minutes.'
+      unavailable: 'Numbers cannot be shown right now: the record of who read what is not reachable. Try again in a few minutes.',
+      unreadable: 'This number cannot be opened. The fault is on our side, and it is recorded. Ask an admin before you decide.'
     }[res.reason];
-    return fail(res.reason === 'not_found' ? 404 : res.reason === 'reason_required' ? 400 : res.reason === 'unavailable' ? 503 : 403, { message });
+    return fail(res.reason === 'not_found' ? 404 : res.reason === 'reason_required' ? 400 : res.reason === 'unavailable' || res.reason === 'unreadable' ? 503 : 403, { message });
   },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, STAFF, 'verification staff role');

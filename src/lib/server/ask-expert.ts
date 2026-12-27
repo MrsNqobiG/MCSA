@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import cfg from '../../../config/ask-expert.v0.json';
 import { getPool } from './db';
-import { seal, open, openOrSay } from './crypto';
+import { canOpen, seal, open, openOrSay } from './crypto';
 import { auditEvent } from './audit';
 import { beforeDecrypt } from './decrypt-guard';
 import { canonicalHandle } from './handle';
@@ -144,18 +144,19 @@ async function his(id: string, expertId: string): Promise<{ id: string; asked_by
   return r && (await stillAgreed([r.asked_by])).has(r.asked_by) ? r : null;
 }
 
-export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'paused' | 'try_later' };
+export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'paused' | 'try_later' | 'unreadable' };
 
 /** The professional he picked opens it. Counted and logged before a word is shown. */
 export async function openQuestion(input: { id: string; expertId: string }): Promise<OpenResult> {
   const q = await his(input.id, input.expertId);
   if (!q) return { ok: false, reason: 'not_yours' };
+  if (!canOpen(Q, q.id, q.question_enc)) { await auditEvent(input.expertId, 'question.not_opened', { questionId: input.id }); return { ok: false, reason: 'unreadable' }; } // he read nothing, so it is not counted or shown to the man as a read
   const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'question', subject: input.id });
   if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
-  return { ok: true, askedAt: q.asked_at, question: open(Q, q.id, q.question_enc), answer: q.answer_enc ? open(A, q.id, q.answer_enc) : null };
+  return { ok: true, askedAt: q.asked_at, question: open(Q, q.id, q.question_enc), answer: q.answer_enc ? openOrSay(A, q.id, q.answer_enc) : null };
 }
 
-export type AnswerResult = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'not_yours' | 'answered' };
+export type AnswerResult = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'not_yours' | 'answered' | 'unreadable' };
 
 /** One answer. The same words sent again after a lost reply are the same answer; other words are refused. */
 export async function answerQuestion(input: { id: string; expertId: string; text: string }): Promise<AnswerResult> {
@@ -163,6 +164,7 @@ export async function answerQuestion(input: { id: string; expertId: string; text
   if ('reason' in w) return { ok: false, reason: w.reason };
   const q = await his(input.id, input.expertId);
   if (!q) return { ok: false, reason: 'not_yours' };
+  if (!canOpen(Q, q.id, q.question_enc)) return { ok: false, reason: 'unreadable' }; // nobody answers words he could not read
   const cl = getPool('clinical');
   const { rowCount } = await cl.query(
     `UPDATE clinical.expert_questions SET answer_enc = $3, answered_at = now() WHERE id = $1 AND expert_ref = $2 AND ${OPEN}`,
@@ -170,7 +172,7 @@ export async function answerQuestion(input: { id: string; expertId: string; text
   if (!rowCount) {
     const now = (await cl.query(`SELECT answer_enc FROM clinical.expert_questions WHERE id = $1 AND withdrawn_at IS NULL`, [input.id])).rows[0];
     if (!now?.answer_enc) return { ok: false, reason: 'not_yours' }; // he took it back a moment ago
-    return open(A, q.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
+    return openOrSay(A, q.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
   }
   await auditEvent(input.expertId, 'question.answered', { questionId: input.id });
   void notify(q.asked_by, 'System', lines.questionAnswered(), null);

@@ -3,13 +3,12 @@ import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
-import { open } from '$lib/server/crypto';
+import { canOpen, open } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
-import { recordFailOpen } from '$lib/server/metrics';
 import { log } from '$lib/server/log';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
@@ -145,6 +144,13 @@ export const actions: Actions = {
     );
     if (!rows.length) return fail(404, { message: 'no such ticket' });
     if (rows[0].claimed_by !== me.accountId) return fail(403, { message: 'claim the ticket first' });
+    // L942: words that do not open are looked at before the guard. He reads nothing, so it is no read: it takes nothing from his
+    // reading limit or his one read in a lockdown, and the man's list never says somebody read it. On record under its own name.
+    if (rows[0].content_enc && !canOpen('crisis.ticket.content', rows[0].id, rows[0].content_enc)) {
+      log.error('ticket_words_unreadable', {});
+      await auditEvent(me.accountId, 'clinical.not_opened', { ticketId, reason: why });
+      return fail(500, { message: 'The words with this request could not be opened. The fault is on our side, and it is recorded. The request is still yours. Someone may still need help: do not wait for the words.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+    }
     // L352 (AD-18): many reads at once are held for a person to review. The hold stops reading only; claiming,
     // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧
     const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true }); // claimed: checked just above
@@ -158,12 +164,7 @@ export const actions: Actions = {
         : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
     }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
-    // opened first: "decrypted" is recorded only when he has the words (a hold then leaves the request with him)
-    let content = '(no text content)';
-    try { if (rows[0].content_enc) content = open('crisis.ticket.content', rows[0].id, rows[0].content_enc); } catch {
-      log.error('ticket_words_unreadable', {}); recordFailOpen('field_unreadable');
-      return fail(500, { message: 'His words could not be opened. The fault is on our side and is recorded. The request is still yours, and he still needs someone: carry on without his words.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-    }
+    const content = rows[0].content_enc ? open('crisis.ticket.content', rows[0].id, rows[0].content_enc) : '(no text content)';
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]

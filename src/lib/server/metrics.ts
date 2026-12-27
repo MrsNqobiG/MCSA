@@ -7,8 +7,8 @@
 let ticketEndpoint = { requests: 0, errors: 0 };
 
 /** The places the code deliberately swallows an error so a man's path continues (LF2 inventory). */
-export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped' | 'limiter_local_fallback' | 'rate_bucket_purge_failed' | 'decrypt_guard_unavailable' | 'field_unreadable' | 'field_key_missing';
-const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed', 'decrypt_guard_unavailable', 'field_unreadable', 'field_key_missing']; // L352: the decryption guard could not count
+export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped' | 'limiter_local_fallback' | 'rate_bucket_purge_failed' | 'decrypt_guard_unavailable' | 'field_unreadable' | 'field_key_check_failed';
+const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed', 'decrypt_guard_unavailable', 'field_unreadable', 'field_key_check_failed']; // L352: the decryption guard could not count
 const fresh = () => Object.fromEntries(FAIL_OPEN.map((k) => [k, 0])) as Record<FailOpen, number>;
 let failOpen = fresh();
 
@@ -41,14 +41,19 @@ export function recordFailOpen(name: FailOpen): void {
   failOpen[name]++;
 }
 
+/** L942: what the last key check found, as counts. It stays until a check finds nothing: a lost key does not mend itself. */
+let fieldKeys = { missing: 0, wrong: 0, oldFormat: 0 };
+export function setFieldKeys(k: typeof fieldKeys): void { fieldKeys = k; }
+
 export type MetricsSnapshot = {
+  fieldKeys: typeof fieldKeys;
   ticketEndpoint: { requests: number; errors: number };
   failOpen: Record<FailOpen, number>;
   auditQueue: { buffered: number; replayed: number; lost: number; depth: number; oldestAgeSeconds: number };
   load: { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> };
 };
 export function snapshotAndReset(): MetricsSnapshot {
-  const snap = { ticketEndpoint, failOpen, auditQueue: { ...auditQueue, ...auditQueueGauge() }, load: { ...lagGauge(), shed: shedWindow } };
+  const snap = { fieldKeys, ticketEndpoint, failOpen, auditQueue: { ...auditQueue, ...auditQueueGauge() }, load: { ...lagGauge(), shed: shedWindow } };
   ticketEndpoint = { requests: 0, errors: 0 };
   failOpen = fresh();
   shedWindow = freshShed();

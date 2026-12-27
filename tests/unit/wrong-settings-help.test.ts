@@ -18,6 +18,15 @@ describe('the server refuses its settings', () => {
       for (const l of crisisLines) expect(html).toContain(l.href);
     }
   });
+  it('a copy that stands in for another page is never kept as that page; /help itself may be', async () => {
+    expect([(await ask('/help')).headers.get('cache-control'), (await ask('/help/numbers')).headers.get('cache-control')]).toEqual([expect.stringContaining('max-age'), 'no-store']);
+  });
+  it('the host sends people here by asking for the numbers, not for the whole app', async () => {
+    const toml = (await import('node:fs')).readFileSync('fly.toml', 'utf8'), routing = toml.split('[[http_service.checks]]');
+    expect(routing).toHaveLength(2);
+    const path = /path = "([^"]+)"/.exec(routing[1])![1];
+    expect([path, (await ask(path)).status]).toEqual(['/help', 200]);
+  });
   it('everything else is refused: nothing runs on settings that are wrong', async () => {
     for (const [path, method] of [['/', 'GET'], ['/helpful', 'GET'], ['/x/help', 'GET'], ['/help/numbers/x', 'GET'], ['/help', 'POST']]) await expect(ask(path, method), path).rejects.toThrow('REFUSING TO START');
   });

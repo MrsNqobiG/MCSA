@@ -24,7 +24,7 @@
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
 import { getPool } from './db';
-import { seal, openOrSay } from './crypto';
+import { canOpen, NOT_READABLE, open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { recordProgress } from './triage';
 import { pushTo } from './staff-push';
@@ -168,7 +168,8 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   return { ok: true, messageId: id };
 }
 
-export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string };
+/** `lost`: the words did not open, and `text` is our line in their place, never his */
+export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; lost: boolean };
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
@@ -184,7 +185,10 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   if (!role) return { ok: false, reason: 'not_participant' };
   const { rows } = await getPool('clinical').query(
     `SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
-  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: openOrSay(PURPOSE, r.id, r.body_enc) }));
+  const messages: CareMessage[] = rows.map((r) => {
+    const lost = !canOpen(PURPOSE, r.id, r.body_enc);
+    return { role: r.sender_role, at: r.created_at, text: lost ? NOT_READABLE : open(PURPOSE, r.id, r.body_enc), lost };
+  });
   await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
   return { ok: true, messages };
 }

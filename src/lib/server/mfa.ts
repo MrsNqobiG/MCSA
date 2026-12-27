@@ -1,6 +1,6 @@
 import { generateSecret, generateURI, verify } from 'otplib';
 import { getPool } from './db';
-import { open, seal } from './crypto';
+import { mustOpen, open, seal } from './crypto';
 import { auditEvent } from './audit';
 import { createSession } from './auth';
 
@@ -77,6 +77,7 @@ export async function completeSignIn(accountId: string, token: string): Promise<
   const op = getPool('operational');
   const { rows } = await op.query(`SELECT id, mfa_totp_enc, mfa_last_step FROM operational.accounts WHERE id = $1`, [accountId]);
   if (!rows.length || !rows[0].mfa_totp_enc) return { ok: false, reason: 'not_enrolled' };
+  try { mustOpen('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc); } catch (e) { await auditEvent(accountId, 'auth.mfa_failed', { phase: 'unreadable' }); throw e; } // thrown, so it costs him none of his six tries
   const secret = open('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc);
   const last = rows[0].mfa_last_step === null ? undefined : Number(rows[0].mfa_last_step);
   const r = await verify({ secret, token: token.replace(/\s+/g, ''), epochTolerance: STEP_SECONDS, afterTimeStep: last });

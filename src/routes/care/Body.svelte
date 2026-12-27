@@ -19,6 +19,8 @@
   {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
   {#if data.down}<p class="box" role="alert">Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
 
+  {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}
+
   {#if !data.signedIn}
     <p>Sign in to see your messages. The numbers above need no account.</p>
     {#if form?.text}<p>What you wrote:</p><p class="msg">{form.text}</p>{/if}
@@ -28,7 +30,7 @@
     <p>You asked for help on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
     {#if data.messages.length}
       <ul>
-        {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class="msg">{m.text}</p></li>{/each}
+        {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class={m.lost ? '' : 'msg'}>{m.text}</p></li>{/each}
       </ul>
     {:else if !data.down}<p>No messages yet. You can write first.</p>{/if}
     {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help. To start again, write a message.</p>{/if}

@@ -16,6 +16,7 @@ It never: decides that a breach occurred, notifies anyone, hides or deletes anyt
 4. **Decide: breach or not.** Under POPIA s22 the question is whether personal information was accessed or acquired by an unauthorised person. If yes:
    - notify the **Information Regulator** through the eServices portal (the Information Officer does this — the person named in your registration);
    - notify the **affected data subjects** in a way that lets them protect themselves, as soon as reasonably possible; for this app that is the men whose records are in `affected_record_ids` (the clinical store is the most protected; a chain break alone does not mean clinical content was read — say what is known and what is not).
+   A planned change of encryption key also fires `decrypt_volume`, once for each run of the tool. Match it to the run in the audit log (`field.reseal_started`) before you write "no breach" (`docs/runbooks/field-key-rotation.md`).
 5. **Record the decision** on the pack: `UPDATE monitor.evidence_packs SET status = 'assessed', decision = '<breach | no breach — reason>', decided_by = '<initials>', decided_at = now() WHERE id = …`. The database refuses an assessment without a person and a decision.
 6. **The ratchet.** Open a ledger entry: what happened, and a `GUARD:` line naming the test, audit or detector that catches it next time. The incident (`monitor.incidents`) stays open until that guard exists.
 7. **Rehearse this before it is needed** — `docs/runbooks/game-day.md`, scenario 5, is the tabletop.

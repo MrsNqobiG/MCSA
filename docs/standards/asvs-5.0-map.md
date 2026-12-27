@@ -38,7 +38,7 @@
 | V6 Authentication | 47 | 16 | 9 | 12 | 10 | 0 |
 | V7 Session Management | 19 | 8 | 3 | 6 | 2 | 0 |
 | V8 Authorization | 13 | 6 | 3 | 3 | 1 | 0 |
-| V9 Self-contained Tokens | 7 | 4 | 1 | 0 | 2 | 0 |
+| V9 Self-contained Tokens | 7 | 5 | 0 | 0 | 2 | 0 |
 | V10 OAuth and OIDC | 29 | 0 | 0 | 0 | 29 | 0 |
 | V11 Cryptography | 14 | 9 | 1 | 3 | 1 | 0 |
 | V12 Secure Communication | 9 | 1 | 2 | 0 | 2 | 4 |
@@ -48,12 +48,12 @@
 | V16 Security Logging and Error Handling | 16 | 5 | 8 | 3 | 0 | 0 |
 | V17 WebRTC | 7 | 0 | 0 | 0 | 7 | 0 |
 | **Level 1** | **70** | **43** | **11** | **3** | **11** | **2** |
-| **Level 2** | **183** | **43** | **45** | **21** | **70** | **4** |
-| **L1 + L2** | **253** | **86** | **56** | **24** | **81** | **6** |
+| **Level 2** | **183** | **44** | **44** | **21** | **70** | **4** |
+| **L1 + L2** | **253** | **87** | **55** | **24** | **81** | **6** |
 | **Level 3 subset (V6–V8)** | **19** | **6** | **3** | **8** | **2** | **0** |
-| **All rows in scope** | **272** | **92** | **59** | **32** | **83** | **6** |
+| **All rows in scope** | **272** | **93** | **58** | **32** | **83** | **6** |
 
-Of the 172 Level 1 + Level 2 rows that apply (everything except N/A), **86 are MET on repo evidence**. The rest are PARTIAL, GAP or ORG. That ratio is not a compliance score: ASVS has no partial credit, and a single GAP at a level means the level is not met.
+Of the 172 Level 1 + Level 2 rows that apply (everything except N/A), **87 are MET on repo evidence**. The rest are PARTIAL, GAP or ORG. That ratio is not a compliance score: ASVS has no partial credit, and a single GAP at a level means the level is not met.
 
 ## Found while mapping
 
@@ -64,7 +64,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 3. **Some responses skip the security headers.** Static assets are served before `hooks.server.ts` runs, and the 503 load-shed and 403 cross-origin responses return early. None of these carries HSTS, nosniff, X-Frame-Options or a CSP. The `/help` card and API responses carry no CSP or `frame-ancestors` (3.4.x).
 4. **Sessions never time out for inactivity.** The only limit is a 12-hour absolute lifetime, staff included (7.3.1).
 5. **No staff page has a sign-out control** (7.4.4).
-6. **One key does four jobs.** `CLINICAL_FIELD_KEY` also encrypts TOTP secrets, registration numbers and the sign-in half-state tokens. Those tokens carry no purpose binding (9.2.2, 11.1.1). `SESSION_SECRET` is required at start-up but used nowhere (13.3.1).
+6. **One key does four jobs.** `CLINICAL_FIELD_KEY` also encrypts TOTP secrets, registration numbers and the sign-in half-state tokens. Each kind of value has its own key derived from it, and the tokens are bound to their purpose (9.2.2), but one lost key still opens all four. `SESSION_SECRET` is required at start-up but used nowhere (13.3.1).
 7. **A TOTP code is accepted for up to about 90 s**, against the 30 s ASVS sets (6.5.5).
 8. **The SBOM leaves out code that ships.** It is generated with `--omit dev`, so SvelteKit, Svelte and devalue are missing although they run on the server (15.1.2).
 9. **Production uploads stop at 1 MB, not 5 MB.** The image's `BODY_SIZE_LIMIT` (1 MB) caps credential uploads below the 5 MB the code documents (5.1.1).
@@ -285,17 +285,17 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 
 ### V9 Self-contained Tokens
 
-*7 rows · MET 4 · PARTIAL 1 · GAP 0 · N/A 2 · ORG 0*
+*7 rows · MET 5 · PARTIAL 0 · GAP 0 · N/A 2 · ORG 0*
 
 > **Scope note.** The app issues no JWTs. V9 applies to exactly one thing: the two short-lived, AES-256-GCM-sealed cookies (`mcsa_mfa`, `mcsa_mfa_enrol`) that carry an account id between the passphrase step and the second factor (`src/lib/server/mfa.ts:29-40`). The session itself is an opaque reference token (V7).
 
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|
-| 9.1.1 | L1 | Validate self-contained token signature or MAC before use | **MET** | The only self-contained tokens are the sealed `mcsa_mfa`/`mcsa_mfa_enrol` cookies: AES-256-GCM, rejected when the tag fails (`src/lib/server/mfa.ts:30-40`; `src/lib/server/crypto.ts:116-122`). |
-| 9.1.2 | L1 | Only allowlisted algorithms create and verify tokens | **MET** | One fixed algorithm, no algorithm field in the token (`src/lib/server/crypto.ts:104-109`). |
-| 9.1.3 | L1 | Token key material from trusted pre-configured sources | **MET** | The key comes only from server environment `CLINICAL_FIELD_KEY` (`src/lib/server/crypto.ts:97-101`; `src/lib/server/env.ts:25-28`); a token cannot name a key. |
-| 9.2.1 | L1 | Accept tokens only within their validity time span | **MET** | `exp` checked on every open (`src/lib/server/mfa.ts:37`); cookies also expire after 600 s. |
-| 9.2.2 | L2 | Validate token type and intended purpose | **PARTIAL** | The two token kinds carry no type or purpose claim and share one key and one format with clinical-field ciphertexts (`src/lib/server/mfa.ts:30-40`, used at `src/routes/signin/+page.server.ts:36` and `src/routes/mfa/enrol/+page.server.ts:24`): an enrolment token would be accepted where a sign-in token is expected (same account only). Close: a purpose field or AES-GCM associated data, and a separate key. |
+| 9.1.1 | L1 | Validate self-contained token signature or MAC before use | **MET** | The only self-contained tokens are the sealed `mcsa_mfa`/`mcsa_mfa_enrol` cookies: AES-256-GCM, rejected when the tag fails (`openPending` in `src/lib/server/mfa.ts`; `open` in `src/lib/server/crypto.ts`). |
+| 9.1.2 | L1 | Only allowlisted algorithms create and verify tokens | **MET** | One fixed algorithm, no algorithm field in the token (`seal` in `src/lib/server/crypto.ts`). |
+| 9.1.3 | L1 | Token key material from trusted pre-configured sources | **MET** | Keys come only from the server's environment (`CLINICAL_FIELD_KEY`, `FIELD_KEYS`; `src/lib/server/env.ts`). A token carries a key id, and only the id of the key active now is accepted (`openV2` in `src/lib/server/crypto.ts`). |
+| 9.2.1 | L1 | Accept tokens only within their validity time span | **MET** | `exp` checked on every open (`openPending` in `src/lib/server/mfa.ts`; `tests/tier1/mfa.test.ts`); cookies also expire after 600 s. |
+| 9.2.2 | L2 | Validate token type and intended purpose | **MET** | Each token is sealed under a key derived for tokens alone and bound to its kind (`sign-in` or `enrolment`) as AES-GCM associated data (`sealPending`, `openPending` in `src/lib/server/mfa.ts`): one never opens as the other (`tests/tier1/words-not-readable.test.ts`). |
 | 9.2.3 | L2 | Accept only tokens intended for this service (audience) | **N/A** | One service issues and consumes these tokens; there is no other audience. |
 | 9.2.4 | L2 | Audience restriction when one key serves several audiences | **N/A** | No issuer serves several audiences (but see 9.2.2 on key sharing across purposes). |
 

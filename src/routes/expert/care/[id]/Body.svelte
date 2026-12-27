@@ -14,9 +14,10 @@
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
   {#if form?.messages}
+    {#if form.messages.some((m) => m.lost)}<p class="box" role="alert">Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
     {#if form.messages.length}
       <ul>
-        {#each form.messages as m}<li><h2>{m.role === 'member' ? 'He wrote' : 'On-call professional'}, {when(m.at)}</h2><p class="msg">{m.text}</p></li>{/each}
+        {#each form.messages as m}<li><h2>{m.role === 'member' ? 'He wrote' : 'On-call professional'}, {when(m.at)}</h2><p class={m.lost ? '' : 'msg'}>{m.text}</p></li>{/each}
       </ul>
     {:else}<p>No messages yet.</p>{/if}
   {/if}

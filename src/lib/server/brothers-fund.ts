@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { open, seal } from './crypto';
+import { mustOpen, openOrSay, seal } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -69,7 +69,7 @@ export async function myFund(me: string) {
     `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.outcome, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
       WHERE r.asker_id = $1 OR (r.nominee_id = $1 AND r.outcome = 'funded') ORDER BY r.captured_at DESC LIMIT 50`, [me]);
   return {
-    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? open('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome })),
+    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome })),
     named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome }))
   };
 }
@@ -93,7 +93,7 @@ export async function fundDesk(admin: { accountId: string; role: string }) {
        ${WAITING} ORDER BY r.captured_at LIMIT 100`);
   await recordStaffRead(admin, rows.map((r) => r.asker_id), 'fund_request');
   const entries = (await getPool('operational').query('SELECT rand, captured_at FROM operational.fund_money ORDER BY captured_at DESC LIMIT 10')).rows;
-  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? open('fund.request.note', r.id, r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
+  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? openOrSay('fund.request.note', r.id, r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
 }
 
 /** A sponsor's money in, or a correction out. `ref` is the page's own: the same entry sent twice counts once. */
@@ -115,8 +115,9 @@ export async function decideFund(admin: string, id: string, d: { outcome: 'funde
   const res = await withMoney(async (c, have) => {
     const cost = d.outcome === 'funded' ? d.rand : 0;
     if (cost > have) return 'not_enough' as const;
-    const about = (await c.query('SELECT nominee_id FROM operational.fund_requests WHERE id = $1 AND outcome IS NULL', [id])).rows[0];
+    const about = (await c.query('SELECT id, note_enc, nominee_id FROM operational.fund_requests WHERE id = $1 AND outcome IS NULL', [id])).rows[0];
     if (!about) return 'not_found' as const;
+    if (about.note_enc) mustOpen('fund.request.note', about.id, about.note_enc); // no money moves on words nobody could read
     const heard = d.outcome === 'funded' || !about.nominee_id; // nobody hears of a no to a man who was named: no words are asked for or kept
     if (heard && !d.answer.trim()) return 'needs_words' as const;
     const r = (await c.query(
@@ -147,8 +148,8 @@ export async function fundExport(me: string) {
     const own = r.mine && !r.named;
     return {
       for: own || !r.mine ? 'you' : (r.named as string), what: r.what as FundFor,
-      ...(r.mine ? { note: r.note_enc ? open('fund.request.note', r.id, r.note_enc) : null, askedAt: r.captured_at } : {}),
-      ...(own || !r.mine ? { outcome: r.outcome, answer: r.answer_enc ? open('fund.request.answer', r.id, r.answer_enc) : null } : { staffHaveLooked: r.outcome !== null })
+      ...(r.mine ? { note: r.note_enc ? openOrSay('fund.request.note', r.id, r.note_enc) : null, askedAt: r.captured_at } : {}),
+      ...(own || !r.mine ? { outcome: r.outcome, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null } : { staffHaveLooked: r.outcome !== null })
     };
   });
 }

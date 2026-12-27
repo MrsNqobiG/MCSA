@@ -15,10 +15,10 @@ import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
-import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
+import { recordTicketEndpoint, recordFailOpen, recordShed, setFieldKeys, setLagGauge } from './lib/server/metrics';
 import { background, every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
-import { missingKeys } from './lib/server/field-reseal';
+import { keyProblems } from './lib/server/field-reseal';
 import { GET as card } from './routes/help/+server';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
@@ -34,6 +34,16 @@ const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><m
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
 // Every background job runs through shutdown.ts, so SIGTERM (a deploy, a CI tool stopping the server) finishes what is
 // running, starts nothing new, and ends the process (F42; the timers alone being unref'd was not enough, L46).
+let keysRight = false; // once every stored value has its key there is nothing more to ask until the next start
+async function checkKeys() {
+  if (keysRight) return;
+  try {
+    const k = await keyProblems(), found = { missing: k.missing.length, wrong: k.wrong.length, oldFormat: Number(k.oldFormat) };
+    setFieldKeys(found);
+    keysRight = found.missing + found.wrong + found.oldFormat === 0;
+    if (!keysRight) log.error('field_keys_not_right', {}); // no key id: the monitor's incident has the counts
+  } catch { log.error('field_key_check_failed', {}); recordFailOpen('field_key_check_failed'); } // asked again in five minutes
+}
 let initialised = false;
 function initOnce() {
   if (initialised) return;
@@ -68,7 +78,8 @@ function initOnce() {
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   // L942: stored words under a key this server does not hold can't be read by anyone. Say so now, not when a man is waiting
   if (storeConfigured('operational') && storeConfigured('clinical')) {
-    background(() => missingKeys().then((ids) => { if (ids.length) { log.error('field_key_missing', {}); recordFailOpen('field_key_missing'); } }).catch(() => { log.error('field_key_check_failed', {}); }));
+    background(checkKeys);
+    every(5 * 60_000, checkKeys);
   }
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
@@ -123,7 +134,11 @@ const NUMBERS = /^\/help(\/numbers)?\/?$/;
 export const handle: Handle = async ({ event, resolve }) => {
   try { initOnce(); } catch (e) {
     // wrong settings (a slip while changing a key, say): the server refuses everything, but never the numbers
-    if (event.request.method === 'GET' && NUMBERS.test(event.url.pathname)) return secure(await card(event as never));
+    if (event.request.method === 'GET' && NUMBERS.test(event.url.pathname)) {
+      const numbers = secure(await card(event as never));
+      if (event.url.pathname !== '/help') numbers.headers.set('cache-control', 'no-store'); // it stands in for that page now, not for a day after
+      return numbers;
+    }
     throw e;
   }
 

@@ -41,8 +41,10 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
     const mine = (await careHeldBy(ticketId, me.accountId)) !== null;
     return { mine, message: `${cause} ${mine ? STILL : GONE}` };
   }
-  await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   const r = await readCareThread({ ticketId, readerId: me.accountId, reason: why });
+  const his = r.ok ? r.messages.filter((m) => m.role === 'member') : [];
+  // "decrypted" says he had the man's words: not when there are some and none of them opened
+  if (!his.length || his.some((m) => !m.lost)) await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   return r.ok ? { mine: true, messages: r.messages } : { mine: false, message: GONE };
 }
 

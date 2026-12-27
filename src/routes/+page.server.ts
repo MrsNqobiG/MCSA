@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { INDEX } from '$lib/mockup/logic.js';
 import { HANDLE_RE } from '$lib/server/handle';
+import { demoRequests } from '$lib/server/showcase';
 import rallyCfg from '../../config/rally.v0.json';
 
 /**
@@ -20,6 +21,7 @@ export const load: PageServerLoad = ({ url }) => {
     startScreen: SCREEN_IDS.has(s) && !OVERLAYS.has(s) ? s : 'landing',
     startOverlay: OVERLAYS.has(o) ? o : '',
     dmUnlocked: url.searchParams.get('dm') !== 'locked',
-    rallyTiming: rallyCfg.timing
+    rallyTiming: rallyCfg.timing,
+    demo: demoRequests(process.env) // X-29: the same for everyone, so the kept page may hold it
   };
 };

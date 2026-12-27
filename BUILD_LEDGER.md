@@ -8237,6 +8237,17 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.te
 **ALSO (a test only):** `slow-log-out.spec.ts`, "named him nowhere", failed once in WebKit. Messages loads itself again once it knows whose phone it is, and that crossed the test's own step to the journal. It is the same without this change (2 of 40 there). The test now goes to the journal again; what it checks is unchanged. 20 of 20 with and without the change.
 GUARD: `tests/e2e/just-joined-hint.spec.ts`
 
+### F314 — The HELP tab is whole at every text size (27 Dec 2026)
+**Limits first:**
+- The other four tabs' words stop growing where they no longer fit beside HELP: 16 px on a 320 px phone at 200% (they were 22 px and ran into each other). Their icons, places and press areas are unchanged.
+- A browser from before late 2022 does not know the unit that stops them (`cqi`): there the four words can still run into each other at large text. HELP is whole there too, by the same rule; that was not run on such a browser.
+- Checked in browsers on this machine, not on a real phone, and not with TalkBack.
+- The title of a page can still break letter by letter at 200% on 320 px (seen on Inbox). Not part of this.
+
+**DEFECT:** the word HELP in the tab bar was cut off at the right edge from 130% text on phones up to 360 px wide, and from 150% at 412 px. The bar was wider than the phone, so it could also push the page sideways.
+**FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
+GUARD: `tests/e2e/help-tab-large-text.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

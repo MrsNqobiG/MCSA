@@ -11,8 +11,11 @@ const anim = (page: import('@playwright/test').Page) => page.evaluate(() => {
   return el ? (getComputedStyle(el).transitionProperty.includes('opacity') ? 'eases-in' : 'none') : 'no .lk';
 });
 
+/** L895: since L893 a screen moves only once the app's code runs, so before that "none" is true of every setting and proves nothing */
+const running = (page: import('@playwright/test').Page) => expect(page.locator('html')).toHaveAttribute('data-ready', '');
+
 test('a screen change eases in, in Best experience and Offline-ready', async ({ page }) => {
-  await page.goto('/?screen=rooms');
+  await page.goto('/?screen=rooms'); await running(page);
   expect(await anim(page)).toBe('eases-in');
   await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'offline'));
   expect(await anim(page)).toBe('eases-in');
@@ -22,15 +25,15 @@ test('no screen motion in Battery saver, with Calm screen, or with reduced motio
   // L742: his kept choice and a fresh open, not an attribute put on by hand: the app sets those attributes itself as it starts
   await page.goto('/?screen=rooms');
   await page.evaluate(() => localStorage.setItem('mcsa.mode.v1', 'saver'));
-  await page.reload();
+  await page.reload(); await running(page);
   expect(await anim(page)).toBe('none');
   await page.evaluate(() => { localStorage.removeItem('mcsa.mode.v1'); localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })); });
   await page.reload();
-  await expect(page.locator('html[data-access-calm]:not([data-mode])')).toHaveCount(1); // G30: his real saved setting
+  await expect(page.locator('html[data-access-calm]:not([data-mode])')).toHaveCount(1); await running(page); // G30: his real saved setting
   expect(await anim(page)).toBe('none');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: true });
   const p2 = await ctx.newPage();
-  await p2.goto('/?screen=rooms');
+  await p2.goto('/?screen=rooms'); await running(p2);
   expect(await anim(p2)).toBe('none');
   await ctx.close();
 });
@@ -41,6 +44,8 @@ test('L742: Calm screen holds from the first paint, before any of the app code h
   await page.route('**/_app/**/*.js', (r) => r.abort()); // the app code never arrives: only the page and its early script
   await page.goto('/?screen=rooms');
   await expect(page.locator('html')).toHaveAttribute('data-access-calm', '');
+  expect(await anim(page)).toBe('none');
+  await page.evaluate(() => document.documentElement.setAttribute('data-ready', '')); // and it is Calm that stops it, not the missing code
   expect(await anim(page)).toBe('none');
 });
 

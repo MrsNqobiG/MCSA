@@ -151,7 +151,7 @@ test('with no signal the page opens, what he writes waits encrypted, can be take
   await expect(page.locator('main li')).toHaveCount(1);
   await page.reload();
   await expect(page.locator('main li')).toContainText('Keep this one');
-  const raw = await page.evaluate(() => new Promise<string>((ok) => { const o = indexedDB.open('mcsa-messages'); o.onsuccess = () => { const db = o.result, q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => { ok(q.result.map((r: { ct: Uint8Array }) => new TextDecoder().decode(r.ct)).join('|') + '#' + q.result.length); db.close(); }; }; }));
+  const raw = await page.evaluate(() => new Promise<string>((ok, no) => { const o = indexedDB.open('mcsa-messages'); o.onupgradeneeded = () => o.transaction?.abort(); /* never make an empty store ourselves (F81) */ o.onerror = () => no(new Error('the app has not made this store')); o.onsuccess = () => { const db = o.result, q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => { ok(q.result.map((r: { ct: Uint8Array }) => new TextDecoder().decode(r.ct)).join('|') + '#' + q.result.length); db.close(); }; }; }));
   expect(raw).toMatch(/#[1-9]/); expect(raw).not.toContain('Keep this one');
   gate.restore(); if (chromium) await ctx.setOffline(false);
   // from any page, without opening this one

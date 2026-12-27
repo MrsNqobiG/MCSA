@@ -47,6 +47,8 @@ export async function authenticate(handle: string, passphrase: string): Promise<
  *    show which handles are staff (expert handles are public in the directory anyway).
  *  - A handle that cannot exist fails at once: no limiter key, no hash.
  */
+/** F238: the longest passphrase, wherever one is set or asked for again. One he could set but not confirm would lock him out of his own rights */
+export const MAX_PASSPHRASE = 200;
 export const MEMBER_PASSPHRASE_TRIES = 5;
 export const PASSPHRASE_WINDOW_MS = 15 * 60 * 1000;
 export const STAFF_DELAY_CAP_MS = 4000;

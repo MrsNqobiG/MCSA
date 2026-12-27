@@ -108,8 +108,9 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await expect(main(page)).toHaveAttribute('data-state', 'off');
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
-  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForLoadState('networkidle');
-  await expect.poll(() => leftOf(page, /^mcsa-week/).catch(() => ['the page was leaving'])).toEqual([]);
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page he left is gone, so nothing of it is still being asked
+  await expect.poll(() => leftOf(page, /^mcsa-week/).catch(() => ['the page was leaving'])).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one)
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

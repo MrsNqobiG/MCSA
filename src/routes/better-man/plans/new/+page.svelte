@@ -9,6 +9,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { THEMES, newGoal, MAX_WORDS } from '$lib/goals.js';
   import { addGoal } from '$lib/goals-store.js';
 
@@ -20,6 +21,7 @@
   let error = $state('');
   let saving = $state(false);
   const theme = $derived(THEMES.find((t) => t.id === form.theme));
+  const words = $derived(`${form.title}\n${form.when}\n${form.will}`);
 
   async function start(e: SubmitEvent) {
     e.preventDefault();
@@ -30,6 +32,7 @@
     saving = true;
     try {
       const id = await addGoal(goal);
+      carryHelp(words);
       await goto(`/better-man/plans/${id}?started=1`);
     } catch {
       error = "This phone's private storage didn't save it. Nothing was kept; try again.";
@@ -73,6 +76,7 @@
       <input id="pn-will" maxlength={MAX_WORDS} bind:value={form.will} placeholder="walk for 10 minutes" autocomplete="off" />
     </fieldset>
 
+    <HeavyOffer text={words} verb={null}/>
     <p class="meta">No reminder unless you want one. You can set it once the Plan has started.</p>
     <p class="meta">Who sees it: only you.</p>
 

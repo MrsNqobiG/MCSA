@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { homeStillNaming, homeThatKnowsHim, naming, phoneHas, slowNaming } from './phone-has';
 
 /** F32 (A5): a post that got no answer waits on his phone and goes by itself, once; what he has not finished is never lost. Needs the database. */
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 760 } });
@@ -19,12 +20,8 @@ const home = (page: Page) => page.locator('[data-screen-label="A4 Home feed"]');
 const composer = (page: Page) => page.locator('[data-screen-label="A5 Composer + routing"]');
 const later = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.later.v1'));
 async function toHome(page: Page, first = false) {
-  // F83 (as F80): the phone keeps a post only once the server has told it who he is, which it asks on his FIRST Home here. "Network
-  // quiet" can come before that question is even sent on a slow machine (CI's Firefox), so a first Home waits for the answer itself.
-  const named = first ? page.waitForResponse((r) => r.url().endsWith('/api/me') && r.ok()) : null;
-  await page.goto('/?screen=home');
+  if (first) await homeThatKnowsHim(page); else await page.goto('/?screen=home'); // F83: L888
   await expect(home(page)).toBeVisible();
-  await named;
   await page.waitForLoadState('networkidle');
 }
 async function write(page: Page, words: string) {
@@ -314,12 +311,15 @@ test('F44: in Battery saver a waiting post does not go the moment signal is back
 test('G81: posted with no signal while a slow phone is still finding out whose it is: it is kept, and goes', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'early ' + name('');
-  await signup(page, name('pv_'));
-  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 2500)); return real(...a); }; });
-  await toHome(page);
+  const me = name('pv_'); await signup(page, me);
+  await slowNaming(page, 6000);
+  await homeStillNaming(page); await expect(home(page)).toBeVisible();
   await page.route('**/api/**', (r) => r.abort());
   await write(page, words); await share(page);
   await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet.');
+  expect(await naming(page), 'the phone was still finding out whose it is when it kept the post').toBeGreaterThan(0);
+  await expect.poll(() => naming(page), { timeout: 30_000 }).toBe(0);
+  expect((await phoneHas(page)).filter((r) => r.kind === 'post')).toEqual([{ kind: 'post', who: me }]);
   expect(await landed(words)).toEqual([]);
   await page.unroute('**/api/**');
   await page.evaluate(() => dispatchEvent(new Event('online')));

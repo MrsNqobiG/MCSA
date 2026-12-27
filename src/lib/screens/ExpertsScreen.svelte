@@ -6,7 +6,7 @@
 </script>
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import { TOPICS, withTopic } from '$lib/expert-topics.js';
   /** @typedef {{ open: () => void, name: string, role: string, av: string, langs: string, next: string, topics?: string[], man?: boolean, isNew?: boolean, real?: { name: string, council: string, number: string } | null }} Pro */
   let { v } = $props();

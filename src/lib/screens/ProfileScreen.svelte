@@ -4,7 +4,7 @@
      candle-lit band behind the avatar; the other modes: a warm tone. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import Brand from '$lib/look/Brand.svelte';
   import Photo from '$lib/look/Photo.svelte';
   let { v } = $props();

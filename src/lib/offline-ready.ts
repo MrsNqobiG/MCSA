@@ -29,6 +29,7 @@ export const PARTS = [
   { path: '/settings/dead-zone', label: 'The dead-zone forecast' },
   { path: '/majita/week/check-ins', label: 'Your week in check-ins' },
   { path: '/settings/download-data', label: 'Download my data' },
+  { path: '/help/write', label: 'Write instead of calling' },
   { path: '/access', label: 'Accessibility settings' },
   { path: '/welcome/story', label: 'The short story' },
   { path: '/welcome/about', label: 'What MCSA is' },

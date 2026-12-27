@@ -4,7 +4,7 @@
      says what happened, in words, and is announced; it never asks him to confirm. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import { MODES } from '$lib/phone-mode.js';
   import { look, mixed, parts } from '$lib/look/mode.svelte.js';

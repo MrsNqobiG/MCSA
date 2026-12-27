@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { settled } from './targets';
 import pg from 'pg';
 import { settled } from './targets';
 

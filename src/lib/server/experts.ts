@@ -251,11 +251,12 @@ export async function decideVerification(staff: { accountId: string; role: strin
   return { ok: true };
 }
 
-/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration. */
+/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration.
+ *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
     `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY a.handle LIMIT 100`);
+      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY lower(a.handle), a.handle`); // L829: small and capital letters together
   return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], isNew: r.is_new === true, verified: true }));
 }
 

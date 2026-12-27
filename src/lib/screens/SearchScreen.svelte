@@ -3,7 +3,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { matching } from '$lib/learn-titles';
   import { read, send } from '$lib/recovered-client';
   let { v } = $props();
@@ -11,13 +11,21 @@
   // F33: what he types stays on his phone. Only this button asks the server, for posts this phone has not got.
   let asked = $state(''), view = $state(''), found = $state(/** @type {{ id: string, handle: string, roomName: string, body: string, mine: boolean }[]} */ ([]));
   // F254: lessons, talks and events. The short list comes once when he opens search; what he types is matched on his phone.
-  let list = $state(/** @type {import('$lib/learn-titles').Title[] | null} */ (null)), noList = $state(false);
-  onMount(async () => { const r = await read(fetch, '/api/learn/titles'); if (r.state === 'ok' && Array.isArray(r.body.list)) list = r.body.list; else noList = true; });
+  let titles = $state(/** @type {import('$lib/learn-titles').Title[] | null} */ (null)), noList = $state(false);
+  onMount(async () => { const r = await read(fetch, '/api/learn/titles'); if (r.state === 'ok' && Array.isArray(r.body.list)) titles = r.body.list; else noList = true; });
   const all = $derived(v.searchTabs.some((/** @type {{ label: string, bg: string }} */ t) => t.bg === 'var(--t-text)' && t.label === 'All'));
   const typed = $derived((v.searchBox ?? '').trim()); // without an account too
-  const learn = $derived(all && list && typed.length > 1 ? matching(list, typed).slice(0, 20) : []);
+  const learn = $derived(all && titles && typed.length > 1 ? matching(titles, typed).slice(0, 20) : []);
   const here = $derived(v.searchQ && asked === v.searchQ); // the answer is for the words in the box now
   const wanted = $derived(v.searchTabs.some((/** @type {{ label: string, bg: string }} */ t) => t.bg === 'var(--t-text)' && /^(All|Posts)$/.test(t.label)));
+  // L829: thirty at a time. His place moves to the first new one, so he goes on from where he was.
+  let list = $state(/** @type {HTMLElement | undefined} */ (undefined));
+  async function more() {
+    const from = v.searchResults.length;
+    v.searchMore();
+    await tick();
+    /** @type {HTMLElement | undefined} */ (list?.children[from])?.focus();
+  }
   async function everywhere() {
     const words = v.searchQ;
     if (here && view === 'busy') return;
@@ -45,7 +53,7 @@
         {#each learn as l (l.href)}<a class="lk-row" href={l.href}><span class="tx"><b>{l.title}</b><small>{l.sub}</small></span><span class="lk-label kind">{l.kind}</span></a>{/each}
       </div></section>
     {:else if all && noList && typed.length > 1}<p class="lk-note" role="status">Lessons, talks and events could not be loaded. Check your signal and open search again.</p>{/if}
-    {#if !(learn.length && v.searchResults[0]?.empty)}<div class="lk-card lk-rows results">
+    {#if !(learn.length && v.searchResults[0]?.empty)}<div class="lk-card lk-rows results" bind:this={list}>
       {#each v.searchResults as r}
         <button class="lk-row" data-action="r.open" onclick={r.open}>
           <span class="pic" style:border-radius={r.radius}><img src={r.av} alt="" width="44" height="44" /></span>
@@ -54,6 +62,10 @@
         </button>
       {/each}
     </div>{/if}
+    {#if v.searchCount}<div class="all"><p class="lk-note" role="status" data-host="search-count">Showing {v.searchCount.shown} of {v.searchCount.total}.</p>
+      {#if v.searchMore}<button class="lk-btn ghost" data-action="searchMore" onclick={more}>Show more results</button>{/if}</div>{/if}
+    {#if v.expertsSay && v.expertsSay !== 'none' && v.searchQ && all}<div class="all" data-host="experts-say"><p class="lk-note" role="status">{v.expertsSay === 'loading' ? 'Still loading the experts…' : 'We could not load the experts, so none are in these results.'}</p>
+      {#if v.expertsSay === 'error'}<button class="lk-btn ghost" data-action="expertsAgain" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest(".lk-scroll"))?.focus(); v.expertsAgain(); }}>Try again</button>{/if}</div>{/if}
     {#if v.searchQ?.length > 1 && wanted}
       <section class="all" aria-label="All posts">
         <button class="lk-btn ghost" data-action="searchAll" aria-disabled={here && view === 'busy'} onclick={everywhere}>Look through all posts</button>

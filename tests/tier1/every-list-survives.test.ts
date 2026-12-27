@@ -183,6 +183,29 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     expect((await fund.enterMoney(admin.accountId, -500, randomUUID())).ok).toBe(true);
   });
 
+  it('the fund says "lost" only of a request that is his, still open, and really does not open', async () => {
+    const [asker, named, other] = [await join(), await join(), await join()], made: string[] = [];
+    const put = async (who: string, about: string | null, words: string | Buffer | null, outcome: string | null = null) => {
+      const id = randomUUID(); made.push(id);
+      await op.query(`INSERT INTO operational.fund_requests (id, asker_id, nominee_id, what, note_enc) VALUES ($1, $2, $3, 'course', $4)`, [id, who, about, typeof words === 'string' ? crypto.seal('fund.request.note', id, words) : words]);
+      if (outcome) await op.query(`UPDATE operational.fund_requests SET outcome = $2, decided_at = now() WHERE id = $1`, [id, outcome]);
+      return id;
+    };
+    try {
+      const decided = await put(asker, null, bad(), 'declined'), funded = await put(asker, named, bad(), 'funded');
+      const good = await put(asker, null, 'SYNTH opens'), wordless = await put(asker, named, null), lost = await put(other, null, bad());
+      const mine = await fund.myFund(asker), state = (l: { id: string | null; lost: boolean }[]) => Object.fromEntries(l.map((a) => [a.id, a.lost]));
+      expect(state(mine.asks), 'for himself: nothing about the brother he named').toEqual({ [decided]: false, [good]: false });
+      expect(state(mine.named), 'about a brother: nothing he asked for himself').toEqual({ [funded]: false, [wordless]: false });
+      expect((await fund.myFund(named)).asks, 'he hears only of the yes, and no word of whose').toEqual([expect.objectContaining({ id: null, outcome: 'funded', open: false, lost: false })]);
+      await fund.fundDesk(admin);
+      const { accessLogFor } = await import('../../src/lib/server/access-log');
+      const log = async (who: string) => (await accessLogFor(who)).map((l) => l.what).filter((w) => w.startsWith('fund'));
+      expect([[...new Set(await log(asker))], await log(other)], 'each man reads only what is true of his own').toEqual([['fund_request'], ['fund_request_lost']]);
+      expect((await fund.myFund(other)).asks).toEqual([expect.objectContaining({ id: lost, lost: true })]);
+    } finally { await op.query(`DELETE FROM operational.fund_requests WHERE id = ANY($1)`, [made]); }
+  });
+
   it('a staff phone: a lost address is counted, not marked as sent or gone, and the next phone still rings', async () => {
     const who = await join('expert'), staff = await import('../../src/lib/server/staff-push'), sms = await import('../../src/lib/server/staff-sms'), hash = randomBytes(32);
     const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer') RETURNING id`, [who, hash, bad()])).rows[0].id;

@@ -28,6 +28,11 @@ describe('background_failures (LF2)', () => {
     expect((alerts[0].summary as Record<string, number>).decryptGuardBlind).toBe(50);
   });
 
+  it.each([['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['expert_queue_failed', 'expertQueueFailures'], ['expert_page_part_failed', 'expertPagePartFailures']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
+    const alerts = await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ [counter]: 50 }) });
+    expect(Object.entries(alerts[0].summary).filter(([, n]) => n !== 0)).toEqual([[name, 50]]);
+  });
+
   it('a quiet window fires nothing; missing counters fire nothing', async () => {
     expect(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ sweep_failed: 0 }) })).toEqual([]);
     expect(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: undefined })).toEqual([]);

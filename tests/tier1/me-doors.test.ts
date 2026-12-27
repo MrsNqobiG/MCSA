@@ -6,8 +6,9 @@ import { randomBytes } from 'node:crypto';
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL);
 if (!HAVE_DB) console.error('TIER-1 me-doors SKIPPED: database not configured. Not closable on a skip.');
 
-const down = vi.hoisted(() => ({ consents: false, rooms: false, today: false, card: false, care: false }));
+const down = vi.hoisted(() => ({ consents: false, rooms: false, today: false, card: false, care: false, sql: null as RegExp | null }));
 const fail = () => Promise.reject(new Error('down'));
+vi.mock('$lib/server/db', async (real) => { const m = await real<typeof import('../../src/lib/server/db')>(); return { ...m, getPool: (store: Parameters<typeof m.getPool>[0]) => { const pool = m.getPool(store); return !down.sql ? pool : new Proxy(pool, { get: (t, k) => (k === 'query' ? (sql: string, p: unknown[]) => (down.sql?.test(sql) ? fail() : t.query(sql, p)) : Reflect.get(t, k)) }); } }; });
 vi.mock('$lib/server/identity', async (real) => { const m = await real<typeof import('../../src/lib/server/identity')>(); return { ...m, currentConsents: (id: string) => (down.consents ? fail() : m.currentConsents(id)) }; });
 vi.mock('$lib/server/posts', async (real) => { const m = await real<typeof import('../../src/lib/server/posts')>(); return { ...m, myRooms: (id: string) => (down.rooms ? fail() : m.myRooms(id)) }; });
 vi.mock('$lib/server/checkin-today', async (real) => { const m = await real<typeof import('../../src/lib/server/checkin-today')>(); return { ...m, checkedInToday: (id: string) => (down.today ? fail() : m.checkedInToday(id)) }; });
@@ -93,6 +94,32 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     }
     const lost = await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: null, sessionUnknown: true } });
     expect([lost.status, await lost.json()]).toEqual([503, { ok: false, reason: 'unavailable' }]);
+  });
+
+  it('counts or mentorship cannot be read: a dash and no door, and he is still signed in', async () => {
+    const groot = await join(), man = await join();
+    await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.accountId, groot.accountId]);
+    const ask = async () => (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: groot.accountId, handle: groot.handle, role: 'member', expertStatus: 'none', mfaEnrolled: false } } })).json();
+    try {
+      down.sql = /AS respect/; expect(await ask()).toMatchObject({ signedIn: true, stats: null });
+      down.sql = /mentorship/; const b = await ask();
+      expect([b.signedIn, b.doors.some((d: { href: string }) => d.href === '/grootman')]).toEqual([true, false]);
+      down.care = true; down.sql = null; expect((await ask()).doors.map((d: { href: string }) => d.href)).not.toContain('/care');
+    } finally { down.sql = null; down.care = false; }
+  });
+
+  it('a new man is led to his welcome card until he shares it; staff never are; an account that is gone is not a crash', async () => {
+    const man = await join(), welcome = await import('../../src/lib/server/welcome');
+    expect(await doors(man)).toContain('/welcome/card');
+    down.card = true; try { expect(await doors(man)).not.toContain('/welcome/card'); } finally { down.card = false; }
+    expect(await welcome.shareCard(man.accountId, false)).toEqual({ ok: true });
+    expect(await doors(man)).not.toContain('/welcome/card');
+    const late = await join();
+    const own = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await own.connect();
+    await own.query(`UPDATE operational.accounts SET created_at = now() - interval '400 days' WHERE id = $1`, [late.accountId]); await own.end();
+    expect(await doors(late)).not.toContain('/welcome/card');
+    const gone = await (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: '00000000-0000-4000-8000-00000000dead', handle: 'g', role: 'moderator', expertStatus: 'none', mfaEnrolled: true } } })).json();
+    expect(gone).toMatchObject({ signedIn: true, avatarRecipe: {}, scene: null, joinedAt: null, deletionRequestedAt: null });
   });
 
   it('signed out: no doors field at all', async () => {

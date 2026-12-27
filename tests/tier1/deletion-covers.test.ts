@@ -23,6 +23,7 @@ const MAY_STAY: Record<string, string> = {
   'operational.staff_holds.account_id': 'staff: whose reads were held', 'operational.staff_holds.released_by': 'staff: who released them',
   'operational.staff_notices.target_ref': 'the post or comment a notice is about; the notice goes with him',
   'operational.plan_backers.plan_ref': 'a plan on his phone; the row goes with him',
+  'operational.invites.batch': 'a group of codes made together, not a person; who used one is not kept',
   'operational.staff_alert_devices.last_token': 'one alert, not a person'
 };
 

@@ -193,7 +193,8 @@ test('he asks again on HELP long after he was logged out in another tab: that re
   await askedThenOut(page, context, true); await pastTheLastTry(page);
   await page.getByRole('button', { name: /not safe/i }).first().click(); await page.clock.runFor(3000);
   await expect(page.locator('.phone')).not.toContainText(/signed out/i); await onHelp(page);
+  const sent = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()); // before the line is freed: what was held goes out within milliseconds
   await context.unroute('**/api/crisis/tickets');
-  const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  const [answer] = await Promise.all([sent, page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   expect((await answer.json()).ok).toBe(true); await expect(page.locator('.phone')).toContainText('Sent to the on-call team, without your name.'); await onHelp(page);
 });

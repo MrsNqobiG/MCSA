@@ -8,11 +8,12 @@
  *   (4) the last full run of the 23 audits, read from its log, with the commit it ran on
  * Run: node --env-file=.env.demo-ui scripts/dev/security-proof.mjs --log scripts/dev/<run>-audits.log [--handle <his handle>]
  * Refuses any database but a local mcsa_demo… one. Prints no secret, no key, no passphrase, and no ciphertext length
- * (the length is 28 bytes + the word's length, so it would give the mood away).
+ * (an old, unpadded value's length is 28 bytes + the word's, so it would give the mood away).
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import pg from 'pg';
+import { ciphertextAt } from '../../tools/demo-db.mjs';
 
 const AUDIT_COUNT = (fs.readFileSync('scripts/audit/run-all.mjs', 'utf8').match(/const AUDITS = \[([^\]]*)\]/)?.[1].match(/'[^']+'/g) ?? []).length;
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -51,8 +52,8 @@ const client = async (key) => { const c = new pg.Client({ connectionString: proc
       if (!rows.length) say(false, '(1) check-in ciphertext', `no check-in by ${handle} in the last 10 minutes: tap a mood first`);
       else {
         const b = rows[0].mood_enc;
-        // MCS2: marker (4) + key id (1) + IV (12, random, public) + tag (16) + ciphertext: show a few ciphertext bytes, never the length
-        say(Buffer.isBuffer(b) && b.length > 33 && b.subarray(0, 4).toString('latin1') === 'MCS2', '(1) check-in ciphertext', `his row at ${rows[0].at.toISOString()}: mood_enc = ${b.subarray(33, 37).toString('hex')}… (AES-256-GCM; the server holds the key)`);
+        const from = ciphertextAt(b); // a few ciphertext bytes, never the length
+        say(from > 0, '(1) check-in ciphertext', `his row at ${rows[0].at.toISOString()}: mood_enc = ${b.subarray(from, from + 4).toString('hex')}… (AES-256-GCM; the server holds the key)`);
       }
     }
   }

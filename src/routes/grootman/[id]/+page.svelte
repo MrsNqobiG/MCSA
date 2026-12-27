@@ -30,7 +30,7 @@
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
           {:else if s.titleLost || s.stepLost}
-            <p class="gm-meta">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to stop sharing it and then share it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+            <p class="gm-step">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to stop sharing it and then share it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
           {:else}
             <form method="POST" action="?/cosign" class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
@@ -48,6 +48,8 @@
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-ghost">Suggest a tweak</button>
             </form>
+          {:else if form && 'line' in form && form.shareId === s.shareId && form.line}
+            <p class="gm-step">Not sent. Your line was: {form.line}</p><!-- ⟦COPY-UNREVIEWED⟧ -->
           {/if}
         </li>
       {/each}

@@ -11,7 +11,7 @@
   import PlanReminder from '$lib/PlanReminder.svelte';
   import { THEMES, ifThen, tick, changeStep, setPaused, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
-  import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
+  import { copyLost, cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
   import { loadCopies, copiesOf, maybeMissed, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
@@ -169,7 +169,7 @@
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none' || cs.state === 'unknown'}
-        {#if cs.state === 'unknown'}<p>One copy you shared could not be read, so we can't say if it is this Plan. The fault is on our side. <a href="/cosign">See your copies</a></p><!-- ⟦COPY-UNREVIEWED⟧ -->
+        {#if cs.state === 'unknown'}<p>{copyLost('Plan')} <a href="/cosign">See your copies</a></p><!-- ⟦COPY-UNREVIEWED⟧ -->
         {:else}<p>Nobody co-signs this Plan. That's fine; it carries on either way.</p>{/if}
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Add a co-signer</a>
       {:else if cs.state === 'waiting'}
@@ -198,7 +198,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : cs.state === 'unknown' ? ' One copy you shared could not be read. If it is this Plan, take it back under Plans to back.' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : cs.state === 'unknown' ? ' At least one copy you shared could not be read. If it is this Plan, take it back under Plans to back.' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

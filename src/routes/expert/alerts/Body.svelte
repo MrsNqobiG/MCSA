@@ -53,7 +53,7 @@
   {#if data.sms}
     <h2>SMS</h2>
     <form method="POST" action="?/phone" class="fields">
-      <label>{data.sms.saved ? 'A number is saved. Type a new one, or leave it empty to remove it.' : 'My cell number, for alerts only'}
+      <label>{data.sms.phone === 'saved' ? 'A number is saved. Type a new one, or leave it empty to remove it.' : data.sms.phone === 'lost' ? 'Your number could not be opened, so no SMS can reach you. The fault is on our side. Type it again.' : 'My cell number, for alerts only'}
         <input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
       <button class="ghost">Save</button>
     </form>

@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
   const desk = await contactDesk(me), when = <T extends { at: string }>(n: T) => ({ ...n, when: FMT_DATE_TIME.format(new Date(n.at)) });
-  return { notes: desk.notes.map(when), lost: desk.lost.map(when) };
+  return { notes: desk.notes.map(when), lost: desk.lost.map(when), more: desk.more };
 };
 
 const Answer = z.object({ id: z.uuid(), answer: z.string().trim().min(1).max(1000) });

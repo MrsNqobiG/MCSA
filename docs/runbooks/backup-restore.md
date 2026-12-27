@@ -35,7 +35,7 @@ The clinical fields (mood, crisis text, registration numbers) are stored encrypt
 
 So:
 1. The key lives in the host's secret store (docs/DEPLOY.md §3) **and** in one offline place the operator controls, such as a password manager. Never in the same place as the database backups.
-2. Write down who holds it: ⟦OPERATOR: name/role⟧.
+2. Write down who holds it: ⟦OPERATOR: name/role⟧. The holder is a person, not an AI assistant or a chat, and a second named person can reach it. Before launch this is checked: `key-custody` in `config/prelaunch-gates.v0.json`.
 3. Moving to a new key does not change a backup that already exists: it stays readable with the key it was made under, by whoever has that key, and unreadable without it. So keep every retired key offline until the last backup made under it is gone, and treat a leaked key as opening every old backup too. Steps, and how to restore an old backup after a key was retired: `docs/runbooks/field-key-rotation.md`.
 
 ## The host's backups — fill in from the host's documentation (OPERATOR)

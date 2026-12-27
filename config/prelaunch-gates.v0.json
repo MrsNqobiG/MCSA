@@ -153,6 +153,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
+    },
+    {
+      "id": "key-custody",
+      "title": "A named person holds an offline copy of every field key in use or still needed for a backup, apart from the database backups, and a second named person can reach it",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/runbooks/backup-restore.md", "quote": "in one offline place the operator controls" }
     }
   ]
 }

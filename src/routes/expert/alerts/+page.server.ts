@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice, unreachable } from '$lib/server/staff-push';
-import { hasPhone, savePhone, smsOn } from '$lib/server/staff-sms';
+import { phoneState, savePhone, smsOn } from '$lib/server/staff-sms';
 import { limited } from '$lib/server/ratelimit';
 
 // plain forms: the app's own code is not loaded here
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   return {
     key: pushPublicKey(), devices: await devicesOf(me.accountId), back: me.role === 'admin' ? '/admin' : '/expert',
     unreachable: me.role === 'admin' ? await unreachable() : null,
-    sms: smsOn() ? { saved: await hasPhone(me.accountId) } : null
+    sms: smsOn() ? { phone: await phoneState(me.accountId) } : null
   };
 };
 

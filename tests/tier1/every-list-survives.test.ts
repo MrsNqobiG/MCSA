@@ -164,7 +164,8 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     const balance = async () => (await fund.fundDesk(admin)).balance;
     const had = await balance(), id = (await op.query(`INSERT INTO operational.fund_requests (asker_id, what, note_enc) VALUES ($1, 'course', $2) RETURNING id`, [man, bad()])).rows[0].id;
     expect((await fund.fundDesk(admin)).requests.find((r) => r.id === id)?.note).toBe(LOST());
-    expect((await fund.myFund(man)).asks.map((a) => a.id)).toContain(id);
+    expect((await (await import('../../src/lib/server/access-log')).accessLogFor(man)).map((l) => l.purpose), 'his log does not say they read it').toEqual(expect.arrayContaining([expect.stringContaining('could not open your note')]));
+    expect((await fund.myFund(man)).asks.find((a) => a.id === id)).toMatchObject({ lost: true, open: true });
     await expect(fund.decideFund(admin.accountId, id, { outcome: 'funded', rand: 5, answer: 'x' })).rejects.toBeInstanceOf(crypto.NotReadable);
     const money = await import('../../src/routes/admin/fund/+page.server');
     expect(await ask(money.actions.decide, admin.accountId, {}, { id, outcome: 'funded', rand: '5', answer: 'x' }, 'admin')).toEqual([409, crypto.NOT_READ]);
@@ -173,6 +174,12 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     expect((await ask(money.actions.decide, admin.accountId, {}, { id, outcome: 'declined', rand: '0', answer: 'SYNTH we lost it' }, 'admin'))[0], 'he can still be told no').toBeUndefined();
     expect([await balance(), (await op.query(`SELECT outcome FROM operational.fund_requests WHERE id = $1`, [id])).rows[0].outcome]).toEqual([had, 'declined']);
     await op.query(`DELETE FROM operational.fund_requests WHERE id = $1`, [id]);
+    // about a man he named, a no reaches nobody: so nobody can say it on words they could not read, and he is told he can take it back
+    const about = (await op.query(`INSERT INTO operational.fund_requests (asker_id, nominee_id, what, note_enc) VALUES ($1, $2, 'course', $3) RETURNING id`, [man, brother, bad()])).rows[0].id;
+    await expect(fund.decideFund(admin.accountId, about, { outcome: 'declined', answer: 'x' })).rejects.toBeInstanceOf(crypto.NotReadable);
+    expect((await fund.myFund(man)).named.find((a) => a.id === about)).toMatchObject({ lost: true, open: true });
+    expect((await fund.myFund(brother)).asks, 'the man he named hears nothing').toEqual([]);
+    expect(await fund.takeBackFund(man, about)).toBe(true);
     expect((await fund.enterMoney(admin.accountId, -500, randomUUID())).ok).toBe(true);
   });
 
@@ -187,6 +194,9 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
     vi.stubEnv('SMS_SENDER', 'winsms'); vi.stubEnv('WINSMS_API_KEY', 'synthetic');
     const sent = vi.fn(); vi.stubGlobal('fetch', sent);
     expect([await sms.smsTo(who, 'SYNTH'), sent.mock.calls.length, counted()]).toEqual([false, 0, 1]);
+    expect(await sms.phoneState(who), 'never called saved').toBe('lost');
+    await op.query(`UPDATE operational.staff_alert_phones SET phone_enc = $2 WHERE account_id = $1`, [who, crypto.seal('staff.alert.phone', who, 'synthetic')]);
+    expect([await sms.phoneState(who), await sms.phoneState(man)]).toEqual(['saved', 'none']);
     await op.query(`DELETE FROM operational.staff_alert_devices WHERE id = $1`, [id]); await op.query(`DELETE FROM operational.staff_alert_phones WHERE account_id = $1`, [who]);
   });
 });

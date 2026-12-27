@@ -26,7 +26,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     const seen = async () => {
       const snap = metrics.snapshotAndReset();
       const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: snap, only: ['field_keys', 'background_failures'] } as never);
-      for (const a of alerts.filter((x: { detector: string }) => x.detector === 'field_keys')) expect([a.class, a.severity], 'it opens an incident and pages').toEqual(['net-health', 'page']);
+      for (const a of alerts.filter((x: { detector: string }) => x.detector === 'field_keys')) expect([a.class, a.severity], 'it opens an incident, at the level that asks for a person').toEqual(['net-health', 'page']);
       return alerts.map((a: { detector: string; class: string; severity: string; summary: object }) => [a.detector, Object.fromEntries(Object.entries(a.summary).filter(([, n]) => n !== 0))]);
     };
     return { status, seen, later: async (n: number) => { vi.advanceTimersByTime(MINUTES); await settle(n); }, said: () => said.filter((l) => l.includes('field_key')).join('\n') };
@@ -37,7 +37,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     await r.later(2); expect(await r.seen()).toEqual([['field_keys', { keysWrong: 1 }]]);
     await r.later(3); expect(await r.seen()).toEqual([]);
     vi.advanceTimersByTime(11 * MINUTES); expect(keys.keyProblems, 'all is right: it rests for an hour').toHaveBeenCalledTimes(3);
-    expect(r.said()).toContain('field_keys_not_right'); expect(r.said().replace(/"(at|time|ts)":"[^"]*"/g, '')).not.toMatch(/7[789]/);
+    expect(r.said()).toContain('field_keys_not_right'); expect(r.said().replace(/"(at|t|time|ts)":"[^"]*"/g, '')).not.toMatch(/7[789]/);
   });
   it('two faults at the same time never cancel each other out', async () => {
     const r = await start({ ...FINE, missing: [77], wrong: [79] }, { ...FINE, missing: [77], oldFormat: true }, { ...FINE, wrong: [79], oldFormat: true }, FINE);

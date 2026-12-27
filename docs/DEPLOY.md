@@ -4,7 +4,7 @@
 
 **What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
-> **Render:** the operator chose Render (Frankfurt) on 6 Dec, as passed on by the supervisor (`BUILD_LEDGER.md`). The steps below are written for Fly; what differs is under "On Render". Neither has been tried. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
+> **Render:** the operator chose Render (Frankfurt) on 6 Dec, as passed on by the supervisor (`operator/OPERATOR_DECISIONS_2026-10-19.md`). The steps below are written for Fly; what differs is under "On Render". Neither has been tried. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
 
 ## 1. Create the app (no deploy yet)
 
@@ -56,7 +56,7 @@ A demo on synthetic data may deploy with gates open. **Before any real man uses 
 fly deploy
 ```
 
-The release command first checks the settings, as the server does at its first request (L942): a wrong or missing one stops the deploy and the version that works stays up. A change of secrets alone may not run this check ⟦not confirmed on a host⟧, so open the home page after one. Then it runs migrations 0001–0013 and provisions the six store roles before traffic is served. Watch it: `fly logs`.
+The release command first checks the settings, as the server does at its first request (L942): a wrong or missing one stops the deploy and the version that works stays up. A change of secrets alone may not run this check ⟦not confirmed on a host⟧, so open the home page after one. Then it runs every migration in `db/migrations` that this database does not have yet and provisions the six store roles before traffic is served. Watch it: `fly logs`.
 
 **Stopping (F42).** On a stop signal the server finishes the alert it is sending, then exits. It needs up to 15 seconds.
 Before the first deploy, check how long the host waits before it kills a stopping machine, and set it to at least 20 seconds.
@@ -87,11 +87,13 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 
 `fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
 
-**One limit (L942): once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format (MCS2).** An older version can't read what was written since: on-call professionals could not read new requests, get alerts or sign in. Until then (the setting is empty or `v1`) going back is safe. So for a server that already holds real words, set it only some days after the first release with L942 (`docs/runbooks/field-key-rotation.md`, Step 0). `tools/deploy-env.mjs` sets it for a new server, which has no older version to go back to. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS`, `FIELD_ACTIVE_KEY_ID` and `FIELD_WRITE_FORMAT`.
+**One limit (L942): once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format (MCS2).** An older version can't read what was written since: on-call professionals could not read new requests, get alerts or sign in. Until then (the setting is not set, or is `v1`; an empty value is refused) going back is safe. So for a server that already holds real words, set it only some days after the first release with L942 (`docs/runbooks/field-key-rotation.md`, Step 0). `tools/deploy-env.mjs` sets it for a new server, which has no older version to go back to. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS`, `FIELD_ACTIVE_KEY_ID` and `FIELD_WRITE_FORMAT`.
 
 ## On Render ⟦not tried; no Render file is in this repository⟧
+
+**Until a lawyer signs off the cross-border question (s72), only synthetic or demo data goes here, and creating anything on Render needs the operator's yes** (`operator/OPERATOR_DECISIONS_2026-10-19.md`, 6 Dec).
 
 Set by hand on the service, and check each against Render's own pages first:
 - **Health check path: `/help`, never `/api/health`.** `/help` answers with the numbers also when the settings are wrong.
 - **Pre-deploy command: `/nodejs/bin/node tools/release.mjs`.** It does what `release_command` does in `fly.toml`: checks the settings, runs the migrations, provisions the roles. Without it a release with wrong settings goes live.
-- **The key tool** (`docs/runbooks/field-key-rotation.md`) runs inside the service with its own settings. The image has no shell, so how to run one command there is ⟦NEEDS-SOURCE: Render's documentation⟧.
+- **The key tool** (`docs/runbooks/field-key-rotation.md`) runs inside the service with its own settings. The image has no shell, so it runs as a one-off job there: the command is in that runbook, "The tool".

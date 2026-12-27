@@ -64,9 +64,9 @@ const EnvSchema = z.object({
   if (ids.some((id) => id > 255)) refuse('FIELD_KEYS', 'a key id must be 1 to 255');
   if (new Set(ids).size !== ids.length) refuse('FIELD_KEYS', 'a key id appears twice');
   if (!ids.includes(Number(e.FIELD_ACTIVE_KEY_ID))) refuse('FIELD_ACTIVE_KEY_ID', 'must name a key id in FIELD_KEYS');
-  // Values sealed with no ring are under id 1 = CLINICAL_FIELD_KEY, so id 1 must never mean two keys. Every live writer
-  // seals per row under the active key (key rotation part A, 17 Dec); values written before stay v1 or under id 1 until the
-  // re-seal tool (part B, tools/rekey-fields.mjs) moves them. So CLINICAL_FIELD_KEY stays in the ring as id 1 while v1 can
+  // Values sealed with no ring are under id 1 = CLINICAL_FIELD_KEY, so id 1 must never mean two keys. Once
+  // FIELD_WRITE_FORMAT is mcs2, every live writer seals per row under the active key; until then most write v1, which knows no key id
+  // and no row (crypto.ts seal). Values written before stay v1 or under id 1 until the re-seal tool (part B, tools/rekey-fields.mjs) moves them. So CLINICAL_FIELD_KEY stays in the ring as id 1 while v1 can
   // be read (a ring without it would start, then lose every older help request's words). Key 1 is retired only after the
   // re-seal reports nothing left, by turning legacy reading off AND removing CLINICAL_FIELD_KEY (docs/runbooks/field-key-rotation.md):
   // a key still set is never silently unused.
@@ -94,7 +94,11 @@ export function parseFieldKeys(value: string): Map<number, Buffer> {
 
 /**
  * For the release only (tools/release.mjs): a database and no key at all never goes live. A server that is running without one
- * is not refused: "I'm not safe" carries no words and needs no key, so it is still stored and shown, and the monitor pages.
+ * is not refused, because "I'm not safe" with no words needs no key and is still stored. What such a server can't do:
+ *  - store anything with words, or a check-in. A heavy check-in's own request goes with it: both wait on his phone and are sent again;
+ *  - ring any staff phone (their addresses don't open), or let a professional with a second factor in without a recovery code. So
+ *    a stored request may be seen by nobody but a professional who is already signed in and looking at the queue.
+ * The monitor writes an incident that a person has to look for. It calls nobody (docs/runbooks/field-key-rotation.md, 4).
  */
 export function releaseEnv(): Env {
   const e = env();

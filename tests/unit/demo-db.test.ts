@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { generate } from 'otplib';
-import { assertDemoName, cleanEnv, demoEnvText, parseEnv, seedLogPath } from '../../tools/demo-db.mjs';
+import { ciphertextAt, withWriteFormat, assertDemoName, cleanEnv, demoEnvText, parseEnv, seedLogPath } from '../../tools/demo-db.mjs';
 
 /**
  * L144 — the demo set-up (found by the demo-readiness check, 8 Nov: as written, the runbook could not start). These
@@ -63,5 +64,16 @@ describe('a shell that has sourced the test helpers cannot redirect the demo', (
 describe('the seed log', () => {
   it('is a .log file in scripts/dev, which git ignores', () => {
     expect(seedLogPath('mcsa_demo').replace(/\\/g, '/')).toBe('scripts/dev/mcsa_demo-seed.log');
+  });
+});
+
+describe('L942: the new field format in the demo', () => {
+  it('a demo file from before it gets it at a reset; one that has it is not touched', () => {
+    const on = 'A=1\nFIELD_WRITE_FORMAT=mcs2\n';
+    for (const was of ['A=1\n', 'A=1', 'A=1\nFIELD_WRITE_FORMAT=\n', 'A=1\r\nFIELD_WRITE_FORMAT= \r\n']) expect(withWriteFormat(was).replace(/\r/g, ''), JSON.stringify(was)).toBe(on);
+    for (const was of [on, 'FIELD_WRITE_FORMAT=v1\nB=2\n']) expect(withWriteFormat(was)).toBe(was);
+  });
+  it('the on-stage proof shows ciphertext in the new form and the old one, and never takes a plain word for it', () => {
+    expect([Buffer.concat([Buffer.from('MCS2'), randomBytes(45)]), randomBytes(44), Buffer.from('MCS2'), Buffer.from('heavy'.padEnd(16, '\0')), 'heavy', null].map(ciphertextAt)).toEqual([33, 28, 0, 0, 0, 0]);
   });
 });

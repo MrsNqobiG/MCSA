@@ -173,12 +173,12 @@ export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; l
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
 
 /**
- * L942: looked at by the guard before it counts a read: does any word of HIS open? Yes when he has written nothing. The
- * thread as it then stands, for a "no": his messages only, each marked, and nothing decrypted for it.
+ * L942: looked at by the guard before it counts a read: does any word in the thread open, his or a professional's? Yes when he
+ * has written nothing. The thread as it then stands, for a "no": every message, who wrote it and when, each marked, and nothing decrypted for it.
  */
-export async function hisWords(ticketId: string): Promise<{ opens: () => boolean; marked: CareMessage[] }> {
-  const { rows } = await getPool('clinical').query(`SELECT id, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member' ORDER BY created_at, id`, [ticketId]);
-  return { opens: () => !rows.length || rows.some((r) => canOpen(PURPOSE, r.id, r.body_enc)), marked: rows.map((r) => ({ role: 'member', at: r.created_at, text: NOT_READABLE, lost: true })) };
+export async function threadOpens(ticketId: string): Promise<{ opens: () => boolean; marked: CareMessage[] }> {
+  const { rows } = await getPool('clinical').query(`SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [ticketId]);
+  return { opens: () => !rows.some((r) => r.sender_role === 'member') || rows.some((r) => canOpen(PURPOSE, r.id, r.body_enc)), marked: rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: NOT_READABLE, lost: true })) };
 }
 
 /**

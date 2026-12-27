@@ -11,7 +11,7 @@ import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
-import { openOrSay as openField } from './crypto'; // one value that does not open never costs him the rest of his file
+import { NOT_READABLE, openOrSay as openField } from './crypto'; // one value that does not open never costs him the rest of his file
 import { openMoodOrSay } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
@@ -165,15 +165,19 @@ export async function exportData(accountId: string) {
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
-  return {
+  const file = {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
-    whoHasSeenYourRecord, accessLog
+    whoHasSeenYourRecord, accessLog, entriesWeCouldNotOpen: 0
   };
+  // L942: what we hold but could not open now is counted in the finished file, whichever part it stands in, and said at the top of it
+  const notOpened = file.entriesWeCouldNotOpen = JSON.stringify(file).split(JSON.stringify(NOT_READABLE)).length - 1;
+  if (notOpened) file.notice = `THIS COPY IS NOT COMPLETE. ${notOpened} of your entries could not be opened now, and say so where they stand. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length, notOpened });
+  return file;
 }
 
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */

@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { planIdOf, cosignState } from '$lib/plans.js';
+  import { copyLost, planIdOf, cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
 
   let { data, form } = $props();
@@ -41,7 +41,7 @@
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'none' || cs.state === 'unknown'}
-    <p>{#if cs.state === 'unknown'}One copy you shared could not be read, so we can't say if it is this Plan. The fault is on our side. <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
+    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {:else if cs.state === 'waiting'}
     <p class="lede">Sent to {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>

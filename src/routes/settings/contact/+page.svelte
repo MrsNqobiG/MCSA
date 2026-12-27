@@ -11,7 +11,7 @@
   import { read, send } from '$lib/recovered-client';
   import { FMT_DATE_TIME } from '$lib/sa-time';
 
-  type Note = { id: string; topic: Topic; words: string; at: string; ref: string; answer: string | null; answeredAt: string | null };
+  type Note = { id: string; topic: Topic; words: string; at: string; ref: string; answer: string | null; answeredAt: string | null; lost?: boolean };
   type Waits = Awaited<ReturnType<typeof notesWaiting>>[number];
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let notes = $state<Note[]>([]), waiting = $state<Waits[]>([]), who = '';
@@ -122,6 +122,7 @@
               <p class="lk-meta">{TOPICS[n.topic]} · {when(n.at)}</p>
               <p class="words">{n.words}</p>
               {#if n.answer}<div class="answer"><p class="lk-meta">MCSA answered · {when(n.answeredAt ?? n.at)}</p><p class="words">{n.answer}</p></div>
+              {:else if n.lost}<p>We can't open this one now, so nobody can answer it yet. The fault is ours. You can write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
               {:else}<p class="lk-meta">Waiting for a person.</p>{/if}
               <button class="lk-btn ghost" aria-label="{sure === n.id ? 'Yes, delete it for good' : 'Delete'}: {TOPICS[n.topic]}, {when(n.at)}" onclick={() => remove(n.id)}>{sure === n.id ? 'Yes, delete it for good' : 'Delete'}</button>
             </li>

@@ -9,7 +9,7 @@
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { changeGoal } from '$lib/goals-store.js';
   import { ifThen } from '$lib/goals.js';
-  import { planIdOf, cosignState, useTweak, stillAsked, PLANS_COPY } from '$lib/plans.js';
+  import { copyLost, planIdOf, cosignState, useTweak, stillAsked, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
 
   let { data } = $props();
@@ -76,7 +76,7 @@
     <p>No answer yet. Your Plan has already started.</p>
     <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
   {:else}
-    <p>{#if cs.state === 'unknown'}One copy you shared could not be read, so we can't say if it is this Plan. The fault is on our side. <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
+    <p>{#if cs.state === 'unknown'}{copyLost('Plan')} <a href="/cosign">See your copies</a>{:else}There's no co-sign request for this Plan.{/if}</p>
     <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {/if}
   {#if row && cs.state !== 'none' && cs.state !== 'unknown' && cs.state !== 'waiting'}

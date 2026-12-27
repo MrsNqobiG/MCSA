@@ -2,6 +2,9 @@
   import type { PageProps } from './$types';
   import HelpLink from '$lib/HelpLink.svelte';
   let { data, form }: Omit<PageProps, 'params'> = $props();
+  // no code runs on this page, and a screen reader does not say an alert that was there from the start: the browser itself
+  // moves to the one line that matters most (L942)
+  const lost = $derived(form?.messages?.some((m) => m.lost) ?? false);
   const when = (d: string | Date) => new Date(d).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
 </script>
 
@@ -11,10 +14,10 @@
 <main class="plain-page">
   <h1>Messages with him</h1>
   <p>He asked for help himself, so you may write first. He sees "On-call professional", never your name. His phone does not tell him about a reply: he has to open his messages.</p>
-  {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
-  {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
+  {#if form?.message}<!-- svelte-ignore a11y_autofocus --><p class="box" role="alert" tabindex="-1" autofocus>{form.message}</p>{/if}
+  {#if form?.done}<!-- svelte-ignore a11y_autofocus --><p class="box" role="status" tabindex="-1" autofocus={!lost && !form.message}>{form.done}</p>{/if}
   {#if form?.messages}
-    {#if form.messages.some((m) => m.lost)}<p class="box" role="alert">Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
+    {#if lost}<!-- svelte-ignore a11y_autofocus --><p class="box" role="alert" tabindex="-1" autofocus={!form.message}>Some words here could not be opened. The fault is on our side, and it is recorded. They may be urgent: do not wait for them.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
     {#if form.messages.length}
       <ul>
         {#each form.messages as m}<li><h2>{m.role === 'member' ? 'He wrote' : 'On-call professional'}, {when(m.at)}</h2><p class={m.lost ? '' : 'msg'}>{m.text}</p></li>{/each}

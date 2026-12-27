@@ -53,6 +53,19 @@ export function demoEnvText(db, rand = randomBytes) {
   ].join('\n');
 }
 
+/** L942: a demo file made before the new field format has no FIELD_WRITE_FORMAT (or an empty one). A reset empties the database, so it can be added. @param {string} text */
+export function withWriteFormat(text) {
+  if (/^FIELD_WRITE_FORMAT=\S/m.test(text)) return text;
+  return text.replace(/^FIELD_WRITE_FORMAT=.*\r?\n?/m, '').replace(/\n*$/, '\n') + 'FIELD_WRITE_FORMAT=mcs2\n';
+}
+
+/** Where the ciphertext starts in a stored check-in mood, in the new form (marker, key id, IV, tag) or the old one (IV, tag); 0 when it is neither: a mood word itself is 16 bytes at most. @param {unknown} b */
+export function ciphertextAt(b) {
+  if (!Buffer.isBuffer(b)) return 0;
+  if (b.subarray(0, 4).toString('latin1') === 'MCS2') return b.length > 33 ? 33 : 0;
+  return b.length > 28 ? 28 : 0;
+}
+
 /** @param {string} text @returns {Record<string, string>} */
 export function parseEnv(text) {
   /** @type {Record<string, string>} */
@@ -103,6 +116,7 @@ async function main() {
   const reset = process.argv.includes('--reset');
   if (reset || !existsSync(envFile)) {
     if (!existsSync(envFile)) { writeFileSync(envFile, demoEnvText(db)); console.log(`wrote ${envFile}`); }
+    else { const was = readFileSync(envFile, 'utf8'), now = withWriteFormat(was); if (now !== was) { writeFileSync(envFile, now); console.log(`added FIELD_WRITE_FORMAT=mcs2 to ${envFile}: start the app again`); } }
   }
   const vars = parseEnv(readFileSync(envFile, 'utf8'));
   if (!(vars.PG_URL_OWNER ?? '').endsWith(`/${db}`)) throw new Error(`REFUSED: ${envFile} points at another database; expected ${db}`);

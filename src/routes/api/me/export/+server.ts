@@ -13,11 +13,12 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const refused = await refuseUnlessHim(locals.session, Body.parse(await request.json().catch(() => null)).passphrase);
   if (refused) return refused;
   if (await limited(`export:${locals.session.accountId}`, 5, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
-  const data = await exportData(locals.session.accountId);
-  return new Response(JSON.stringify(data, null, 2), {
+  const file = await exportData(locals.session.accountId);
+  return new Response(JSON.stringify(file, null, 2), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'content-disposition': `attachment; filename="mcsa-my-data-${new Date().toISOString().slice(0, 10)}.json"`,
+      'x-mcsa-not-opened': String(file.entriesWeCouldNotOpen), // the page says so: the file itself goes straight to his phone
       'cache-control': 'no-store'
     }
   });

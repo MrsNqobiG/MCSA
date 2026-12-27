@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
 import { passphraseStep, createSession } from '$lib/server/auth';
-import { sealPending } from '$lib/server/mfa';
+import { PENDING_COOKIE_SECONDS, sealPending } from '$lib/server/mfa';
+import { log } from '$lib/server/log';
 import { auditEvent } from '$lib/server/audit';
 import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
@@ -23,7 +24,10 @@ export const actions: Actions = {
     const who = step.who;
     if (who.mfaEnrolled) {
       // M3.4: no session yet — an encrypted ten-minute token names the account; /mfa asks for the code
-      cookies.set('mcsa_mfa', sealPending('sign-in', { accountId: who.accountId, handle: who.handle }), { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
+      let token: string;
+      // L942: no key on this server. A recovery code still gets him in, and somebody may be waiting for him
+      try { token = sealPending('sign-in', { accountId: who.accountId, handle: who.handle }); } catch { log.error('signin_no_key', {}); return fail(503, { message: 'We could not finish your sign-in. The fault is on our side, not yours. Use one of your recovery codes, below. Tell an admin too, and call another on-call professional if you are on duty.' }); } // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+      cookies.set('mcsa_mfa', token, { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: PENDING_COOKIE_SECONDS });
       throw redirect(303, '/mfa');
     }
     const sessionId = await createSession(who.accountId);

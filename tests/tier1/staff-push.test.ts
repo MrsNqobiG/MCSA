@@ -210,7 +210,7 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     }
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ message: 'MCSA: x', recipients: [{ mobileNumber: '27821234567' }] });
     expect(await sms.savePhone(id, '')).toBe(true);
-    expect(await sms.hasPhone(id)).toBe(false);
+    expect(await sms.phoneState(id)).toBe('none');
   });
 
   it('his download holds the phones he added and his own expert file, never the push address', async () => {

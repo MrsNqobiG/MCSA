@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /** What the professional's messages page answers, in every case: only what is true at that moment, and why a message did not go. */
 const m = vi.hoisted(() => ({ held: vi.fn(), words: vi.fn(), post: vi.fn(), thread: vi.fn(), guard: vi.fn(), back: vi.fn(), query: vi.fn() }));
-vi.mock('$lib/server/care', () => ({ careHeldBy: m.held, hisWords: m.words, postCareMessage: m.post, readCareThread: m.thread }));
+vi.mock('$lib/server/care', () => ({ careHeldBy: m.held, threadOpens: m.words, postCareMessage: m.post, readCareThread: m.thread }));
 vi.mock('$lib/server/decrypt-guard', () => ({ beforeDecrypt: m.guard }));
 vi.mock('$lib/server/triage', () => ({ handBackHeld: m.back }));
 vi.mock('$lib/server/db', () => ({ getPool: () => ({ query: m.query }) }));

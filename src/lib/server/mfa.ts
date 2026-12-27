@@ -18,6 +18,8 @@ import { createSession } from './auth';
 const STEP_SECONDS = 30;
 const ISSUER = 'MCSA';
 const PENDING_TTL_MS = 10 * 60 * 1000;
+/** The cookie outlives the token in it, so that a man who took too long is told so, not just sent back (L942). */
+export const PENDING_COOKIE_SECONDS = 60 * 60;
 /** Which half-state a token is for. It is the token's row reference, so an enrolment token never opens as "passphrase accepted". */
 export type PendingKind = 'sign-in' | 'enrolment';
 
@@ -77,7 +79,7 @@ export async function completeSignIn(accountId: string, token: string): Promise<
   const op = getPool('operational');
   const { rows } = await op.query(`SELECT id, mfa_totp_enc, mfa_last_step FROM operational.accounts WHERE id = $1`, [accountId]);
   if (!rows.length || !rows[0].mfa_totp_enc) return { ok: false, reason: 'not_enrolled' };
-  try { mustOpen('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc); } catch (e) { await auditEvent(accountId, 'auth.mfa_failed', { phase: 'unreadable' }); throw e; } // thrown, so it costs him none of his six tries
+  try { mustOpen('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc); } catch (e) { await auditEvent(accountId, 'auth.mfa_unreadable', {}); throw e; } // our fault, so not a failed try of his: the security watch does not count it, and it costs him none of his six
   const secret = open('auth.totp_secret', rows[0].id, rows[0].mfa_totp_enc);
   const last = rows[0].mfa_last_step === null ? undefined : Number(rows[0].mfa_last_step);
   const r = await verify({ secret, token: token.replace(/\s+/g, ''), epochTolerance: STEP_SECONDS, afterTimeStep: last });

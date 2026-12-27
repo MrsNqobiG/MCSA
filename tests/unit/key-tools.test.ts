@@ -28,10 +28,10 @@ describe('tools/rekey-fields.mjs: how it ends', () => {
     for (const s of says) expect(r.out).toContain(s);
     for (const s of [...never, 'SECRET', 'synthetic-pass']) expect(r.out).not.toContain(s);
   });
-  it('values that did not open are listed, fifty at most, and the last line decides the exit', () => {
+  it('every value that did not open is listed, because a person must record each one, and the last line decides the exit', () => {
     const r = run(`for (let i = 0; i < 60; i++) o.onUnreadable('auth.totp_secret', 'sha' + i); return counts;`);
     expect([r.code, r.out.trim().split('\n').at(-1)]).toEqual([0, 'VERDICT']);
-    expect([r.out.includes('auth.totp_secret sha49'), r.out.includes('sha50')]).toEqual([true, false]);
+    expect([r.out.includes('auth.totp_secret sha0'), r.out.includes('sha59')]).toEqual([true, true]);
     expect(run('return counts;').out).not.toContain('did not open');
   });
 });

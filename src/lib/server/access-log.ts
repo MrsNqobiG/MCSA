@@ -35,6 +35,7 @@ const PURPOSE: Record<Kind, string> = {
   expert_file: 'read your professional details, to verify you',
   crew_request: 'read what you asked for about a crew, to answer it', // F7 ⟦COPY-UNREVIEWED⟧
   fund_request: "read what you asked the brother's fund, to decide on it", // F15 ⟦COPY-UNREVIEWED⟧
+  fund_request_lost: "saw what you asked the brother's fund for, but could not open your note", // L942 ⟦COPY-UNREVIEWED⟧
   contact_note: 'read what you wrote to the team, to answer it', // F38 ⟦COPY-UNREVIEWED⟧
   contact_note_lost: 'saw that you wrote to the team, but could not open your words', // L942 ⟦COPY-UNREVIEWED⟧
   second_look: 'read what you wrote and the decision about it, for your second look', // F5 ⟦COPY-UNREVIEWED⟧
@@ -85,7 +86,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
   const kept = new Map<string, number>();
   for (const r of rows) {
     const what: Kind | null =
-      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'contact_note', 'contact_note_lost'] as const).find((k) => k === r.what) ?? null)
+      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'fund_request_lost', 'contact_note', 'contact_note_lost'] as const).find((k) => k === r.what) ?? null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'

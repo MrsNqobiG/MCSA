@@ -18,6 +18,7 @@
   /** F72: what he picked or typed before this code arrived stays (Safari on CI: the list went back to "Pick a brother", and the form then refused to send without a word) */
   const early = (id: string, was: string) => (typeof document === 'undefined' ? was : (document.getElementById(id) as HTMLSelectElement | HTMLTextAreaElement | null)?.value || was);
   let mine = $state(early('fund-note', back(false))), his = $state(early('fund-why', back(true))), brother = $state(early('fund-who', ''));
+  const LOST = "We can't open what you wrote, so nobody can answer it now. The fault is ours. You can take it back and ask again."; // L942 ⟦COPY-UNREVIEWED⟧
   const waiting = $derived(data.asks.some((a) => a.open));
   const send: SubmitFunction = ({ cancel, action, formData }) => {
     if (busy) { cancel(); return; }
@@ -62,6 +63,7 @@
           {#each data.asks as a, i (a.id ?? i)}
             <li><p><b>{WHAT[a.what]}</b><span>{a.outcome === 'funded' ? 'Yes from the fund' : a.outcome === 'declined' ? 'Not this time' : 'With staff'}</span></p>
               {#if a.answer}<p class="answer">{a.answer}</p>{/if}
+              {#if a.lost}<p class="answer">{LOST}</p>{/if}
               {#if a.open && a.id}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" disabled={busy}>Take it back</button></form>{/if}</li>
           {/each}
         </ul>
@@ -73,6 +75,7 @@
         <ul>
           {#each data.named as a (a.id)}
             <li><p><b>{a.brother}</b><span>{WHAT[a.what]}{' · '}{a.open ? 'With staff' : 'Staff have looked at it'}</span></p>
+              {#if a.lost}<p class="answer">{LOST}</p>{/if}
               {#if a.open}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" aria-label="Take it back: your request for {a.brother}" disabled={busy}>Take it back</button></form>{/if}</li>
           {/each}
         </ul>

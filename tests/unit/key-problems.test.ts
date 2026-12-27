@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 
-/** L942: is a key missing, or is another key under its id? The answer pages somebody, so each number of good and bad values is tried. Keys here are synthetic. */
+/** L942: is a key missing, or is another key under its id? The answer opens an incident, so each number of good and bad values is tried. Keys here are synthetic. */
 const K1 = 'ab'.repeat(32), K2 = 'cd'.repeat(32), OTHER = 'ef'.repeat(32), ROW = '00000000-0000-4000-8000-00000000000a';
 type Kept = { purpose: string; v: Buffer };
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -86,5 +86,11 @@ describe('is every key right?', () => {
     expect(await tool.keyProblems(on('staff.alert.device'))).toEqual({ ...NONE, missing: [9] });
     kept = [lost, bad('staff.alert.phone', 9)];
     expect(await tool.keyProblems(on('staff.alert.phone'))).toEqual({ ...NONE, missing: [9] });
+  });
+  it('the shipped list: every entry is right, and a wrong one says the check is not complete', async () => {
+    const shipped = (await import('../../config/field-values-lost.v0.json')).default.values;
+    expect((await load(RING)).tool.lostValues(shipped).bad).toBe(0);
+    vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: { values: [{ purpose: 'x' }] } }));
+    try { const { tool } = await load(RING); expect(await tool.keyProblems()).toEqual({ ...NONE, unchecked: 1 }); } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
   });
 });

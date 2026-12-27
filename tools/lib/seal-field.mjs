@@ -1,7 +1,7 @@
 import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
 
 /** A field value as the app seals it (MCS2, src/lib/server/crypto.ts), for the seed tools, which run without the app's code.
- *  tests/tier1/field-writers-v2.test.ts opens one with the app, so the two can't drift. Demo and CI data only.
+ *  tests/tier1/words-not-readable.test.ts opens one with the app, so the two can't drift. Demo and CI data only.
  *  @param {string} purpose @param {string} rowRef @param {string} text @param {Record<string, string | undefined>} env */
 export function sealField(purpose, rowRef, text, env = process.env) {
   const id = env.FIELD_KEYS ? Number(env.FIELD_ACTIVE_KEY_ID) : 1;

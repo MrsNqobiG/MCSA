@@ -15,7 +15,7 @@ describe('what the documents say about changing the encryption key is true', () 
   });
   it('no document claims more than is true: which values are tied to their row, and what a check of the keys can see', () => {
     expect(read('docs/standards/asvs-5.0-map.md')).not.toMatch(/no purpose binding|carry no type or purpose/i);
-    expect(read('docs/submission/TECHNICAL_SUMMARY.md')).toMatch(/Values written by earlier versions get both only when a tool re-seals them/);
+    expect(read('docs/submission/TECHNICAL_SUMMARY.md')).toMatch(/Values written before the switch get all of this only when a tool re-seals them/);
     expect(read(RUNBOOK)).toMatch(/It can't see a wrong key when no staff/);
     expect(read('docs/runbooks/breach.md')).toContain('field.reseal_started');
   });
@@ -36,6 +36,22 @@ describe('what the documents say about changing the encryption key is true', () 
     expect(book.indexOf('FIELD_WRITE_FORMAT=mcs2`')).toBeGreaterThan(0);
     expect(book.indexOf('## Step 0')).toBeLessThan(book.indexOf('## Step 1'));
     expect(book).toContain('Then close the pack before your next step');
+  });
+  it('L942: separate keys and row binding are promised only once the new format is switched on, wherever they are promised', () => {
+    const one = 'Each kind of field has its own key, derived from one server key, once the new format is switched on; separate keys per record are later work';
+    for (const p of ['docs/submission/DECK_OUTLINE.md', 'docs/submission/DEMO_SCRIPT.md']) expect(read(p).toLowerCase(), p).toContain(one.toLowerCase());
+    for (const p of ['docs/submission/TECHNICAL_SUMMARY.md', 'docs/standards/asvs-5.0-map.md']) for (const l of read(p).split('\n').filter((x) => /its own (derived )?key|tied to its own row|Every writer uses MCS2/i.test(x))) expect(l, p).toMatch(/FIELD_WRITE_FORMAT=mcs2/);
+  });
+  it('L942: the runbook says who is not called, what stops with refused settings, and how the incident ends', () => {
+    const book = read(RUNBOOK);
+    for (const said of ['It calls nobody: a person has to look', 'the staff alerts and the monitor do not start either', "UPDATE monitor.incidents SET status = 'guarded'", 'no open `field_keys` incident', 'purgeOnce', 'clinical.expert_questions', 'one-off job', '`lostForGood`', 'delete every session in the restored database']) expect(book, said).toContain(said);
+    expect(book).not.toMatch(/the monitor pages|and pages\b/);
+  });
+  it('L942: a launch waits for a person who holds the keys offline', () => {
+    const g = JSON.parse(read('config/prelaunch-gates.v0.json')).gates.find((x: { id: string }) => x.id === 'key-custody');
+    expect([g.signedOff, g.blockingForProduction]).toEqual([false, true]);
+    expect(read(g.source.file)).toContain(g.source.quote);
+    expect(read(g.source.file)).toContain('a person, not an AI assistant');
   });
   it('the breach page never says the app knows who was read, and says how to look behind a planned run', () => {
     const page = read('docs/runbooks/breach.md');
@@ -58,7 +74,7 @@ describe('what the documents say about changing the encryption key is true', () 
   it('every line a clinician must sign about lost words is on the sheet, word for word', () => {
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
     for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />(Some words here could not be opened\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
-      ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/]] as const) {
+      ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/]] as const) {
       const said = read(file).match(line)?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
     }
   });

@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import lostForGood from '../../../config/field-values-lost.v0.json';
 import { isCurrent, keyIds, open, readsOldFormat, seal, wouldOpen, writesMcs2, type FieldPurpose } from './crypto';
 import { sealMood } from './mood-cipher';
@@ -62,6 +63,7 @@ export interface ResealCounts {
   resealed: number;
   kept: number; // not current, and the database refuses any change to it: still needs its old key
   changedMeanwhile: number; // changed by the app between the read and the write: left as the app left it
+  lostForGood: number; // did not open, and a named person has recorded this very value as lost (config/field-values-lost.v0.json): it needs no key any more
   unreadable: number; // did not open (or would not fit its column's form): left untouched
   damaged: number; // of those, the ones that name a key this server holds: no other key will open them
 }
@@ -75,12 +77,14 @@ export interface ResealOptions {
   batchSize?: number;
   /** each value that did not open: its column and the SHA-256 of what is stored, so a person can record one as lost for good. Never the value or its row */
   onUnreadable?: (purpose: FieldPurpose, sha256: string) => void;
+  /** values recorded as lost; the shipped list unless a test says otherwise */
+  accepted?: readonly LostValue[];
   /** tests only: runs between the read and the compare-and-swap write */
   beforeWrite?: (purpose: FieldPurpose, rowRef: string) => Promise<void>;
 }
 export type AllCounts = Record<FieldPurpose, ResealCounts>;
 
-const zero = (): ResealCounts => ({ current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0 });
+const zero = (): ResealCounts => ({ current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, lostForGood: 0, unreadable: 0, damaged: 0 });
 
 /** The value sealed anew: a mood is padded to its one width (L303), which an old v1 mood never was. */
 function sealAgain(purpose: FieldPurpose, rowRef: string, text: string): Buffer {
@@ -105,8 +109,10 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
       try {
         fresh = sealAgain(c.purpose, ref, open(c.purpose, ref, row.v));
       } catch {
+        const sha = createHash('sha256').update(row.v).digest('hex'); // looked at only once it did not open: a recorded value whose key came back is moved like any other
+        if ((opts.accepted ?? LOST_FOR_GOOD.values).some((a) => a.purpose === c.purpose && a.sha256.toLowerCase() === sha)) { counts.lostForGood++; continue; }
         counts.unreadable++; // never logged: not the value, not the row
-        opts.onUnreadable?.(c.purpose, createHash('sha256').update(row.v).digest('hex'));
+        opts.onUnreadable?.(c.purpose, sha);
         if (row.v.length >= 33 && row.v.subarray(0, 4).toString('latin1') === 'MCS2' && keyIds().includes(row.v[4])) counts.damaged++;
         continue;
       }
@@ -157,12 +163,13 @@ export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
 /** What the counts allow. Someone may destroy a key on the strength of this, so it is one pure function with its own tests. */
 export function verdict(counts: AllCounts, applied: boolean, oldRead = false): { code: 0 | 2; line: string } {
   const all = Object.values(counts), sum = (k: keyof ResealCounts) => all.reduce((n, c) => n + c[k], 0);
-  const kept = sum('kept'), unreadable = sum('unreadable'), damaged = sum('damaged'), movable = applied ? sum('changedMeanwhile') : sum('stale') - kept;
+  const kept = sum('kept'), unreadable = sum('unreadable'), lost = sum('lostForGood'), damaged = sum('damaged'), movable = applied ? sum('changedMeanwhile') : sum('stale') - kept;
+  const known = lost ? ` ${lost} recorded as lost for good: no key opens them.` : '';
   if (unreadable) return { code: 2, line: `${unreadable} did not open${damaged ? `, ${damaged} of them under a key this server holds (damaged, or a wrong key under that id)` : ''}. Find out why first: "Values that do not open" in the runbook. Do not retire a key.` };
   if (movable) return { code: 2, line: `${movable} can still be moved: run with --apply. Do not retire a key yet.` };
   const next = oldRead ? ' Next: set ALLOW_LEGACY_FIELD_FORMAT=false, so an old copy can no longer be read.' : '';
-  if (kept) return { code: 2, line: `Everything that can move has moved. ${kept} can not (expert questions): the key they are under must stay in FIELD_KEYS. Running again changes nothing.${next}` };
-  return { code: 0, line: `Nothing is left in this database.${next} Before an old key leaves the servers, read "Retired keys and backups" in docs/runbooks/field-key-rotation.md.` };
+  if (kept) return { code: 2, line: `Everything that can move has moved. ${kept} can not (expert questions): the key they are under must stay in FIELD_KEYS. Running again changes nothing.${known}${next}` };
+  return { code: 0, line: `Nothing is left in this database.${known}${next} Before an old key leaves the servers, read "Retired keys and backups" in docs/runbooks/field-key-rotation.md.` };
 }
 export { readsOldFormat };
 
@@ -174,16 +181,24 @@ export interface KeyProblems {
   wrong: number[]; // ids it holds, but the staff values under them do not open: another key was probably put under that id
   oldFormat: boolean; // values from before L942 are stored, and this server's settings can't read them
   noKey: boolean; // this server holds no key at all: nothing can be sealed or read, whatever is stored
-  unchecked: number; // columns that could not be read just now: what the others show still counts
+  unchecked: number; // columns that could not be read just now, and wrong entries in the list below: what the others show still counts
 }
 /** Values a named person has recorded as lost for good (docs/runbooks/field-key-rotation.md): that value alone is no news. A new one under the same key is. */
-const LOST_FOR_GOOD: { purpose: FieldPurpose; sha256: string }[] = lostForGood.values as never;
+export type LostValue = { purpose: FieldPurpose; sha256: string };
+const some = z.string().trim().min(1);
+const Lost = z.object({ purpose: z.string().refine((p) => COLUMNS.some((c) => c.purpose === p)), sha256: z.string().regex(/^[0-9a-f]{64}$/i), ledger: some, by: some, on: z.iso.date() });
+/** The list is typed by hand. A wrong entry is left out and counted, never thrown: the help page starts with this file too. */
+export function lostValues(list: readonly unknown[]): { values: LostValue[]; bad: number } {
+  const read = list.map((v) => Lost.safeParse(v));
+  return { values: read.flatMap((r) => (r.success ? [r.data as LostValue] : [])), bad: read.filter((r) => !r.success).length };
+}
+const LOST_FOR_GOOD = lostValues(lostForGood.values);
 /**
  * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
  * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
  */
-export async function keyProblems(accepted = LOST_FOR_GOOD): Promise<KeyProblems> {
-  let unchecked = 0;
+export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values): Promise<KeyProblems> {
+  let unchecked = LOST_FOR_GOOD.bad; // a wrong entry is told the same way as a column we could not read: the check is not complete
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   for (const c of COLUMNS) {
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;

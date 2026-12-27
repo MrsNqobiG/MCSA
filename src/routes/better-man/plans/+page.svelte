@@ -25,13 +25,14 @@
   }
   onMount(load);
 
-  function badge(title: string): string {
+  function badge(goal: PlanRow['goal']): string {
     if (!data.signedIn) return 'Not co-signed';
-    const s = cosignState({ title }, data.shares);
+    const s = cosignState(goal, data.shares);
     if (s.state === 'cosigned') return 'Co-signed';
     if (s.state === 'tweak') return 'Your co-signer suggested a tweak';
     if (s.state === 'waiting') return 'Waiting for your co-signer';
     if (s.state === 'declined' || s.state === 'gone') return 'Your co-signer can\'t this time';
+    if (s.state === 'unknown') return "Can't say if it is co-signed"; // ⟦COPY-UNREVIEWED⟧
     return 'Not co-signed';
   }
 </script>
@@ -50,7 +51,7 @@
     <p role="alert">This phone's browser won't open its private storage, so your Plans can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}
     {#if data.sharesFailed}<p class="meta" role="status">The co-sign news can't load right now. Your Plans are fine.</p>{/if}
-    {#if data.shares.some((s) => s.titleLost)}<p class="meta">A copy you shared could not be read, so a Plan below may say "Not co-signed" when it is. The fault is on our side. <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
+    {#if data.shares.some((s) => s.titleLost)}<p class="meta">At least one copy you shared could not be read, so we can't say for every Plan below if it is co-signed. The fault is on our side. <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
     {#if rows.length === 0}
       <p class="empty">No Plans yet. Want a small one?</p>
     {:else}
@@ -66,7 +67,7 @@
               <span class="title">{r.goal.title}</span>
               <span class="step">Next tiny step: {ifThen(r.goal.step)}</span>
               {#if r.goal.remind}<span class="badge">Reminder at {r.goal.remind.at}</span>{/if}
-              <span class="badge">{badge(r.goal.title)}</span>
+              <span class="badge">{badge(r.goal)}</span>
             </a>
           </li>
         {/each}

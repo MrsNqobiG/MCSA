@@ -27,16 +27,16 @@ for (const store of ['CLINICAL', 'OPERATIONAL', 'AUDIT']) {
   catch { end(1, `rekey-fields: PG_URL_${store} is not set for this process; nothing was done`); }
 }
 const where = `databases: ${target.join(', ')}; active key id ${process.env.FIELD_ACTIVE_KEY_ID || '1'}`;
-const cols = ['current', 'stale', 'resealed', 'kept', 'changedMeanwhile', 'unreadable', 'damaged'];
+const cols = ['current', 'stale', 'resealed', 'kept', 'changedMeanwhile', 'lostForGood', 'unreadable', 'damaged'];
 const table = (counts) => [['purpose'.padEnd(24), ...cols.map((c) => c.padStart(17))], ...Object.entries(counts).map(([p, c]) => [p.padEnd(24), ...cols.map((k) => String(c[k]).padStart(17))])].map((r) => r.join('')).join('\n');
 
 const tool = await import('../build/tools/field-reseal.mjs').catch(() => end(1, 'rekey-fields: the bundle is missing; run `npm run build` first'));
 const lost = [];
 console.log(where);
 try {
-  const counts = await tool.resealAll({ apply: a.apply === true, reason: a.reason, by: a.by, batchSize, onUnreadable: (purpose, sha) => { if (lost.push(`  ${purpose} ${sha}`) > 50) lost.length = 50; } });
+  const counts = await tool.resealAll({ apply: a.apply === true, reason: a.reason, by: a.by, batchSize, onUnreadable: (purpose, sha) => { lost.push(`  ${purpose} ${sha}`); } });
   console.log(table(counts));
-  if (lost.length) console.log(`did not open (column and SHA-256 of the stored bytes; at most 50 shown):\n${lost.join('\n')}`);
+  if (lost.length) console.log(`did not open (column and SHA-256 of the stored bytes):\n${lost.join('\n')}`);
   console.log(`${a.apply ? 'applied' : 'counted only, no field was changed'}; start and end are in the audit log`);
   const v = tool.verdict(counts, a.apply === true, tool.readsOldFormat());
   console.log(where);

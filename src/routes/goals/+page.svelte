@@ -13,6 +13,7 @@
   import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
+  import { copyLost } from '$lib/plans.js';
   import { loadCopies, copiesOf, maybeMissed, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
   import type { SubmitFunction } from './$types';
@@ -229,14 +230,15 @@
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
                   <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
-                  {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
+                  {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>
+                  {:else if sh.tweakLost}<p>He suggested something, but it could not be opened. The fault is on our side. Ask him to tell you.</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
                   <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
                     <button class="lk-btn ghost sm">Stop sharing</button>
                   </form>
                 </div>
               {:else if r.goal.status === 'active' && copies.state === 'ok'}
-                {#if maybeMissed(r.goal, copies)}<p>One copy you shared could not be read, so we can't say if it is this goal. The fault is on our side. <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
+                {#if maybeMissed(r.goal, copies)}<p>{copyLost('goal')} <a href="/cosign">See your copies</a></p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
                 <details class="share">
                   <summary>Share with my grootman</summary>
                   <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">

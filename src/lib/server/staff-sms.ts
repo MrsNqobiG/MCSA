@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool } from './db';
-import { canOpen, open, seal } from './crypto';
+import { canOpen, open, seal, wouldOpen } from './crypto';
 
 /**
  * SG4 — the SMS step's carrier (WinSMS), built and SWITCHED OFF (operator, 23 Dec 2026: nothing paid). It runs only with
@@ -39,5 +39,8 @@ export async function savePhone(accountId: string, given: string): Promise<boole
   await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET phone_enc = EXCLUDED.phone_enc, captured_at = now()`, [accountId, seal('staff.alert.phone', accountId.toLowerCase(), n)]);
   return true;
 }
-export const hasPhone = async (accountId: string): Promise<boolean> =>
-  !!(await getPool('operational').query(`SELECT 1 FROM operational.staff_alert_phones WHERE account_id = $1`, [accountId])).rowCount;
+/** L942: a number that does not open can't be sent to, so it is never called saved. */
+export async function phoneState(accountId: string): Promise<'none' | 'saved' | 'lost'> {
+  const { rows } = await getPool('operational').query(`SELECT phone_enc FROM operational.staff_alert_phones WHERE account_id = $1`, [accountId]);
+  return !rows.length ? 'none' : wouldOpen('staff.alert.phone', accountId.toLowerCase(), rows[0].phone_enc) ? 'saved' : 'lost';
+}

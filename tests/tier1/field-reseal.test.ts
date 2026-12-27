@@ -280,7 +280,18 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const [u, d] = await count(null);
     for (const [what, v, damaged] of [['the shortest a value can be', head('MCS2', 1, 33), 1], ['longer', head('MCS2', 1, 80), 1], ['too short to be one', head('MCS2', 1, 32), 0], ['a key that is not here', head('MCS2', 99, 80), 0], ['not in this format', head('XXXX', 1, 80), 0]] as const)
       expect(await count(v), what).toEqual([u + 1, d + damaged]);
+    // the same value, recorded as lost by a person: counted apart, and its fingerprint is not listed again
+    const v = head('MCS2', 1, 80), seen: string[] = [], sha = createHash('sha256').update(v).digest('hex'); await count(v);
+    const run = async (accepted: { purpose: 'expert.registration' | 'auth.totp_secret'; sha256: string }[]) => { seen.length = 0; const c = (await reseal.resealAll({ ...why, accepted, onUnreadable: (_p: string, s: string) => void seen.push(s) }))['expert.registration']; return [c.unreadable - u, c.lostForGood, seen.includes(sha)]; };
+    expect(await run([{ purpose: 'expert.registration', sha256: sha.toUpperCase() }])).toEqual([0, 1, false]);
+    expect(await run([{ purpose: 'auth.totp_secret', sha256: sha }]), 'recorded for another column').toEqual([1, 0, true]);
     await count(null);
+  });
+
+  it('the list of lost values is typed by hand: a wrong entry is left out and counted, never thrown', () => {
+    const good = { purpose: 'auth.totp_secret', sha256: 'A'.repeat(64), ledger: 'L1', by: 'synthetic', on: '2026-12-27' };
+    expect(reseal.lostValues([])).toEqual({ values: [], bad: 0 });
+    expect(reseal.lostValues([good, null, 'x', {}, { ...good, purpose: 'nope' }, { ...good, sha256: 'ab' }, { ...good, ledger: ' ' }, { ...good, by: undefined }, { ...good, on: '27 Dec' }])).toEqual({ values: [good], bad: 8 });
   });
 
   it('an expert question under an old key: the database refuses any change to it, so it is counted as kept, never written, and the run does not fail', async () => {
@@ -414,7 +425,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
   });
 
   it('what the counts allow, in words and as an exit code', () => {
-    const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0, ...o } }) as never;
+    const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, lostForGood: 0, unreadable: 0, damaged: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, lostForGood: 0, unreadable: 0, damaged: 0, ...o } }) as never;
     const says = (o: object, applied: boolean, oldRead?: boolean) => { const v = reseal.verdict(c(o), applied, oldRead); return [v.code, v.line]; };
     for (const applied of [true, false]) {
       expect(says({}, applied)).toEqual([0, expect.stringContaining('Nothing is left in this database')]);
@@ -425,6 +436,9 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     for (const [o, code] of [[{}, 0], [{ stale: 2, kept: 2 }, 2]] as const) expect([String(says(o, true)[1]).includes('ALLOW_LEGACY'), says(o, true, true)], 'the next step, while old values can still be read').toEqual([false, [code, expect.stringContaining('Next: set ALLOW_LEGACY_FIELD_FORMAT=false')]]);
     expect(says({ unreadable: 3, damaged: 2 }, true, true)).toEqual([2, expect.stringMatching(/^3 did not open, 2 of them under a key this server holds.*Do not retire a key\.$/)]);
     expect(says({ stale: 3, resealed: 3 }, true)[0], 'all moved').toBe(0);
+    for (const applied of [true, false]) expect(says({ lostForGood: 2 }, applied), 'recorded as lost: no reason to keep a key, but said').toEqual([0, expect.stringMatching(/^Nothing is left in this database\. 2 recorded as lost for good/)]);
+    expect(says({ stale: 1, kept: 1, lostForGood: 2 }, true)).toEqual([2, expect.stringContaining('2 recorded as lost for good')]);
+    expect(says({ lostForGood: 2, unreadable: 1 }, true)[0]).toBe(2);
     expect(says({ stale: 3, resealed: 2, changedMeanwhile: 1 }, true)).toEqual([2, expect.stringMatching(/^1 can still be moved/)]);
   });
 

@@ -38,9 +38,23 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
       expect([first.lost.length, first.lost.every((n) => !n.told)]).toEqual([50, true]);
       for (let i = 0; i < 51; i++) await add(false);
       expect((await c.contactDesk(admin)).notes).toHaveLength(50);
+      expect(first.more, 'one was not told and is not shown').toBe(true);
+      const ids = (await owner.query('SELECT id FROM operational.contact_notes WHERE account_id = $1 ORDER BY id', [a])).rows.length; expect(ids).toBe(102);
+      const waiting = await c.contactWaiting(), one = first.lost[0].id;
+      const ops = (await import('../../src/lib/server/db')).getPool('operational'), realOp = ops.query.bind(ops);
+      const full = vi.spyOn(ops, 'query').mockImplementation(((sql: string, p: unknown[]) => (/INSERT INTO operational\.notifications/.test(sql) ? Promise.reject(new Error('down')) : realOp(sql, p))) as never);
+      const toldRows = async () => (await owner.query(`SELECT count(*)::int AS n FROM operational.notifications WHERE account_id = $1`, [a])).rows[0].n;
+      try { await expect(c.tellLost(admin.accountId, one), 'his line could not be stored: not told').rejects.toThrow('down'); } finally { full.mockRestore(); }
+      expect([(await c.contactDesk(admin)).lost.find((n) => n.id === one)?.told, await toldRows(), await c.contactWaiting()]).toEqual([false, 0, waiting]);
+      expect([await c.tellLost(admin.accountId, one), await toldRows()], 'the next press tells him').toEqual([true, 1]);
+      expect(await c.contactWaiting(), 'nothing more a person can do').toBe(waiting - 1);
+      const after = await c.contactDesk(admin);
+      expect([after.lost.length, after.lost.some((n) => n.id === one), after.more], 'those not told come first').toEqual([50, false, false]);
+      await owner.query('UPDATE operational.contact_notes SET body_enc = $2 WHERE id = $1', [one, seal('contact.note.body', one, 'SYNTH open again')]);
+      expect(await c.contactWaiting(), 'its words open again: a person can answer it').toBe(waiting);
       const pool = (await import('../../src/lib/server/db')).getPool('audit'), real = pool.query.bind(pool);
       const down = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p: unknown[]) => (/lost_told/.test(sql) ? Promise.reject(new Error('down')) : real(sql, p))) as never);
-      try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); } finally { down.mockRestore(); }
+      try { const d = await c.contactDesk(admin); expect([d.lost.length, d.lost[0].told]).toEqual([50, false]); expect(await c.tellLost(admin.accountId, d.lost[0].id), 'not known: told twice at worst, never not at all').toBe(true); expect(await c.contactWaiting(), 'not known: all are counted').toBe(waiting); } finally { down.mockRestore(); }
     } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
   });
 

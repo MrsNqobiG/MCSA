@@ -45,6 +45,8 @@
       <input id="n117-line" name="line" maxlength="300" required autocomplete="off" value={form && 'line' in form ? form.line : ''} />
       <button type="submit" class="lk-btn ghost wide">Send the suggestion</button>
     </form>
+  {:else if form && 'line' in form && form.line}
+    <p>Not sent. Your line was: {form.line}</p><!-- ⟦COPY-UNREVIEWED⟧ -->
   {/if}
 
   <p class="worry"><a href="/help" data-sveltekit-reload>I'm worried about him: open the help numbers</a></p>

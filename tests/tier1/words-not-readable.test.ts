@@ -112,10 +112,20 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
       expect([await count('clinical.decrypt') - reads, await count('clinical.not_opened') - lost], 'no read counts against him; that it was lost is on record').toEqual([0, 1]);
     }
     finally { await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, enc]); }
+    // his own reply still opens when none of the man's do: he sees it, and that is a read
+    const reply = randomUUID(), of = async (r: Promise<unknown>) => ((await r) as { messages: { role: string; lost: boolean; text: string }[] }).messages.map((m) => [m.role, m.lost, m.lost ? '' : m.text]).sort();
+    await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $2, 'expert', $3, $4)`, [reply, ticket, expert, crypto.seal('care.message.content', reply, 'SYNTH reply')]);
+    await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, randomBytes(60)]);
+    try {
+      expect(await of(open())).toEqual([['expert', false, 'SYNTH reply'], ['member', true, ''], ['member', true, '']]);
+      await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [reply, randomBytes(60)]);
+      expect(await of(open()), 'nothing opens: who wrote each is still right').toEqual([['expert', true, ''], ['member', true, ''], ['member', true, '']]);
+    } finally { await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, enc]); await cl.query(`DELETE FROM clinical.care_messages WHERE id = $1`, [reply]); }
   });
   it('his own file still comes, with the one value marked', async () => {
     await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);
-    const file = JSON.stringify(await (await import('../../src/lib/server/rights')).exportData(man));
+    const whole = await (await import('../../src/lib/server/rights')).exportData(man), file = JSON.stringify(whole);
+    expect([whole.entriesWeCouldNotOpen, Object.keys(whole)[0], JSON.stringify(Object.values(whole)[0])], 'it says at the top that it is not complete').toEqual([3, expect.any(String), expect.stringContaining('3')]);
     expect(file).toContain('SYNTH care words');
     expect(file.split(crypto.NOT_READABLE).length - 1, 'the request, the message and the check-in').toBe(3);
   });

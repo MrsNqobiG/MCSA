@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { getPool } from '$lib/server/db';
-import { careHeldBy, hisWords, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
+import { careHeldBy, threadOpens, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
 import { handBackHeld } from '$lib/server/triage';
 
@@ -32,10 +32,10 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   const held = await careHeldBy(ticketId, me.accountId);
   if (!held) return { mine: false, message: GONE };
   if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
-  const his = await hisWords(ticketId);
-  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: his.opens });
-  // L942: he has written, and no word of it opens: no read (decrypt-guard.ts). The page says so, and that it may be urgent
-  if (!guard.ok && 'lost' in guard) return { mine: true, messages: his.marked };
+  const thread = await threadOpens(ticketId);
+  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: thread.opens });
+  // L942: he has written, and no word of the thread opens: no read (decrypt-guard.ts). The page says so, and that it may be urgent
+  if (!guard.ok && 'lost' in guard) return { mine: true, messages: thread.marked };
   if (!guard.ok) {
     // as on the queue (L368): a held account gives the request back, unless he is already with the man
     const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown). A request claimed during a lockdown can be read only once.'

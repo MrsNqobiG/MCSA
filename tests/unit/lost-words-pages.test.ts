@@ -9,6 +9,7 @@ import HisGoals from '../../src/routes/grootman/[id]/+page.svelte';
 import HisGoal from '../../src/routes/grootman/[id]/cosign/[shareId]/+page.svelte';
 import Contact from '../../src/routes/admin/contact/+page.svelte';
 import Fund from '../../src/routes/admin/fund/+page.svelte';
+import MyFund from '../../src/routes/better-man/brothers-fund/+page.svelte';
 import SignIn from '../../src/routes/signin/+page.svelte';
 
 const at_ = vi.hoisted(() => ({ page: { url: new URL('https://mcsa.test/x'), params: { id: 'm' } as Record<string, string>, form: null, data: {} } }));
@@ -79,11 +80,12 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(show({ cosignedAt: at.toISOString(), titleLost: true }), 'answered already').not.toContain(cannot);
   });
   it('notes to the team that do not open stand apart, and each man is told once', () => {
-    const desk = (lost: object[]) => page(Contact, { data: { notes: [], lost }, form: null }), n = { id: 'n', topic: 'app', from: 'synthetic', when: '20 Dec' };
+    const desk = (lost: object[], more = false) => page(Contact, { data: { notes: [], lost, more }, form: null }), n = { id: 'n', topic: 'app', from: 'synthetic', when: '20 Dec' };
     expect(desk([])).toContain('Nobody is waiting.'); expect(desk([])).not.toContain("Notes that can't be opened");
     const html = desk([{ ...n, told: false }]);
-    expect(html).toContain('Nobody is waiting with words we can read.');
-    expect(html).toContain('aria-label="Tell synthetic his words were lost, sent 20 Dec"');
+    expect(html).toContain('Nobody is waiting with words we can read, among the notes we looked at.');
+    expect(html).toContain('aria-label="Tell him his words were lost: synthetic, sent 20 Dec"');
+    expect([desk([{ ...n, told: false }], true), html].map((h) => h.includes('There are more.'))).toEqual([true, false]);
     const told = desk([{ ...n, told: true }]);
     expect(told).toContain('He has been told.'); expect(told).not.toContain('?/tell');
   });
@@ -93,12 +95,23 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(pays(desk({ note: 'SYNTH' }))).toEqual([true, true]);
     expect(pays(desk({ lost: true }))).toEqual([false, true]);
     expect(desk({ lost: true })).toContain('nobody can read what he wrote');
-    expect(desk({ lost: true })).not.toContain('reaches nobody, so the man who asked');
-    expect(desk({ lost: true, named: 'other' })).toContain('reaches nobody, so the man who asked');
+    expect(pays(desk({ lost: true, named: 'other' })), 'a no would reach nobody').toEqual([false, false]);
+    expect(desk({ lost: true, named: 'other' })).toContain('only the man who asked can take this back');
   });
   it('sign in again: said only when the second step sent him here', () => {
     const show = (q: string) => { at_.page.url = new URL('https://mcsa.test/signin' + q); return page(SignIn, { data: {}, form: null }); };
-    expect(show('?again').length).toBeGreaterThan(show('').length);
+    expect([show('?again'), show('')].map((h) => alertsIn(h).length)).toEqual([1, 0]);
+    expect(show('?again')).toMatch(/id="signin-said" role="alert" tabindex="-1"/);
+    const failed = page(SignIn, { data: {}, form: { message: 'SYNTH' } });
+    expect([alertsIn(failed), failed.includes('/recover')], 'and the way in by a recovery code is on the page').toEqual([['SYNTH'], true]);
+  });
+  it('the fund, his page: words we lost are said, with the way out', () => {
+    const show = (lost: boolean) => page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost }], hasMoney: false, mates: [] }, form: null });
+    expect([show(true), show(false)].map((h) => h.split("can't open what you wrote").length - 1)).toEqual([2, 0]);
+  });
+  it('copies that did not open are never called one: how many is not known', async () => {
+    const { copyLost } = await import('../../src/lib/plans.js');
+    expect([copyLost('goal'), copyLost('Plan')].map((s) => /^At least one copy you shared.* (goal|Plan)\./.exec(s)?.[1])).toEqual(['goal', 'Plan']);
   });
 });
 

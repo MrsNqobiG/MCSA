@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { mustOpen, openOrLost, openOrSay, seal } from './crypto';
+import { mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -66,11 +66,12 @@ export async function askFund(me: string, a: { what: FundFor; note: string; brot
 /** His own requests, the brothers he named (never how it ended), and a yes he got because a brother named him (never who). */
 export async function myFund(me: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.outcome, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
+    `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.outcome, r.note_enc, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
       WHERE r.asker_id = $1 OR (r.nominee_id = $1 AND r.outcome = 'funded') ORDER BY r.captured_at DESC LIMIT 50`, [me]);
+  const lost = (r: { id: string; mine: boolean; outcome: string | null; note_enc: Buffer | null }) => r.mine && !r.outcome && !!r.note_enc && !wouldOpen('fund.request.note', r.id, r.note_enc); // L942: nobody can answer it, so he is told
   return {
-    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome })),
-    named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome }))
+    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome, lost: lost(r) })),
+    named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome, lost: lost(r) }))
   };
 }
 
@@ -96,9 +97,10 @@ export async function fundDesk(admin: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
     `SELECT r.id, r.asker_id, a.handle, n.handle AS named, r.what, r.note_enc, r.captured_at FROM operational.fund_requests r
        ${WAITING} ORDER BY r.captured_at LIMIT 100`);
-  await recordStaffRead(admin, rows.map((r) => r.asker_id), 'fund_request');
+  const requests = rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, ...words(r), at: (r.captured_at as Date).toISOString() }));
+  for (const lost of [false, true]) await recordStaffRead(admin, rows.filter((_, i) => requests[i].lost === lost).map((r) => r.asker_id), lost ? 'fund_request_lost' : 'fund_request');
   const entries = (await getPool('operational').query('SELECT rand, captured_at FROM operational.fund_money ORDER BY captured_at DESC LIMIT 10')).rows;
-  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, ...words(r), at: (r.captured_at as Date).toISOString() })) };
+  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests };
 }
 
 /** A sponsor's money in, or a correction out. `ref` is the page's own: the same entry sent twice counts once. */
@@ -122,7 +124,9 @@ export async function decideFund(admin: string, id: string, d: { outcome: 'funde
     if (cost > have) return 'not_enough' as const;
     const about = (await c.query('SELECT id, note_enc, nominee_id FROM operational.fund_requests WHERE id = $1 AND outcome IS NULL', [id])).rows[0];
     if (!about) return 'not_found' as const;
-    if (about.note_enc && d.outcome === 'funded') mustOpen('fund.request.note', about.id, about.note_enc); // no money moves on words nobody could read. A no moves none, and tells him to ask again
+    // no money moves on words nobody could read. A no to him tells him to ask again; a no about a man he named reaches nobody, so
+    // it would only look like an answer to him: that one stays his to take back (myFund tells him)
+    if (about.note_enc && (d.outcome === 'funded' || about.nominee_id)) mustOpen('fund.request.note', about.id, about.note_enc);
     const heard = d.outcome === 'funded' || !about.nominee_id; // nobody hears of a no to a man who was named: no words are asked for or kept
     if (heard && !d.answer.trim()) return 'needs_words' as const;
     const r = (await c.query(

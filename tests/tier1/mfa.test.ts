@@ -157,8 +157,9 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     const statuses: number[] = []; for (let i = 0; i <= allowed; i++) statuses.push((await go()).status);
     expect((await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [other.accountId])).rows[0].n, 'each was a real try').toBe(allowed);
     expect(statuses).toEqual([...Array(allowed).fill(400), 429]);
-    const ev = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rows;
-    expect(ev).toEqual(Array(tries).fill({ meta: { phase: 'unreadable' } }));
+    const ev = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_unreadable'`, [e.accountId])).rows;
+    expect(ev).toEqual(Array(tries).fill({ meta: {} }));
+    expect((await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'auth.mfa_failed'`, [e.accountId])).rowCount, 'our fault never counts as his wrong code').toBe(0);
   });
 
   it('a used code stays refused in the next step, where a slightly late code would still be taken; the next code opens one session', async () => {

@@ -19,11 +19,12 @@ const signIn = async (page: Page, handle: string) => { await page.goto('/signin'
 const keep = async (page: Page, words: string) => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.'); };
 const keepGoal = async (page: Page) => { await page.goto('/goals'); await page.getByRole('button', { name: 'Set a goal' }).click(); await page.getByLabel('Body & fitness').check(); await page.getByLabel('Your goal, in your own words').fill('Walk with my son'); await page.getByLabel('When (a time or a place)').fill('after supper'); await page.getByLabel('I will (one tiny step)').fill('put on my shoes'); await page.getByRole('button', { name: 'Save my goal' }).click(); await expect(page.locator('main')).toContainText('Walk with my son'); };
 const logOut = async (page: Page) => { await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
-/** a tab that opens this page and goes on before the phone has answered */
+/** a tab that opens this page and goes on before the phone has answered. Gives back every store it was still waiting for: Home opens more than one */
 async function leaveEarly(context: BrowserContext, at: string, store: string, before?: (tab: Page) => Promise<unknown>) {
   const tab = await context.newPage();
-  await tab.addInitScript(([path, n]) => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a: Parameters<typeof real>) { if (location.pathname !== path || a[0] !== n) return real.apply(this, a); (globalThis as { asked?: boolean }).asked = true; return new EventTarget() as IDBOpenDBRequest; }; }, [new URL(at, 'https://x').pathname, store]);
-  await tab.goto(at); await tab.waitForFunction(() => (globalThis as { asked?: boolean }).asked); await before?.(tab); await tab.goto('/works-offline.html'); return tab;
+  await tab.addInitScript(([path, n]) => { const real = IDBFactory.prototype.open, open: string[] = []; IDBFactory.prototype.open = function (...a: Parameters<typeof real>) { if (location.pathname !== path || a[0] !== n) { const r = real.apply(this, a), over = () => { const i = open.indexOf(a[0]); if (i > -1) open.splice(i, 1); }; open.push(a[0]); r.addEventListener('success', over); r.addEventListener('error', over); return r; } (globalThis as { asked?: boolean }).asked = true; open.push(n); return new EventTarget() as IDBOpenDBRequest; }; addEventListener('pagehide', () => { if (location.pathname === path) sessionStorage.setItem('test.unanswered', JSON.stringify(open)); }); }, [new URL(at, 'https://x').pathname, store]);
+  await tab.goto(at); await tab.waitForFunction(() => (globalThis as { asked?: boolean }).asked); await before?.(tab); await tab.goto('/works-offline.html');
+  return tab.evaluate(() => [...new Set<string>(JSON.parse(sessionStorage.getItem('test.unanswered') ?? '[]'))].sort());
 }
 /** what Firefox does for that dead page: the store stays open and nobody there hears that it must go */
 async function dead(context: BrowserContext, store: string) {
@@ -34,7 +35,8 @@ async function dead(context: BrowserContext, store: string) {
 
 for (const [store, at] of [['mcsa-queue', '/?screen=home'], ['mcsa-journal', '/journal'], ['mcsa-goals', '/goals']]) test(`he left a page early in one tab and logs out in another: ${store} is cleared at once`, async ({ page, context, browserName }) => {
   const firefox = browserName === 'firefox', a = name(); await join(page, a); await signIn(page, a); await keep(page, 'Words of the first man'); await keepGoal(page);
-  await leaveEarly(context, at, store); expect(await half(page), 'the name of the store and nothing else').toEqual(firefox ? [`${store}=1`] : []);
+  const waiting = await leaveEarly(context, at, store); expect(waiting).toContain(store);
+  expect.soft(await half(page), 'the names of the stores it was still waiting for, and nothing else').toEqual(firefox ? waiting.map((n) => `${n}=1`) : []);
   if (firefox) await dead(context, store);
   await logOut(page); await expect.poll(() => owed(page), { timeout: 5000 }).toBeNull();
   expect(await leftOf(page)).toEqual([]); expect(await half(page), 'gone with the clearing').toEqual([]);
@@ -45,7 +47,7 @@ test('two tabs are left early at the same moment: neither store\'s name is lost,
   const firefox = browserName === 'firefox', a = name(); await join(page, a); await signIn(page, a); await keep(page, 'Words of the first man'); await keepGoal(page);
   let go = () => {}, there = 0; const both = new Promise<void>((ok) => { go = ok; }), wait = () => { if (++there === 2) go(); return both; };
   await Promise.all([leaveEarly(context, '/journal', 'mcsa-journal', wait), leaveEarly(context, '/goals', 'mcsa-goals', wait)]);
-  expect(await half(page)).toEqual(firefox ? ['mcsa-goals=1', 'mcsa-journal=1'] : []);
+  expect.soft(await half(page)).toEqual(firefox ? ['mcsa-goals=1', 'mcsa-journal=1'] : []);
   if (firefox) { await dead(context, 'mcsa-journal'); await dead(context, 'mcsa-goals'); }
   await logOut(page); await expect.poll(() => owed(page), { timeout: 5000 }).toBeNull(); expect(await leftOf(page)).toEqual([]);
 });
@@ -53,7 +55,7 @@ test('two tabs are left early at the same moment: neither store\'s name is lost,
 test('another man keeps things on this phone: his stay, and only the leaving man\'s store is emptied', async ({ page, context, browserName }) => {
   const a = name(), b = name(); await join(page, b); await signIn(page, b); await keep(page, 'Words of the other man'); await context.clearCookies();
   await join(page, a); await signIn(page, a); await keep(page, 'Words of the man who leaves');
-  await leaveEarly(context, '/journal', 'mcsa-journal~1'); if (browserName === 'firefox') { expect(await half(page)).toEqual(['mcsa-journal~1=1']); await dead(context, 'mcsa-journal~1'); }
+  await leaveEarly(context, '/journal', 'mcsa-journal~1'); if (browserName === 'firefox') { expect.soft(await half(page)).toEqual(['mcsa-journal~1=1']); await dead(context, 'mcsa-journal~1'); }
   await logOut(page); await expect.poll(() => owed(page), { timeout: 5000 }).toBeNull(); expect(await leftOf(page)).not.toContain('mcsa-journal~1');
   await signIn(page, b); await page.goto('/journal'); await expect(page.locator('main')).toContainText('Words of the other man'); await expect(page.locator('main')).not.toContainText('Words of the man who leaves');
 });

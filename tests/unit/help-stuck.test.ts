@@ -68,6 +68,16 @@ describe('a help request stuck on the phone is reported', () => {
       kept.mockResolvedValue([]); await report(); expect(vi.getTimerCount(), 'an answered beacon leaves no clock running').toBe(0);
     } finally { vi.useRealTimers(); }
   });
+  it('a request that was only just kept says nothing yet, however old it is; its next step does', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.resetModules();
+      const { watchKept } = await import('../../src/lib/help-stuck.js');
+      kept.mockResolvedValue([{ id: 1, ageSeconds: 1795 }]);
+      await watchKept(); await vi.advanceTimersByTimeAsync(5_000); expect(sent).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1_000); expect(sent).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
+  });
   it('a queue that cannot be read: nothing said, nothing thrown', async () => {
     kept.mockRejectedValue(new Error('storage'));
     await expect((await fresh())()).resolves.toBeUndefined();

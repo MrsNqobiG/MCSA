@@ -15,7 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
-  import { reportStuck } from './help-stuck.js';
+  import { reportStuck, watchKept } from './help-stuck.js';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
@@ -236,7 +236,7 @@
   }
 
   const helpRequester = createHelpRequester({
-    enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }).then(() => { void reportStuck(); }), // L94: kept as HIS request (L309: under the hint's tag). O6: once it is kept, its age is watched
+    enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }).then(() => { void watchKept(); }), // L94: kept as HIS request (L309: under the hint's tag). O6: once it is kept, its age is watched
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
     setState: (st) => logic.setState({ x_ticket: st }),

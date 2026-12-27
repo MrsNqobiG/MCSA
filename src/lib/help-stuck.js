@@ -17,11 +17,16 @@ import { deviceClassOf } from './device-class.js';
 const said = new Set();
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let wake;
-export async function reportStuck() {
+/** Something was just kept: only set the clock for its first age step. It is about to be sent, so nothing is said yet. */
+export async function watchKept() {
   const kept = await keptHelpAges().catch(() => []);
   clearTimeout(wake);
   const next = Math.min(...kept.map((k) => untilNextBucket(k.ageSeconds)));
   if (Number.isFinite(next)) wake = setTimeout(() => void reportStuck(), next * 1000 + 1000);
+  return kept;
+}
+export async function reportStuck() {
+  const kept = await watchKept();
   for (const k of kept) {
     const ageBucket = bucketFor(k.ageSeconds);
     const what = `${k.id}:${ageBucket}`;

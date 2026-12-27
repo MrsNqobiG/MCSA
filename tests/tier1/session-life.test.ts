@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
 
     // setting up the code renews his session: he is named there too, and a wrong code changes nothing
     const enrol = (await import('../../src/routes/mfa/enrol/+page.server')).actions.default, she = await join(), key = mfa.beginEnrolment(she.handle).secret, hers = jar();
-    hers.set('mcsa_mfa_enrol', mfa.sealPending({ accountId: she.accountId, secret: key }));
+    hers.set('mcsa_mfa_enrol', mfa.sealPending('enrolment', { accountId: she.accountId, secret: key }));
     const locals = { session: { accountId: she.accountId, handle: she.handle, role: 'moderator', verificationState: 'verified' } }, right = await generate({ secret: key });
     await post(enrol, hers, { code: right === '000000' ? '000001' : '000000' }, locals); expect(hers.names()).toEqual(['mcsa_mfa_enrol']);
     await post(enrol, hers, { code: right }, locals); expect(hers.names()).toEqual(['mcsa_here', 'mcsa_named', 'mcsa_session']); expect(hers.all.mcsa_named).toBe(tag(she.handle));

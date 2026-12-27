@@ -5,6 +5,7 @@ import { auditEvent } from './audit';
 import { bannedNow } from './bans';
 import { REASON_MOST, tellAdmins } from './approvals';
 import { lines, notify } from './notifications';
+import { BY_LINK } from './staff-training';
 
 /**
  * MD-26 (F219) — moderators join only by a link from an admin, after they were screened outside the app. The link carries no role:
@@ -72,11 +73,21 @@ export async function takeBackInvite(me: Me, id: string): Promise<boolean> {
   return ok;
 }
 
-export interface Invite { id: string; reason: string; by: string | null; at: string; until: string; state: 'open' | 'used' | 'wrong_person' | 'taken_back' | 'over'; who: string | null; role: 'waiting' | 'yes' | 'no' | null; /** N61: how far his training is, once he has the role */ training: { done: number; signedAt: string | null } | null }
+export interface Invite { id: string; reason: string; by: string | null; at: string; until: string; state: 'open' | 'used' | 'wrong_person' | 'taken_back' | 'over'; who: string | null; role: 'waiting' | 'yes' | 'no' | null; /** N61: how far his training is, once he has the role */ training: { id: string; done: number; signedAt: string | null; courseAt: string | null } | null }
 export async function invites(me: Me): Promise<Invite[]> {
   if (me.role !== 'admin') throw new Error('forbidden');
   return (await getPool('operational').query(
-    `SELECT i.*, a.handle AS by, s.handle AS who, p.outcome AS decided, i.runs_out_at > now() AS live, p.asked_at > now() - interval '7 days' AS waits, s.role AS now_role, COALESCE(cardinality(t.done), 0) AS parts, t.signed_at FROM operational.staff_invites i LEFT JOIN operational.accounts a ON a.id = i.made_by
+    `SELECT i.*, a.handle AS by, s.handle AS who, p.outcome AS decided, i.runs_out_at > now() AS live, p.asked_at > now() - interval '7 days' AS waits, s.role AS now_role, s.id AS account, COALESCE(cardinality(t.done), 0) AS parts, t.signed_at, t.course_at FROM operational.staff_invites i LEFT JOIN operational.accounts a ON a.id = i.made_by
        LEFT JOIN operational.approvals p ON p.id = i.request_id LEFT JOIN operational.accounts s ON s.id = p.subject_id LEFT JOIN operational.staff_training t ON t.account_id = s.id ORDER BY i.captured_at DESC LIMIT 50`)).rows
-    .map((r) => ({ id: r.id, reason: r.reason, by: r.by, at: r.captured_at.toISOString(), until: r.runs_out_at.toISOString(), state: r.outcome ?? (r.live ? 'open' : 'over'), who: r.who, role: !r.who ? null : r.decided === 'approved' ? 'yes' : r.decided || !r.waits ? 'no' : 'waiting', training: r.decided === 'approved' && r.now_role === 'moderator' ? { done: r.parts, signedAt: r.signed_at?.toISOString() ?? null } : null }));
+    .map((r) => ({ id: r.id, reason: r.reason, by: r.by, at: r.captured_at.toISOString(), until: r.runs_out_at.toISOString(), state: r.outcome ?? (r.live ? 'open' : 'over'), who: r.who, role: !r.who ? null : r.decided === 'approved' ? 'yes' : r.decided || !r.waits ? 'no' : 'waiting', training: r.decided === 'approved' && r.now_role === 'moderator' ? { id: r.account, done: r.parts, signedAt: r.signed_at?.toISOString() ?? null, courseAt: r.course_at?.toISOString() ?? null } : null }));
+}
+/** L973: an admin saw that a moderator who came by a link did the course outside the app. True when it is written down, now or before. */
+export async function courseDone(me: Me, who: string): Promise<boolean> {
+  if (me.role !== 'admin' || me.accountId === who) return false;
+  const op = getPool('operational');
+  const r = await op.query(
+    `INSERT INTO operational.staff_training AS t (account_id, course_at, course_by) SELECT a.id, now(), $1 FROM operational.accounts a WHERE a.id = $2 AND ${BY_LINK} AND EXISTS (${ADMIN})
+       ON CONFLICT (account_id) DO UPDATE SET course_at = now(), course_by = EXCLUDED.course_by WHERE t.course_at IS NULL`, [me.accountId, who]);
+  if (r.rowCount) { await auditEvent(me.accountId, 'staff.course_recorded', { accountId: who }); return true; }
+  return !!(await op.query('SELECT 1 FROM operational.staff_training WHERE account_id = $1 AND course_at IS NOT NULL', [who])).rowCount;
 }

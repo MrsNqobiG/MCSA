@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { auditEvent } from '$lib/server/audit';
 import { recordStaffRead } from '$lib/server/staff-read';
+import { reviewClosed } from '$lib/server/review-gate';
 import gbv from '../../../config/gbv.v0.json';
 
 /**
@@ -17,6 +18,8 @@ const REVIEWERS: readonly StaffRole[] = ['moderator', 'expert', 'admin']; // exp
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, REVIEWERS, 'reviewer role');
+  const closed = await reviewClosed(me.accountId); // L973: only while a colleague who may open it is on
+  if (closed) return { closed, needsWhy: false, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
   const why = (url.searchParams.get('why') ?? '').trim();
   if (!why) return { needsWhy: true, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
   await auditEvent(me.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
@@ -58,6 +61,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
   reviewed: async ({ locals, request }) => {
     const me = requireStaff(locals, REVIEWERS, 'reviewer role');
+    if (await reviewClosed(me.accountId)) return fail(409, { message: 'A colleague is on shift and has this queue now. Nothing changed.' });
     const id = String((await request.formData()).get('id') ?? '');
     if (!id) return fail(400, { message: 'missing id' });
     await getPool('clinical').query(

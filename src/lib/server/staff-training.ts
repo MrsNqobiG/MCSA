@@ -11,9 +11,10 @@ import { auditEvent } from './audit';
 export const PARTS = cfg.parts.map((p) => p.id);
 /** the exact words he signs for */
 export const VERSION = createHash('sha256').update(JSON.stringify([cfg.parts, cfg.sign, guide.guide])).digest('hex').slice(0, 16);
-/** SQL for the session (auth.ts): he came in by a link, that link gave him the role, and he has not signed. `a` is his account. */
-export const DUE = `(a.role = 'moderator' AND EXISTS (SELECT 1 FROM operational.approvals p WHERE p.subject_id = a.id AND p.kind = 'give_role' AND p.role = 'moderator' AND p.outcome = 'approved' AND p.derived_from = 'staff_invite')
-  AND NOT EXISTS (SELECT 1 FROM operational.staff_training t WHERE t.account_id = a.id AND t.signed_at IS NOT NULL))`;
+/** SQL: he came in by a link, and that link gave him the role. `a` is his account. */
+export const BY_LINK = `(a.role = 'moderator' AND EXISTS (SELECT 1 FROM operational.approvals p WHERE p.subject_id = a.id AND p.kind = 'give_role' AND p.role = 'moderator' AND p.outcome = 'approved' AND p.derived_from = 'staff_invite'))`;
+/** SQL for the session (auth.ts): by a link, and he has not signed */
+export const DUE = `(${BY_LINK} AND NOT EXISTS (SELECT 1 FROM operational.staff_training t WHERE t.account_id = a.id AND t.signed_at IS NOT NULL))`;
 
 export interface Training { done: string[]; signedAt: string | null; current: boolean }
 export async function training(me: string): Promise<Training> {
@@ -39,4 +40,9 @@ export async function sign(me: string, version: string): Promise<'ok' | 'not_don
   });
   if (out === 'new') await auditEvent(me, 'staff.training_signed', { version: VERSION });
   return out === 'not_done' ? out : 'ok';
+}
+/** s23: his own training. For rights.ts, when that file is free (L973). */
+export async function trainingExport(me: string): Promise<{ partsDone: string[]; signedAt: string | null; version: string | null; outsideCourseAt: string | null } | null> {
+  const r = (await getPool('operational').query('SELECT done, version, signed_at, course_at FROM operational.staff_training WHERE account_id = $1', [me])).rows[0];
+  return r ? { partsDone: r.done, signedAt: r.signed_at?.toISOString() ?? null, version: r.version, outsideCourseAt: r.course_at?.toISOString() ?? null } : null;
 }

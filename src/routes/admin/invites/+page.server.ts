@@ -4,7 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { REASON_MOST } from '$lib/server/approvals';
 import { PARTS } from '$lib/server/staff-training';
-import { LINK_DAYS, invites, makeInvite, takeBackInvite } from '$lib/server/staff-invites';
+import { courseDone, LINK_DAYS, invites, makeInvite, takeBackInvite } from '$lib/server/staff-invites';
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
@@ -22,6 +22,13 @@ export const actions: Actions = {
     const me = admin(locals), reason = String((await request.formData()).get('reason') ?? '').slice(0, 400);
     let r; try { r = await makeInvite(me, reason); } catch { return fail(503, { reason, message: 'MCSA could not save that. If a new link is in the list below, take it back and make another.' }); }
     return r.ok ? { link: `${url.origin}/staff/join/${r.code}` } : fail(r.reason === 'forbidden' ? 403 : 400, { reason, message: SAY[r.reason] });
+  },
+  /** L973: he did the course outside the app. The admin saw the proof; no paper is kept here. */
+  course: async ({ locals, request }) => {
+    const me = admin(locals), id = z.uuid().safeParse((await request.formData()).get('id'));
+    let ok = false; try { ok = id.success && (await courseDone(me, id.data)); } catch { return fail(503, { reason: '', message: 'MCSA could not save that. Try again in a moment.' }); }
+    if (!ok) return fail(409, { reason: '', message: 'That could not be written down for this person. Nothing changed.' });
+    throw redirect(303, '/admin/invites');
   },
   back: async ({ locals, request }) => {
     const me = admin(locals), id = z.uuid().safeParse((await request.formData()).get('id'));

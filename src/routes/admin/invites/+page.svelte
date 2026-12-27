@@ -36,7 +36,10 @@
   {:else if data.list.length}<ul class="rows">{#each data.list as i (i.id)}<li data-invite={i.state}>
     <h3>{STATE[i.state]}{i.who ? ` by ${i.who}` : ''}</h3>
     {#if i.role}<p>{ROLE[i.role]}</p>{/if}
-    {#if i.training}<p>{i.training.signedAt ? `He signed his training ${at(i.training.signedAt)}.` : `His training: ${i.training.done} of ${data.parts} parts done. No queue is open to him yet.`}</p>{/if}
+    {#if i.training}<p>{i.training.signedAt ? `He signed his training ${at(i.training.signedAt)}.` : `His training: ${i.training.done} of ${data.parts} parts done. No queue is open to him yet.`}</p>
+      {#if i.training.courseAt}<p>The outside course: done, written down {at(i.training.courseAt)}.</p>
+      {:else}<p>The outside course: not done yet. Until then he leaves the review queue to a colleague who is on shift. If nobody else is on, it opens to him.</p>
+        <form method="POST" action="?/course"><input type="hidden" name="id" value={i.training.id} /><button class="ghost" aria-label="{i.who} did the outside course">He did the outside course</button></form>{/if}{/if}
     <p>Why: {i.reason}</p>
     <p>Made by {i.by ?? 'an admin whose account is gone'}, {at(i.at)}.{i.state === 'open' ? ` It runs out ${at(i.until)}.` : ''}</p>
     {#if i.state === 'open'}<form method="POST" action="?/back"><input type="hidden" name="id" value={i.id} /><button class="ghost" aria-label="Close this link: {i.reason}">Close this link</button></form>{/if}

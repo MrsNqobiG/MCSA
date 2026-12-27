@@ -17,7 +17,9 @@
     { "id": "you", "title": "Looking after yourself", "lines": ["Take a break when it gets heavy. The queue holds.", "Nobody ranks you, and nobody counts how fast you are.", "The help page is for you too. It is the first link on every page."],
       "ask": "You read three hard posts in a row and you feel it. What is right?", "answers": ["Push on, others wait", "Take a break. The queue holds"], "right": 1, "why": "A tired man decides badly. A break is part of the work." }
   ],
-  "outside": "A course outside the app about talking with a man who thinks of suicide is planned (QPR). It is not arranged yet.",
+  "outside": "A course outside the app about talking with a man who thinks of suicide is planned (QPR). It is not arranged yet. Until an admin writes down that you did it, you leave the review queue to a colleague who is on shift. If nobody else is on, it opens to you.",
+  "_reviewWaitsForCourse": "L973 ⟦CLINICIAN-UNSIGNED⟧ true: a moderator who joined by a link and has not done the outside course leaves the review queue to a colleague who is on shift and may open it. With nobody else on, it opens to him.",
+  "reviewWaitsForCourse": true,
   "sees": [
     ["Reports, held posts and rally requests", "Yes, after you say why"],
     ["Posts that may be a call for help", "Yes, in their own queue, after you say why"],

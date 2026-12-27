@@ -3,7 +3,7 @@
   import AppLink from '$lib/AppLink.svelte';
   // Reviewer surface: plain copy, no kasi voice. Never shows a tier; the man himself is
   // never told he was "flagged" — that word appears nowhere he can see.
-  let { data } = $props();
+  let { data, form } = $props();
 </script>
 
 <svelte:head><title>Distress review queue</title></svelte:head>
@@ -14,7 +14,12 @@
   <h1>Distress review queue</h1>
   <p class="demo">Demo data — prototype build. The word list and this handling are unsigned by a clinician, a GBV-sector reviewer and a lawyer.</p>
 
-  {#if data.needsWhy}
+  {#if form && 'message' in form && form.message}<p role="alert">{form.message}</p>{/if}
+  {#if 'closed' in data && data.closed === 'course'}
+    <!-- L973 ⟦COPY-UNREVIEWED⟧ -->
+    <p role="status"><b>A colleague is on shift and has this queue.</b> You haven't done the outside course yet, so these posts are for them now. If nobody else is on, this queue opens to you.</p>
+    <p><a href="/moderate">Reports</a> · <a href="/staff/shift">Your shift</a></p>
+  {:else if data.needsWhy}
     <form method="GET" class="why">
       <label for="why">Why are you opening this queue? (logged)</label>
       <input id="why" name="why" required maxlength="200" />

@@ -1294,7 +1294,7 @@
     "MD-20": {
       "status": "works",
       "evidence": "/staff/practice — tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/moderator-shift-parts.test.ts, tests/unit/moderator-guide.test.ts",
-      "note": "F170, L971: he takes each made-up report, decides, reads why, and may keep the run in a log only he sees. The suggested answers are for the moderation lead to confirm"
+      "note": "F170, L971: he takes each made-up report, decides, reads why, and may keep the run in a log only he sees. The suggested answers are for the moderation lead to confirm. His log is missing from Download my data until rights.ts is free"
     },
     "AD-03": {
       "status": "partly",
@@ -1894,7 +1894,7 @@
     "N61": {
       "status": "works",
       "evidence": "/staff/training — tests/tier1/staff-training.test.ts, tests/e2e/staff-training.spec.ts",
-      "note": "L972: six parts with a question each, then he signs; until then no live queue opens to a moderator who joined by a link. Waits for a clinician's signature: signoff/items/clinician/N61.md. One kind of moderator; the QPR course is outside the app and not arranged"
+      "note": "L972: six parts with a question each, then he signs; until then no live queue opens to a moderator who joined by a link. Waits for a clinician's signature: signoff/items/clinician/N61.md. L973: until an admin writes down the outside course, the review queue is a colleague's while one is on. Missing from Download my data until rights.ts is free. The QPR course is not arranged"
     }
   }
 }

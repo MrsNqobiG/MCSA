@@ -7,7 +7,8 @@ import { decryptField, encryptField } from './crypto';
 /** Stand-in: a shift nobody ended counts as over after this long, so the page never shows a man on who went home */
 export const LONGEST_HOURS = 12;
 export const NOTE_MOST = 600;
-const ON = `s.ended_at IS NULL AND s.started_at > now() - interval '${LONGEST_HOURS} hours'`;
+/** `s`: a shift that is on now */
+export const ON = `s.ended_at IS NULL AND s.started_at > now() - interval '${LONGEST_HOURS} hours'`;
 /** close his forgotten one at its longest */
 const tidy = (me: string) => getPool('operational').query(`UPDATE operational.staff_shifts s SET ended_at = s.started_at + interval '${LONGEST_HOURS} hours' WHERE s.account_id = $1 AND s.ended_at IS NULL AND NOT (${ON})`, [me]);
 

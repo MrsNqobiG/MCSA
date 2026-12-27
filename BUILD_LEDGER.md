@@ -8484,6 +8484,16 @@ What he reads: he is never told that it is saved once it was dropped. With Help 
 Also shown: once the live request has gone without his name, the kept copy is taken away, signing in sends nothing more, and there is one request under that reference.
 GUARD: `tests/e2e/logged-out-kept.spec.ts`
 
+### F309 — A disk that would not let his papers go kept his health records too (27 Dec 2026)
+**Limits first:**
+- Only where F231 (papers first) and `gemini/delete-keeps-help` (the door closed before anything is deleted) are joined. This commit sits on the trial join 811d9124, to be taken from there; that join is not to be merged.
+- While the disk refuses, his papers and his closed account stay. Nobody can sign in to it, and it is tried again at every run; `papers_not_deleted` and `deletion_sweep_failed` are logged each time.
+
+**DEFECT:** his papers went before his clinical records, so a disk that kept refusing held up his health records as well, run after run.
+**FIX:** the door is closed, then his clinical records go, then his papers, then his account. His account row is the only thing that knows where the papers are, and it still goes last.
+Looked at and not a fault: the last line in the audit log (`subject.deleted`). When the log can't be written, the line waits on the server's disk and is written later (`audit-queue.ts`). If the server stops at that very moment, the line "deletion asked for" stands in the log for an account that is no longer there, which shows it.
+GUARD: `tests/tier1/delete-keeps-help.test.ts`, `tests/tier1/experts.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

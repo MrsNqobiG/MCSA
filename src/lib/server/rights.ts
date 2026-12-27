@@ -280,7 +280,7 @@ const codeOf = (e: unknown) => { const c = (e as { code?: unknown })?.code ?? (e
 
 /**
  * Each account on its own, so one that will not go never holds back the others. First the door is closed (purge_started_at: no sign-in, no
- * recovery, no keeping it), because from the next step on part of his records is gone. Then his clinical records, the account, and his
+ * recovery, no keeping it), because from the next step on part of his records is gone. Then his clinical records, his papers, the account, and his
  * clinical records once more: a request that was already on its way when the door closed may have landed in between. F294: the server waits
  * between the door and the rest, so whatever was on its way has landed; the next run finishes it. Limit: one that takes longer than that wait
  * would stay under an id that no longer belongs to anybody.
@@ -297,8 +297,9 @@ async function purgeOnce(now: Date, settleMinutes: number): Promise<{ purged: st
       const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2
         RETURNING purge_started_at <= now() - make_interval(mins => $3) AS settled`, [id, cutoff, settleMinutes]);
       if (!begun.rows[0]?.settled) continue;
-      try { forgetPapers(id); } catch (e) { log.error('papers_not_deleted', { count: 1 }); throw e; } // F231: his papers first. If the disk refuses, none of his records is deleted yet and the next run tries again: his row is the only thing that knows where they are
-      await purgeClinical(id);
+      await purgeClinical(id); // first: a disk that refuses never keeps his health records
+      // F231: his papers go before his account row, the only thing that knows where they are. If the disk refuses, his closed account stays and the next run tries again
+      try { forgetPapers(id); } catch (e) { log.error('papers_not_deleted', { count: 1 }); throw e; }
       await purgeAccount(id);
       purged.push(id);
       await auditEvent('system', 'subject.deleted', { accountRef: id });

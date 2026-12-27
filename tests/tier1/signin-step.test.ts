@@ -100,6 +100,23 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
     expect(Math.max(...slept)).toBeLessThanOrEqual(auth.STAFF_DELAY_CAP_MS); // …never for long
   });
 
+  it('staff: each wrong passphrase waits for exactly its own place, and the first never waits', async () => {
+    const h = await account(true);
+    slept.length = 0;
+    for (let i = 0; i < 7; i++) await auth.passphraseStep(h, 'wrong wrong wrong', { sleep });
+    expect(slept).toEqual([250, 500, 1000, 2000, 4000, 4000]);
+  });
+
+  it('staff: the wait is a real one when nobody passes a stand-in, as on the sign-in page', async () => {
+    const h = await account(true);
+    const waits = () => vi.mocked(setTimeout).mock.calls.filter(([, ms]) => ms === 250).length; // the spy is storeAlwaysAnswers'
+    await auth.passphraseStep(h, 'wrong wrong wrong');
+    const before = waits(), at = performance.now();
+    await auth.passphraseStep(h, 'wrong wrong wrong');
+    expect(waits()).toBe(before + 1);
+    expect(performance.now() - at).toBeGreaterThanOrEqual(249);
+  });
+
   it('an unknown handle behaves exactly like a member (existence never shows)', async () => {
     const h = 'nobody_' + randomBytes(4).toString('hex');
     for (let i = 0; i < 5; i++) expect((await auth.passphraseStep(h, 'x'.repeat(12), { sleep })).kind).toBe('bad');

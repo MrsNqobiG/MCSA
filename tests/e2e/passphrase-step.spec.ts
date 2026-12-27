@@ -38,6 +38,7 @@ test('delete: a wrong passphrase gives the real reason, he stays signed in, and 
   const open = async () => { await page.locator('[data-action="deleteData"]').click(); };
   const panel = page.locator('[data-host-screen="delete-confirm"]'), field = panel.getByLabel(/Your passphrase/), go = panel.getByRole('button', { name: 'Delete everything' });
   await open();
+  await expect(field).toBeVisible(); // G82: its code is fetched on the press; before that there is no panel, and nothing to wait for
   await expect(panel.getByRole('alert')).toHaveCount(0); // asking is not a fault of his
   await clean(page);
   await field.fill('not my words'); await go.click();

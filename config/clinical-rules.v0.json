@@ -177,7 +177,6 @@
     "screens-612.v0.json",
     "plan-tracker.v0.json",
     "gemini-batches.v0.json",
-    "prelaunch-gates.v0.json",
-    "lexicon.v0.superseded.json"
+    "prelaunch-gates.v0.json"
   ]
 }

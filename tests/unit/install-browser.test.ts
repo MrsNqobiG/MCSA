@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runLimited } from '../../tools/install-browser.mjs';
+import { spawnSync } from 'node:child_process';
+import { OTHER_SERVER, runLimited } from '../../tools/install-browser.mjs';
 
 /** L748: a browser download that stops answering must not hold a CI job until a person cancels it. */
 const dirs: string[] = [];
@@ -35,5 +36,27 @@ describe('the browser install has a time limit', () => {
     // gone, or dead and waiting to be collected (state Z)
     const state = () => { try { return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { return 'gone'; } };
     await expect.poll(state).toMatch(/^(gone|Z)$/);
+  });
+  it('25 Dec: stops what it started as root, or in a group of its own, so apt\'s lock is free for the second try', async () => {
+    const pidFile = path.join(dir(), 'pid');
+    // in CI this is a real root process under sudo, as apt is; where there is no sudo, one that left the group
+    const slow = `if sudo -n true 2>/dev/null; then sudo -n sh -c 'echo $$ > "${pidFile}"; exec sleep 60'; else setsid sh -c 'echo $$ > "${pidFile}"; exec sleep 60' & wait; fi`;
+    expect(await run(`[ "$n" = 1 ] || exit 0; ${slow}`, 1_500)).toMatchObject({ ok: true, tries: 2 });
+    const pid = fs.readFileSync(pidFile, 'utf8').trim();
+    const state = () => { try { return fs.readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0]; } catch { return 'gone'; } };
+    await expect.poll(state).toMatch(/^(gone|Z)$/);
+  });
+  it('25 Dec: the second try asks Ubuntu\'s own server, not the one that was too slow; other addresses are left alone', () => {
+    const d = dir();
+    fs.mkdirSync(path.join(d, 'sources.list.d'));
+    fs.writeFileSync(path.join(d, 'apt-mirrors.txt'), 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://archive.ubuntu.com/ubuntu/\tpriority:2\n');
+    fs.writeFileSync(path.join(d, 'sources.list.d', 'ubuntu.sources'), 'URIs: http://azure.archive.ubuntu.com/ubuntu/\n');
+    fs.writeFileSync(path.join(d, 'other.list'), 'deb https://packages.example.invalid/apt stable main\n');
+    const go = () => spawnSync('sh', ['-c', OTHER_SERVER, 'sh', d], { encoding: 'utf8' });
+    expect(go().status).toBe(0);
+    expect(fs.readFileSync(path.join(d, 'apt-mirrors.txt'), 'utf8')).toBe('http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://archive.ubuntu.com/ubuntu/\tpriority:2\n');
+    expect(fs.readFileSync(path.join(d, 'sources.list.d', 'ubuntu.sources'), 'utf8')).toBe('URIs: http://archive.ubuntu.com/ubuntu/\n');
+    expect(fs.readFileSync(path.join(d, 'other.list'), 'utf8')).toBe('deb https://packages.example.invalid/apt stable main\n');
+    expect(go().status, 'nothing left to change is not an error').toBe(0);
   });
 });

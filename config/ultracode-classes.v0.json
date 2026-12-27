@@ -9,7 +9,7 @@
       "src/lib/MockupApp.svelte", "src/lib/mockup-runtime/**",
       "src/lib/server/triage.ts", "src/lib/server/alert-outbox.ts", "src/lib/server/flood.ts", "src/lib/server/crisis-consent.ts", "src/lib/server/checkin.ts", "src/lib/server/notifications.ts", "src/lib/server/posts.ts", "src/lib/server/load-shed.js", "src/lib/server/run-once.ts", "src/lib/server/monitor.ts", "src/lib/server/monitor-core.js",
       "src/lib/generated/crisis-lines.ts", "src/lib/generated/crisis-card.html", "tools/gen-crisis-card.mjs", "docs/extracted/crisis-lines.json", "docs/extracted/overrides/crisis-lines.override.json",
-      "config/lexicon.v1.json", "config/triage.v0.json", "config/gbv.v0.json", "config/alerting.v0.json", "config/crisis-retry.v0.json", "config/crisis-ticket-lifecycle.v0.json", "config/crisis-card.pin.json", "config/flood.v0.json", "config/load-shed.v0.json", "config/monitor.v0.json", "config/notifications.v0.json"
+      "config/lexicon.v2.json", "config/triage.v0.json", "config/gbv.v0.json", "config/alerting.v0.json", "config/crisis-retry.v0.json", "config/crisis-ticket-lifecycle.v0.json", "config/crisis-card.pin.json", "config/flood.v0.json", "config/load-shed.v0.json", "config/monitor.v0.json", "config/notifications.v0.json"
     ],
     "security and privacy": [
       "src/hooks.server.ts", "src/lib/passkey-client.ts", "src/lib/ai-governance.js", "src/lib/server/ai/**", "config/ai-governance.v0.json",

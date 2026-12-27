@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 
 /** The rule sets that are clinical parameters. Adding a clinical file means adding it here. */
-export const CLINICAL_FILES = ['config/lexicon.v1.json', 'config/triage.v0.json', 'config/gbv.v0.json'];
+export const CLINICAL_FILES = ['config/lexicon.v2.json', 'config/triage.v0.json', 'config/gbv.v0.json'];
 
 /**
  * Key order never changes the hash: objects are serialised with sorted keys, recursively.

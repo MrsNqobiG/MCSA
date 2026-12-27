@@ -90,6 +90,7 @@ test('what he sees is what is saved, even when the page did not know him yet; a 
   // F82: the page asks who he is as it opens. Only once it knows he is signed in (it then says where the pick is kept) is he signed
   // out behind its back; sooner, that question itself comes back "signed out" and the page rightly keeps the pick on the phone instead.
   await expect(a.page.locator('p.where')).not.toBeEmpty();
+  await expect(a.page.getByRole('img', { name: 'Your avatar' })).toBeVisible(); // the page knows him by now: signed out before that answer, it is a visitor's page and rightly says nothing
   await a.ctx.clearCookies();
   await a.page.getByRole('button', { name: 'Use this scene' }).click();
   await expect(a.page.getByRole('alert')).toContainText('you have been signed out');

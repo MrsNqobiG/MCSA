@@ -11,6 +11,7 @@
  * Nothing comes back after log-out: log-out clears this phone's marker (private-store.js), and a page that started before it
  * may not write any more until the server has named a man again to a request made after it.
  */
+import { owes } from './log-out-owed.js';
 import { belongsTo, inTurn, nobodyYet, privateStore } from './private-store.js';
 import { read, send, type Sent } from './recovered-client';
 import { deleteMessage, removeThread, sendMessage, setReceipts, type Row } from './talk-client';
@@ -51,24 +52,43 @@ const waits = (v: Any): v is Waiting => v.kind === 'send' || v.kind === 'delete'
 /** the same thing asked for: one message, one delete, or his one switch */
 const same = (a: Any, b: Waiting): boolean => a.who === b.who && ((a.kind === 'send' && b.kind === 'send' && a.ref === b.ref)
   || (a.kind === 'delete' && b.kind === 'delete' && a.message === b.message) || (a.kind === 'receipts' && b.kind === 'receipts'));
-const MARK = 'mcsa.journal.mark.v1', OFF = 'mcsa.messages.off.v1';
+const MARK = 'mcsa.journal.mark.v1', OFF = 'mcsa.messages.off.v1', OWED = 'owed:';
 const local = <T>(job: () => T, blocked: T): T => { try { return job(); } catch { return blocked; } };
 const marked = () => local(() => localStorage.getItem(MARK), null);
-/** taken before a request goes; its answer may be kept only if nobody logged out in between */
-export const mark = (): string | null => local(() => { if (!marked()) localStorage.setItem(MARK, crypto.randomUUID()); return marked(); }, null);
+/** F284: the last man's log-out was owed when this page opened or when it last asked: MCSA may have answered as him. Nothing is kept until an answer to
+ *  a question asked after it, however late the old one lands. */
+let late = owes('o');
+/** taken before a request goes; its answer may be kept only if nobody logged out in between. Asked while a log-out is owed: a mark that is like no other */
+export const mark = (): string | null => local(() => { if (owes('o')) { late = true; return OWED + crypto.randomUUID(); } if (!marked()) localStorage.setItem(MARK, crypto.randomUUID()); return marked(); }, null);
 let life = marked(); // the signed-in life this page may write in; a real answer from the server renews it (onlyFor)
 /** a "receipts off" waits: no name and no words, only that. It is read before any conversation, so a slow store can't hide it. */
 const offWaits = () => local(() => localStorage.getItem(OFF) !== null, true);
 const setOff = (on: boolean) => local(() => { if (on) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); }, undefined);
 const add = async (value: Any) => {
-  if (marked() !== life) throw new Error('logged out');
+  // F284: only the seal that hides what is here goes in then ('out': no name, no words)
+  if (marked() !== life || (value.kind !== 'out' && (late || owes('o')))) throw new Error('logged out');
   await store.add(value);
   if (marked() !== life) { await store.wipe(); throw new Error('logged out'); } // it happened while this was written
 };
 export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
-export const onlyFor = async (who: string | null, at?: string | null): Promise<void> => { if (who && (at === undefined || at === marked())) await named(who).catch(() => {}); return sortOut(who, at); }; // F156: an answer from before a log-out names nobody
+export const onlyFor = (who: string | null, at?: string | null): Promise<void> => {
+  if (who && at?.startsWith(OWED)) return Promise.resolve(); // F284: MCSA's answer about the man who is leaving: it names nobody here and unseals nothing
+  if (who) his = low(who);
+  const now = (async () => { if (who && (at === undefined || at === marked())) await named(who).catch(() => {}); return sortOut(who, at); })();
+  naming = Promise.allSettled([naming, now]);
+  return now;
+};
+/** G81: the last man the server named on this page, and the sorting out that is still going on */
+let his = '', naming: Promise<unknown> = Promise.resolve();
+/** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
+ *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
+export async function mayKeep(who: string) {
+  // F77: first for the answer that names him, then for the sorting; 2.5 seconds for both together
+  if (late || life === null || life !== marked()) await Promise.race([namedSoon(1500).then(() => naming), new Promise((ok) => setTimeout(ok, 2500))]);
+  if (his && his !== low(who)) throw new Error('another man');
+}
 /** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
 async function named(who: string) {
   const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;
@@ -78,9 +98,9 @@ async function named(who: string) {
 /** F77: the first time on this phone (or since a log-out) nothing can be kept until the server's answer has named him here.
  *  That takes a moment. What he does in that moment waits for it, for at most `ms`, instead of being dropped as "not kept". */
 const waitingToBeNamed: (() => void)[] = [];
-export const namedSoon = (ms: number): Promise<void> => (marked() === life ? Promise.resolve() : new Promise<void>((ok) => { waitingToBeNamed.push(ok); setTimeout(ok, ms); }));
+const namedSoon = (ms: number): Promise<void> => (marked() === life ? Promise.resolve() : new Promise<void>((ok) => { waitingToBeNamed.push(ok); setTimeout(ok, ms); }));
 const sortOut = (who: string | null, at?: string | null): Promise<void> => change(async () => {
-  if (at !== undefined && who !== null && at === marked()) { life = at; for (const go of waitingToBeNamed.splice(0)) go(); }
+  if (at !== undefined && who !== null && at === marked()) { life = at; late = false; for (const go of waitingToBeNamed.splice(0)) go(); }
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
@@ -152,7 +172,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
   let id: number | undefined;
   try {
     if (!w.who) throw new Error('nobody known');
-    await namedSoon(1500); // F77
+    await mayKeep(w.who);
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
       setLater(true, true);
@@ -218,7 +238,7 @@ export async function whoHere(f: typeof fetch): Promise<string> {
 }
 /** Home knows who he is (/api/me): this page may keep things for him from now on, and what waited for him goes. */
 export async function settle(f: typeof fetch, who: string): Promise<void> {
-  if (life === null || life !== marked()) await whoHere(f); // the first time on this phone, or since a log-out: named again in answer to a request made now
+  if (late || life === null || life !== marked()) await whoHere(f); // the first time on this phone, or since a log-out: named again in answer to a request made now
   else await onlyFor(who);
   if (local(() => localStorage.getItem(LATER), null)) await sendLater(f);
 }
@@ -295,7 +315,7 @@ export type Done = { state: 'done' | 'waits' | 'refused' | 'unkept'; reason: str
 export async function act(f: typeof fetch, w: Waiting): Promise<Done> {
   if (w.kind === 'receipts') setOff(!w.on);
   let id: number | undefined;
-  try { await namedSoon(1500); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
+  try { await mayKeep(w.who); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
     if (w.kind === 'receipts') setOff(false);
     const r = await once(f, w);
     return { state: r.ok ? 'done' : FINAL.has(r.reason) || r.reason === 'signed_out' || r.reason === 'other_man' ? 'refused' : 'unkept', reason: r.ok ? '' : r.reason };

@@ -18,7 +18,7 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
-  'lexicon.v1.json': ['note'],
+  'lexicon.v2.json': ['note'],
   'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */

@@ -10,6 +10,7 @@ const HINT = 'hint';
 export async function wasSignedIn() {
   try {
     if (typeof indexedDB === 'undefined') return false;
+    if (localStorage.getItem('mcsa.left.' + DB)) return false; // L795: a log-out is still deleting this store (private-wipe.js mustGo): it is the last man's
     const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
     if (list && !list.some((d) => d.name === DB)) return false;
     const db = await new Promise((resolve, reject) => {

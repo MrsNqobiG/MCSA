@@ -208,6 +208,7 @@
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
   let leaving = $state(false);
   async function leave() {
+    if (leaving) return;
     stopSpeaking(); reading = null; // the voice stops first: nobody hears another word
     leaving = true; // F150: his words are off the screen first; only then does it wait for them to reach the phone
     (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes too
@@ -217,11 +218,14 @@
   }
 </script>
 
-<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted. No person and no AI reads it." /></svelte:head>
 
 <HelpLink />
 <LookPage>
-<main class="journal" class:leaving data-screen-code="N119" data-state={view} data-draft={draft}>
+{#if leaving}
+<main><p role="status">One moment…</p></main>
+{:else}
+<main class="journal" data-screen-code="N119" data-state={view} data-draft={draft}>
   <div class="top">
     <h1>Journal</h1>
     <button type="button" class="lk-btn ghost sm" onclick={leave}>Leave now</button>
@@ -306,11 +310,11 @@
   </section>
   <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
 </main>
+{/if}
 </LookPage>
 
 <style>
   /* F150: nothing of the journal is seen or read out while his words are kept; the help route stays */
-  .leaving, .leaving :global(*) { visibility: hidden !important; transition: none !important; animation: none !important; }
   .top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .meta { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .about-backup { display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; }

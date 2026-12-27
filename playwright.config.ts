@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ensureDevCert, CERT_DIR } from './tools/dev-cert.mjs';
 import { BASE } from './tests/e2e/base';
+import './tests/e2e/axe-in-page'; // L761: accessibility checks run in the page, not a second tab
 import { generateVAPIDKeys } from 'web-push';
 
 const vapid = generateVAPIDKeys(); // SG4: a throwaway pair for each run; the fake sender never uses it

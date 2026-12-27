@@ -33,7 +33,7 @@ test('he closes an hour, then his whole week, and the man sees it on the real bo
 
     for (const c of await e.getByRole('checkbox').all()) await c.uncheck();
     await e.getByRole('button', { name: 'Save' }).click(); await expect(e.getByRole('status')).toContainText('no man can ask you for a session'); await clean(e);
-    const m = await mc.newPage(); await m.goto('/?screen=experts'); await m.getByText(expert!, { exact: true }).first().click();
+    const m = await mc.newPage(); await m.goto('/?screen=experts'); await m.getByText(String(expert), { exact: true }).first().click();
     await m.getByRole('button', { name: /book/i }).first().click();
     await expect(m.getByRole('status').filter({ hasText: 'no open time in the next five days' })).toBeVisible(); await clean(m);
 

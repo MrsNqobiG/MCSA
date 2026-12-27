@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { checkClinicalRules, CLINICAL_FILES } from '../clinical-signature.js';
 import { checkAiGate } from '../ai-governance.js';
 import aiGovernance from '../../../config/ai-governance.v0.json';
-import lexicon from '../../../config/lexicon.v1.json';
+import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
 import gbv from '../../../config/gbv.v0.json';
 

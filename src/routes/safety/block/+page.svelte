@@ -111,5 +111,4 @@
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .meta a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .lk-btn:disabled { opacity: 0.6; }
 </style>

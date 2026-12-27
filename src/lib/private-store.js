@@ -6,13 +6,14 @@
  *  - nothing is ever sent: no network call in this file (tests/unit/journal.test.ts checks);
  *  - log-out and account deletion clear localStorage (MockupApp wipeDevice). A marker there ties each store to this
  *    phone's signed-in life: when the marker has changed (wiped) the store is deleted before anything is read, so the
- *    next person on a shared phone never sees it. wipeAllPrivate() (private-wipe.js) deletes every store outright (MockupApp wipeDevice calls it at log-out and account deletion, K4).
+ *    next person on a shared phone never sees it. private-wipe.js deletes the stores outright at log-out and account deletion (K4), each one once (L795).
  *  - F37: a session also ends by itself, and then nothing is cleared. So each man who signs in here has stores of his own: the
  *    next man never sees them, and the first finds his again when he is back. Until somebody else signs in, they stay with the last man.
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
-import { PRIVATE_DBS, SLOTS, slotName, wipeDb, WIPED } from './private-wipe.js';
+import { makeMark, markNow, NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
+export { inTurn };
 
 const OPEN_MS = 2500;
 const RECORDS = 'entries';
@@ -22,116 +23,64 @@ const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its 
 /** Resolves when the change is really on the phone: a full phone can accept the request and still fail to keep it. @param {IDBTransaction} tx @returns {Promise<void>} */
 const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('not kept')); });
 
-/** One change at a time, across this phone's tabs where the browser can. @type {Map<string, Promise<unknown>>} */
-const lines = new Map();
-/** @template T @param {string} name @param {() => Promise<T>} job @returns {Promise<T>} */
-export function inTurn(name, job) {
-  if (navigator.locks) return /** @type {Promise<T>} */ (navigator.locks.request(name, job));
-  const next = (lines.get(name) ?? Promise.resolve()).then(job);
-  lines.set(name, next.catch(() => {}));
-  return next;
-}
-
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
-/** this phone's marker (localStorage); null when storage is blocked */
-function phoneMark() {
-  try {
-    let m = localStorage.getItem(MARK);
-    if (!m) { m = crypto.randomUUID(); localStorage.setItem(MARK, m); }
-    return m;
-  } catch { return null; }
-}
-
 /** F37: whose stores these are: a short hash per man (never the handle), when he was last here, and who is here now. The messages store sorts its own (onlyFor). */
-const WHOSE = 'mcsa.whose.v1';
-/** set by the server as he signs in (/signin/next): the same short hash, so every way of signing in names him before a store is opened */
-const NAMED = 'mcsa_named';
-/** @returns {{ now: number, men: string[], used: number[] }} */
-function whose() {
-  try {
-    const w = JSON.parse(localStorage.getItem(WHOSE) ?? '');
-    if (Array.isArray(w.men) && Array.isArray(w.used) && Number.isInteger(w.now) && w.now >= 0 && w.now < SLOTS) return w;
-  } catch { /* nobody yet, or storage is blocked */ }
-  return { now: 0, men: [], used: [] };
-}
 /** This page keeps to the stores it opened first: the record ids it holds mean nothing in another man's. @type {number | null} */
 let bound = null;
-/**
- * F156: he can log out in one tab while a page of his is open in another. That page may never write again: the store it
- * would make is the one the next man gets. So a page belongs to one signed-in life, and asks at every opening whether that life
- * is still the phone's: `life` is the marker log-out clears, `owner` the man whose set it opened, `over` that it heard the clearing.
- * Only the server naming a man again to a question asked after the log-out ends it, and only on the app's own page (belongsTo).
- * The messages store has the same rule of its own (message-store.ts).
- */
-const markNow = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
-let life = markNow();
-/** @type {string | undefined} */
-let owner;
-let over = false, times = 0;
-const ended = () => over || (life !== null && markNow() !== life) || (owner !== undefined && whose().men[bound ?? 0] !== owner);
-/** Taken before a question goes to the server: an answer that comes after a log-out names nobody here. */
-export const lifeNow = () => `${times}|${ended()}`;
 /** @param {string} name */
-const here = (name) => {
-  if (name === 'mcsa-messages') return name;
-  if (bound === null) { const w = whose(); bound = w.now; owner = w.men[w.now]; }
-  return slotName(name, bound);
-};
-/** The page starts again, with nothing in its boxes: Firefox puts what was typed back into a page that loads again. */
-const restart = () => {
-  for (const el of document.querySelectorAll('textarea, input:not([type=hidden], [type=checkbox], [type=radio])')) /** @type {HTMLInputElement} */ (el).value = '';
-  location.reload();
-};
-/** Another man is here now. The app's own page (it may be showing recovery codes) moves on by itself; any other starts again. @param {number} now */
-const moved = (now) => { if (bound === null || (bound === now && !ended())) return; if (location.pathname === '/') { bound = null; owner = undefined; } else restart(); };
-/** He logged out in another tab: this page is over, and what he wrote goes off the screen. The app's own page stays and asks who is here. */
-const cleared = () => { if (location.pathname === '/') afresh(); else { times++; over = true; restart(); } };
-/** The app's own page goes on after a log-out, also one it did itself: from here it is a phone nobody has used. */
-const afresh = () => { times++; over = false; bound = null; owner = undefined; life = markNow(); };
+const here = (name) => (name === 'mcsa-messages' ? name : slotName(name, bound ??= whose().now));
+/** the phone's marker this page opened a store under; whose page it is: thisPage.man (private-wipe.js). @type {string | null} */
+let under = null;
+/** Is he still the man this page opened its stores for? The first man to sign in is: what was written before that is his. */
+function still() {
+  if (thisPage.man === null) return true;
+  const w = whose(), now = cookieMan() ?? w.men[w.now] ?? ''; // he may have signed in and not be written down here yet: then his place is not known
+  if ((bound !== null && (!cookieMan() || cookieMan() === w.men[w.now]) && w.now !== bound) || (thisPage.man && now !== thisPage.man)) return false;
+  if (under) try { if (localStorage.getItem(MARK) !== under) return false; } catch { /* storage is blocked */ }
+  thisPage.man = now; return true;
+}
+/** L795: he logged out in another tab, or another man is here now: what this page shows and holds is not for whoever is at the phone, so it goes. After a
+ *  log-out it leaves for the first page; for another man it starts again as his. The app's own page keeps recovery codes and the help
+ *  numbers up, so it is asked, and sees to itself. False: this page is still his. */
+function moved() {
+  if (still()) return false;
+  const w = whose(), out = (() => { try { return !localStorage.getItem(MARK) || !(cookieMan() ?? w.men[w.now]); } catch { return false; } })();
+  if (location.pathname === '/') { thisPage.man = under = bound = null; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
+  else if (out) location.replace('/'); else location.reload();
+  return true;
+}
 if (typeof window !== 'undefined') {
-  addEventListener('storage', (e) => { if (e.key === null) cleared(); else if (e.key === WHOSE && e.newValue) moved(whose().now); });
-  addEventListener(WIPED, afresh);
-  addEventListener('pageshow', (e) => { if (!e.persisted) return; if (ended()) cleared(); else moved(whose().now); }); // brought back by the Back button: it heard nothing meanwhile
+  addEventListener('storage', (e) => { if (e.key === WHOSE || e.key === MARK || e.key === null) moved(); });
+  addEventListener('pageshow', (e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
 }
 
-/** @param {string} handle */
-const tagOf = async (handle) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mcsa-whose|' + handle.toLowerCase())))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
-/** False if the browser refuses, or does not answer in time. @param {number} slot */
-const wipeSlot = (slot) => Promise.race([
-  Promise.all(PRIVATE_DBS.filter((n) => n !== 'mcsa-messages').map((n) => wipeDb(slotName(n, slot)))).then((r) => r.every(Boolean)),
-  new Promise((ok) => setTimeout(ok, 3000, false))
-]);
-
-/** @param {string} tag @param {string | null} [mark] the marker when this was asked */
-const isHere = (tag, mark = markNow()) => inTurn(WHOSE, async () => {
-  if (mark !== null && markNow() !== mark) throw new Error('logged out'); // while it waited for its turn
-  const w = whose();
+/** He is named at once, also while the phone is still deleting what was in his place: each store stays shut until its own old one is gone (open, below). @param {string} tag */
+const isHere = (tag) => inTurn(WHOSE, async () => {
+  const w = whose(), was = w.now, nobodys = !w.men[was];
   let now = w.men.indexOf(tag);
-  if (now < 0) now = w.men.length < SLOTS ? w.men.length : -1;
+  // a new man takes the place nobody has (what was written here before anybody signed in goes to the first man who does), else a free one
+  if (now < 0 && nobodys && was < SLOTS) now = was;
+  if (now < 0) now = w.men.findIndex((m) => !m);
+  if (now < 0 && w.men.length < SLOTS) now = w.men.length;
+  // F135: a man who has his own place leaves nobody's place behind: what was written there signed out is not his to be given, nor the next man's
+  if (nobodys && now !== was && w.men.some(Boolean)) mustGo(placeOf(was));
   // more men than sets: the one who has been away longest makes room
-  if (now < 0) for (const old of w.used.map((at, i) => ({ at, i })).sort((a, b) => a.at - b.at)) if (await wipeSlot(old.i)) { now = old.i; break; }
-  if (now < 0) throw new Error('could not clear an old store');
+  if (now < 0) { now = w.used.map((at, i) => ({ at, i })).sort((a, b) => a.at - b.at)[0].i; mustGo(placeOf(now)); }
+  if (w.men[now] !== tag && w.marks) w.marks[now] = []; // another man's place now: nothing made before is his
   w.men[now] = tag; w.used[now] = Date.now();
   localStorage.setItem(WHOSE, JSON.stringify({ ...w, now }));
-  life = phoneMark(); over = false; // from here a log-out can always be told, also before anything is kept
-  if (bound === now) owner = tag;
-  moved(now);
+  moved();
+  void finishClearing();
 });
-/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does.
- *  @param {string} handle @param {string} [asked] lifeNow() from before the question went */
-export const belongsTo = async (handle, asked) => {
-  const tag = await tagOf(handle);
-  if ((asked !== undefined && asked !== lifeNow()) || (ended() && location.pathname !== '/')) throw new Error('logged out');
-  if (ended()) { bound = null; owner = undefined; }
-  await isHere(tag);
-};
+/** The server has said who is signed in on this phone. What was written here before anybody signed in goes to the first man who does. @param {string} handle */
+export const belongsTo = async (handle) => isHere(await tagOf(handle));
 /** nobody has been named on this phone since these stores were made one set per man */
 export const nobodyYet = () => !whose().men.length;
 /** he has just signed in and this is the first store opened since */
 async function named() {
-  const tag = new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
+  const tag = cookieMan();
   if (!tag) return;
   if (whose().men[whose().now] !== tag) await isHere(tag);
   document.cookie = `${NAMED}=; path=/; max-age=0; secure; samesite=strict`;
@@ -140,7 +89,7 @@ async function named() {
 export const forgetMan = async (handle) => {
   const tag = await tagOf(handle), w = whose(), slot = w.men.indexOf(tag);
   if (!w.men.length || slot === w.now) return true;
-  if (slot >= 0) await inTurn(WHOSE, () => wipeSlot(slot));
+  if (slot >= 0) { mustGo(placeOf(slot)); await finishClearing(); }
   return false;
 };
 
@@ -152,7 +101,6 @@ export const forgetMan = async (handle) => {
  */
 export function privateStore(name) {
   if (!PRIVATE_DBS.includes(name)) throw new Error('unknown private store: ' + name);
-  const mine = name !== 'mcsa-messages'; // that one has its own gate
 
   // Only keeping something may make the store (`make`): a page that was still looking when he logged out must not bring it
   // back, empty, just after the wipe. Without it, no store is null.
@@ -172,7 +120,7 @@ export function privateStore(name) {
   };
   /** @param {boolean} make @param {number} [tries] how often an empty store was cleared for this open @returns {Promise<IDBDatabase | null>} */
   const openOnce = (make, tries = 0) => new Promise((resolve, reject) => {
-    const req = indexedDB.open(here(name), 1);
+    const req = opening(here(name), indexedDB.open(here(name), 1));
     let late = false, none = false;
     const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
     req.onupgradeneeded = () => {
@@ -218,46 +166,65 @@ export function privateStore(name) {
   /** @returns {Promise<void>} */
   const wipeIfEmpty = () => new Promise((resolve) => {
     try {
-      const r = indexedDB.open(here(name));
+      const r = opening(here(name), indexedDB.open(here(name)));
       const t = setTimeout(() => resolve(), OPEN_MS);
       r.onerror = () => { clearTimeout(t); resolve(); };
       r.onsuccess = () => {
         const db = r.result, empty = !db.objectStoreNames.length;
         db.close();
         if (!empty) { clearTimeout(t); resolve(); return; }
-        const d = indexedDB.deleteDatabase(here(name));
-        d.onsuccess = d.onerror = () => { clearTimeout(t); resolve(); };
+        void dropWhole(here(name), OPEN_MS).then(() => { clearTimeout(t); resolve(); });
       };
     } catch { resolve(); }
   });
 
   /** Open; first delete it if it was left from before a log-out (its marker changed). @param {boolean} make @returns {Promise<IDBDatabase | null>} */
   async function open(make) {
-    if (mine && ended()) { if (make) throw new Error('logged out'); return null; } // F156
-    if (mine) await named();
+    let life = markNow();
+    if (name !== 'mcsa-messages') { await named(); bound ??= whose().now; }
+    if (thisPage.man === null) seenHere();
+    else if (location.pathname !== '/' && moved()) throw new Error('he is not here any more'); // L795: a page left open keeps nothing and makes no store after his log-out
+    if (make) life ??= makeMark(); // F279: the first thing he ever keeps here needs a marker too, to compare below. Only after moved(), which takes a missing one for a log-out. A look makes none
+    if (!(await settled(here(name)))) throw new Error('could not clear an old store'); // L795: what a log-out left goes before anything is read or kept
     let db = await rawOpen(make);
     if (!db) return null; // nothing here, and a visit leaves nothing on the phone, the marker included
-    if (mine && life === null && !over) life = phoneMark();
-    const mark = phoneMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
+    // F279: he logged out in another tab while this store was slow to open. The marker goes before any store does, so it is asked again
+    // AFTER the store's own mark is read: still the same, then that mark is from before any clearing, and `unchanged` stops a later write.
+    /** @param {IDBDatabase} d */
+    const opened = async (d) => {
+      marks.set(d, await openedAt(d));
+      // a write with no marker: this phone had no room for one, or blocks it. If one can be made now, something made room, and a log-out does
+      if (life ? markNow() !== life : make && makeMark()) throw new Error('logged out meanwhile');
+    };
+    try { await opened(db); } catch (e) { db.close(); throw e; }
+    const mark = makeMark(); // null when storage is blocked: no marker check is possible (nor any log-out wipe of it)
     try {
       const stored = await done(db.transaction(KEYS).objectStore(KEYS).get('mark'));
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.
       // (L430 review: two tabs opening at once share one marker, so the second never wipes the first's records.)
-      if (mark && stored && stored !== mark) {
+      // F135: a log-out renews the marker and keeps the other men's sets: one is still his when it was made under a marker that
+      // log-out wrote down for his place. Anything else, a man's name on the place included, is left from before: it goes.
+      const his = name !== 'mcsa-messages' && !!whose().marks?.[bound ?? whose().now]?.includes(stored);
+      if (mark && stored && stored !== mark && !his) {
         db.close();
         if (!(await wipeDb(db.name))) throw new Error('could not clear an old store');
         db = await rawOpen(make);
         if (!db) return null;
+        await opened(db);
       }
       if (mark) {
         try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(mark, 'mark')); } catch { /* already there */ }
       }
+      under ??= mark;
       return db;
     } catch (e) {
       db?.close();
       throw e;
     }
   }
+
+  /** the mark each open store had when it was opened: a write is kept only while it is the same @type {WeakMap<IDBDatabase, unknown>} */
+  const marks = new WeakMap();
 
   /** the first key made wins (as offline-queue.js, L309 review) @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
   async function key(db) {
@@ -275,21 +242,16 @@ export function privateStore(name) {
     return { iv, ct };
   }
 
-  /** F156: what this page opened after the log-out goes if it holds nothing. @param {IDBDatabase} db */
-  const leave = async (db) => { if (!(await done(db.transaction(RECORDS).objectStore(RECORDS).count()))) { db.close(); await wipeDb(db.name); } };
-
   return {
     /** Keep a new record, encrypted. @param {unknown} value @returns {Promise<number>} its id */
     async add(value) {
       const db = /** @type {IDBDatabase} */ (await open(true));
       try {
         const sealed = await seal(await key(db), value);
-        if (mine && ended()) { await leave(db); throw new Error('logged out'); }
-        const tx = db.transaction(RECORDS, 'readwrite'), safe = kept(tx);
+        const tx = db.transaction([RECORDS, KEYS], 'readwrite'), safe = kept(tx);
+        await unchanged(tx, marks.get(db));
         const id = /** @type {number} */ (await done(tx.objectStore(RECORDS).add(sealed)));
         await safe;
-        // the log-out came while this was written: it goes again, and only it (another man may be here already)
-        if (mine && ended()) { await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).delete(id)); await leave(db); throw new Error('logged out'); }
         return id;
       } finally { db.close(); }
     },
@@ -309,9 +271,10 @@ export function privateStore(name) {
         if (!row) throw new Error('gone');
         const current = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv }, k, row.ct)));
         const sealed = await seal(k, change(current));
-        const tx = db.transaction(RECORDS, 'readwrite'), safe = kept(tx);
+        const tx = db.transaction([RECORDS, KEYS], 'readwrite'), safe = kept(tx);
+        await unchanged(tx, marks.get(db));
         const os = tx.objectStore(RECORDS);
-        if (!(await done(os.getKey(id))) || (mine && ended())) throw new Error('gone');
+        if (!(await done(os.getKey(id)))) throw new Error('gone');
         await done(os.put({ id, ...sealed }));
         await safe;
       } finally { db.close(); }
@@ -344,6 +307,6 @@ export function privateStore(name) {
       } finally { db.close(); }
     },
     /** delete this whole store @returns {Promise<boolean>} */
-    wipe: async () => (mine && ended() ? false : wipeDb(here(name)))
+    wipe: () => wipeDb(here(name))
   };
 }

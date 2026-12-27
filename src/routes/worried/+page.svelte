@@ -9,7 +9,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
 </script>
 
-<svelte:head><title>Worried about a brother · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Worried about a brother · Men's Conference SA</title><meta name="description" content="Worried about a brother? Where to find the help numbers if he might be in danger right now." /></svelte:head>
 
 <HelpLink/>
 <main class="help-plain" data-plain="" data-screen-code="MJ-14" data-connected="false">

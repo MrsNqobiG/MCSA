@@ -1,7 +1,7 @@
 // Better Man, part 3 (Screens List §3: BM-18, BM-24, BM-45) and the synthetic events and link-ups the Events screens read.
 // Pure rules; no network call, no AI. Every event, link-up and talk in the config is SYNTHETIC demo data.
 import cfg from '../../config/better-man-more.v0.json';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 /**

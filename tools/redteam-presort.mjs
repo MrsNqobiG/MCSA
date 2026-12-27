@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const { presortWith } = await import(pathToFileURL(path.join(ROOT, 'src', 'lib', 'lexicon.js')).href);
-const lexicon = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'lexicon.v1.json'), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'lexicon.v2.json'), 'utf8'));
 const dir = path.join(ROOT, 'tests', 'fixtures', 'presort');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
 const items = [];
@@ -54,7 +54,7 @@ const rate = (k, n) => (n >= 30 ? `${k} of ${n} (${((100 * k) / n).toFixed(0)}%)
 
 const md = `# Pre-sort red team — recall on synthetic fixtures (RS1/RS2)
 
-**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (\`config/lexicon.v1.json\` v${lexicon.version}). Measured by \`node tools/redteam-presort.mjs\` on ${new Date().toISOString().slice(0, 10)}; fixtures: ${files.map((f) => `\`${f}\``).join(', ')} (${items.length} items: ${positives.length} positives, ${negatives.length} negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
+**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (\`config/lexicon.v2.json\` v${lexicon.version}). Measured by \`node tools/redteam-presort.mjs\` on ${new Date().toISOString().slice(0, 10)}; fixtures: ${files.map((f) => `\`${f}\``).join(', ')} (${items.length} items: ${positives.length} positives, ${negatives.length} negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
 
 ## Overall
 
@@ -85,6 +85,7 @@ ${result.filter((r) => r.falseMatch).map((r) => `- \`${r.id}\` — "${r.text}" �
 
 - The pre-sort is exact lower-case substring matching on ${CATS.map((c) => lexicon.categories[c].en.length).reduce((a, b) => a + b, 0)} English terms. It catches what is spelled the way the list spells it and nothing else: a missing space, a phonetic spelling, an SMS abbreviation, a code-switched sentence or an indirect phrasing is a man nobody sees. That is the measured argument behind the accessibility addendum's G1 (spelling tolerance) — an operator + clinician decision, not a loop's.
 - The false matches are everyday uses of the same words. Under this design a false match costs one moderator glance; under a more tolerant match there would be more of them. Both counts are here so that trade-off is decided with numbers.
+- The "direct" sentences (F164) were written together with the terms that catch them, so catching all of them shows that the list works as written, not how much real wording it catches. They also lift the overall figure: without them it is as it was.
 - Sample sizes are what they are; below 30 no rate is stated. Nothing here was measured on real posts.
 `;
 fs.mkdirSync(path.join(ROOT, 'docs', 'demo'), { recursive: true });

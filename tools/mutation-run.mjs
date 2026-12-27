@@ -29,18 +29,26 @@ export const MODULES = {
   lexicon: { file: 'src/lib/lexicon.js', tests: [T('crisis-spine'), T('gbv'), T('ai-moderation'), T('rights-checkin'), U('clinical-rules')] },
   'ai-governance': { file: 'src/lib/ai-governance.js', tests: [U('ai-gate')] },
   'clinical-signature': { file: 'src/lib/clinical-signature.js', tests: [U('ai-gate'), U('clinical-rules'), U('clinical-gate-env')] },
-  triage: { file: 'src/lib/server/triage.ts', tests: [T('crisis-spine'), T('claim-lease'), T('crisis-ticket-model'), T('sweep-backlog'), T('audit-failopen'), T('rights-checkin')] },
-  checkin: { file: 'src/lib/server/checkin.ts', tests: [T('rights-checkin'), T('offline-queue'), T('identity-consent')] },
-  crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm')] },
+  triage: { file: 'src/lib/server/triage.ts', tests: [T('crisis-spine'), T('claim-lease'), T('crisis-ticket-model'), T('sweep-backlog'), T('audit-failopen'), T('rights-checkin'),
+    T('claim-repeat'), T('dg1-idempotency'), T('held-handback'), T('triage-routing'), U('triage-routing')] }, // L756: the tests written since this list was made
+  checkin: { file: 'src/lib/server/checkin.ts', tests: [T('rights-checkin'), T('offline-queue'), T('identity-consent'), T('dg1-idempotency'), T('map-count')] },
+  crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm'), T('ask-expert'), T('care-conversation')] },
   authz: { file: 'src/lib/server/authz.ts', tests: [T('staff-authz'), T('mfa')] },
-  auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed')] },
+  auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed'), T('signin-step'), T('my-sessions'), T('expert-live'), T('session-life')] },
   mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit')] },
   passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys')] },
-  identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz')] },
-  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] },
+  identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz'), T('consent-integrity'), T('consent-receipts'), T('crisis-ask-now'), T('session-life'), T('consent-trail'), T('recovery-trail')] },
+  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation'), T('ai-suggestion-record')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm')] }, // F17, F18
   talk: { file: 'src/lib/server/talk.ts', tests: [T('dm')] },
-  mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] } // F19
+  mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] }, // F19
+  // L778
+  audit: { file: 'src/lib/server/audit.ts', tests: [T('audit-failopen'), T('audit-queue'), T('identity-consent'), T('access-log'), T('audit-unwritten')] },
+  'chain-check': { file: 'src/lib/server/chain-check.ts', tests: [T('chain-check'), T('audit-unwritten')] },
+  'consent-wording': { file: 'src/lib/server/consent-wording.ts', tests: [T('consent-integrity'), T('consent-receipts'), T('identity-consent'), T('crisis-ask-now'), T('receipts'), T('firesides'), U('consent-notice'), U('consent-said-exactly')] },
+  'crisis-consent': { file: 'src/lib/server/crisis-consent.ts', tests: [T('crisis-ask-now'), U('consent-said-exactly')] },
+  care: { file: 'src/lib/server/care.ts', tests: [T('care-conversation'), T('care-thread'), T('shared-phone-help'), T('rights-checkin'), T('care-edges')] },
+  reports: { file: 'src/lib/server/reports.ts', tests: [T('reports'), T('report-decisions'), T('ai-moderation'), T('notices'), T('gh-harvest-adversarial'), T('walls'), T('own-post'), T('access-log'), T('reports-edges')] }
 };
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');

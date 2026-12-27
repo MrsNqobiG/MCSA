@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { contentHash, ruleSetState, checkClinicalRules, canonical, CLINICAL_FILES } from '../../src/lib/clinical-signature.js';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import triage from '../../config/triage.v0.json';
 import gbv from '../../config/gbv.v0.json';
 
@@ -14,7 +14,7 @@ const sign = (ruleSet: Record<string, unknown>) => {
   return { ...s, signature: { signedBy: 'Synthetic Clinician (test)', registration: 'TEST-0000', signedAt: '2026-09-25', contentHash: contentHash(s) } };
 };
 const shipped = () => [
-  { file: 'config/lexicon.v1.json', ruleSet: lexicon },
+  { file: 'config/lexicon.v2.json', ruleSet: lexicon },
   { file: 'config/triage.v0.json', ruleSet: triage },
   { file: 'config/gbv.v0.json', ruleSet: gbv }
 ];
@@ -26,14 +26,14 @@ describe('signed clinical rules (ST3)', () => {
   });
 
   it('production start with an unsigned file fails, and names the file', () => {
-    expect(() => checkClinicalRules('enforce', shipped())).toThrow(/REFUSING TO START.*config\/lexicon\.v1\.json \(unsigned\)/);
+    expect(() => checkClinicalRules('enforce', shipped())).toThrow(/REFUSING TO START.*config\/lexicon\.v2\.json \(unsigned\)/);
   });
 
   it('production start with a tampered signed file fails — one changed threshold is enough', () => {
     const signed = sign(triage as Record<string, unknown>);
     const tampered = { ...signed, tier1TimeoutSeconds: (triage as { tier1TimeoutSeconds: number }).tier1TimeoutSeconds + 1 };
     expect(ruleSetState(tampered)).toEqual({ state: 'tampered', reason: 'content changed after signing' });
-    const sets = [{ file: 'config/lexicon.v1.json', ruleSet: sign(lexicon) }, { file: 'config/triage.v0.json', ruleSet: tampered }, { file: 'config/gbv.v0.json', ruleSet: sign(gbv) }];
+    const sets = [{ file: 'config/lexicon.v2.json', ruleSet: sign(lexicon) }, { file: 'config/triage.v0.json', ruleSet: tampered }, { file: 'config/gbv.v0.json', ruleSet: sign(gbv) }];
     expect(() => checkClinicalRules('enforce', sets)).toThrow(/config\/triage\.v0\.json \(tampered: content changed after signing\)/);
     // an incomplete signature is not a signature
     const partial = { ...sign(lexicon), signature: { signedBy: 'x', registration: '', signedAt: '2026-09-25', contentHash: 'x' } };

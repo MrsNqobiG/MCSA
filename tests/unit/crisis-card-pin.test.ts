@@ -20,6 +20,13 @@ describe('crisis card pin', () => {
   it('the static fallback copy is byte-identical to the served card', () => {
     expect(sha(fs.readFileSync(path.join(ROOT, 'static', 'help-card.html')))).toBe(sha(card));
   });
+  it('the card says in one line what it is, for search engines and shared links (L768)', () => {
+    const lines = [...card.toString('utf8').matchAll(/<meta name="description" content="([^"]*)">/g)].map((m) => m[1]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].length).toBeGreaterThanOrEqual(50);
+    expect(lines[0].length).toBeLessThanOrEqual(160);
+    expect(lines[0]).not.toMatch(/\d{3}|⟦/); // a number belongs in the list, where its check date is shown
+  });
   it('the card is plain: no script, no web font, no outside stylesheet or image, under 50 KB', () => {
     const html = card.toString('utf8');
     expect(card.byteLength).toBeLessThanOrEqual(50 * 1024);

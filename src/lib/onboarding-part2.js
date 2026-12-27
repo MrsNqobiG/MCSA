@@ -2,13 +2,13 @@
 // the deterministic heavy-words check (the clinician-unsigned lexicon, no AI; it only offers help, never blocks or
 // decides anything), and the handle format check used to show a handle passed in a link.
 import cfg from '../../config/onboarding-part2.v0.json';
-import lexiconCfg from '../../config/lexicon.v1.json';
+import lexiconCfg from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 export const ONBOARDING_P2 = cfg;
 
 /**
- * Deterministic heavy-words check: the app's one pre-sort (src/lib/lexicon.js) over config/lexicon.v1.json (no AI),
+ * Deterministic heavy-words check: the app's one pre-sort (src/lib/lexicon.js) over config/lexicon.v2.json (no AI),
  * so this can never disagree with the server's pre-sort.
  * Used only to offer the help link beside what he typed; it never blocks, sends or stores anything.
  * @param {unknown} text

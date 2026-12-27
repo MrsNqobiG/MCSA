@@ -7,7 +7,7 @@ import { clinicalStatus, markOf } from '../../src/lib/server/clinical-status';
 describe('what a clinician must sign', () => {
   const read = (f: string) => JSON.parse(readFileSync(`config/${f}`, 'utf8')), one = 'triage.v0.json';
   it('every file that waits for a clinician is on the page', () => {
-    const waits = readdirSync('config').filter((f) => f.endsWith('.json') && readFileSync(`config/${f}`, 'utf8').includes('CLINICIAN-UNSIGNED') && !cfg.notRules.includes(f)), shown = clinicalStatus().map((s) => s.file);
+    const waits = readdirSync('config').filter((f) => f.endsWith('.json') && !f.endsWith('.superseded.json') && readFileSync(`config/${f}`, 'utf8').includes('CLINICIAN-UNSIGNED') && !cfg.notRules.includes(f)), shown = clinicalStatus().map((s) => s.file);
     expect(waits.filter((f) => !shown.includes(f))).toEqual([]); expect(shown.filter((f) => !waits.includes(f))).toEqual([]);
   });
   it('nothing is signed today, because nobody has signed', () => { expect(cfg.signed).toEqual([]); expect(clinicalStatus().filter((s) => s.state !== 'unsigned')).toEqual([]); });

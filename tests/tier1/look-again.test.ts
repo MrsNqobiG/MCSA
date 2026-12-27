@@ -18,7 +18,7 @@ describe.skipIf(!HAVE_DB)('would you decide the same? (Tier 1)', () => {
     expect(await rep.decideReport(first, id, decision, 'my own note', { rule: 'shaming' })).toEqual({ ok: true }); return { id, post, body, man, by };
   };
   /** only this test's rows can be next: the sample is the whole table */
-  const clear = () => owner.query(`UPDATE operational.reports SET decided_at = decided_at - interval '60 days' WHERE status <> 'open' AND decided_at > now() - interval '30 days'`);
+  const clear = () => owner.query(`UPDATE operational.reports SET decided_at = decided_at - interval '60 days' WHERE status <> 'open' AND decided_by IS NOT NULL AND decided_at > now() - interval '30 days'`);
   beforeAll(async () => { [l, rep, rights] = await Promise.all([import('../../src/lib/server/look-again'), import('../../src/lib/server/reports'), import('../../src/lib/server/rights')]); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); }; });
 
   it('he answers blind about the words as they were; the first one alone reads it, with no name; the post and the report stay as they were', async () => {

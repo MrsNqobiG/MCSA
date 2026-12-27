@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { wasSignedIn } from '../../src/lib/was-signed-in.js';
 
-const names = (f: string) => ['DB', 'KEYS', 'HINT'].map((n) => new RegExp(`^const ${n} = '([^']+)'`, 'm').exec(fs.readFileSync(f, 'utf8'))?.[1]);
+const at = (f: string, n: string) => new RegExp(`^(?:export )?const ${n} = '([^']+)'`, 'm').exec(fs.readFileSync(f, 'utf8'))?.[1];
+const names = (f: string) => ['DB', 'KEYS', 'HINT'].map((n) => at(f, n) ?? at('src/lib/private-wipe.js', 'QUEUE')); // the queue takes its store's name from there
 
 describe('was-signed-in', () => {
   it('uses the same three names as the queue that writes the tag', () => {

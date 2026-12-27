@@ -1,5 +1,5 @@
 import { knownCard } from '$lib/share-card.js';
-import lexicon from '../../../config/lexicon.v1.json';
+import lexicon from '../../../config/lexicon.v2.json';
 import gbv from '../../../config/gbv.v0.json';
 import wallsCfg from '../../../config/walls.v0.json';
 import { presortWith } from '../lexicon.js';

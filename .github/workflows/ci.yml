@@ -146,9 +146,8 @@ jobs:
             https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
           tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" fs --ignorefile .trivyignore.yaml --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress . 2>&1 | tee "$RUNNER_TEMP/ci-out/05e-trivy-fs.log"
-      # L719 (operator, 20 Dec): the image scan is ADVISORY. It still runs and reports (OUTCOMES.txt and the
-      # artifact), but neither gate reads it, so it cannot fail build-audit-test. The base-image findings are
-      # cleared in their own PR. ci-pins names this step in ADVISORY_STEPS.
+      # L759 (operator, 25 Dec): the image scan is required again (it was advisory from 20 Dec, L719). A finding we accept is
+      # named in .trivyignore.yaml with a reason and an end date; after that date this step fails until it is looked at again.
       - id: trivy-image
         continue-on-error: true
         run: |
@@ -172,8 +171,8 @@ jobs:
             echo "formal:    ${{ steps.formal.outcome }}"
             echo "quality:   ${{ steps.quality.outcome }}"
             echo "trivy:     ${{ steps.trivy.outcome }}"
+            echo "trivy-image: ${{ steps.trivy-image.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
-            echo "advisory (L719, not gated) trivy-image = ${{ steps.trivy-image.outcome }}"
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -181,12 +180,12 @@ jobs:
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
-      # L719: trivy-image is ADVISORY (operator, 20 Dec) and deliberately not read here. L731: depaudit is read again.
+      # L731: depaudit is read again. L759: so is trivy-image.
       - name: gate
         if: always()
         run: |
           bad=0
-          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}"; do
+          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "trivy-image=${{ steps.trivy-image.outcome }}" "tier1=${{ steps.tier1.outcome }}"; do
             [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
           done
           exit $bad
@@ -282,13 +281,19 @@ jobs:
           - { project: firefox, part: 1, parts: 3 }
           - { project: firefox, part: 2, parts: 3 }
           - { project: firefox, part: 3, parts: 3 }
-          - { project: webkit, part: 1, parts: 2 }
-          - { project: webkit, part: 2, parts: 2 }
-          - { project: mobile-safari, part: 1, parts: 2 }
-          - { project: mobile-safari, part: 2, parts: 2 }
-          - { project: mobile-chrome, part: 1, parts: 1 }
+          - { project: webkit, part: 1, parts: 3 }
+          - { project: webkit, part: 2, parts: 3 }
+          - { project: webkit, part: 3, parts: 3 }
+          - { project: mobile-safari, part: 1, parts: 3 }
+          - { project: mobile-safari, part: 2, parts: 3 }
+          - { project: mobile-safari, part: 3, parts: 3 }
+          - { project: mobile-chrome, part: 1, parts: 3 }
+          - { project: mobile-chrome, part: 2, parts: 3 }
+          - { project: mobile-chrome, part: 3, parts: 3 }
           # L744: Chromium was a step of build-audit-test
-          - { project: chromium, part: 1, parts: 1 }
+          - { project: chromium, part: 1, parts: 3 }
+          - { project: chromium, part: 2, parts: 3 }
+          - { project: chromium, part: 3, parts: 3 }
     services:
       postgres:
         image: postgres:16
@@ -315,11 +320,14 @@ jobs:
         continue-on-error: true
         run: |
           case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
-          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          # L757: if it fails, its last lines go in the job's own log too
+          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/ci-out/07a-playwright-install.log"; exit 1; }
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          # L765: say so before one slow answer refuses a sign-up at random
+          node scripts/audit/e2e-signups.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-e2e-signups.log"
       - name: collect e2e failure context
         if: always()
         run: |
@@ -406,7 +414,7 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-drills/OUTCOMES.txt ]; then sed "s/^/drills | /" ci-drills/OUTCOMES.txt; else echo "drills | job: missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
-            for p in chromium-1-of-1 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-2 mobile-safari-2-of-2 mobile-chrome-1-of-1; do
+            for p in chromium-1-of-3 chromium-2-of-3 chromium-3-of-3 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-3 webkit-2-of-3 webkit-3-of-3 mobile-safari-1-of-3 mobile-safari-2-of-3 mobile-safari-3-of-3 mobile-chrome-1-of-3 mobile-chrome-2-of-3 mobile-chrome-3-of-3; do
               if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
@@ -414,7 +422,8 @@ jobs:
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
             # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
-            if [ -f ci-chromium-1-of-1/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-chromium-1-of-1/interaction-latency.json"; fi
+            lat=$(ls ci-chromium-*/interaction-latency.json 2>/dev/null | head -1 || true) # in whichever part ran it
+            if [ -n "$lat" ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/$lat"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
               if ! ls ci-$p-*/e2e-report.json >/dev/null 2>&1; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" ci-$p-*/e2e-report.json; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" ci-$p-*/e2e-report.json; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
@@ -444,5 +453,5 @@ jobs:
           cd "$RUNNER_TEMP/ci-out"
           red=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$red" ] || { echo "not every step succeeded:"; echo "$red"; bad=1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 46 ] || { echo "fewer step outcomes than expected"; bad=1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 64 ] || { echo "fewer step outcomes than expected"; bad=1; }
           exit $bad

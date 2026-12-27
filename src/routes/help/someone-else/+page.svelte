@@ -12,7 +12,7 @@
   const copy = HELP_SAFETY.n22;
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="If someone else is in danger: tap to call the police or an ambulance, and what to tell them." /></svelte:head>
 
 <HelpLink/>
 <main class="help-plain" data-plain="" data-screen-code="N22">

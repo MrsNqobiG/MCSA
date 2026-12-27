@@ -35,7 +35,7 @@
   }
 </script>
 
-<svelte:head><title>For the people who love him · Men's Conference SA</title></svelte:head>
+<svelte:head><title>For the people who love him · Men's Conference SA</title><meta name="description" content="For partners, family and friends worried about a man in their life. You don't need an account." /></svelte:head>
 
 <HelpLink/>
 <LookPage>
@@ -72,5 +72,4 @@
   .help-out { margin: 0; }
   .help-out a { min-height: 52px; padding: 12px 16px; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font: 700 calc(15.5px * var(--lk-a)) / 1.2 system-ui, -apple-system, sans-serif; text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .lk-btn:disabled { opacity: 0.6; }
 </style>

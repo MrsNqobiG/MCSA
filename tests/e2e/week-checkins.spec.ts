@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { openGate } from './gate';
+import { leftOf } from './left';
 
 /** F46 (MJ-24): his own taps, only if he turned it on, on this phone only. */
 test.use({ viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' });
@@ -85,7 +86,7 @@ test('no health consent: it stays off and says why; taking the consent back, her
   await page.goto(URL_);
   await expect(main(page)).toHaveAttribute('data-state', 'off'); await expect(main(page)).toContainText('it needs your yes'); await clean(page);
   await expect(page.locator('[data-action="mj24.on"]')).toHaveCount(0);
-  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([]);
   await other.context().close();
 });
 
@@ -94,7 +95,7 @@ test('taking the consent back in the privacy centre clears the picture straight 
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
   await page.goto('/?screen=privacy'); await page.waitForLoadState('networkidle');
   await page.locator('[data-action="feelings.withdraw"]').click(); await page.locator('[data-action="confirmWithdrawFeelings"]').click();
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('mcsa-week');
+  await expect.poll(() => leftOf(page, /^mcsa-week/)).toEqual([]);
 });
 
 test('another man on the same phone sees none of it, and the first finds his again; logging out clears it', async ({ page }) => {
@@ -108,7 +109,7 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
   await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForLoadState('networkidle');
-  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-week')).length).catch(() => -1)).toBe(0);
+  await expect.poll(() => leftOf(page, /^mcsa-week/).catch(() => ['the page was leaving'])).toEqual([]);
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

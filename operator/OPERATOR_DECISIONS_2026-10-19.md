@@ -1090,9 +1090,6 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
 
-
-
-
 ## 25 Dec — His phone keeps unsent words and profile picks (operator, in chat with the full-build session)
 *Also asked and answered the same day in the MCSA supervisor's session: "Yes, keep them".*
 - **Asked:** "May the phone keep his unsent words and profile picks, encrypted, until sent or log-out?" **Answer: "Keep them encrypted".**
@@ -1145,3 +1142,7 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **What it means:** one person, not every admin or professional. Nobody is named yet, so nobody can open anything.
 - **Added in the build, not the operator's words** (the supervisor's suggestions): two admins and a reason to give the job, one admin to take it away; the professional flags the conversation himself; no name is shown; it closes when the flag is taken off.
 - **Before real men use it:** a lawyer must say that a man's consent covers this reading, and the clinical lead must agree how it works.
+
+## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
+- Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
+- This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.

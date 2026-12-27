@@ -83,7 +83,7 @@ for (const f of files) {
 // L719 (operator, 20 Dec 2026): ADVISORY steps of build-audit-test. They still run and report (OUTCOMES.txt), but the
 // job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
 // leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
-// job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
+// job and stay continue-on-error. Empty since L759 (operator, 25 Dec 2026): the image scan is read again.
 // L744: every check CI makes, and the job it runs in. Moving a step between jobs, or dropping one, is a line changed here, in
 // review. That the job then gates the step is the L717 check below; that main waits for the job is the L736 check.
 /** @type {Record<string, string[]>} */
@@ -93,7 +93,8 @@ const STEPS = {
   'e2e-browsers': ['install', 'setup', 'e2e'],
   scorecard: ['scorecard']
 };
-const ADVISORY_STEPS = { 'build-audit-test': ['trivy-image'] };
+/** @type {Record<string, string[]>} */
+const ADVISORY_STEPS = {};
 {
   const ci = path.join(DIR, 'ci.yml');
   if (fs.existsSync(ci)) {

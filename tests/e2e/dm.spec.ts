@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { settled } from './targets';
 import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
+import { leftOf } from './left';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * M5.4, F17 (A19, A20, A21, MS-01..MS-04) through the real screens: a locked inbox for a new man; after two posts it opens;
@@ -440,34 +442,23 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   // someone else signs in on this phone without him logging out: nothing of his is shown or sent, and it goes from the phone
   const other = name('dq_');
   await signup(page, other);
-  await page.goto('/messages');
+  // the phone still has the last man written down as the man here: once it knows better, the page starts again as the new man's. Wait for that, and for no more than that
+  let starts = 0; page.on('domcontentloaded', () => { starts++; });
+  await page.goto('/messages'); const his = createHash('sha256').update('mcsa-whose|' + other.toLowerCase()).digest('hex').slice(0, 16);
+  await page.waitForFunction((t) => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}'); return w.men[w.now] === t; }, his); await page.waitForLoadState('networkidle');
   await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'A21'); // a new man's own inbox
   await expect(page.getByText(bro)).toHaveCount(0);
   await expect.poll(async () => (await kept(page)).n).toBe(1); // the new man's own list
+  expect(starts, 'opened, and started again once at most').toBeLessThanOrEqual(2);
   expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1);
   // log-out
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  // Firefox in CI: the database was still listed 5 s after log-out, cause not known (no Firefox here). A failure now says what is in it:
-  // an empty one made again by the signed-out page is not the same fault as his messages left behind.
-  try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
-  catch (e) {
-    // What the browser lists BEFORE the probe opens it (the open below makes an empty version 1 itself if none is there).
-    const listed = await page.evaluate(async () => JSON.stringify((await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-messages'))));
-    const inside = listed + ' then ' + await page.evaluate(() => new Promise<string>((done) => {
-      const r = indexedDB.open('mcsa-messages');
-      r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
-      r.onsuccess = () => {
-        const db = r.result, names = [...db.objectStoreNames];
-        if (!names.length) { db.close(); done(`version ${db.version}, no stores`); return; }
-        const out: string[] = []; const tx = db.transaction(names);
-        for (const n of names) { const c = tx.objectStore(n).count(); c.onsuccess = () => out.push(`${n}: ${c.result} rows`); }
-        tx.oncomplete = () => { db.close(); done(`version ${db.version}; ${out.join(', ')}`); };
-      };
-    }));
-    throw new Error(`${(e as Error).message}\nIN THE DATABASE: ${inside}`);
-  }
+  // F206: his messages are gone. A browser lists a store until its delete has finished, and an open waits for that delete, then makes a
+  // new empty one: that was the "version 1, no stores" Firefox showed in CI (shown on purpose, in Firefox and Chromium). So the open itself
+  // is asked (left.ts): it had to make the store (the old one is gone), or it found one, and then what is in it counts.
+  expect(await leftOf(page, /^mcsa-messages$/)).toEqual([]);
   await ctx.close();
 });
 
@@ -570,7 +561,7 @@ test('F20: a phone that can not keep things still sends and reads', async ({ pag
   await ctx.close();
 });
 
-test('F20: after log-out in another tab nothing is written back, and a real "signed out" keeps his words in the box', async ({ page, browser }) => {
+test('F20: a real "signed out" keeps his words in the box; after log-out in another tab this page leaves and nothing is written back (L795)', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const ctx = await browser.newContext(); const b = await ctx.newPage();
   const { bro, url } = await talking(page, b);
@@ -578,28 +569,20 @@ test('F20: after log-out in another tab nothing is written back, and a real "sig
   await page.goto(url);
   const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
   await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
-  const wipe = async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }; // what log-out does on this phone
-  const cookies = await page.context().cookies();
-  // the page hears it (F156): what he was typing goes off the screen, and nothing is kept
-  const two = await page.context().newPage(); await two.goto('/help');
-  await box.fill('half a thought'); await page.context().clearCookies(); await two.evaluate(wipe);
-  await expect(page.getByText('Sign in to see this conversation.')).toBeVisible(); await expect(page.getByText('half a thought')).toHaveCount(0);
-  expect((await kept(page)).n).toBe(0);
-  // the page has not heard it yet (it is only told of what ANOTHER tab clears, so the clearing is done in its own)
-  await page.context().addCookies(cookies); await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1); await page.goto(url);
-  await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
-  await page.context().clearCookies(); await page.evaluate(wipe);
-  await box.fill('after log-out'); await go.click();
+  // his sign-in ended by itself: nothing on this phone was cleared, so he stays where he is
+  const cookies = await page.context().cookies(); await page.context().clearCookies();
+  await box.fill('after his sign-in ended'); await go.click();
   await expect(page.getByText('Not sent. You are signed out. Sign in and try again. Your words are still in the box.')).toBeVisible();
-  await expect(box).toHaveValue('after log-out');
-  expect((await kept(page)).n).toBe(0);
-  // no signal, still the old page: it can't be kept, and he is told
-  await page.route('**/api/dm**', (r) => r.abort()); await page.route('**/api/dm/*', (r) => r.abort());
-  await go.click(); await expect(page.getByText(/Your words are still in the box. Sending them again is safe/)).toBeVisible();
-  expect((await kept(page)).n).toBe(0);
+  await expect(box).toHaveValue('after his sign-in ended');
   // signed in again: it goes
-  await page.unrouteAll(); await page.context().addCookies(cookies);
+  await page.context().addCookies(cookies);
   await go.click(); await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  // he logs out in another tab: what is here goes, his words in the box too, and this page can keep nothing after it
+  await box.fill('after log-out');
+  const two = await page.context().newPage(); await two.goto('/help'); await page.context().clearCookies();
+  await two.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }); // what log-out does on this phone
+  await page.waitForURL((u) => u.pathname === '/'); await expect(page.locator('body')).not.toContainText(/first line|after log-out/);
+  expect((await kept(two)).n).toBe(0);
   await ctx.close();
 });
 

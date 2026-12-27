@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/journal.v0.json';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import gbv from '../../config/gbv.v0.json';
 import { journalCheck, exportText, newestFirst, PROMPTS } from '../../src/lib/journal.js';
 
@@ -96,7 +96,7 @@ describe('F100: his entry in pieces the phone can say (BM-11 read-aloud)', () =>
     const page = fs.readFileSync('src/routes/journal/+page.svelte', 'utf8');
     expect(page).toMatch(/speakLines\(spokenParts\(e\.text\), loadAccess\(\), \{ lang: 'en', userContent: true/);
     expect(page).not.toMatch(/userContent: false/);
-    expect(page).toMatch(/async function leave\(\) \{\s*stopSpeaking\(\);/);
+    expect(page).toMatch(/async function leave\(\) \{\s*if \(leaving\) return;\s*stopSpeaking\(\);/);
     expect(page).not.toMatch(/SpeechRecognition/); // no voice input: on most phones that sends his voice to a company's servers
   });
 });

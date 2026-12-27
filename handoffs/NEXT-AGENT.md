@@ -2,6 +2,14 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 000000000000000000. THE PAUSE IS OVER, 27 Dec 2026, 14:50 UTC (wins over everything below)
+**The operator, typed to the parent session and passed on by it: "keep building to 94% of the weekly limit".** Usage was 80% at 14:48 UTC. At 92% everybody saves and finishes up, at 94% everybody pauses; no long run after 91%.
+- The standing merge yes applies again, with its limits (status/operator-answers.md).
+- **Told to resume:** CI builder (batch 1 first), Helper 1, Helper 2, Screens, both Crisis sessions, the look-polish fork. **Not told: the full build** (`build/pro-screens`); the supervisor's message was blocked by its own auto mode and waits for the operator.
+- **Batch 1's photo repair is read (c22f7024, 07c04447): nothing blocking.** The two changed tests let through one exact text, the photo's `fetchpriority` mark, and a new test holds that script to one address: not looser.
+- The stop notes in the next section are each builder's starting point.
+- **Open with the operator:** the look's two audit exceptions, the nine old reminders, the 1 MB upload limit, the key-change tool and the staff reading limit.
+
 ## 00000000000000000. ALL SESSIONS PAUSED, 27 Dec 2026, about 12:35 UTC (wins over everything below)
 **The operator, typed to the parent session and passed on by it: "update and pause all sessions".** Start nothing until the operator says to carry on. **No merges while paused,** even if a batch turns green: the standing yes for batches 1 to 4 and S1 to S4 waits too.
 Below is what the supervisor knew when the pause went out. The builders' own stop notes are added when they arrive; until then "last commit" is only the newest one pushed.

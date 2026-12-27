@@ -8282,6 +8282,16 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit an
 
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
 
+### F320 — What a man was still typing came back for the next man (27 Dec, UNFINISHED)
+
+**Limits first:** work in progress, not proven. In three engines (Chromium, Firefox, WebKit) only the journal was seen clean, on an earlier version of `src/lib/typed-by.js`; the version here also covers a page the browser kept whole and a 12-hour limit, and its one run (WebKit) was cut off by my time limit with 7 page tests red, most likely because those pages have no box until something is pressed. Not checked: which other pages show it today, a closed tab opened again, a browser restored after closing, private messages, a professional's note, a moderator's reason, `autocomplete="off"` measured alone, units and audits.
+
+**DEFECT (on main, seen in all three engines, one run each):** he types in his journal without saving and logs out; whoever holds the phone presses Back until the journal, and the unfinished words are in the box. The same with Back after another man signed in, and in Firefox without Back too (2 of 2), because a page left open in another tab was reloaded, and Firefox refills boxes then.
+
+**Now:** the tab notes who was here when a page was typed in (his short hash, never a word), and a page that comes back is emptied unless he still is. His own Back button keeps his words (seen on main and with the repair: journal, ask-expert, sign-in, in Chromium and WebKit, on the earlier version).
+
+GUARD: `tests/e2e/next-man-typing.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

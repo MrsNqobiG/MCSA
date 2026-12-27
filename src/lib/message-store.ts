@@ -52,19 +52,21 @@ const waits = (v: Any): v is Waiting => v.kind === 'send' || v.kind === 'delete'
 /** the same thing asked for: one message, one delete, or his one switch */
 const same = (a: Any, b: Waiting): boolean => a.who === b.who && ((a.kind === 'send' && b.kind === 'send' && a.ref === b.ref)
   || (a.kind === 'delete' && b.kind === 'delete' && a.message === b.message) || (a.kind === 'receipts' && b.kind === 'receipts'));
-const MARK = 'mcsa.journal.mark.v1', OFF = 'mcsa.messages.off.v1';
+const MARK = 'mcsa.journal.mark.v1', OFF = 'mcsa.messages.off.v1', OWED = 'owed:';
 const local = <T>(job: () => T, blocked: T): T => { try { return job(); } catch { return blocked; } };
 const marked = () => local(() => localStorage.getItem(MARK), null);
-/** taken before a request goes; its answer may be kept only if nobody logged out in between */
-export const mark = (): string | null => local(() => { if (!marked()) localStorage.setItem(MARK, crypto.randomUUID()); return marked(); }, null);
+/** F284: the last man's log-out was owed when this page opened or when it last asked: MCSA may have answered as him. Nothing is kept until an answer to
+ *  a question asked after it, however late the old one lands. */
+let late = owes('o');
+/** taken before a request goes; its answer may be kept only if nobody logged out in between. Asked while a log-out is owed: a mark that is like no other */
+export const mark = (): string | null => local(() => { if (owes('o')) { late = true; return OWED + crypto.randomUUID(); } if (!marked()) localStorage.setItem(MARK, crypto.randomUUID()); return marked(); }, null);
 let life = marked(); // the signed-in life this page may write in; a real answer from the server renews it (onlyFor)
 /** a "receipts off" waits: no name and no words, only that. It is read before any conversation, so a slow store can't hide it. */
 const offWaits = () => local(() => localStorage.getItem(OFF) !== null, true);
 const setOff = (on: boolean) => local(() => { if (on) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); }, undefined);
 const add = async (value: Any) => {
-  // F284: a log-out is still owed (he had no signal): MCSA still says it is him, and this phone was cleared for whoever is next. Only the seal that
-  // hides what is here goes in ('out': no name, no words)
-  if (marked() !== life || (value.kind !== 'out' && owes('o'))) throw new Error('logged out');
+  // F284: only the seal that hides what is here goes in then ('out': no name, no words)
+  if (marked() !== life || (value.kind !== 'out' && (late || owes('o')))) throw new Error('logged out');
   await store.add(value);
   if (marked() !== life) { await store.wipe(); throw new Error('logged out'); } // it happened while this was written
 };
@@ -74,6 +76,7 @@ export const put = async (is: (v: Any) => boolean, value: Any) => { const old = 
 export function onlyFor(who: null): Promise<void>;
 export function onlyFor(who: string, at: string | null): Promise<void>;
 export function onlyFor(who: string | null, at: string | null = null): Promise<void> {
+  if (who && at?.startsWith(OWED)) return Promise.resolve(); // F284: MCSA's answer about the man who is leaving: it names nobody here and unseals nothing
   // F281: `at` is the phone's number from before MCSA was asked. Another one now, or a log-out still owed: that answer is from before he left, and names nobody
   const stands = () => at === marked() && !owes('o');
   if (who) his = low(who);
@@ -86,7 +89,7 @@ let his = '', naming: Promise<unknown> = Promise.resolve();
 /** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
  *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
 export async function mayKeep(who: string) {
-  if (life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
+  if (late || life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
   if (his && his !== low(who)) throw new Error('another man');
 }
 /** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
@@ -96,7 +99,7 @@ async function named(who: string, stands: () => boolean) {
   await belongsTo(who, stands);
 }
 const sortOut = (who: string | null, at: string | null, stands: () => boolean): Promise<void> => change(async () => {
-  if (who !== null) { if (!stands()) return; life = at; } // a late answer sorts nothing either: somebody else may be here by now
+  if (who !== null) { if (!stands()) return; life = at; late = false; } // a late answer sorts nothing either: somebody else may be here by now
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
@@ -234,7 +237,7 @@ export async function whoHere(f: typeof fetch): Promise<string> {
 }
 /** Home knows who he is (/api/me): this page may keep things for him from now on, and what waited for him goes. */
 export async function settle(f: typeof fetch, who: string): Promise<void> {
-  if (life === null || life !== marked()) await whoHere(f); // the first time on this phone, or since a log-out: named again in answer to a request made now
+  if (late || life === null || life !== marked()) await whoHere(f); // the first time on this phone, or since a log-out: named again in answer to a request made now
   else await onlyFor(who, life);
   if (local(() => localStorage.getItem(LATER), null)) await sendLater(f);
 }

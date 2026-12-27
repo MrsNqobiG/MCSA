@@ -137,7 +137,7 @@ export function typed(home: Home, who: string): void {
   next = () => keepDraft(home, who);
   timer = setTimeout(writeNow, home.state.text.trim() ? 500 : 0);
 }
-// F288: he leaves before the half second is over: it is written there and then. After a log-out nothing is: `shut` here, the phone's marker in message-store.ts
+// F296: he leaves before the half second is over: it is written there and then. After a log-out nothing is: `shut` here, the phone's marker in message-store.ts
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNow(); }); addEventListener('pagehide', writeNow); }
 async function keepDraft(home: Home, who: string): Promise<void> {
   const by = who || (await onPhone().catch(() => null))?.who, s = home.state;

@@ -280,7 +280,7 @@ test('Firefox: a page that went away still has his stores open, so a delete woul
   await expect(main(page)).toContainText('Words of the second man'); await expect(main(page)).not.toContainText('Words of the first man'); if (browserName === 'firefox') await go();
 });
 
-const LEFT_OPEN = 'mcsa.leftopen.v1', leftOpen = async (page: Page, ...names: string[]) => { await page.goto('/works-offline.html'); await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [LEFT_OPEN, JSON.stringify(names)]); }; // from a page with none of the app's code: that would write its own over it
+const LEFT_OPEN = 'mcsa.leftopen.v1', leftOpen = async (page: Page, ...names: string[]) => { await page.goto('/works-offline.html'); await page.evaluate(([k, more]) => sessionStorage.setItem(k as string, JSON.stringify([...new Set([...JSON.parse(sessionStorage.getItem(k as string) ?? '[]'), ...more])])), [LEFT_OPEN, names]); }; // from a page with none of the app's code: that would write its own over it. L1091: added to what the app itself wrote down, never in its place, as the app does
 test('a page that goes away while a store is still being opened writes that store down, in Firefox only; one that had its answer writes nothing', async ({ page, browserName }) => {
   const note = () => page.evaluate((k) => sessionStorage.getItem(k), LEFT_OPEN); await quietJoin(page, name()); await keep(page, 'Words'); await page.goto('/works-offline.html'); expect(await note()).toBeNull();
   await page.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a: Parameters<typeof real>) { return a[0] === 'mcsa-journal' && location.pathname === '/journal' ? (new EventTarget() as IDBOpenDBRequest) : real.apply(this, a); }; });

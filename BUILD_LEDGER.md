@@ -8210,3 +8210,10 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 - **A test was changed:** `dm.spec.ts` F20 ("goes only as the man who wrote it") failed 4 of 40 in Firefox at its look into the store ("Execution context was destroyed"). There the phone still has the last man written down when another man opens Messages, so the page starts again as the new man's, on purpose, and the look fell in the middle of that. It now waits until the phone has the new man written down and the page is done loading, and it checks that the page really opens again once at most (40 of 40 in Firefox, once each time). Every other line is as it was.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### L1091 — WIP, paused: a test wrote over the app's own note, so a log-out sometimes looked unfinished (27 Dec 2026)
+**Limits first:** the repair is written and not run yet. Test only; no app change, no longer wait, no check loosened.
+- FINDING: `slow-log-out.spec.ts` (F279, "he saves in one tab") failed in PR 162's Firefox run, still owed after 15 s. Here: `cba102d6` 1 of 80 failed, `3cb269b9` 0 of 80; a longer-looking copy on `cba102d6` 2 of 120.
+- Cause: the test left Home while Firefox was still opening `mcsa-queue`. The app noted that for the tab; the test's `leftOpen()` then replaced the note with its own. The queue was deleted instead of emptied, and the delete waited for the dead page (not over after 62 s, nor 20 s after the app was opened again).
+- Now `leftOpen()` adds to the note, as the app does.
+GUARD: `tests/e2e/slow-log-out.spec.ts`

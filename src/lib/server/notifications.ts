@@ -72,6 +72,7 @@ export const lines = {
   grootOpenAgain: () => 'Your grootman role is open again.',
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
   banAsked: () => 'A moderator asks for a ban. One admin must decide.',
+  outsideNoted: () => 'A colleague asks the team to decide something. Open it to see.',
   banLook: () => 'A man asks for a second look at his ban.',
   banDecided: () => 'An admin decided about the ban you asked for.',
   banned: () => 'You can\'t take part in the community for now. Open this to see why, and to ask for a second look.',
@@ -232,6 +233,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'contact': return '/settings/contact';
     case 'fireside_request': return '/firesides/request';
     case 'ban': return '/banned';
+    case 'outsideNoted': return '/moderate/outside';
     case 'banAsked': case 'banLook': case 'banDecided': return '/moderate/bans';
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';
     case 'expert_file': return '/expert/check';

@@ -49,6 +49,28 @@
       ]
     },
     {
+      "name": "Facts a law may ask a person to report",
+      "men": "No man sees it, and the app does not tell him.",
+      "expert": "no",
+      "moderator": "yes",
+      "admin": "yes",
+      "note": "The list shows who wrote it and when. The facts open after a reason, and each opening is written down. What a man may be told is still with the lawyer.",
+      "doors": [
+        "moderate/outside"
+      ]
+    },
+    {
+      "name": "The facts themselves",
+      "men": "No man sees them.",
+      "expert": "no",
+      "moderator": "reason",
+      "admin": "reason",
+      "note": "MCSA sends them to nobody.",
+      "doors": [
+        "moderate/outside/[id]"
+      ]
+    },
+    {
       "name": "What moderators write to each other",
       "men": "No man sees it.",
       "expert": "no",
@@ -373,6 +395,7 @@
     "expert/lessons/from-paper",
     "expert/tour",
     "expert/alerts",
+    "staff/shift/alerts",
     "expert/breaks",
     "expert/check",
     "expert/notice",

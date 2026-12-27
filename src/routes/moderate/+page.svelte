@@ -112,6 +112,7 @@
     {/if}
     <p><a href="/moderate/edits?why={encodeURIComponent(data.why)}">Professionals who ask for earlier versions: {data.editAsks}</a></p>
     <p><a href="/moderate/bans">Bans</a></p>
+    <p><a href="/moderate/outside">Outside help: when the law may need a report</a></p>
     <p><a href="/moderate/huddle">Moderators' huddle</a></p>
     <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
     <p><a href="/staff/shift">Your shift: start, end, and what is waiting</a></p>

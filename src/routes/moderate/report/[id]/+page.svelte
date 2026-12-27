@@ -114,6 +114,7 @@
     {:else if r.canBan === 'banned'}<p>He is banned already.</p>
     {:else if r.canBan === 'staff'}<p>He works here, so he can't be banned. An admin takes his role away first.</p>{/if}
   {/if}
+  {#if r}<a class="back" href="/moderate/outside?from={r.id}">Outside help: when the law may need a report</a>{/if}
   <a class="back" href="/moderate/bans">Bans</a>
   <a class="back" href={r ? `${data.back}#report-${r.id}` : data.back}>{r ? (r.care ? 'Keep it as it is, on the reports page' : 'Keep or remove it, on the reports page') : 'Back to the reports'}</a>
 </main>

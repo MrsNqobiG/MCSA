@@ -1,3 +1,4 @@
+import { tellSoon } from './moderator-alerts';
 import type { PoolClient } from 'pg';
 import editMinutes from '../../../config/one-post.v0.json';
 import { getPool } from './db';
@@ -53,7 +54,7 @@ export async function holdAgain(client: PoolClient, postId: string, kind: HoldKi
   await client.query(`INSERT INTO operational.post_holds (post_id, kind) VALUES ($1, $2) ON CONFLICT (post_id) WHERE state = 'waiting' DO UPDATE SET kind = CASE WHEN post_holds.burst_id IS NULL THEN EXCLUDED.kind ELSE post_holds.kind END`, [postId, kind]);
   await client.query(`UPDATE operational.posts SET hidden = true WHERE id = $1`, [postId]);
 }
-export const tellHeld = (accountId: string, postId: string): Promise<unknown> => notify(accountId, 'System', lines.postHeld(), postId, 'held_post').catch(() => {});
+export const tellHeld = (accountId: string, postId: string): Promise<unknown> => { tellSoon('held', [accountId]); return notify(accountId, 'System', lines.postHeld(), postId, 'held_post').catch(() => {}); }; // L979
 /** the kind it waits for, or null: also for a post he sends a second time after a lost answer */
 export async function waitsFor(postId: string): Promise<HoldKind | null> {
   return (await getPool('operational').query(`SELECT kind FROM operational.post_holds WHERE post_id = $1 AND state = 'waiting'`, [postId])).rows[0]?.kind ?? null;

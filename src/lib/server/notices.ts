@@ -1,3 +1,4 @@
+import { tellSoon } from './moderator-alerts';
 import type { PoolClient } from 'pg';
 import cfg from '../../../config/moderation.v0.json';
 import { getPool } from './db';
@@ -89,6 +90,7 @@ export async function askSecondLook(accountId: string, noticeId: string, input: 
     `INSERT INTO operational.second_looks (notice_id, account_id, answers, note) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [noticeId, accountId, [...new Set(input.answers)], note]);
   if (!r.rowCount) return { ok: false, reason: 'already_asked' };
   await auditEvent(accountId, 'second_look.asked', { noticeId }); // never his words
+  tellSoon('look', [accountId]); // MD-24 (L979)
   return { ok: true };
 }
 

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 231 |
+| works (checked) | 233 |
 | partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 135 |
+| not found in code | 133 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 15 | 27 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
-| §9 Moderators | 14 | 18 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 16 | 18 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
@@ -557,7 +557,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | works (checked) | set by hand | /staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts — F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score |
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N55 | Statutory report | [D] changed | not found in code | text search |  |
+| N55 | Statutory report | [D] changed | works (checked) | set by hand | /moderate/outside, /moderate/outside/[id] — tests/tier1/outside-reports.test.ts, tests/e2e/moderator-alerts.spec.ts — L980: waits for the lawyer's signature on every word; MCSA sends nothing |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | works (checked) | set by hand | /staff/shift/care — tests/tier1/shift-care.test.ts, tests/tier1/review-gate.test.ts, tests/e2e/moderator-shift-care.spec.ts — L974: what he read this shift, a ten-minute break that never leaves the review queue alone, how he is (only his). Waits for signatures: signoff/items/clinician/N58.md (the number is a stand-in) and signoff/items/lawyer/N58.md. No outside support line and no supervisor for moderators yet; the count is not kept on the phone when offline |
 | MD-18 | Shift handover | [P] changed | works (checked) | set by hand | /staff/shift — tests/e2e/moderator-shift-parts.spec.ts, tests/e2e/staff-shift.spec.ts, tests/tier1/moderator-shift-parts.test.ts — F168, L839, L971: the note, what he had taken goes back, how many rallies wait on their author, and with no signal the note waits in the open page and goes by itself (never kept on the phone) |
@@ -567,7 +567,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-21 | What the system watches you for | [P] changed | partly works | set by hand | /staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts — F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31) |
 | MD-22 | My record | [P] changed | works (checked) | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/e2e/moderator-shift-parts.spec.ts, tests/tier1/staff-record.test.ts — F164, F165, L971: his own entries in plain words, the reason he gave, when his reading was stopped, the notices he read, and a link to what the system watches. His team's Flexes come with the team board (X-41), which is not built |
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/tier1/notices.test.ts, tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts — F179: every decided report by room: what, who, when, the note, the pause and the second look. Read from the reports themselves, not the hash-chained log the spec names, because that log never holds a note. Rally words have their own page |
-| MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
+| MD-24 | Moderator alert settings | [P] changed | works (checked) | set by hand | /staff/shift/alerts — tests/tier1/moderator-alerts.test.ts, tests/e2e/moderator-alerts.spec.ts — L979: reports, held posts and second looks, with quiet hours; no real phone tried yet; no SMS |
 | MD-25 | Access paused or removed | [P] keep | partly works | set by hand | /staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the role ended, and why. A pause of a moderator's access is not built, and he can't open his old staff record (open) |
 | N106 | Goodbye (moderator) | [P] changed | partly works | set by hand | /staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts — F190: one tap, an undo window, then thanks and his own numbers, for him only. Supervision for 30 days and the outside support line need a decision and a number checked by a person |
 

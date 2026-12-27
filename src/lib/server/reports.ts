@@ -6,6 +6,7 @@ import { lines, notify } from './notifications';
 import { drop, takenByOther } from './moderation-holds';
 import { readRuling, writeNotices, type Ruling } from './notices';
 import { mayLandOnHim } from './leave-distress';
+import { tellSoon } from './moderator-alerts';
 
 /**
  * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
@@ -18,6 +19,10 @@ export type TargetKind = 'post' | 'member' | 'dm' | 'shoutout';
 export type Decision = 'kept' | 'removed';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
+
+/** MD-24: a moderator is not told on his phone of a report about himself */
+const whoItIsAbout = async (i: { kind: TargetKind; ref: string }): Promise<string | null> => (await getPool('operational').query(
+  i.kind === 'post' ? 'SELECT account_id AS id FROM operational.posts WHERE id::text = $1' : i.kind === 'shoutout' ? 'SELECT from_id AS id FROM operational.shoutouts WHERE id::text = $1' : 'SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [i.ref])).rows[0]?.id ?? null;
 
 export async function fileReport(
   accountId: string,
@@ -62,6 +67,7 @@ export async function fileReport(
     await db.query('COMMIT');
   } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
   await auditEvent(accountId, 'report.filed', { reportId: id, kind: input.kind }); // ids only, never the reason
+  if (!isDemo) void whoItIsAbout(input).then((him) => tellSoon('report', [accountId, him])).catch(() => {}); // MD-24 (L979)
   if (!isDemo && (input.kind === 'member' || input.kind === 'dm')) void tellPause(input.ref, 'paused').catch(() => {}); // F160: a grootman's role pauses while it is open
   return { ok: true };
 }

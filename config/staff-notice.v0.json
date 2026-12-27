@@ -1,14 +1,15 @@
 {
   "_note": "MD-01 (F180). What MCSA writes down about staff, each line checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for each is a lawyer's, and how long each is kept is not decided ⟦OPEN-OPERATOR⟧. A change to `items` or `rights` needs a higher `version`, its new `wording` hash and one plain line for it in `changed`; everybody is then asked to read again. tests/tier1/staff-notice.test.ts holds the words to their version.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md MD-01",
-  "version": 5,
-  "wording": "511bfaa9a159f8bd5d0ed4c7e4c9ac1d3541916b51663ca5c579f922a076041b",
+  "version": 6,
+  "wording": "9b785b917139ce37ae41ae21e2bb878e795393201d6709d2e61be9ecfffb66cd",
   "changed": {
     "1": "",
     "2": "Your choices are new on the list: what you said yes to, and who can see it.",
     "3": "Second readings are new on the list: a colleague may read one of your decisions again and say what they would do. Only you see it.",
     "4": "Corrected: moderators can also check a professional's file, not only admins. It also says that we keep when a professional signed the agreement. And that admins see each other's names on the record of something that went wrong. And your planned shifts.",
-    "5": "Your training is new on the list, and your practice log. So are your breaks in a shift, and how you said you were after it."
+    "5": "Your training is new on the list, and your practice log. So are your breaks in a shift, and how you said you were after it.",
+    "6": "Alerts on your phone are new on the list. So are facts you write down for a report outside MCSA."
   },
   "items": [
     {
@@ -38,7 +39,7 @@
     {
       "what": "The reasons and notes you type",
       "kept": "The reason you give before you open something, and the note you write with a decision. Never write a man's name or his words in them.",
-      "who": "You. Admins see reasons in the log, but not one typed to open a man's own words. All reasons are in the file an admin can export. Moderators and admins see your notes on reports, with your name.",
+      "who": "You. Admins see reasons in the log, but not one typed to open a man's own words. All reasons are in the file an admin can export. Moderators and admins see your notes on reports, with your name. The same for facts you write down for a report outside MCSA, and what you decide about one.",
       "long": "Not decided yet."
     },
     {
@@ -70,6 +71,12 @@
       "kept": "What you said yes or no to on Your choices, and when.",
       "who": "You. Admins see who says yes today. They are not shown who said no, or who has not answered.",
       "long": "Not decided yet."
+    },
+    {
+      "what": "Alerts on your phone",
+      "kept": "Only if you turn them on: the address that reaches your phone, if the last alert was sent, shown and opened, and what you picked to be told about and when.",
+      "who": "You. Admins see who of the people on call has no working phone.",
+      "long": "Not decided yet. You can remove a phone at any time."
     }
   ],
   "rights": [

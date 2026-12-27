@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 231,
+    "works": 233,
     "partly": 176,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 135,
+    "not-found": 133,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -5225,10 +5225,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/moderate/outside, /moderate/outside/[id] — tests/tier1/outside-reports.test.ts, tests/e2e/moderator-alerts.spec.ts",
+      "note": "L980: waits for the lawyer's signature on every word; MCSA sends nothing"
     },
     {
       "code": "MD-17",
@@ -5335,10 +5335,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/staff/shift/alerts — tests/tier1/moderator-alerts.test.ts, tests/e2e/moderator-alerts.spec.ts",
+      "note": "L979: reports, held posts and second looks, with quiet hours; no real phone tried yet; no SMS"
     },
     {
       "code": "MD-25",

@@ -55,7 +55,7 @@
         <article class="item">
           <p class="meta">{c.handle} · covered {new Date(c.at).toLocaleString()}</p>
           <p class="body">{c.body}</p>
-          <form method="POST" action={`?why=${encodeURIComponent(data.why)}&/uncover`}><input type="hidden" name="id" value={c.id} /><button aria-label="Uncover it: post {i + 1} of {data.covered.length}">Uncover it</button></form>
+          <form method="POST" action={`?why=${encodeURIComponent(data.why ?? '')}&/uncover`}><input type="hidden" name="id" value={c.id} /><button aria-label="Uncover it: post {i + 1} of {data.covered.length}">Uncover it</button></form>
         </article>
       {/each}
     {/if}

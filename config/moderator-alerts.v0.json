@@ -1,0 +1,6 @@
+{
+  "_note": "MD-24 (L979). COPY-UNREVIEWED. The line on a moderator's locked phone: fixed, the same for everything, and never what waits (WP-6).",
+  "line": "MCSA: something is waiting for you. Open MCSA when you can.",
+  "gapMinutes": 10,
+  "gapStatus": "A stand-in for the operator: at most one line in this time, however many things come in. The same as the reminder for on-call professionals."
+}

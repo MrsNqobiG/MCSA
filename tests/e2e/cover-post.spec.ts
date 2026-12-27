@@ -19,7 +19,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 test('a moderator covers it; only its author sees it, with the numbers; then it is uncovered', async ({ browser, baseURL, request }) => {
   const health = await (await request.get('/api/health')).json(); test.skip(!health.accounts || !process.env.SEED_MOD_PASSPHRASE, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
   const him = await man(browser, baseURL!), mate = await man(browser, baseURL!);
-  const body = 'synthetic: I feel suicidal ' + him.handle, made = await send(him.page, 'POST', '/api/posts', { roomId: 'father', body }); expect(made.status).toBe(200); // the review queue has it: /moderate says so below
+  const body = 'synthetic: I give up, there is no point ' + him.handle, made = await send(him.page, 'POST', '/api/posts', { roomId: 'father', body }); expect(made.status).toBe(200); // the review queue has it: /moderate says so below
   const id = made.body.postId as string;
   await mate.page.goto('/posts/' + id); await expect(mate.page.locator('main[data-screen-code="N8"] .body')).toHaveText(body);
   expect((await send(mate.page, 'POST', '/api/reports', { kind: 'post', ref: id, roomId: 'father', reason: 'synthetic ' + him.handle })).status).toBe(200);

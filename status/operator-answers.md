@@ -151,3 +151,4 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 - **Upload limit (27 Dec, said in the parent session, relayed):** "fine, we can do the 6 megabyte upload limit." Built on claude/upload-limit 42b147c2 (papers only; everything else 1 MB); goes in with small batch 4.
 - **Screen generator resumes (27 Dec, typed to the supervisor session):** "Yes, tell it", starting with fonts.spec.ts:10.
 - **Old reminders (27 Dec, typed to the supervisor session):** "Yes, switch them off": all nine are off.
+- **F315, the next man sent back to the start (27 Dec, typed to the supervisor session):** told that this new log-out fix needs their own yes, the operator answered "Okay, I give my own yes." It covers 3d56cb81 going in with F300/F304 in small batch 4, once green and once it is proved that nothing the earlier man left unsaved can land under the next man's name.

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R6: S1 Settings in the approved look, with the one thing it lacked: the phone-mode switch (operator 19 Oct: "his
      choice, with the trade-off shown on every switch. F44: the switch happens on the sheet that says it, ST-01. Help always works, in every mode."). Today's list, words, order,
      links and handlers are kept as they were. Each mode shows its trade-off in full, never cut off (7 Nov). Switching

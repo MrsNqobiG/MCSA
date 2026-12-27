@@ -8564,3 +8564,9 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
 - **TEST CHANGED ON PURPOSE:** "logged out in another tab while Home is still asking" now lets the server say "nobody" the second time, as it would. Home then shows nothing of his and keeps nothing.
 - **FOUND BY THE FULL RUN:** `waiting.spec.ts` failed once in 1,618. Since G63 the help card is ready first and the other pages are saved after it: about 3.6 s here, every time, and this test gave it 5. Five tests now wait up to 30 s, as `appSaved` does. The app itself is not slower: before G63 the page simply was not "ready" until all of it was saved.
 GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/shared-phone.spec.ts`, `tests/unit/safety-kept-early.test.ts`
+
+### G86 — N85: two empty pages that only offered "Back" (25 Dec 2026)
+- **Limits first:** found by reading the code of the member lists, not by a test that visits every one. The help pages, the directory (Crisis builder) and the staff lists were not looked at.
+- **The fault:** with nothing on them yet, "Days you showed up" and "My milestones" said so and left him there.
+- **Now:** both offer "Go to Majita", where he can post, reply or back a man. Not a check-in: a check-in never counts as showing up. The other member lists already led somewhere.
+GUARD: `tests/e2e/progress.spec.ts`

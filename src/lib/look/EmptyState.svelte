@@ -3,7 +3,7 @@
 <script>
   import EmptyCard from './EmptyCard.svelte';
   import Icon from './Icon.svelte';
-  /** @type {{ icon: string, text: string, action?: string, cta?: string, onclick?: () => void }} */
+  /** @type {{ icon: string, text: string, action?: string, cta?: string, onclick?: () => void, href?: string }} */
   let { icon, ...rest } = $props();
 </script>
 

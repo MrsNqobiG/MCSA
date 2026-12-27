@@ -2112,8 +2112,8 @@
     },
     "N85": {
       "status": "partly",
-      "evidence": "tests/e2e/empty-states.spec.ts",
-      "note": "main member screens; not every list checked"
+      "evidence": "/profile/days, /profile/milestones — tests/e2e/progress.spec.ts (chromium pass 25 Dec 2026, Postgres 16); tests/e2e/empty-states.spec.ts",
+      "note": "G86: every member list outside the help pages was read, and each empty one now has words and a way on. The directory, help and staff lists were not checked"
     },
     "X-16": {
       "status": "partly",

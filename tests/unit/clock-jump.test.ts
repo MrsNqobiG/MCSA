@@ -42,6 +42,22 @@ describe('a clock that jumped', () => {
     expect((raise.mock.calls[0][0] as { meta: object }).meta).toMatchObject({ ageUnknown: true });
     if ('queuedBy' in extra) expect((await r.json()).notice).toBe('Your request for help has reached the on-call team.');
   });
+  it.each([[0, '1 minute'], [89, '1 minute'], [90, '2 minutes'], [5399, '90 minutes'], [5400, '2 hours'], [129_599, '36 hours'], [129_600, '2 days'], [366 * 24 * 3600, '366 days']])('kept %i s: "%s ago"; without a name it says so', async (s, words) => {
+    raise.mockResolvedValue(ok);
+    try {
+      const notice = async (who: unknown, more = {}) => (await (await call(T, { source: 'help', hint: 'not_safe', queuedBy: 'synthetic_man', attemptedSeconds: s, ...more }, who)).json()).notice;
+      expect(await notice(session)).toBe(`Your request for help from ${words} ago has reached the on-call team.`);
+      expect(await notice(session, { consented: true, pageHandle: 'another_man' })).toBe(`Your request for help from ${words} ago has reached the on-call team, without your name.`);
+    } finally { raise.mockReset(); raise.mockImplementation(async () => { throw new Error('past the check'); }); }
+  });
+  it('his one-time number goes with it only when it is one', async () => {
+    raise.mockResolvedValue(ok);
+    try {
+      const ref = '00000000-0000-4000-8000-000000000001';
+      for (const clientRef of [ref, 'not-one']) await call(T, { source: 'help', hint: 'not_safe', clientRef });
+      expect(raise.mock.calls.map((c) => (c[0] as { clientRef?: string }).clientRef)).toEqual([ref, undefined]);
+    } finally { raise.mockReset(); raise.mockImplementation(async () => { throw new Error('past the check'); }); }
+  });
   it('a known age is never called unknown, and a request pressed now says neither', async () => {
     raise.mockResolvedValue(ok);
     try {

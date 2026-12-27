@@ -64,6 +64,23 @@ describe('the in-app attempts: only our own server settles a help request', () =
     expect(out.asked).toBe(1);
     expect(out.removed).toBe(1);
   });
+  it('only that very answer asks him: another refusal, or the same words with another number, does not', async () => {
+    for (const [status, body] of [[403, { ok: false, reason: 'other', helpUrl: '/help' }], [403, { ok: false, helpUrl: '/help' }], [400, { ok: false, reason: 'consent_required', helpUrl: '/help' }], [503, { ok: false, reason: 'consent_required', helpUrl: '/help' }], [403, { reason: 'consent_required' }]] as const) expect((await run(() => json(status, body))).asked, `${status} ${JSON.stringify(body)}`).toBe(0);
+  });
+  it('he signs out while it is still being kept: nothing is sent', async () => {
+    let kept = () => {}; const went: number[] = [];
+    const r = createHelpRequester({ enqueue: () => new Promise<void>((ok) => { kept = ok; }), removeQueued: async () => {}, setState: () => {}, fetchImpl: (async () => { went.push(1); return json(200, { ok: true }); }) as unknown as typeof fetch });
+    const run = r.start(); r.cancel(); kept(); await run;
+    expect(went).toEqual([]);
+  });
+  it('he was asked and said yes: never asked twice, and the question is not left open by a late answer', async () => {
+    const bodies: { askedNow?: boolean }[] = [], asked: number[] = [], states: string[] = [];
+    const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: (s) => { states.push(s); }, askNow: () => { asked.push(1); },
+      fetchImpl: (async (_u: string, o: { body: string }) => { bodies.push(JSON.parse(o.body)); return json(403, { ok: false, reason: 'consent_required', helpUrl: '/help' }); }) as unknown as typeof fetch });
+    await r.start({ askedNow: true } as never);
+    expect([bodies.map((b) => b.askedNow), asked.length]).toEqual([[true], 0]);
+    r.cancel();
+  });
 });
 vi.restoreAllMocks();
 
@@ -96,6 +113,7 @@ describe('F41: another man has signed in on this phone since the page was opened
       const { r, states, bodies } = await shared([]);
       await vi.advanceTimersByTimeAsync(24 * 3600_000); // every scheduled attempt fails
       const spent = bodies.length;
+      expect(spent, 'as many as the schedule says, and no more').toBe((await import('../../config/crisis-retry.v0.json')).default.attemptsAtSeconds.length);
       expect(states.at(-1)).toBe('queued');
       r.notHisSession('another-ref');
       expect(bodies.length).toBe(spent);

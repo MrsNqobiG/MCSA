@@ -65,9 +65,10 @@ function firstLoadFiles(root, route = '/') {
 
 /** Operator, 23 Dec 2026 ("Save only those pages"): the JS and CSS the service worker saves at install, build-relative.
  *  The shell and every route in config/saved-pages.v0.json, with what they load later too (a panel that opens on a tap
- *  must open with no signal), but never another route's page. Used by the worker's build and by .size-limit.cjs, so the
+ *  must open with no signal), but never another route's page, and never a staff screen Home can open (`staffScreens`, L1117). Used by the worker's build and by .size-limit.cjs, so the
  *  limit measures exactly what the phone keeps. */
-function savedFiles(root, routes = JSON.parse(fs.readFileSync(path.join(root, 'config', 'saved-pages.v0.json'), 'utf8')).routes) {
+const savedPages = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'saved-pages.v0.json'), 'utf8'));
+function savedFiles(root, routes = savedPages().routes, never = savedPages().staffScreens) {
   const g = loadGraph(path.join(root, '.svelte-kit', 'output', 'client'), appJsPath(root));
   if (!g) throw new Error('saved-pages: no client build found');
   const seen = new Set();
@@ -81,7 +82,7 @@ function savedFiles(root, routes = JSON.parse(fs.readFileSync(path.join(root, 'c
     const k = stack.pop();
     if (seen.has(k) || !g.manifest[k]) continue;
     seen.add(k);
-    stack.push(...(g.manifest[k].imports ?? []), ...(g.manifest[k].dynamicImports ?? []).filter((d) => !/(^|\/)nodes\/\d+\.js$/.test(d)));
+    stack.push(...(g.manifest[k].imports ?? []), ...(g.manifest[k].dynamicImports ?? []).filter((d) => !/(^|\/)nodes\/\d+\.js$/.test(d) && !never.includes(d)));
   }
   return g.files(seen);
 }

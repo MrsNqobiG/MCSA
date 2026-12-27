@@ -242,7 +242,7 @@
       "act": "Save my choice",
       "after": "This is a demo, so nothing was turned on.",
       "notes": [
-        "The PIN lock is built but not switched on yet."
+        "The PIN lock works now: set it under Settings, Shared phone check-up. The rest of this page is still a sample."
       ],
       "link": [
         "app-icon",

@@ -284,13 +284,13 @@ export function wire(logic, host) {
     }
     if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
       const demo = v.expertList[0] ?? {};
-      const real = s.x_experts.map((e) => ({
+      const real = s.x_experts.map((/** @type {{ handle: string, profession: string, languages?: string[], bio?: string, modes?: string[], how?: string }} */ e) => ({
         ...e, id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
         bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'],
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
         how: e.how || copyOverrides.additions.expertRealHow.value
       }));
-      const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((e) => 'real:' + e.handle));
+      const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((/** @type {{ handle: string }} */ e) => 'real:' + e.handle));
       v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));
       v.expertList = real.filter((e) => shown.has(e.id)).map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e, ...(e.modes.includes(s.bookMode) ? {} : { bookMode: e.modes[0] }) }) }));
       if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) {

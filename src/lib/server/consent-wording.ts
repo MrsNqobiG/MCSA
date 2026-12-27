@@ -6,6 +6,7 @@ import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
 import majitaMap from '../../../config/majita-map.v0.json';
 import shareDetails from '../../../config/share-details.v0.json';
+import sessionNotes from '../../../config/session-notes.v0.json';
 import askExpert from '../../../config/ask-expert.v0.json';
 
 /**
@@ -29,8 +30,10 @@ const QUESTION_PURPOSES = ['ask_expert'] as const;
 const MAP_PURPOSES = ['majita_map'] as const;
 /** F155: his real name and area to one professional. Generic: the words never name the professional or hold his. */
 const DETAILS_PURPOSES = ['share_details'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number] | (typeof MAP_PURPOSES)[number] | (typeof DETAILS_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES, ...MAP_PURPOSES, ...DETAILS_PURPOSES];
+/** F352: notes a professional keeps about a session. Generic: the words never name the professional. */
+const NOTES_PURPOSES = ['session_notes'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number] | (typeof MAP_PURPOSES)[number] | (typeof DETAILS_PURPOSES)[number] | (typeof NOTES_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES, ...MAP_PURPOSES, ...DETAILS_PURPOSES, ...NOTES_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -65,6 +68,8 @@ ${askExpert.consent.yes}`);
 ${majitaMap.consent.yes}`);
   add('share_details', `${shareDetails.consent.wording}
 ${shareDetails.consent.yes}`);
+  add('session_notes', `${sessionNotes.consent.wording}
+${sessionNotes.consent.yes}`);
   cache = out;
   return out;
 }

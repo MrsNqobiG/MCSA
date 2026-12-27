@@ -75,6 +75,8 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   bookingOffered: () => [lines.bookingOffered('Dr_Demo', 'Thu 18, 10:00', 'Fri 19, 14:00')],
   bookingOfferTaken: () => [lines.bookingOfferTaken('Thabo_Rise', 'Fri 19', '14:00')],
   bookingRequested: () => [lines.bookingRequested('Thabo_Rise', 'Thursday', '7pm')],
+  notesAsked: () => [lines.notesAsked()],
+  notesAnswered: () => [lines.notesAnswered()],
   questionAsked: () => [lines.questionAsked()],
   questionAnswered: () => [lines.questionAnswered()],
   verified: () => [lines.verified()],

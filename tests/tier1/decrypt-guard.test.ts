@@ -252,10 +252,16 @@ export const actions = {
     const s = strip(fs.readFileSync(lead, 'utf8')).match(/export async function readFlagged\([\s\S]*?\n\}/)?.[0] ?? '';
     const turns = ["if (!why) return { ok: false, reason: 'reason_required' }", 'if (!(await may())', "{ kind: 'supervision', subject: ticketId, reason: why }", 'if (!d.ok) return', '(await may()) ? await readSupervised('].map((x) => s.indexOf(x));
     expect(turns.every((x, i) => x > (i ? turns[i - 1] : -1)), `the order in ${lead}: ${turns}`).toBe(true);
+    // Session notes (F352, PR-26): the professional's three ways to words. Each: his session, the guard, his session or the man's yes again, then the read.
+    const notes = 'src/lib/server/session-notes.ts', src = strip(fs.readFileSync(notes, 'utf8'));
+    for (const [fn, again] of [['openNote', 'const again = await noteDoor('], ['openFix', '(await agreed([a.man_ref]))'], ['takeOut', '.map((d) => noteDoor(pro, d.b))']]) {
+      const f = src.match(new RegExp(`export async function ${fn}\\([\\s\\S]*?\\n\\}`))?.[0] ?? '', turn = ['await counted(pro,', 'if (!c.ok) return c', again, 'await whole('].map((x) => f.indexOf(x));
+      expect(turn.every((x, i) => x > (i ? turn[i - 1] : -1)), `the order in ${fn}: ${turn}`).toBe(true);
+    }
     const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${d}/${e.name}`) : [`${d}/${e.name}`]));
     expect(all('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && /readSupervised\(/.test(strip(fs.readFileSync(f, 'utf8')))).sort()).toEqual(['src/lib/server/care.ts', lead]);
     for (const p of importers) {
-      if (p === care || p === ask || p === details || p === lead) continue;
+      if (p === care || p === ask || p === details || p === lead || p === notes) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

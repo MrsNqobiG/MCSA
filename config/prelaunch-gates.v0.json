@@ -171,6 +171,14 @@
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "a lawyer must approve the consent wording and how long the details are kept" }
     },
     {
+      "id": "session-notes-lawyer",
+      "title": "Notes a professional keeps about a session: the consent wording, how long they are kept, when an answer to a man who asks for them is due, and what may be held back",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Retention periods are set with the lawyer." }
+    },
+    {
       "id": "papers-second-server",
       "title": "Before a second server is ever run: a deleted professional's papers must go from every server's disk, not only the one that runs the clean-up",
       "owner": "Operator",

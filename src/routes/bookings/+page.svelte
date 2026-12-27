@@ -52,6 +52,7 @@
       {#if result.bookings.length === 0}<EmptyState icon="calendar" text={copy.empty} />{/if}
       {#if groups?.coming.length}<section><h2 id="coming">Coming up</h2>{@render rows(groups.coming, 'coming')}</section>{/if}
       {#if groups?.past.length}<section><h2 id="past">Past and cancelled</h2>{@render rows(groups.past, 'past')}</section>{/if}
+      <a class="ghost" href="/bookings/notes">Notes about my sessions</a>
       {#if result.bookings.length >= 20}<p class="small">Your newest 20 are shown. All of them are in your data copy, in Privacy.</p>{/if}
     {:else}<PageState state={result?.state ?? 'loading'} what="your bookings" retry={load} />{/if}
   </main>

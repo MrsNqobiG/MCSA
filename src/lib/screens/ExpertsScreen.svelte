@@ -8,8 +8,9 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import { TOPICS, withTopic } from '$lib/expert-topics.js';
+  /** @typedef {{ open: () => void, name: string, role: string, av: string, langs: string, next: string, topics?: string[], man?: boolean, real?: { name: string, council: string, number: string } | null }} Pro */
   let { v } = $props();
-  const shown = $derived(/** @type {any[]} */ (withTopic(v.expertList, topic, man)));
+  const shown = $derived(withTopic(/** @type {Pro[]} */ (v.expertList), topic, man));
 </script>
 
 <div class="lk" data-screen-label="A22 Find an expert" data-motion>

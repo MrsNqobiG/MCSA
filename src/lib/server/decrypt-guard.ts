@@ -48,9 +48,10 @@ export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: t
 // Its count is its own: too many questions pauses questions, never help requests, and never holds the account (F59).
 // 'details' (F155, his real name and area): the same rules as a question, with a count of its own, by different men.
 // 'supervision' (F267, the clinical lead opens a flagged conversation): the same rules as a question, counted by different conversations.
-type ReadKind = 'help_request' | 'registration' | 'question' | 'details' | 'supervision';
+// 'note' (F352, a session note its own professional opens): the same rules as 'details', counted by different men.
+type ReadKind = 'help_request' | 'registration' | 'question' | 'details' | 'supervision' | 'note';
 type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null };
-const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt', details: 'details.decrypt', supervision: 'supervision.decrypt' };
+const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt', details: 'details.decrypt', supervision: 'supervision.decrypt', note: 'note.decrypt' };
 const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`; // what counts towards a hold
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
@@ -238,7 +239,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
 }
 
 // this process's own record of the questions each professional opened (account -> question id -> last time)
-const everyday = (read: Read): boolean => read.kind === 'question' || read.kind === 'details' || read.kind === 'supervision';
+const everyday = (read: Read): boolean => read.kind === 'question' || read.kind === 'details' || read.kind === 'supervision' || read.kind === 'note';
 const openedQuestions = new Map<string, Map<string, number>>();
 /**
  * Ask an expert (F59). The same number as help requests for now, counted apart and by DIFFERENT questions, so reading one
@@ -246,7 +247,7 @@ const openedQuestions = new Map<string, Map<string, number>>();
  * no hold, and help-request reads are not touched. An everyday feature must never close the crisis path.
  */
 async function decideEveryday(staff: Staff, read: Read, key: string, perWindow: number, windowSeconds: number): Promise<Decision> {
-  const id = read.subject?.toLowerCase() ?? '', now = Date.now(), kind = read.kind === 'details' || read.kind === 'supervision' ? read.kind : 'question', idKey = { question: 'questionId', details: 'accountId', supervision: 'ticketId' }[kind];
+  const id = read.subject?.toLowerCase() ?? '', now = Date.now(), kind = read.kind === 'details' || read.kind === 'supervision' || read.kind === 'note' ? read.kind : 'question', idKey = { question: 'questionId', details: 'accountId', supervision: 'ticketId', note: 'accountId' }[kind];
   const mine = kind === 'question' ? key : `${kind[0]}|${key}`;
   const seen = new Map([...(openedQuestions.get(mine) ?? [])].filter(([, at]) => at > now - windowSeconds * 1000));
   const ids = new Set(seen.keys());
@@ -261,7 +262,7 @@ async function decideEveryday(staff: Staff, read: Read, key: string, perWindow: 
   if (!ids.has(id) && ids.size >= perWindow) {
     if (now - (lastRefusalLogged.get(`q|${mine}`) ?? 0) > 60_000) {
       lastRefusalLogged.set(`q|${mine}`, now);
-      await auditEvent(staff.accountId, `${kind}.paused`, { [{ question: 'questions', details: 'men', supervision: 'conversations' }[kind]]: ids.size, perWindow, windowSeconds, role: staff.role });
+      await auditEvent(staff.accountId, `${kind}.paused`, { [{ question: 'questions', details: 'men', supervision: 'conversations', note: 'men' }[kind]]: ids.size, perWindow, windowSeconds, role: staff.role });
       log.warn(`${kind}_opens_paused`, { count: 1 });
     }
     return { ok: false, held: false, lockdown: false, unavailable: true, paused: true };
@@ -307,7 +308,7 @@ async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
 
 async function logRead(staff: Staff, read: Read, breakGlass: string | null = null, again = false): Promise<void> {
   const kind = read.kind ?? 'help_request';
-  const which = kind === 'registration' || kind === 'details' ? { accountId: read.subject?.toLowerCase() ?? null } : kind === 'question' ? { questionId: read.subject?.toLowerCase() ?? null } : { ticketId: (kind === 'supervision' ? read.subject : read.ticketId)?.toLowerCase() ?? null };
+  const which = kind === 'registration' || kind === 'details' || kind === 'note' ? { accountId: read.subject?.toLowerCase() ?? null } : kind === 'question' ? { questionId: read.subject?.toLowerCase() ?? null } : { ticketId: (kind === 'supervision' ? read.subject : read.ticketId)?.toLowerCase() ?? null };
   await auditEvent(staff.accountId, EVENT[kind], { ...which, reason: read.reason ?? null, role: staff.role, ...(again ? { again: true } : {}), ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
 }
 

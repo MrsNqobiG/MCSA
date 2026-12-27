@@ -1,0 +1,37 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F352 (PR-26, PR-28, PR-29, PR-30). The headings are our recommendation, for the clinician. The consent words, how long notes are kept, when an answer to his request is due, and what a professional may hold back are for the lawyer. No period is made up here.",
+  "maxLetters": 4000,
+  "maxAskLetters": 1000,
+  "page": 50,
+  "forms": {
+    "first": {
+      "name": "A first session",
+      "parts": [
+        "What brought him here",
+        "What he told you",
+        "What you noticed",
+        "Is he safe: what you asked, and what you did",
+        "What you agreed together",
+        "What happens next"
+      ]
+    },
+    "later": {
+      "name": "A later session",
+      "parts": [
+        "Since last time",
+        "What you talked about",
+        "What you noticed",
+        "Is he safe: what you asked, and what you did",
+        "What you agreed together",
+        "What happens next"
+      ]
+    }
+  },
+  "amendment": "What is corrected or added, and why",
+  "consent": {
+    "wording": "A professional I have a session with may keep notes about it in MCSA, so they remember what we agreed. Notes can say things about my health. They are kept locked. No other man, moderator or admin has a page that opens them, and each time the professional opens them is written down where I can see it. I can ask to read them. I can stop at any time: then nothing new is written here, and the professional can't open the old notes here any more. A copy they already took into their own practice records stays with them.",
+    "yes": "Yes, they may keep notes"
+  }
+}

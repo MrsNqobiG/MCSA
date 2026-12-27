@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision' | 'session_note';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -48,12 +48,13 @@ const PURPOSE: Record<Kind, string> = {
   expert_decision: 'made a verification decision about you',
   expert_registration: 'read your registration number, to verify you',
   shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
+  session_note: 'opened the notes about your session', // F352 ⟦COPY-UNREVIEWED⟧
   supervision: 'read your messages with the on-call team, to support the professional who helps you', // F267 ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
 
 /** kinds that come from their own event, never from a `record.read` line. Every other kind with words above is shown: none can be forgotten (F160) */
-const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision'] satisfies Exclude<Kind, ReadKind>[]);
+const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision', 'session_note'] satisfies Exclude<Kind, ReadKind>[]);
 
 const READ_WINDOW_MS = 10 * 60_000;
 
@@ -76,7 +77,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
          OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
-         OR (event_type IN ('registration.decrypt', 'details.decrypt') AND lower(meta->>'accountId') = $1))
+         OR (event_type IN ('registration.decrypt', 'details.decrypt', 'note.decrypt') AND lower(meta->>'accountId') = $1))
       ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
     [me, tickets, creds, Math.min(Math.max(1, limit), 500), asked]
   );
@@ -100,6 +101,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
       : r.event_type === 'supervision.decrypt' ? 'supervision'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
+      : r.event_type === 'note.decrypt' ? 'session_note'
       : r.event_type === 'details.decrypt' ? 'shared_details'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';

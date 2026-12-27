@@ -170,6 +170,20 @@
       ]
     },
     {
+      "name": "Notes a professional keeps about a session",
+      "men": "Him, when he asks for them.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the professional who wrote them, and only while the man's yes stands.",
+      "doors": [
+        "expert/notes",
+        "expert/notes/[id]",
+        "expert/notes/asked/[id]",
+        "expert/notes/copy"
+      ]
+    },
+    {
       "name": "Session requests nobody answered",
       "men": "Him.",
       "expert": "no",

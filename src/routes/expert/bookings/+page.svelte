@@ -91,6 +91,7 @@
   {/if}
   <a class="back" href="/expert/hours">Your hours: when men can ask for a session</a>
   <a class="back" href="/expert/referrals">Pass a man on to a colleague</a>
+  <a class="back" href="/expert/notes">Session notes</a>
   <a class="back" href="/expert/pay">My pay</a>
   <a class="back" href="/expert/handover">Can't make several? Tell the men together</a>
   <a class="back" href="/expert">Back to the on-call desk</a>

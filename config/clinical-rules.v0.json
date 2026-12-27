@@ -168,6 +168,30 @@
       "name": "Supervision of the professionals",
       "what": "What a professional can ask for help with, and the words that offer him support.",
       "group": "staff"
+    },
+    {
+      "file": "case-cap",
+      "name": "How many men one professional sees at a time",
+      "what": "The most men in one professional's care, and what a man reads when the places are full.",
+      "group": "staff"
+    },
+    {
+      "file": "expert-topics",
+      "name": "What a professional helps with",
+      "what": "The list of topics a professional can tick and a man can choose from.",
+      "group": "staff"
+    },
+    {
+      "file": "session-notes",
+      "name": "What a professional writes after a session",
+      "what": "The headings of a session note, and the words a man reads before he says yes to it.",
+      "group": "staff"
+    },
+    {
+      "file": "expert-breaks",
+      "name": "When a professional is offered a break",
+      "what": "The hours on call and the number of posts after which a break is offered.",
+      "group": "staff"
     }
   ],
   "signed": [],

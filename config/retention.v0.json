@@ -26,6 +26,8 @@
     "studyAnswersNote": "F270: a man's yes or no to a study and his random research ID (operational.study_people). The ID goes when he leaves; the row goes with his account. How long a closed study may keep the link is OPEN (ethics committee, lawyer), not invented.",
     "communityPartners": null,
     "communityPartnersNote": "F268: a community partner's listing, and how an admin checked him (operational.partners). Goes with his account; one an admin typed in stays until an admin takes it off, and has no delete yet. No copy of an identity document is kept. How long the note on the check may stay is OPEN (lawyer), not invented.",
+    "sessionNotes": null,
+    "sessionNotesNote": "F352: notes a professional keeps about a session, and what a man asked about them (clinical.session_notes, clinical.note_asks). They go with the man's account. An unsigned draft goes with the professional's account; signed ones then open to the man. How long a signed note must or may be kept is OPEN (clinician + lawyer), not invented.",
     "expertQuestions": null,
     "expertQuestionsNote": "Ask an expert (clinical.expert_questions). A question he takes back loses its words at once; the rest goes with his account. Its own duration, and whether the professional must keep a record, are OPEN (clinician + lawyer), not invented.",
     "majitaMapNote": "The Majita map (analytics.map_today) keeps today's numbers only: the first count of a new day replaces the last. Which of his check-ins was counted is kept with the check-in."

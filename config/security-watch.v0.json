@@ -13,8 +13,8 @@
   "kinds": {
     "login": ["auth.signin", "signin", "auth.passkey_ok", "auth.recovered"],
     "login_failed": ["auth.mfa_failed", "bad_code", "auth.recovery_failed", "unknown_credential"],
-    "decrypt": ["clinical.decrypt", "question.decrypt", "details.decrypt"],
-    "export": ["credential.viewed", "evidence.exported"],
+    "decrypt": ["clinical.decrypt", "question.decrypt", "details.decrypt", "note.decrypt"],
+    "export": ["credential.viewed", "evidence.exported", "note.exported"],
     "tripwire": ["tripwire.hit"]
   },
   "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",

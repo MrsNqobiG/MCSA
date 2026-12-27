@@ -72,14 +72,17 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
   test.setTimeout(180_000);
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
   expect(await signup(page, 'es_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+  // L964: slow on purpose, so the moment when the page knows him but his list is still on its way is always there
+  for (const [u, ms] of [['**/api/me', 500], ['**/api/saved', 1000]] as const) await page.route(u, async (r) => { await new Promise((d) => setTimeout(d, ms)); await r.continue().catch(() => {}); });
   const wrong: string[] = [], hrefs = new Set<string>();
   for (const u of LISTS) {
     await page.goto(u);
     const main = page.locator('.phone, main').first();
     // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
     await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 });
-    await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 });
     await expect(page.locator('.demo-chip'), `${u} says demo data over his own list`).toHaveCount(0); // once the page knows him: this sign-up skips the app's own form
+    await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 }); // L964: only now, since his own list starts to load when the page knows him
+    await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 }); // and still in words, once it is there
     const out = await main.evaluate((m) => ({ links: [...m.querySelectorAll('a[href]')].filter((a) => (a as HTMLElement).offsetHeight > 0).map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') && !h.startsWith('/help')), acts: m.querySelectorAll('[data-empty] button, button.lk-btn').length }));
     if (!out.links.length && !out.acts) wrong.push(`${u}: nowhere to go`);
     out.links.forEach((h) => hrefs.add(h));

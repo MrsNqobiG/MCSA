@@ -9292,3 +9292,10 @@ GUARD: `tests/tier1/notice-once.test.ts`, `tests/e2e/leaving.spec.ts`
 - **Shown:** one at a time, both tests in the file 5 times each in Chromium, Firefox, WebKit and mobile Safari: 40 passed, none skipped.
 - Side by side, copies of the file fail now and then (2 of 24): each adds and removes a cut in the same province. CI runs the file once per browser, each on its own server.
 GUARD: `tests/e2e/power-cut-note.spec.ts`, `scripts/audit/e2e-skips.mjs`
+
+### L964 — The empty-lists test waits for his own list, not for the page before it (27 Dec 2026)
+Test only. Asked for by the operator ("fix the empty-states test as L964").
+- **DEFECT, in the test:** "N85: a new man never meets a blank list" failed once in the full Chromium run on 934bbb83 with "/?screen=saved: nowhere to go". It checked that loading was over before the page knew who he was; his own list starts to load only then, so it could look for the button while only the loading line was there. The page itself is right. **NOW** it waits until the page knows him, then until nothing is loading, and then checks the words again.
+- The test slows down "who is he" and his saved list on purpose, so that moment is there on every run. With the old order it then fails (tried); with the new one it passes. No check is looser: one is made twice, none is taken out.
+- **Limits:** run here in Chromium only. It takes a few seconds longer.
+GUARD: `tests/e2e/empty-states.spec.ts`

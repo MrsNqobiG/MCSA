@@ -51,7 +51,7 @@
           <button type="button" class="lk-btn ghost wide" data-action="mj16.no" aria-pressed={rally.answer === 'no'} disabled={busy} onclick={() => answer(false)}>{copy.noLabel}</button>
         </div>
       {/if}
-      <a class="lk-btn ghost wide" href="/posts/{post.id}">Back to your post</a>
+      <a class="go" href="/posts/{post.id}">Back to your post</a>
     {:else}
       <PageState state={got?.state ?? 'loading'} what="this question" retry={load}/>
     {/if}
@@ -65,6 +65,7 @@
   .pair [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--t-text); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel .words { white-space: pre-wrap; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .panel .words { white-space: pre-wrap; font: 500 min(calc(30px * var(--lk-a)), 11vw) / 1.16 var(--lk-display); font-synthesis: none; }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .go { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 </style>

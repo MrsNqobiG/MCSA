@@ -145,3 +145,5 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 - **PAUSE (27 Dec, typed to the parent session):** "update and pause all sessions". No work and no merges until the operator says to carry on; the standing merge yes waits.
 - **Slow log-out with two Firefox tabs (27 Dec, typed to the supervisor session):** "Yes, repair it. Also test signing in as the next man while the first man's things are still being cleared. This is not a yes to merge."
 - **PAUSE OVER (27 Dec, typed to the parent session):** "keep building to 94% of the weekly limit".
+- **Two exceptions for the look changes (27 Dec, typed to the supervisor session):** asked "May the look changes keep their two exceptions to our automatic checks?", answer: "Yes, keep both". token-diff allows the app's own dark-mode colours; two-queues allows dragging on the check-in and Home's fire only, and still fails if either loses its buttons or arrow keys. Nothing wider.
+- **Full build resumes (27 Dec, typed to the supervisor session):** "Yes, tell it": it starts with its 12 failed browser tests.

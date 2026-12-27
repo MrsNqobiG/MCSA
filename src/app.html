@@ -22,6 +22,12 @@
       #not-ready { max-height: 0; margin: 0; overflow: hidden; visibility: hidden; font: 16px/1.5 sans-serif; }
       html:not([data-ready], [data-access-calm]) body:has(div > script) #not-ready { animation: not-ready 1ms 12s forwards !important; }
       html[data-slow]:not([data-ready]) body:has(div > script) #not-ready { max-height: none; visibility: visible; padding: 8px 12px; }
+      /* N4: the PIN's cover (static/theme-boot.js) */
+      html[data-locked]:not([data-open], [data-on-help]) body > :not(#locked), #locked { display: none !important; }
+      html[data-locked]:not([data-open], [data-on-help]) body > #locked { display: block !important; max-width: 480px; margin: 0 auto; font: 16px/1.5 system-ui, sans-serif; }
+      #locked nav a { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 10px 16px 0; border: 1.5px solid var(--ink, black); border-radius: 14px; background: var(--white, white); color: var(--ink, black); font-weight: 700; font-size: 15px; text-decoration: none; }
+      #locked-pin { padding: 16px; }
+      #locked-pin:has(main) { padding: 0; }
     </style>
     <div id="not-ready">This page has not finished loading, so some buttons may not work yet. Help still works. To try again, load the page again.</div>
     <!-- F73: Safari's engine draws nothing of a page with few words (the crisis screen has 114 letters) while files are still

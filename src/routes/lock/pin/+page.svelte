@@ -1,7 +1,6 @@
 <!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N4 PIN set (Gemini batch 04 part 2, reviewed 19 Dec 2026). 4-6 digits, hashed with the browser's Web Crypto
-     PBKDF2-SHA256 on this phone only; never sent. NOT SWITCHED ON: nothing in the app asks for the PIN when it opens yet,
-     and the page says so first. Save is disabled until the page's code runs (a tap before that would be the browser's own
+     PBKDF2-SHA256 on this phone only; never sent. Switched on with L1101: MCSA asks for it (pin-gate.svelte.js). Save is disabled until the page's code runs (a tap before that would be the browser's own
      form send, which would put the PIN in the address bar: early-tap guard). The help numbers never need this PIN. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -44,7 +43,9 @@
 
     saving = true;
     try {
-      await savePinOnDevice(check.pin);
+      const gate = await import('$lib/pin-gate.svelte.js');
+      await savePinOnDevice(check.pin, gate.manHere());
+      gate.open(); gate.watch(); // it is asked for from the next time on, not now
       pin = '';
       confirmPin = '';
       saved = true;
@@ -60,7 +61,7 @@
     if (removeStoredPin()) {
       hasExisting = false;
       saved = false;
-      status = 'PIN removed from this phone.';
+      status = 'Your PIN is off. MCSA no longer asks for it on this phone.';
     } else {
       status = "Couldn't remove the PIN on this phone. Close the app's other tabs and try again.";
     }
@@ -73,15 +74,14 @@
 <LookPage>
   <main class="pin-set lk-open" data-screen-code="N4">
     <h1>{copy.setTitle}</h1>
-    <p class="not-on" role="note">{copy.notOnYet}</p>
     <p class="lede">{copy.setLead}</p>
 
     {#if saved}
       <section class="panel" role="status" aria-live="polite">
         <p><strong>{copy.savedNotice}</strong></p>
         <div class="acts">
-          <a class="lk-btn wide" href="/lock/unlock">Try the unlock screen</a>
-          <a class="lk-btn ghost wide" href="/?screen=home">Go to MCSA</a>
+          <a class="lk-btn wide" href="/?screen=home">Go to MCSA</a>
+          <a class="lk-btn ghost wide" href="/lock/unlock">Lock it now and try it</a>
         </div>
       </section>
     {:else}
@@ -108,7 +108,7 @@
 
     <p class="notice" role="note">
       <span class="ni" aria-hidden="true"><Icon name="lock" {...icon18}/></span>
-      <span>{copy.duressNote}</span>
+      <span>{copy.limitNote} {copy.duressNote}</span>
     </p>
   </main>
 </LookPage>
@@ -120,7 +120,6 @@
   .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(18px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); letter-spacing: 0.2em; }
   .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
-  .not-on { margin: 0; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-card); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .status { margin: 0; font-size: calc(14px * var(--lk-a)); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }

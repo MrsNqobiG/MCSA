@@ -14,7 +14,7 @@ async function smoke(page: Page, url: string, code: string) {
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
 }
 
-/* Batch 04 part 2 (reviewed 19 Dec): N4 PIN set + unlock, a preview, NOT switched on. ON-09/ON-20/ON-21-23 dropped. */
+/* Batch 04 part 2 (reviewed 19 Dec): N4 PIN set + unlock, switched on with L1101 (tests/e2e/pin-lock.spec.ts). ON-09/ON-20/ON-21-23 dropped. */
 
 const ROUTES = [
   ['/lock/pin', 'N4'],
@@ -24,13 +24,6 @@ const ROUTES = [
 for (const [url, code] of ROUTES) {
   test(`${code} (${url}): help first, fits 320 px, axe clean`, async ({ page }) => smoke(page, url, code));
 }
-
-test('N4: both PIN screens say the lock is not switched on yet', async ({ page }) => {
-  for (const url of ['/lock/pin', '/lock/unlock']) {
-    await page.goto(url);
-    await expect(page.locator('main[data-screen-code="N4"]')).toContainText('Not switched on yet');
-  }
-});
 
 test('N4: the PIN submit is disabled before JavaScript runs', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });

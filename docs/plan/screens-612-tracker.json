@@ -1,15 +1,15 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 154,
-    "partly": 87,
+    "works": 155,
+    "partly": 88,
     "demo": 231,
     "listed-built": 8,
     "code+test": 14,
     "code-only": 17,
     "test-only": 6,
     "not-found": 57,
-    "stub": 7,
+    "stub": 5,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 4,
@@ -440,10 +440,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "stub",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "PIN lock NOT switched on (operator item)"
+      "evidence": "every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced"
     },
     {
       "code": "N101",
@@ -3358,7 +3358,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+      "note": "real state per row, the PIN's too (L1101); quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     {
       "code": "ST-24",
@@ -6534,10 +6534,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "stub",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts",
-      "note": "PIN lock not switched on (operator item); no quick-exit button"
+      "evidence": "src/lib/pin-gate.svelte.js — tests/e2e/pin-lock.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "the PIN half works on every page; quick exit is the Crisis builder's and not built"
     },
     {
       "code": "X-34",

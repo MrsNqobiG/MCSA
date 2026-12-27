@@ -1,27 +1,41 @@
 {
   "_refs": {
     "n4.duressNote": "⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
-    "n4.wrongPinError": "⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
-    "n4.forgotNote": "⟦OPEN-OPERATOR⟧"
+    "n4.wrongPinError": "⟦OPEN-OPERATOR⟧ recommended: five tries, then a wait of 30 seconds, 1 minute, then 5 minutes each time; nothing is ever deleted for a wrong PIN",
+    "n4": "⟦COPY-UNREVIEWED⟧"
   },
   "version": "v0",
-  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (not switched on yet), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (asked for since L1101), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
   "n4": {
     "setTitle": "Set an app PIN",
-    "setLead": "Choose 4 to 6 digits. Kept on this phone only. Help never needs your PIN.",
+    "setLead": "Choose 4 to 6 digits. MCSA asks for them when it opens, and when you come back after a minute away. Help never needs your PIN.",
     "pinLabel": "New PIN (4 to 6 digits)",
     "confirmLabel": "Enter PIN again",
     "savePinLabel": "Save PIN on this phone",
     "savingLabel": "Saving PIN…",
-    "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
-    "duressNote": "A PIN for when somebody forces you to unlock is not built.",
+    "savedNotice": "Your PIN is on. It is kept on this phone only. Help never needs it.",
+    "duressNote": "MCSA has no second PIN for when somebody forces you to open it.",
     "unlockTitle": "Enter your PIN",
     "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
     "unlockButtonLabel": "Unlock MCSA",
-    "wrongPinError": "That PIN did not match. Take your time and try again.",
+    "wrongPinError": "That PIN didn't match. Take your time and try again.",
     "noPinSetNote": "No PIN is set on this phone yet.",
-    "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
-    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet."
+    "limitNote": "A PIN stops someone who picks up your phone. It can't stop someone who is skilled with phones, and it isn't your passphrase. On a phone you share, log out too.",
+    "waitNote": "That's a few tries now. You can try again in {wait}. Help is open all the time.",
+    "forgotLabel": "Forgot your PIN?",
+    "forgotNote": "Nobody can look it up. Sign in with your passphrase, or with one of your spare keys, and then set a new PIN. That needs signal. Nothing on this phone is lost.",
+    "clearLabel": "No account, or not your phone? Clear this phone",
+    "clearNote": "This removes the PIN, signs out, and deletes what is kept on this phone: journal, goals, settings, and anything not sent yet. It can't be undone.",
+    "clearConfirm": "Yes, clear this phone",
+    "clearWaits": "A request for a person is still waiting to go from this phone, so nothing was cleared. Please use a number now.",
+    "openNote": "MCSA is open now. It asks for your PIN when it opens, and when you come back after a minute away.",
+    "relockAfterSeconds": 60,
+    "freeTries": 5,
+    "waitSeconds": [
+      30,
+      60,
+      300
+    ]
   },
   "n99": {
     "title": "Welcome to the brotherhood",

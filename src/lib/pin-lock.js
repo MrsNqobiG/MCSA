@@ -2,10 +2,12 @@
 // Crypto PBKDF2-HMAC-SHA256 (an established primitive; no crypto of our own). Never stores the PIN itself, never leaves
 // the phone; log-out and account deletion clear localStorage (MockupApp wipeDevice), so the record goes with them.
 // The help card (/help) never asks for or checks this PIN.
-// NOT SWITCHED ON: nothing in the app asks for the PIN when it opens yet, and a 4-6 digit PIN hashed on the phone is a
-// deterrent against someone glancing at the phone, not protection against a person who copies its storage.
+// ON since L1101 (static/theme-boot.js, pin-gate.svelte.js). A 4-6 digit PIN hashed on the phone is a deterrent against someone who
+// picks the phone up, not protection against a person who copies its storage.
+import cfg from '../../config/onboarding-part2.v0.json';
 
 export const PIN_STORAGE_KEY = 'mcsa.pin.v1';
+const TRIES = 'mcsa.pin.tries.v1';
 const PBKDF2_ITERATIONS = 100_000;
 
 /**
@@ -147,9 +149,11 @@ export function readStoredPin() {
 /**
  * Save a newly hashed PIN record on this phone.
  * @param {string} pin
+ * @param {string} [who] a tag for the man signed in here (private-wipe.js), never his handle
  */
-export async function savePinOnDevice(pin) {
-  const record = await hashPinOnDevice(pin);
+export async function savePinOnDevice(pin, who = '') {
+  const record = { ...(await hashPinOnDevice(pin)), ...(who ? { who } : {}) };
+  noTries();
   localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(record));
   return record;
 }
@@ -158,8 +162,25 @@ export async function savePinOnDevice(pin) {
 export function removeStoredPin() {
   try {
     localStorage.removeItem(PIN_STORAGE_KEY);
+    localStorage.removeItem(TRIES);
     return true;
   } catch {
     return false;
   }
 }
+
+/** How many wrong tries, and until when he waits. Kept on the phone, so loading the page again does not start it over. @returns {{ n: number, until: number }} */
+function tries() {
+  try { const t = JSON.parse(localStorage.getItem(TRIES) ?? 'null'); if (Number.isInteger(t?.n) && Number.isFinite(t?.until)) return t; } catch { /* unreadable: none */ }
+  return { n: 0, until: 0 };
+}
+/** Seconds he still has to wait; 0: he can try. Never longer than the longest wait, also when the phone's clock was changed. @returns {number} */
+export const triesLeftIn = () => Math.min(Math.max(0, Math.ceil((tries().until - Date.now()) / 1000)), Math.max(...cfg.n4.waitSeconds));
+/** One more wrong PIN. Nothing is ever deleted for it. @returns {number} seconds to wait */
+export function wrongTry() {
+  const n = tries().n + 1, { freeTries, waitSeconds } = cfg.n4, over = n - freeTries;
+  const s = over < 0 ? 0 : waitSeconds[Math.min(over, waitSeconds.length - 1)];
+  try { localStorage.setItem(TRIES, JSON.stringify({ n, until: s ? Date.now() + s * 1000 : 0 })); } catch { /* full: the wait is not kept */ }
+  return s;
+}
+export function noTries() { try { localStorage.removeItem(TRIES); } catch { /* storage blocked */ } }

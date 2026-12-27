@@ -620,6 +620,7 @@
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
   $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; } });
+  $effect(() => { const d = document.documentElement; d.toggleAttribute('data-on-help', onHelp()); return () => d.removeAttribute('data-on-help'); }); // N4: his PIN never covers these two
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -815,7 +816,7 @@
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
-    (window.requestIdleCallback ?? setTimeout)(() => { import('./screens/NotifsScreen.svelte').catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
+    (window.requestIdleCallback ?? setTimeout)(() => { import('./screens/NotifsScreen.svelte').catch(() => {}); import('./screens/SettingsScreen.svelte').catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
     his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
     let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
     try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }

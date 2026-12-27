@@ -8,15 +8,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 154 |
-| partly works | 87 |
+| works (checked) | 155 |
+| partly works | 88 |
 | demo only | 231 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 17 |
 | named in a test only | 6 |
 | not found in code | 57 |
-| skeleton only: hidden, not built (still to do) | 7 |
+| skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 13 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 14 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 11 | 13 | 17 | 4 | 0 | 1 | 0 | 2 | 2 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 11 | 14 | 17 | 4 | 0 | 1 | 0 | 2 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -80,7 +80,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-18 | You're one of N majita (first map reveal) | [D] changed | named in a test only | text search | tests/unit/batch-04-part1.test.ts |
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
-| N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
+| N4 | PIN set / PIN unlock | [D] changed | works (checked) | set by hand | every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced |
 | N101 | First milestone | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
 | ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; three yes votes in 7 days, no vote on the server |
 | ON-22 | Do-over vote card | [D] changed | demo only | set by hand | /avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — made-up man; a yes is never counted |
@@ -370,7 +370,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no code checker, so no code box |
 | ST-21 | PIN and quick exit | [D] changed | demo only | set by hand | /demo/pin-and-exit — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
+| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row, the PIN's too (L1101); quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
 | ST-24 | Choose an app icon | [D] NEW | demo only | set by hand | /demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N39 | Devices and sessions | [P] keep | partly works | set by hand | Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026) — F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md) |
 | N40 | Change passphrase / new recovery codes | [P] changed | partly works | set by hand | /recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts — a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase |
@@ -684,7 +684,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-30 | Practice marker (staff) | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts — the marker shows on the practice page only; not on every practice item |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-24 | Staff status strip | [P] keep | demo only | set by hand | /expert/demo/system-status, /admin/demos/health — tests/e2e/demo-pages.spec.ts — made-up answers; no live strip |
-| X-31 | PIN lock and quick exit | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts — PIN lock not switched on (operator item); no quick-exit button |
+| X-31 | PIN lock and quick exit | [D] keep | partly works | set by hand | src/lib/pin-gate.svelte.js — tests/e2e/pin-lock.spec.ts (chromium pass 27 Dec 2026) — the PIN half works on every page; quick exit is the Crisis builder's and not built |
 | X-34 | No-JavaScript route to help | [B] keep | works (checked) | set by hand | /help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026) — both JavaScript-off tests |
 | X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | works (checked) | set by hand | src/lib/mockup-runtime/wire.js — tests/e2e/honest-copy.spec.ts — the false line is removed before it is shown |
 

@@ -29,7 +29,7 @@ describe('icons', () => {
   it('a first visit downloads the base icons only, and has every icon it names', () => {
     const files = first();
     expect(files).toContain('src/lib/screens/HomeScreen.svelte'); expect(files).toContain('src/lib/look/icons.first.js');
-    expect(files.filter((f) => /icons\.extra|\/Icon\.svelte|\/NotifsScreen/.test(f))).toEqual([]);
+    expect(files.filter((f) => /icons\.extra|\/Icon\.svelte|\/NotifsScreen|\/SettingsScreen|\/access-voice/.test(f))).toEqual([]);
     const named = files.filter((f) => f.endsWith('.svelte')).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<Icon [^>]*?name="([a-z0-9-]+)"/g)].map((m) => m[1]!));
     expect(named.length).toBeGreaterThan(10); expect([...named, 'calendar', 'flag', 'heart', 'star', 'user', 'spark', 'cloud', 'battery', 'house', 'buoy', 'chart', 'mail'].filter((n) => !(n in FIRST))).toEqual([]); // the last twelve are named in lists (You, Settings, the choices)
   });

@@ -107,9 +107,9 @@
       "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
     },
     "N4": {
-      "status": "stub",
-      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "PIN lock NOT switched on (operator item)"
+      "status": "works",
+      "evidence": "every page with a PIN set, /lock/pin, /lock/unlock — tests/e2e/pin-lock.spec.ts, tests/unit/pin-gate.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
+      "note": "L1101: asked for on opening and after a minute away, never on help; works with no signal. The waits after five wrong tries are recommended values, waiting for the operator. No second PIN for when he is forced"
     },
     "ON-25": {
       "status": "partly",
@@ -624,7 +624,7 @@
     "ST-22": {
       "status": "partly",
       "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+      "note": "real state per row, the PIN's too (L1101); quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     "BM-06": {
       "status": "partly",
@@ -2156,9 +2156,9 @@
       "note": "made-up answers; no live strip"
     },
     "X-31": {
-      "status": "stub",
-      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts",
-      "note": "PIN lock not switched on (operator item); no quick-exit button"
+      "status": "partly",
+      "evidence": "src/lib/pin-gate.svelte.js — tests/e2e/pin-lock.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "the PIN half works on every page; quick exit is the Crisis builder's and not built"
     },
     "X-35": {
       "status": "works",

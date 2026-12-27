@@ -11,7 +11,7 @@ async function held(page: Page, url: string) {
 // On PR 5 the crew card, a new win and deleting a post are real pages (F99): what they show comes from the server, so the
 // names differ from the sample pages this test was written for, and two of them show no button at all until they have loaded.
 const PAGES: { url: string; names: (string | RegExp)[] }[] = [
-  { url: '/lock/unlock', names: ['1', '0', 'Delete'] },
+  { url: '/lock/unlock', names: ['Lock it now'] },
   { url: '/crews/charter', names: [] },
   { url: '/wins/new', names: ['Money & hustle', 'Post'] },
   { url: '/posts/demo-1/delete', names: [] },
@@ -26,7 +26,7 @@ for (const p of PAGES) {
     expect(await page.locator('main button:enabled').count(), 'no button in the page can be pressed yet').toBe(0);
     await expect(page.getByRole('link', { name: 'I need help now' }), 'help is a real link and works').toHaveAttribute('href', '/help');
     release();
-    if (p.url === '/lock/unlock') { await expect(page.getByRole('link', { name: 'Set a PIN' }).first()).toBeVisible(); return; } // no PIN on this phone: the keypad gives way
+    if (p.url === '/lock/unlock') { await expect(page.getByRole('link', { name: 'Set a PIN' }).first()).toBeVisible(); return; } // no PIN on this phone: there is nothing to lock
     for (const b of all) await expect(b).toBeEnabled();
   });
 }

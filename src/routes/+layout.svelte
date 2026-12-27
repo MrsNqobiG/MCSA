@@ -33,6 +33,8 @@
   // (+page.svelte does the same as he leaves it for another page without a reload).
   if (typeof window !== 'undefined' && location.pathname !== '/') seenHere();
 
+  onMount(() => { try { if (localStorage.getItem('mcsa.pin.v1')) void import('$lib/pin-gate.svelte.js').then((m) => m.watch()).catch(() => {}); } catch { /* storage blocked: no PIN */ } }); // N4
+
   // F24: a new version took over while this page was open (N82), or the help card this phone had kept is gone (N83).
   let bar: Promise<typeof import('$lib/app-notice')> | undefined;
   const ready = () => (bar ??= import('$lib/app-notice'));

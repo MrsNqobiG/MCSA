@@ -13,3 +13,27 @@ addEventListener('click', window.mcsaEarly = function (e) {
 }, true);
 /* L742: Calm screen, before first paint too, or the first screen eases in for a man who asked for no motion. */
 try { var a = JSON.parse(localStorage.getItem('mcsa.access.v1') || 'null'); if (a && a.calm === true) { document.documentElement.setAttribute('data-access-calm', ''); setTimeout(function () { document.documentElement.setAttribute('data-slow', ''); }, 12000); /* F65: src/app.html */ } } catch (e) { /* storage blocked or unreadable: the app's defaults */ }
+/* N4: a man who set a PIN is asked for it before anything of his is drawn. The page is covered where it stands (src/app.html), so
+   nothing he typed is lost; "I need help now" is on the cover from the first moment, without the app's code. /help never loads
+   this file, and the pages in OPEN and the app's own two help screens are never covered. src/lib/pin-gate.svelte.js does the rest. */
+try { (function () {
+  var d = document.documentElement, T = sessionStorage, OPEN = /^\/(help|worried|signin|recover|mfa|session-expired|goodbye)(\/|$)/;
+  if (!localStorage.getItem('mcsa.pin.v1')) return;
+  if (/(^|; )mcsa_in=1/.test(document.cookie)) { document.cookie = 'mcsa_in=; path=/; max-age=0; secure; samesite=strict'; T.setItem('mcsa.open.v1', '1'); T.removeItem('mcsa.left.v1'); } /* he has just signed in with his passphrase or a code */
+  if (OPEN.test(location.pathname)) d.setAttribute('data-open', '');
+  if (location.pathname === '/' && /[?&]screen=(crisis|help)(&|$)/.test(location.search)) d.setAttribute('data-on-help', '');
+  window.mcsaLock = function () {
+    T.removeItem('mcsa.open.v1'); T.removeItem('mcsa.left.v1'); d.setAttribute('data-locked', '');
+    var wait = setInterval(put, 20); put();
+    function put() {
+      if (!document.body) return;
+      clearInterval(wait);
+      if (document.getElementById('locked')) return;
+      var box = document.createElement('div'), help = document.createElement('a'), nav = document.createElement('nav'), here = document.createElement('div');
+      box.id = 'locked'; help.href = '/help'; help.textContent = 'I need help now'; here.id = 'locked-pin'; here.textContent = 'MCSA is locked on this phone. One moment\u2026';
+      nav.setAttribute('aria-label', 'Help now'); nav.appendChild(help); box.appendChild(nav); box.appendChild(here); document.body.appendChild(box);
+    }
+  };
+  var left = +T.getItem('mcsa.left.v1');
+  if (!T.getItem('mcsa.open.v1') || (left && Date.now() - left > 60000)) window.mcsaLock();
+})(); } catch (e) { /* storage blocked: no PIN can be kept either */ }

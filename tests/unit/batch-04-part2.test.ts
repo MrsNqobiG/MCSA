@@ -1,6 +1,6 @@
 // N4 PIN and N101 milestones, Gemini batch 04 part 2 (reviewed 19 Dec 2026): pin-lock.js (on-phone PBKDF2, never the
 // PIN itself) and milestone share rules (used by /milestones/[id]), plus static guards over the two PIN pages, which must
-// say the lock is not switched on. ON-19, ON-20 and ON-21..23 went with their dropped screens.
+// no longer say the lock is not switched on (L1101). ON-19, ON-20 and ON-21..23 went with their dropped screens.
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import {
@@ -95,12 +95,12 @@ describe('milestones (N101)', () => {
 });
 
 describe('static guards: N4 PIN pages', () => {
-  it('keep help first, say the lock is not switched on, and guard the early tap', () => {
+  it('keep help first, never say the lock is not switched on, and guard the early tap', () => {
     guard(PAGES);
     for (const f of PAGES) {
       const src = fs.readFileSync(f, 'utf8');
-      expect(src, f).toMatch(/copy\.notOnYet/);
-      expect(src, f).toMatch(/type="submit"[^>]*disabled=\{[^}]*!mounted/);
+      expect(src, f).not.toMatch(/notOnYet|[Nn]ot switched on/); // L1101: it is on
+      expect(src, f).toMatch(/type="(submit|button)" class="lk-btn wide"[^>]*disabled=\{[^}]*!mounted/);
       expect(src, f).not.toMatch(/Weather|quickExit|href="\/recover"/);
     }
   });

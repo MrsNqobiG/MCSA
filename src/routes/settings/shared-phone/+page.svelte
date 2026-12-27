@@ -1,6 +1,6 @@
 <!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ST-22 Shared phone check-up (first drafted by Gemini, batch 11; recovered 22 Dec 2026, G36). Each row says what is true on
-     this phone now. No "all done" line: the PIN is not asked for yet, and quick exit, a neutral icon and leave-no-trace are not
+     this phone now. No "all done" line: quick exit, a neutral icon and leave-no-trace are not
      built, so the page never tells a man his phone is safe to share. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -24,7 +24,7 @@
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
     { id: 'lock', title: 'Lock screen', now: 'Nothing is sent there today.', href: '/messages/lock-preview' },
     { id: 'files', title: 'Files you save', now: 'Your data file and a journal export stay on the phone after you log out. Delete them yourself.', href: '/settings/download-data' },
-    { id: 'pin', title: 'App PIN', now: `${pin ? 'Set, but not working yet' : 'Not set, and not working yet'}: MCSA doesn't ask for it when it opens.`, href: '/lock/pin' }
+    { id: 'pin', title: 'App PIN', now: pin ? 'On. MCSA asks for it when it opens, and after a minute away.' : 'Off. Anyone who opens MCSA on this phone sees what you see.', href: '/lock/pin' }
   ]);
 </script>
 
@@ -34,7 +34,7 @@
 <LookPage>
   <main class="shared lk-open" data-screen-code="ST-22" data-state={mounted ? 'ok' : 'loading'}>
     <h1>Shared phone check-up</h1>
-    <p class="lede">For when someone else uses or unlocks this phone. <strong>Logging out is what protects you today.</strong></p>
+    <p class="lede">For when someone else uses or unlocks this phone. <strong>Logging out protects you most.</strong> A PIN helps in between.</p>
     {#if mounted}
       <ul class="panel" aria-label="This phone now">
         {#each rows as r (r.id)}

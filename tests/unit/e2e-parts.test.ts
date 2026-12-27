@@ -17,9 +17,9 @@ function whole() {
     fs.writeFileSync(path.join(d, 'expected-tests.json'), report(engine, FILES[engine]));
     fs.writeFileSync(path.join(d, 'e2e-report.json'), report(engine, PARTS[engine] === 1 ? FILES[engine] : [FILES[engine][n - 1]]));
   }
-  // L890: the speed test is on Chromium's list, and ran by itself in its second part
-  for (const n of [1, 2]) fs.writeFileSync(path.join(dir, `ci-chromium-${n}-of-2`, 'expected-tests.json'), report('chromium', [...FILES.chromium, 'interaction-latency']));
-  fs.writeFileSync(path.join(dir, 'ci-chromium-2-of-2', SPEED.report), report('chromium', ['interaction-latency']));
+  // L890: the speed test is on Chromium's list, and ran by itself in its third part
+  for (const n of [1, 2, 3]) fs.writeFileSync(path.join(dir, `ci-chromium-${n}-of-3`, 'expected-tests.json'), report('chromium', [...FILES.chromium, 'interaction-latency']));
+  fs.writeFileSync(path.join(dir, 'ci-chromium-3-of-3', SPEED.report), report('chromium', ['interaction-latency']));
   return dir;
 }
 const after = (change: (dir: string) => void) => { const dir = whole(); change(dir); const { fails } = checkParts(dir); fs.rmSync(dir, { recursive: true }); return fails.join('\n'); };
@@ -41,12 +41,12 @@ describe('the browser parts add up to the whole suite', () => {
   });
 
   it('L890: fails when the speed test did not run, ran beside others, ran twice, or is off the list', () => {
-    const own = 'ci-chromium-2-of-2', alone = 'did not run by itself', both = (d: string, files: string[]) => { for (const n of [1, 2]) put(d, `ci-chromium-${n}-of-2`, 'expected-tests.json', 'chromium', files); };
+    const own = 'ci-chromium-3-of-3', alone = 'did not run by itself', both = (d: string, files: string[]) => { for (const n of [1, 2, 3]) put(d, `ci-chromium-${n}-of-3`, 'expected-tests.json', 'chromium', files); };
     expect(after((d) => fs.rmSync(path.join(d, own, SPEED.report)))).toContain(alone);
     expect(after((d) => put(d, own, SPEED.report, 'chromium', []))).toContain(alone);
-    expect(after((d) => { fs.rmSync(path.join(d, own, SPEED.report)); put(d, own, 'e2e-report.json', 'chromium', ['b', 'interaction-latency']); })).toContain(alone);
-    expect(after((d) => put(d, own, 'e2e-report.json', 'chromium', ['b', 'interaction-latency']))).toContain('ran twice in part 2: interaction-latency.spec.ts');
-    expect(after((d) => { both(d, ['a', 'b']); fs.rmSync(path.join(d, own, SPEED.report)); })).toContain(alone); // the file is gone, or renamed
+    expect(after((d) => { fs.rmSync(path.join(d, own, SPEED.report)); put(d, own, 'e2e-report.json', 'chromium', ['c', 'interaction-latency']); })).toContain(alone);
+    expect(after((d) => put(d, own, 'e2e-report.json', 'chromium', ['c', 'interaction-latency']))).toContain('ran twice in part 3: interaction-latency.spec.ts');
+    expect(after((d) => { both(d, ['a', 'b', 'c']); fs.rmSync(path.join(d, own, SPEED.report)); })).toContain(alone); // the file is gone, or renamed
   });
 
   it('the report reads every part the workflow runs, and finds the latency figures in whichever Chromium part has them', () => {

@@ -6,9 +6,9 @@
   import RoomsScreen from '../screens/RoomsScreen.svelte';
   import RoomScreen from '../screens/RoomScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
+  import SettingsScreen from '../screens/SettingsScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
-  import SettingsScreen from '../screens/SettingsScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
   import PopiaScreen from '../screens/PopiaScreen.svelte';
   import ConsentScreen from '../screens/ConsentScreen.svelte';

@@ -1,9 +1,10 @@
 import type { PoolClient } from 'pg';
 import cfg from '../../../config/grootman.v0.json';
-import { getPool } from './db';
+import { getPool, inOne } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
-import { WAS, endStaffRole, tellMen } from './role-removal';
+import { WAS, callOffLostSessions, endStaffRole } from './role-removal';
+import { log } from './log';
 
 /**
  * F190 (PR-45, N105, N106) — a professional, moderator or admin gives his staff role back himself. OPERATIONAL store. One tap, no reason asked,
@@ -54,17 +55,15 @@ export async function finishStaffStepBacks(): Promise<number> {
   const due = (await getPool('operational').query('SELECT account_id FROM operational.staff_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { account_id: string }[];
   let done = 0;
   for (const { account_id: id } of due) {
-    const c = await getPool('operational').connect(); let gone;
-    try {
-      await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`);
-      gone = await finish(c, id);
-      await c.query('COMMIT');
-    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    let gone;
+    try { gone = await inOne(async (c) => { await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`); return finish(c, id); }); }
+    catch { log.error('staff_step_back_failed', { count: 1 }); continue; } // the next run tries him again; one never stops the others
     if (!gone) continue; // the other admins went first: he stays until there is another, and his page says so
-    done++; tellMen(gone.men, gone.handle);
+    done++;
     await auditEvent('system', 'staff.stepped_back', { accountId: id });
     void notify(id, 'System', lines.staffThanks(), null, 'staffThanks').catch(() => {});
   }
+  await callOffLostSessions(); // L961
   return done;
 }
 export interface Done { label: string; n: number }

@@ -114,4 +114,56 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
       expect(await off).toEqual({ got: { ok: false, reason: 'not_yours_or_done' } });
     } finally { await c.end(); }
   });
+
+  /** a professional with a session with each of these men; `bad`'s line can't be saved, as often as it is tried, until `mend` */
+  const three = async () => {
+    const [admin, pro] = [await one('admin'), await one('expert', 'verified')], men = [await one(), await one(), await one()];
+    for (const [i, m] of men.entries()) await owner.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at, status) VALUES ($1, $2, 'Text', 'Mon', '10:00', now() + make_interval(days => $3), $4)`, [m.accountId, pro.accountId, i + 2, i ? 'confirmed' : 'requested']);
+    const bad = [...men].sort((x, y) => (x.accountId < y.accountId ? -1 : 1))[0], name = 'no_' + randomBytes(5).toString('hex'); // the first one tried
+    await owner.query(`CREATE FUNCTION operational.${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.account_id = '${bad.accountId}' THEN RAISE EXCEPTION 'made to fail'; END IF; RETURN NEW; END $$`);
+    await owner.query(`CREATE TRIGGER ${name} BEFORE INSERT ON operational.notifications FOR EACH ROW EXECUTE FUNCTION operational.${name}()`);
+    const mend = () => owner.query(`DROP FUNCTION IF EXISTS operational.${name}() CASCADE`);
+    const state = async () => { const out: Record<string, unknown> = {}; for (const m of men) out[m === bad ? 'bad' : 'other' + Object.keys(out).filter((k) => k !== 'bad').length] = [(await owner.query('SELECT status FROM operational.bookings WHERE member_account_id = $1', [m.accountId])).rows[0].status, await lineFor(m.accountId, 'booking')]; return out; };
+    return { admin, pro, men, bad, mend, state };
+  };
+  const role = async (id: string) => (await owner.query('SELECT role FROM operational.accounts WHERE id = $1', [id])).rows[0].role;
+  const HALF = { bad: ['confirmed', 0], other0: ['declined', 1], other1: ['declined', 1] }, DONE = { ...HALF, bad: ['declined', 1] };
+  const same = (s: Record<string, unknown>) => ({ ...s, bad: [(s.bad as string[])[0] === 'requested' ? 'confirmed' : (s.bad as string[])[0], (s.bad as number[])[1]] }); // asked for or confirmed: still open
+
+  it('a role that is taken away: one session that can not be ended stops nothing, and the next run ends it', async () => {
+    const x = await three(), rr = await import('../../src/lib/server/role-removal'), sb = await import('../../src/lib/server/staff-step-back');
+    try {
+      expect(await rr.takeRoleAway(x.admin, x.pro.accountId, 'expert', 'synthetic')).toEqual({ ok: true }); expect(await role(x.pro.accountId)).toBe('member');
+      await expect.poll(async () => same(await x.state())).toEqual(HALF);
+      await sb.finishStaffStepBacks(); expect(same(await x.state())).toEqual(HALF);
+    } finally { await x.mend(); }
+    await sb.finishStaffStepBacks(); await sb.finishStaffStepBacks(); expect(await x.state()).toEqual(DONE);
+  });
+  it('a professional who steps back: the same, and one who can not go stops nobody else', async () => {
+    const x = await three(), y = await one('expert', 'verified'), sb = await import('../../src/lib/server/staff-step-back');
+    for (const p of [x.pro, y]) { expect(await sb.stepBackAsStaff(p.accountId)).toBe('ok'); await owner.query(`UPDATE operational.staff_step_backs SET takes_effect_at = now() - make_interval(mins => $2) WHERE account_id = $1`, [p.accountId, p === y ? 1 : 2]); }
+    try {
+      const failed = failOnce('operational', /UPDATE operational\.accounts SET role = 'member'/); await sb.finishStaffStepBacks(); expect(failed()).toBe(1);
+      expect([await role(x.pro.accountId), await role(y.accountId)].sort()).toEqual(['expert', 'member']);
+      await sb.finishStaffStepBacks(); expect([await role(x.pro.accountId), await role(y.accountId)]).toEqual(['member', 'member']); expect(same(await x.state())).toEqual(HALF);
+    } finally { await x.mend(); }
+    await sb.finishStaffStepBacks(); expect(await x.state()).toEqual(DONE);
+  });
+  it('a professional who lets several men know at once: one that fails stops none of the others, and he is told that some are left', async () => {
+    const x = await three(), { handOver } = await import('../../src/lib/server/expert-handover');
+    const picks = async () => (await owner.query(`SELECT id, starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') ORDER BY member_account_id`, [x.pro.accountId])).rows.map((b) => ({ id: b.id, at: b.starts_at.toISOString() }));
+    try { expect(await press(async () => handOver(x.pro.accountId, await picks(), null))).toEqual({ error: true }); expect(same(await x.state())).toEqual(HALF); } finally { await x.mend(); }
+    expect(await handOver(x.pro.accountId, await picks(), null)).toEqual({ told: 1, missed: 0 }); expect(await x.state()).toEqual(DONE);
+  });
+  it('a man whose account is gone, or going, stops nothing when the role ends', async () => {
+    const x = await three(), rr = await import('../../src/lib/server/role-removal'); await x.mend();
+    await owner.query('DELETE FROM operational.accounts WHERE id = $1', [x.men[0].accountId]);
+    const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await c.connect();
+    try {
+      await c.query('BEGIN'); await c.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR UPDATE', [x.men[1].accountId]);
+      const go = press(() => rr.takeRoleAway(x.admin, x.pro.accountId, 'expert', 'synthetic')); await new Promise((r) => setTimeout(r, 300));
+      await c.query('DELETE FROM operational.accounts WHERE id = $1', [x.men[1].accountId]); await c.query('COMMIT');
+      expect(await go).toEqual({ got: { ok: true } }); expect([await role(x.pro.accountId), await lineFor(x.men[2].accountId, 'booking')]).toEqual(['member', 1]);
+    } finally { await c.end(); }
+  });
 });

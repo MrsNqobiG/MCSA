@@ -1,9 +1,10 @@
 import type { PoolClient } from 'pg';
-import { getPool } from './db';
+import { getPool, inOne } from './db';
 import { askRoleBack, type GivenRole } from './approvals';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
 import { lines, notify, notifyIn } from './notifications';
+import { log } from './log';
 
 /**
  * F183 (N72, AD-03, MD-25) — an admin takes a staff role away. One admin is enough (operator, 25 Dec); giving a role is not here. OPERATIONAL store.
@@ -15,23 +16,45 @@ export const REASON_MOST = 300;
 export const WAS: Record<string, string> = { admin: 'admin', moderator: 'moderator', expert: 'professional' };
 export type Removal = { ok: true } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own_role' | 'changed' };
 
-type Man = { member: string; day: string; time: string; confirmed: boolean };
-/** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men whose session it ends come back, to be told. */
-export async function endStaffRole(c: PoolClient, id: string): Promise<Man[]> {
-  await c.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE id = $1`, [id]);
+const OPEN = `status IN ('requested', 'confirmed') AND (starts_at IS NULL OR starts_at > now())`;
+/**
+ * L961: his sessions end, each in a step of its own with the line to its man. One that can't be saved stays open and stops neither the others
+ * nor the end of the role; callOffLostSessions() below takes it up again.
+ */
+async function endSessions(c: PoolClient, id: string, handle: string): Promise<string[]> {
+  const told: string[] = [];
+  for (const { id: b, member } of (await c.query(`SELECT id, member_account_id AS member FROM operational.bookings WHERE expert_account_id = $1 AND ${OPEN} ORDER BY member_account_id, id`, [id])).rows) {
+    await c.query('SAVEPOINT one');
+    try {
+      await c.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR KEY SHARE', [member]); // the man before his session, as his account goes
+      const was = (await c.query(`SELECT day, time, status FROM operational.bookings WHERE id = $1 AND ${OPEN} FOR UPDATE`, [b])).rows[0];
+      if (was) {
+        await c.query(`UPDATE operational.bookings SET status = 'declined', decided_at = now() WHERE id = $1`, [b]);
+        await notifyIn(c, [member], 'Mentions', was.status === 'confirmed' ? lines.bookingCalledOff(handle, was.day, was.time) : lines.bookingDeclined(handle), null, 'booking'); told.push(member);
+      }
+    } catch { await c.query('ROLLBACK TO SAVEPOINT one'); log.error('session_not_called_off', { count: 1 }); }
+    await c.query('RELEASE SAVEPOINT one');
+  }
+  return told;
+}
+/** Every few minutes, with the step-backs: a session still open with somebody who is no professional any more. */
+export async function callOffLostSessions(): Promise<void> {
+  const left = (await getPool('operational').query(`SELECT DISTINCT a.id, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE a.role <> 'expert' AND ${OPEN} LIMIT 100`)).rows;
+  for (const p of left) await inOne((c) => endSessions(c, p.id, p.handle)).catch(() => { log.error('session_not_called_off', { count: 1 }); });
+}
+/** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men who were told come back. */
+export async function endStaffRole(c: PoolClient, id: string): Promise<string[]> {
+  const { handle } = (await c.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE id = $1 RETURNING handle`, [id])).rows[0];
   await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.on_call SET active = false, is_backup = false WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.staff_shifts SET ended_at = now() WHERE account_id = $1 AND ended_at IS NULL', [id]);
   await c.query('DELETE FROM operational.staff_alert_devices WHERE account_id = $1', [id]);
   await c.query('DELETE FROM operational.staff_alert_phones WHERE account_id = $1', [id]);
-  const men = (await c.query(
-    `WITH open AS (SELECT id, status FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND (starts_at IS NULL OR starts_at > now()) FOR UPDATE)
-     UPDATE operational.bookings b SET status = 'declined', decided_at = now() FROM open o WHERE b.id = o.id RETURNING b.member_account_id AS member, b.day, b.time, o.status = 'confirmed' AS confirmed`, [id])).rows;
+  const men = await endSessions(c, id, handle);
   // a pause or an undo window means nothing without the role
   await c.query('DELETE FROM operational.staff_step_backs WHERE account_id = $1 AND done_at IS NULL', [id]);
   return men;
 }
-export const tellMen = (men: Man[], handle: string) => { for (const m of men) void notify(m.member, 'Mentions', m.confirmed ? lines.bookingCalledOff(handle, m.day, m.time) : lines.bookingDeclined(handle), null, 'booking').catch(() => {}); };
 
 /** `was`: the role on his screen. If it is not his role any more, nothing happens. */
 export async function takeRoleAway(admin: { accountId: string; role: string }, id: string, was: string, reason: string): Promise<Removal> {
@@ -40,16 +63,15 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
   if (!why || why.length > REASON_MOST) return { ok: false, reason: 'bad_reason' };
   if (id === admin.accountId) return { ok: false, reason: 'own_role' };
   const c = await getPool('operational').connect();
-  let men: Man[] = [], others: string[] = [], handle = '';
+  let others: string[] = [];
   try {
     await c.query('BEGIN');
     // one at a time: of two admins who take each other's role at the same moment, only the first does. So an admin is always left.
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`);
     const still = (await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL`, [admin.accountId])).rowCount;
-    const a = still ? (await c.query(`SELECT handle FROM operational.accounts WHERE id = $1 AND role = $2 AND role IN ('admin', 'moderator', 'expert') AND (role <> 'expert' OR expert_status = 'verified') FOR UPDATE`, [id, was])).rows[0] : null;
+    const a = still ? (await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = $2 AND role IN ('admin', 'moderator', 'expert') AND (role <> 'expert' OR expert_status = 'verified') FOR UPDATE`, [id, was])).rows[0] : null;
     if (!a) { await c.query('ROLLBACK'); return { ok: false, reason: still ? 'changed' : 'forbidden' }; }
-    handle = a.handle;
-    men = await endStaffRole(c, id);
+    await endStaffRole(c, id);
     await c.query('INSERT INTO operational.role_removals (account_id, was, reason, removed_by) VALUES ($1, $2, $3, $4)', [id, was, why, admin.accountId]);
     others = (await c.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [admin.accountId])).rows.map((r) => r.id);
     await c.query('COMMIT');
@@ -57,7 +79,6 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
   await auditEvent(admin.accountId, 'role.taken_away', { accountId: id, was, reason: why.slice(0, 200) });
   void notify(id, 'System', lines.roleEnded(), null, 'roleEnded').catch(() => {});
   for (const o of others) void notify(o, 'System', lines.roleTaken(), null, 'roleTaken').catch(() => {});
-  tellMen(men, handle);
   return { ok: true };
 }
 /** what he wrote when he asked for a second look; null when it can't be read just now */

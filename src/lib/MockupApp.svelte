@@ -134,7 +134,7 @@
   // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
-  const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
+  const NOT_SENT_LINE = 'Not sent — we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
@@ -194,6 +194,7 @@
       } else line = LATER_LINE; // something answered, so it is not "no connection", busy server or not
       throw new Error('kept');
     } catch {
+      if (ctrl.signal.aborted) line = LATER_LINE; // no answer in 12 seconds: that can be us, not his signal
       try {
         await enqueue(path, body, myHandle);
         queuedNotice = line;
@@ -235,7 +236,7 @@
   }
 
   const helpRequester = createHelpRequester({
-    enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
+    enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }).then(() => { void reportStuck(); }), // L94: kept as HIS request (L309: under the hint's tag). O6: once it is kept, its age is watched
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
     setState: (st) => logic.setState({ x_ticket: st }),
@@ -944,7 +945,7 @@
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
         else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
-        void reportStuck(); // his sign-in has ended, so a request kept here cannot go: staff are told that one waits, not whose
+        void reportStuck(); // his sign-in has ended, so a request kept here cannot go: the monitor is told that one waits, not whose
         return;
       }
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now

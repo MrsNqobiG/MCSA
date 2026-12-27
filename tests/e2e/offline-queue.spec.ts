@@ -277,9 +277,23 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
       await tap(page);
       if (what === 'the heaviest face') { await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await page.locator('[data-action="back"]').first().click(); }
       await expect(page.locator(NOTICE)).toContainText('could not check it is you');
+      await expect(page.locator(NOTICE)).not.toContainText('no connection'); // our own server said 503
       await expect(page.locator('body')).not.toContainText('Checked in. See you tomorrow');
     });
   }
+
+  test('no answer in 12 seconds: kept, and never blamed on his connection', async ({ page }) => {
+    await join(page);
+    await page.clock.install();
+    await open(page, '?screen=home&overlay=checkin');
+    await page.route('**/api/checkin', () => {}); // never answers
+    const asked = page.waitForRequest((r) => r.url().endsWith('/api/checkin') && r.method() === 'POST');
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await asked;
+    await page.clock.runFor(12_500);
+    await expect(page.locator(NOTICE)).toContainText('Saved on this phone, not sent yet. It goes next time you open the app.');
+    await expect(page.locator(NOTICE)).not.toContainText('no connection');
+  });
 
   test('a visitor who is not signed in taps a face: told nothing was kept, with sign-in and the numbers, never "Checked in"', async ({ page }) => {
     await open(page, '?screen=home&overlay=checkin');

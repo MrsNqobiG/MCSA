@@ -68,7 +68,7 @@ const STAFF = /^\/(expert|moderate|review|verify|mfa|admin)(\/|$)/; // L351: the
 const staffPage = (title: string, line: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body><h1>${title}</h1><p>${line} Anything you sent just before this may not have arrived: check it when the page loads.</p><p><a href="">Try again</a></p><p><a href="/help">Help numbers</a></p></body></html>`;
 // L359: the worker's own static answers (no script, no style, no image) carry the strictest policy and nosniff
 const PLAIN_HEADERS = { 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'x-content-type-options': 'nosniff' };
-const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection.');
+const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection to MCSA.');
 const STAFF_NO_ANSWER = staffPage('No answer yet', 'This page took too long to answer, so it could not be loaded. It may be the connection, or our server.');
 const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy or down, so this page could not be loaded.');
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */

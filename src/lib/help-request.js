@@ -39,7 +39,7 @@ export function createHelpRequester(deps) {
     run.busy = true;
     let outcome = 'retry', line;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.max(0, Math.round((Date.now() - run.tappedAt) / 1000)), pageHandle: deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"

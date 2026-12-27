@@ -10,7 +10,7 @@ import { AGE_BUCKETS, bucketFor } from '../../src/lib/help-queue-age.js';
  * counts and ages only, never content"; done-check "Tier-1: a stuck item raises the alert; log-scan shows no content").
  * The server has no help-request queue (a ticket is made at once), so "queued help requests" are the ones kept on his
  * phone. The phone says, content-free, that a kept help request is still unsent after a flush (event name, a coarse
- * age bucket, a coarse device class); a net-health detector pages staff from those rows. Written first.
+ * age bucket, a coarse device class); a net-health detector opens an incident from those rows. Written first.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_MONITOR && process.env.PG_URL_ANALYTICS && process.env.PG_URL_OWNER);
 if (!HAVE_DB) console.error('TIER-1 help-queue-stuck SKIPPED: database not configured. Not closable on a skip.');
@@ -26,7 +26,7 @@ describe('age buckets (shared by the phone and the server)', () => {
   });
 });
 
-describe.skipIf(!HAVE_DB)('a help request stuck on the phone pages staff (O6, Tier 1)', () => {
+describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (O6, Tier 1)', () => {
   let mon: pg.Pool, owner: pg.Client;
   let POST: (e: unknown) => Promise<Response>;
   const q = (sql: string, params?: unknown[]) => mon.query(sql, params);
@@ -46,6 +46,7 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone pages staff (O6, Ti
     expect(r.status).toBe(200);
     const rows = (await owner.query(`SELECT event, props, source FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1`, [before])).rows;
     expect(rows.length).toBeGreaterThanOrEqual(1);
+    expect(rows).toContainEqual({ event: 'help_queue_stuck', props: { ageBucket: AGE_BUCKETS[1].label, deviceClass: 'android' }, source: 'page-beacon' });
     for (const row of rows) expect(Object.keys(row.props).sort()).toEqual(['ageBucket', 'deviceClass']);
   });
 
@@ -57,7 +58,7 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone pages staff (O6, Ti
     expect((await call({ event: 'help_fetch_failed', deviceClass: 'ios' })).status).toBe(200); // the old beacon is unchanged
   });
 
-  it('stuck rows in the window raise one net-health page with counts per age and device only; none raise nothing', async () => {
+  it('stuck rows in the window raise one net-health alert with counts per age and device only; none raise nothing', async () => {
     // a synthetic past day of its own (the analytics store is shared with other suites), so the window is ours alone
     const base = Date.parse('2002-01-01T08:00:00Z') + (randomBytes(2).readUInt16BE(0) % 3000) * 86400e3;
     const c = cfg.detectors.help_queue_stuck as { windowSeconds: number; class: string; severity: string };
@@ -84,6 +85,7 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone pages staff (O6, Ti
 
   it('the monitor tick opens one incident for it (the staff surface: monitor.alerts, incidents, /api/health counts)', async () => {
     await call({ event: 'help_queue_stuck', deviceClass: 'desktop', ageBucket: AGE_BUCKETS[0].label });
+    await owner.query(`UPDATE monitor.incidents SET status = 'closed', guard = 'tests/tier1/help-queue-stuck.test.ts' WHERE detector = 'help_queue_stuck' AND status = 'open'`); // one from another test proves nothing
     const { monitorTick } = await import('../../src/lib/server/monitor');
     await monitorTick(new Date());
     const open = (await owner.query(`SELECT count(*)::int n FROM monitor.incidents WHERE detector = 'help_queue_stuck' AND status = 'open'`)).rows[0].n;

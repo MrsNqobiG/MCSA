@@ -8,7 +8,7 @@ let real: typeof fetch, sent: { path: string; o: RequestInit }[], answer: () => 
 const settle = () => new Promise((ok) => setTimeout(ok, 5));
 const fresh = async () => { vi.resetModules(); return (await import('../../src/lib/help-stuck.js')).reportStuck; };
 beforeEach(() => {
-  real = g.fetch; sent = []; answer = async () => new Response('{}');
+  real = g.fetch; sent = []; answer = async () => Response.json({ ok: true });
   g.fetch = ((path: string, o: RequestInit) => { sent.push({ path, o }); return answer(); }) as typeof fetch;
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
 });
@@ -28,12 +28,35 @@ describe('a help request stuck on the phone is reported', () => {
     kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }, { id: 2, ageSeconds: 400 }, { id: 3, ageSeconds: 400 }]); await report(); await settle(); await report(); expect(sent).toHaveLength(2);
     kept.mockResolvedValue([{ id: 2, ageSeconds: 1800 }]); await report(); expect(sent).toHaveLength(3);
   });
-  it.each([['no signal', async () => { throw new TypeError('x'); }], ['refused', async () => new Response('{}', { status: 503 })]])('%s: tried again at the next call', async (_w, bad) => {
+  it.each([['no signal', async () => { throw new TypeError('x'); }], ['refused', async () => new Response('{}', { status: 503 })], ['dropped by the limit (one address can be many phones)', async () => Response.json({ ok: true, dropped: true })], ['a page from the network, not from us', async () => new Response('<p>Log in</p>')]])('%s: tried again at the next call', async (_w, bad) => {
     const report = await fresh();
     kept.mockResolvedValue([{ id: 1, ageSeconds: 400 }]);
     const good = answer; answer = bad; await report(); await settle();
     answer = good; await report(); await settle(); await report();
     expect(sent).toHaveLength(2);
+  });
+  it('no answer at all: given up after 12 seconds, and said again later', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh();
+      kept.mockResolvedValue([{ id: 1, ageSeconds: 90_000 }]);
+      const good = answer;
+      answer = () => new Promise((_ok, no) => { sent.at(-1)!.o.signal!.addEventListener('abort', () => no(new Error('stopped'))); });
+      await report(); await vi.advanceTimersByTimeAsync(11_999); await report(); expect(sent).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1); answer = good; await report(); expect(sent).toHaveLength(2);
+    } finally { vi.useRealTimers(); }
+  });
+  it('the page stays open and nothing else happens: each age step is said when it comes, and one timer runs at a time', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh(), t0 = Date.now();
+      kept.mockImplementation(async () => [{ id: 1, ageSeconds: Math.round((Date.now() - t0) / 1000) }]);
+      await report(); await report(); expect([sent.length, vi.getTimerCount()]).toEqual([0, 1]);
+      await vi.advanceTimersByTimeAsync(302_000); expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m']);
+      await vi.advanceTimersByTimeAsync(86_400_000); expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m', '30m', '2h', '1d']);
+      expect(vi.getTimerCount()).toBe(0);
+      kept.mockResolvedValue([]); await report(); expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
   });
   it('a queue that cannot be read: nothing said, nothing thrown', async () => {
     kept.mockRejectedValue(new Error('storage'));

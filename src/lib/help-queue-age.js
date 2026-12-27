@@ -25,3 +25,12 @@ export function bucketFor(ageSeconds) {
   for (const b of AGE_BUCKETS) if (ageSeconds >= b.seconds) out = b.label;
   return out;
 }
+
+/**
+ * Seconds until this age passes its next bucket; Infinity after the last one, or when the age is not a number.
+ * @param {number} ageSeconds
+ */
+export function untilNextBucket(ageSeconds) {
+  const next = AGE_BUCKETS.find((b) => b.seconds > ageSeconds);
+  return next ? next.seconds - ageSeconds : Infinity;
+}

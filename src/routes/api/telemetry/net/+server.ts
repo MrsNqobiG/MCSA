@@ -29,6 +29,6 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   if (!storeConfigured('analytics')) return json({ ok: false }, { status: 503 });
   if (await limited(`beacon:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
   const { event, ...props } = parsed.data; // the strict schema allows only deviceClass (and ageBucket for help_queue_stuck)
-  await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, 'sw-beacon')`, [event, JSON.stringify(props)]);
+  await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, $3)`, [event, JSON.stringify(props), event === 'help_queue_stuck' ? 'page-beacon' : 'sw-beacon']);
   return json({ ok: true });
 };

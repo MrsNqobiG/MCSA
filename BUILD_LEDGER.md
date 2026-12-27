@@ -8070,3 +8070,15 @@ GUARD: `tests/unit/every-answer.test.ts`, `tests/tier1/db-server-timeouts.test.t
 ## L943 — An expert keeps sight of the man he holds; a corrected help card arrives at the next open (26 Dec, crisis builder)
 **DEFECTS:** (1) If the waiting list could not be read, the whole expert page failed, so he could not see or renew the request he already held. The list now fails alone and says so. (2) The phone checked the help card through the browser's own day-old copy, so a corrected number could be stored wrong again. It now asks our server; an unchanged card costs nothing.
 GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.
+
+## L945 — A help request stuck on a man's phone shows on the monitor (27 Dec, crisis builder)
+**DEFECT:** a request that could not leave his phone was invisible: nobody on our side could know. The open app now sends one content-free line per age step (5 min, 30 min, 2 h, 1 day), also when his sign-in has ended, and the monitor opens an incident. Limits: no signal or a closed app says nothing, and the incident calls nobody.
+GUARD: `tests/tier1/help-queue-stuck.test.ts`, `tests/unit/help-stuck.test.ts`, `tests/unit/help-queue-age.test.ts`, `tests/unit/net-beacon.test.ts`, `tests/e2e/help-queue-stuck.spec.ts`.
+
+## L946 — "No connection" is said only when we could not be reached (27 Dec, crisis builder)
+**DEFECTS:** a check-in our own busy server turned away or did not answer, a failed sign-in check, and a staff page over 30 seconds all said "no connection". Each now says what is known. Wording ⟦COPY-UNREVIEWED⟧. Not changed: the help request's own line `ticketNotSaved`, whose words are the operator's.
+GUARD: `tests/e2e/offline-queue.spec.ts`, `tests/e2e/stalled-worker.spec.ts`.
+
+## L948 — A wrong clock never costs him his help request (27 Dec, crisis builder)
+**DEFECT:** if the phone's clock moved back or more than a year on after he pressed "I'm not safe", our server refused the request because its age was nonsense, and the phone then deleted it. The same for a check-in. A nonsense age is now left out and the rest is taken.
+GUARD: `tests/unit/clock-jump.test.ts`.

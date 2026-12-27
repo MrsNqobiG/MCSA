@@ -27,8 +27,9 @@ const Body = z.object({
   // L133 (N2): he said Yes to the question asked in the moment (no standing Crisis-features consent): a single-use
   // consent is recorded with the words he saw, then the ticket is his. Never changes his switch.
   askedNow: z.boolean().optional(),
-  // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only.
-  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional(),
+  // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only:
+  // nonsense from a clock that jumped is not used, and never refuses him (the phone deletes what we refuse).
+  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.

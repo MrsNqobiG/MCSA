@@ -8509,7 +8509,7 @@ GUARD: `tests/e2e/logged-out-kept.spec.ts`
 
 ### F315 — A man who joined quickly on a shared phone was put back on the first screen (27 Dec)
 
-**Limits first:** checked with synthetic men in browsers, not on a real shared phone. The old request was still gone unsent and never shown to him: this was a lost step, not a leak.
+**Limits first:** checked with synthetic men in browsers, not on a real shared phone. The old request was still gone unsent and never shown to him: this was a lost step, not a leak. One case is left on purpose: if MCSA's answer comes only when he is already on the story, he is still sent back to the start (seen 3 times of 3). That is the safe side: another page may be showing what the man who left wrote.
 
 **DEFECT:** one run of 380 in Chromium put the next man back on the first screen while he was joining (`log-out-help-closed.spec.ts`). A log-out stopped for a request for a person is finished later by the app's own first page, once MCSA says nobody is signed in. That page kept its note of whose page it was. The note lives on when he goes to the story without a reload, so a store that answered late took him for the man who had left, and sent him to `/`. Made late on purpose it happened 6 times of 6 without F300 and F304 (31ee55c1), so it is older than they are. Seen on main as well (cba102d6): the new test fails there 4 times of 4.
 

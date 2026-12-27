@@ -48,7 +48,7 @@ describe('before first paint', () => {
     expect(boot).toContain(`'${THEME_KEY}'`);
     expect(boot).toContain("setAttribute('data-theme', 'dark')");
     expect(boot).not.toContain("'light')");
-    expect(boot).not.toMatch(/fetch|XMLHttpRequest|sendBeacon/);
+    expect(boot.replace("'fetchpriority', 'high'", '')).not.toMatch(/fetch|XMLHttpRequest|sendBeacon/); // L893: that one mark on Home's photo is not a request
   });
   it('the help card is not touched: it carries no boot script', () => {
     const card = fs.readFileSync('src/lib/generated/crisis-card.html', 'utf8');

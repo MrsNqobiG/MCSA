@@ -21,6 +21,7 @@
   let got = $state<Awaited<ReturnType<typeof loadHuddle>> | null>(null);
   const h = $derived(got?.state === 'ok' ? got.huddle : null);
   let value = $state(''), error = $state(''), busy = $state(''), counted = $state(false), helped = $state('');
+  let refused = $state('');
   const refFor = refForContent();
   let timer: ReturnType<typeof setTimeout> | undefined, gone = false;
   const left = () => (h ? Date.parse(h.endsAt) - Date.now() : 0);
@@ -31,6 +32,7 @@
     if (gone || counted) return;
     if (r.ok) wait(H.presentMinutes * 60_000 + 5_000, arrive);
     else if (r.reason === 'not_live') await refresh();
+    else if (r.reason === 'leaving') refused = crewWhyNot('You are not counted.', r.reason); // L837: it won't change by asking again
     else if (left() > 60_000) wait(60_000, arrive); // no signal: try again in a minute
   }
   /** on: say he is here. Not yet: open it by itself when it starts. */
@@ -109,7 +111,7 @@
               <Field name="huddleMessage" label="Say something" hint="It also shows in your crew chat." multiline maxlength={1000} error={error || undefined} bind:value/>
               <button type="submit" class="lk-btn wide" disabled={busy === 'send'}>{busy === 'send' ? 'Sending…' : 'Send to the huddle'}</button>
             </form>
-            <p class="small" role="status">{counted ? 'You showed up today. It counts.' : left() > H.presentMinutes * 60_000 ? `Being here for ${H.presentMinutes} minutes counts as a day you showed up.` : ''}</p>
+            <p class="small" role="status">{counted ? 'You showed up today. It counts.' : refused ? refused : left() > H.presentMinutes * 60_000 ? `Being here for ${H.presentMinutes} minutes counts as a day you showed up.` : ''}</p>
             {#if h.mayClose}<button type="button" class="lk-btn ghost wide" data-action="n90.close" disabled={busy === 'close'} onclick={() => act('close')}>Close the huddle</button>{/if}
           {/if}
           <!-- F131: outside the "live" block, so the offer does not vanish if the huddle ends as he sends -->

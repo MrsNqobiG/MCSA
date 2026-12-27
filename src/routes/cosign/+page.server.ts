@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = locals.session.accountId;
   try {
     const [asks, mine, shares, groot] = await Promise.all([askedOfMe(me), myBackers(me), mySharedGoals(me), myGrootman(me)]);
-    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title }) => ({ shareId, title, by: groot?.handle ?? null }))] };
+    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine.map(({ shareId, title, by, ended }) => ({ shareId, title, by, ended, kind: 'plan' as const })), ...shares.map(({ shareId, title, ended }) => ({ shareId, title, by: ended ? null : (groot?.handle ?? null), ended, kind: 'goal' as const }))] };
   } catch { return { failed: true, asks: [], mine: [] }; }
 };
 
@@ -25,7 +25,7 @@ export const actions: Actions = {
     const p = Id.safeParse(Object.fromEntries(await request.formData()));
     if (!p.success) return fail(400, { message: 'That copy is already gone.' });
     try { const me = locals.session.accountId, id = p.data.shareId;
-      return (await takeBackAsk(me, id)) || (await stopSharing(me, id)) ? { message: 'Taken back. His copy is deleted.' } : fail(404, { message: 'That copy is already gone.' }); }
+      return (await takeBackAsk(me, id)) || (await stopSharing(me, id)) ? { message: 'Taken back. No copy is left.' } : fail(404, { message: 'That copy is already gone.' }); }
     catch { return fail(503, { message: 'MCSA could not do that. He still has the copy. Try again.' }); }
   }
 };

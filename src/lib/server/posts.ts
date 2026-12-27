@@ -10,7 +10,7 @@ import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 import { ROOMS } from '../mockup/logic.js';
 import { notifyAllowed } from './room-prefs';
-import { trustedSees } from './post-access';
+import { isLeaving, trustedSees } from './post-access';
 import { pausedIn } from './notices';
 
 /**
@@ -125,7 +125,7 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' | 'leaving' };
 
 /** L609 (A5): the composer's three picks; none sent = public, as every post was before */
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
@@ -142,6 +142,10 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   if (input.clientRef) {
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
     if (first.rowCount) return { ok: true, postId: first.rows[0].id, offeredHelp: false };
+  }
+  if (await isLeaving(input.accountId)) { // L831: never published, but heavy words still reach a person
+    await holdForReview(input.accountId, input.roomId, body);
+    return { ok: false, reason: 'leaving' };
   }
   // F5 (MJ-06): paused in this ONE room by a moderator; the answer carries the help link like every other (api/posts)
   if (!input.isDemo && (await pausedIn(input.accountId, input.roomId))) return { ok: false, reason: 'paused' };
@@ -211,6 +215,28 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
   const offeredHelp = await presortSafely(input.accountId, postId, body, body.slice(0, 5000));
   return { ok: true, postId, offeredHelp };
+}
+
+/** what `derived_from` says of words that were never published */
+export const HELD = 'held_unpublished';
+/**
+ * L831: words refused because his deletion is planned go through the same pre-sort, on the same consent. No consent or no hit:
+ * nothing is stored. A hit: they are kept as a post that is deleted from its first moment, so no list ever shows it and a
+ * cancelled deletion never publishes it; the distress queue reads it by its id, and the hourly sweep wipes the words once that
+ * review is done. If the clinical store is down, retryPresort tries again. The same words sent twice are kept once.
+ * He is told nothing of it (nobody is told he was flagged), and a failure here never changes his answer.
+ */
+export async function holdForReview(accountId: string, roomId: string, words: string): Promise<void> {
+  try {
+    if (!(await hasConsent(accountId, 'crisis_features')) || !presort(words).categories.length) return;
+    if (isFireside(roomId)) await firesideRoomsOnce();
+    const body = words.slice(0, 5000);
+    const { rows } = await getPool('operational').query(
+      `INSERT INTO operational.posts (account_id, room_id, body, deleted_at, presort_due, derived_from)
+       SELECT $1, $2, $3, now(), true, $4 WHERE NOT EXISTS (SELECT 1 FROM operational.posts WHERE account_id = $1 AND body = $3 AND derived_from = $4 AND wiped_at IS NULL)
+       RETURNING id`, [accountId, roomId, body, HELD]);
+    if (rows[0]) await presortSafely(accountId, rows[0].id, words, body);
+  } catch { log.error('hold_for_review_failed', {}); }
 }
 
 /** The post is already live, so a pre-sort that fails never undoes it or tells him it failed: it stays due (retryPresort). */

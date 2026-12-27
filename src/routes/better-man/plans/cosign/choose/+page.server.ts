@@ -18,6 +18,7 @@ const NO = {
   empty: 'That Plan has no name or step. Nothing was sent.',
   not_allowed: "You can't ask him right now. Nothing was sent. Pick someone else.",
   already_asked: 'You have already asked someone about this Plan. Nothing more was sent.',
+  leaving: 'You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy.', // L833
   passed: 'He passed on this Plan. Nothing was sent. Pick someone else.',
   too_many: 'You have ten requests waiting. Take one back under Plans to back first. Nothing was sent.'
 } as const;
@@ -51,6 +52,7 @@ export const actions: Actions = {
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });
+    if (r.reason === 'deleting') return fail(409, { message: 'You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy.' }); // L830
     return fail(400, { message: 'Could not send that. Nothing was sent.' });
   }
 };

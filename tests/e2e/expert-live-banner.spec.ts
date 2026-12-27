@@ -52,11 +52,20 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   const row = await findOpenTicket(ex!, mine); // L320: through the queue's own pages
   const why = ex!.locator('li.ticket.mine').filter({ has: ex!.locator(`input[name="ticketId"][value="${mine}"]`) }).locator('input[name="why"]');
   // L965: somebody else's request, between the list and its first live update, on every run and not once in a while
-  await ex!.route('**/expert/stream', async (r) => { await aManAsksForHelp(browser); await r.continue(); }, { times: 1 });
+  // The first page's own stream must be open before the hold is set: in WebKit it was still opening, and spent the hold.
+  await live(ex!);
+  await ex!.evaluate(() => { (window as unknown as { __first: boolean }).__first = true; });
+  const heldOn: string[] = [];
+  await ex!.route('**/expert/stream', async (r) => {
+    heldOn.push(await ex!.evaluate(() => ('__first' in window ? 'the first page' : 'the claimed page')).catch(() => 'a page that was going away'));
+    await aManAsksForHelp(browser);
+    await r.continue();
+  }, { times: 1 });
   let since = await lastEntered();
   await submitForm(ex!, row.locator('form[action="?/claim"] button')); // L728: wait for the claim's own page load
   for (let list = 1; ; list++) {
     await live(ex!);
+    expect(heldOn, 'the hold is spent once, on the claimed page').toEqual(['the claimed page']);
     await expect(why).toHaveCount(1);
     await why.fill('half-written reason');
     if (list === 1) await expect(ex!.locator(BANNER), 'it speaks for the one that came in between').toContainText(ARRIVED);

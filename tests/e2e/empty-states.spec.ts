@@ -78,11 +78,13 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
   for (const u of LISTS) {
     await page.goto(u);
     const main = page.locator('.phone, main').first();
+    // L983: open crews are everyone's list, and other files leave crews there: then it says so by showing them. On an empty database it must say it in words
+    const says = u === '/crews/browse' ? /\b(no|nobody|nothing|not|quiet|coming)\b|Read the charter/i : /\b(no|nobody|nothing|not|quiet|coming)\b/i;
     // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
-    await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 });
+    await expect(main, u).toContainText(says, { timeout: 12_000 });
     await expect(page.locator('.demo-chip'), `${u} says demo data over his own list`).toHaveCount(0); // once the page knows him: this sign-up skips the app's own form
     await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 }); // L964: only now, since his own list starts to load when the page knows him
-    await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 }); // and still in words, once it is there
+    await expect(main, u).toContainText(says, { timeout: 12_000 }); // and still in words, once it is there
     const out = await main.evaluate((m) => ({ links: [...m.querySelectorAll('a[href]')].filter((a) => (a as HTMLElement).offsetHeight > 0).map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') && !h.startsWith('/help')), acts: m.querySelectorAll('[data-empty] button, button.lk-btn').length }));
     if (!out.links.length && !out.acts) wrong.push(`${u}: nowhere to go`);
     out.links.forEach((h) => hrefs.add(h));

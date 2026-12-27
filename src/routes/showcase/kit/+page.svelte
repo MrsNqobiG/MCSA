@@ -3,7 +3,9 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import '$lib/look/look.css';
-  import { Sheet, ConfirmDialog, Tabs, Menu, Picker, Toggle, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { Sheet, ConfirmDialog, Picker, Toggle, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import Tabs from '$lib/look/kit/Tabs.svelte';
+  import Menu from '$lib/look/kit/Menu.svelte';
   import { kitForm } from '$lib/look/kit/form.js';
   import i18n from '../../../../config/i18n.v0.json';
   let { data } = $props();

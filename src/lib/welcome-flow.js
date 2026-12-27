@@ -47,16 +47,3 @@ export function canOfferTour({ role = 'member', from = '' } = {}) {
   }
   return { allowed: true, reason: 'ok' };
 }
-
-/**
- * Clamp a 1-based stop number for ON-30 single-stop replay (?stop=N).
- * @param {unknown} rawStop
- * @returns {number | null} 0-based index, or null when no valid stop requested
- */
-export function resolveTourStopIndex(rawStop) {
-  if (rawStop === null || rawStop === undefined || rawStop === '') return null;
-  const n = Number(rawStop);
-  const total = onboardingCfg.on30.stops.length;
-  if (!Number.isInteger(n) || n < 1 || n > total) return null;
-  return n - 1;
-}

@@ -55,7 +55,10 @@ function themeCss() {
   const keepL = Object.keys(theme.lightDeparture?.tokens ?? {}).map((n) => `  --w-${n}: ${theme.website[n].light};`).join('\n');
   const help = `.phone:is([data-screen="crisis"], [data-screen="help"]), .phone [data-plain] {\n${keepL}\n}\n[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {\n${keepW}\n}\n` +
     `[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {\n${keepT}\n${old.replace(/\n  background:[^\n]*/, '')}\n}\n`;
-  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${root}${lamp}${help}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  // a bar that floats over the page (AppNotice, TourStrip) sits outside .phone: without these it had no background at all (L1111)
+  const some = (t) => vars(t).split('\n').filter((l) => /--t-(surface|text|line):/.test(l)).join('\n');
+  const float = `.lk-float {\n${some('light')}\n}\n[data-theme="dark"] .lk-float {\n${some('dark')}\n}\n`;
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${float}${root}${lamp}${help}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
   // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
   //   never theme-switched (emitted last, after the dark block).
 }

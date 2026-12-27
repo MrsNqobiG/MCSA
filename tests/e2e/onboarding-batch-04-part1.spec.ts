@@ -161,14 +161,6 @@ test('F22: with no signal the story opens and leads on to the notice', async ({ 
   await ctx.close(); await gate.close();
 });
 
-test('ON-30: Back from a real screen brings him to the same stop of the tour', async ({ page }) => {
-  await page.goto('/welcome/tour'); await page.locator('[data-action="on30.start"]').click();
-  await expect(page.locator('[data-tour-stop="1"]')).toBeVisible(); await page.locator('[data-action="on30.next"]').click();
-  await expect(page.locator('[data-tour-stop="2"] h1')).toBeFocused();
-  await page.locator('[data-tour-stop="2"] a').click(); await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
-  await page.goBack(); await expect(page.locator('[data-tour-stop="2"]')).toBeVisible();
-});
-
 for (const slow of [false, true]) test(`ON-07: under 18, one tap from the landing to the help numbers; no account, nothing kept${slow ? ', though the app is still asking who is here' : ''}`, async ({ page }) => {
   let asked = false; await page.route('**/api/me', async (r) => { asked = true; if (slow) await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); });
   await page.goto('/'); if (slow) await expect.poll(() => asked).toBe(true);

@@ -24,10 +24,10 @@ try { (function () {
   if (location.pathname === '/' && /[?&]screen=(crisis|help)(&|$)/.test(location.search)) d.setAttribute('data-on-help', '');
   window.mcsaLock = function () {
     T.removeItem('mcsa.open.v1'); T.removeItem('mcsa.left.v1'); d.setAttribute('data-locked', '');
-    var wait = setInterval(put, 20); put();
+    var wait = new MutationObserver(put); wait.observe(d, { childList: true }); put(); // the body may not have been read yet
     function put() {
       if (!document.body) return;
-      clearInterval(wait);
+      wait.disconnect();
       if (document.getElementById('locked')) return;
       var box = document.createElement('div'), help = document.createElement('a'), nav = document.createElement('nav'), here = document.createElement('div');
       box.id = 'locked'; help.href = '/help'; help.textContent = 'I need help now'; here.id = 'locked-pin'; here.textContent = 'MCSA is locked on this phone. One moment\u2026';

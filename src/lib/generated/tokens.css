@@ -128,6 +128,16 @@
   --w-ember-text: #e2b78f;
   color-scheme: dark;
 }
+.lk-float {
+  --t-surface: #fffaf4;
+  --t-text: #1b120c;
+  --t-line: #6f5f53;
+}
+[data-theme="dark"] .lk-float {
+  --t-surface: #2a1f17;
+  --t-text: #f7f0e6;
+  --t-line: #cdbcaa;
+}
 html:has(.phone:is(.lk-page, .page, [data-screen]):not([data-screen="crisis"], [data-screen="help"])) {
   background: #f7f0e6;
 }

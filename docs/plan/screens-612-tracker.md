@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 164 |
-| partly works | 83 |
+| works (checked) | 165 |
+| partly works | 82 |
 | demo only | 232 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 22 | 12 | 6 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 23 | 11 | 6 | 0 | 1 | 2 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 12 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
@@ -58,7 +58,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: advice built, waits for the clinician's signature; the numbers are one tap away, not on the page |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-29 | Make it work better for me | [D] NEW | partly works | set by hand | /welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them |
-| ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |
+| ON-30 | Show me around (offer and stops) | [D] NEW | works (checked) | set by hand | /welcome/tour + src/lib/TourStrip.svelte on the real screens — tests/e2e/tour.spec.ts (chromium pass 27 Dec 2026) — L1110: five stops on the real screens, or just one; ends when he goes for help; his place is kept in the tab only; no counts of starts and finishes |
 | ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
 | ON-08 | Make it easier to read and hear | [D] changed | works (checked) | set by hand | /welcome/access — tests/e2e/first-visit-steps.spec.ts (chromium pass 27 Dec 2026, Postgres 16) — L1105: the app’s one accessibility panel, reached from joining and back |

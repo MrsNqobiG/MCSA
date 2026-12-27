@@ -84,35 +84,36 @@
     "title": "Show me around",
     "offerHeading": "Want me to show you around?",
     "offerBody": "Five short stops on real screens, at your own pace. No timers, and Help stays first on every screen.",
+    "oneHeading": "Or see just one",
     "startLabel": "Show me around",
     "selfLabel": "I'll look around myself",
     "nextLabel": "Next stop",
     "backLabel": "Previous stop",
     "skipLabel": "Skip tour",
-    "doneLabel": "Go to Majita",
+    "doneLabel": "Done",
     "moderatorNotice": "Moderators have their own runbook and practice shift instead of the member tour.",
     "suppressedNotice": "The tour stays out of the way right now so nothing stands between you and help.",
     "stops": [
       {
         "number": 1,
-        "screen": "Help route",
+        "screen": "Majita",
         "heading": "Help is always one tap away",
-        "line": "Every screen keeps the Help route first — offline, without an account, and without data.",
-        "href": "/help"
+        "line": "On this screen it is at the bottom, on the right. Every screen has it, with no account and no data.",
+        "href": "/?screen=home"
       },
       {
         "number": 2,
-        "screen": "Majita (Home)",
+        "screen": "Majita",
         "heading": "Your Today card and Firesides",
         "line": "Newest posts from your Firesides first. Nothing here is ranked by an algorithm.",
         "href": "/?screen=home"
       },
       {
         "number": 3,
-        "screen": "Daily check-in",
+        "screen": "Majita",
         "heading": "A quiet 5-second check-in",
-        "line": "Tap how today feels. On a heavy day, the help numbers come first.",
-        "href": "/?screen=home&overlay=checkin"
+        "line": "Tap how today feels, near the top of Majita. On a heavy day, the help numbers come first.",
+        "href": "/?screen=home"
       },
       {
         "number": 4,

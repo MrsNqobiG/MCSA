@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G85 (X-17): one read-aloud control. Pause, carry on, stop and speed, with the phone's own voice and his own settings. */
 type Said = { text: string; rate: number; voice: string };
@@ -27,7 +27,7 @@ const finish = (page: Page) => page.evaluate(() => (window as unknown as W).fini
 const b = (page: Page, name: string) => page.locator('main').getByRole('button', { name, exact: true });
 
 const PAGES = [
-  ['/welcome/about', 'Read it aloud'], ['/welcome/install/iphone', 'Read steps aloud'], ['/welcome/story', 'Read aloud'], ['/welcome/tour?at=1', 'Read aloud'],
+  ['/welcome/about', 'Read it aloud'], ['/welcome/install/iphone', 'Read steps aloud'], ['/welcome/story', 'Read aloud'], ['/welcome/tour', 'Read aloud'],
   ['/webinars?confirmed18=1', 'Read transcript aloud'], ['/better-man/welcome', 'Read aloud'], ['/better-man/man-power/terms', 'Read the terms aloud'], ['/profile/man-power/how', 'Read it to me'], ['/better-man/tools/grounding/evidence', 'Read aloud']
 ];
 for (const [url, label] of PAGES) test(`${url}: read, pause, carry on, stop`, async ({ page }) => {

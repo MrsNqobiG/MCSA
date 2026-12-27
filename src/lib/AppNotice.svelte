@@ -21,7 +21,7 @@
   function refresh() { if (!hold()) location.assign(location.href.split('#')[0]); } // not reload(): that would send a form again
 </script>
 
-<section class="app-notice" aria-label={copy.title} data-notice={kind}>
+<section class="app-notice lk-float" aria-label={copy.title} data-notice={kind}>
   <p role="status">{said}</p>
   <div>
     {#if kind === 'update'}<button type="button" class="go" onclick={refresh}>{warned ? SYSTEM_RESILIENCE.updateBar.anyway : SYSTEM_RESILIENCE.updateBar.action}</button>
@@ -37,7 +37,7 @@
 </section>
 
 <style>
-  .app-notice { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 440px; max-height: calc(100dvh - 180px); overflow-y: auto; margin: 0 auto; padding: 12px 16px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-surface); color: var(--t-ink); }
+  .app-notice { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 440px; max-height: calc(100dvh - 180px); overflow-y: auto; margin: 0 auto; padding: 12px 16px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-surface); color: var(--t-text); }
   p { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
   div { display: flex; flex-wrap: wrap; gap: 4px 20px; }
   .go, button { min-height: 48px; min-width: 48px; padding: 0; display: inline-flex; align-items: center; border: 0; background: none; color: inherit; font: inherit; font-size: calc(15px * var(--access-text, 1)); text-decoration: underline; cursor: pointer; }

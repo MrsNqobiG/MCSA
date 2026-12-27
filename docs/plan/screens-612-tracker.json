@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 164,
-    "partly": 83,
+    "works": 165,
+    "partly": 82,
     "demo": 232,
     "listed-built": 8,
     "code+test": 12,
@@ -198,10 +198,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them"
+      "evidence": "/welcome/tour + src/lib/TourStrip.svelte on the real screens — tests/e2e/tour.spec.ts (chromium pass 27 Dec 2026)",
+      "note": "L1110: five stops on the real screens, or just one; ends when he goes for help; his place is kept in the tab only; no counts of starts and finishes"
     },
     {
       "code": "ON-07",

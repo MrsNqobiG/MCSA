@@ -22,6 +22,7 @@ test('ON-20: offered when he comes back to Home, once; "No thanks" is for good',
   await expect.poll(async () => { await away(page); return bar(page).count(); }).toBe(1);
   await expect(bar(page)).toContainText('Share this phone? Add a PIN so only you open MCSA.');
   expect((await new AxeBuilder({ page }).include('.app-notice').analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect(await page.locator('.app-notice').evaluate((e) => getComputedStyle(e).backgroundColor), 'the page does not show through it (L1111)').toMatch(/^rgb\(/);
   await bar(page).getByRole('button', { name: 'No thanks' }).click();
   await away(page); await page.reload(); await expect(page.getByRole('region', { name: 'Today' })).toBeVisible(); await away(page); await page.waitForTimeout(500);
   await expect(bar(page)).toHaveCount(0);

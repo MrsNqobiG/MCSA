@@ -2,7 +2,7 @@
 // and static guards over ON-01, ON-02, ON-28, ON-30. N1, ON-03 and ON-29 went with their dropped screens.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { canOfferTour, resolveInstallSurface, resolveTourStopIndex } from '../../src/lib/welcome-flow.js';
+import { canOfferTour, resolveInstallSurface } from '../../src/lib/welcome-flow.js';
 import cfg from '../../config/onboarding.v0.json';
 
 const PAGES = [
@@ -46,13 +46,6 @@ describe('welcome-flow.js', () => {
     expect(canOfferTour({ role: 'room_moderator' }).allowed).toBe(false);
     for (const from of ['help', 'heavy-checkin', 'care-thread']) expect(canOfferTour({ from }).reason).toBe('protected_context');
   });
-
-  it('clamps a single tour stop to the configured stops', () => {
-    const n = cfg.on30.stops.length;
-    expect(resolveTourStopIndex('1')).toBe(0);
-    expect(resolveTourStopIndex(String(n))).toBe(n - 1);
-    for (const bad of ['0', String(n + 1), '1.5', 'x', '', null]) expect(resolveTourStopIndex(bad)).toBeNull();
-  });
 });
 
 describe('static guards: ON-01, ON-02, ON-28, ON-30', () => {
@@ -63,7 +56,7 @@ describe('static guards: ON-01, ON-02, ON-28, ON-30', () => {
       expect(src, f).not.toMatch(/localStorage|\/settings\/icon|\/welcome\/(start|join|customise|phone-safety)/);
     }
     // the tour's stop links all point at routes or app screens that exist
-    for (const s of cfg.on30.stops) expect(s.href).toMatch(/^\/(help|better-man|\?screen=(home|settings)(&overlay=checkin)?)$/);
+    for (const s of cfg.on30.stops) expect(s.href).toMatch(/^\/(better-man|\?screen=(home|settings))$/);
   });
   it('ON-02 draws one icon per step (the mangled Icon line is rewritten)', () => {
     const src = fs.readFileSync('src/routes/welcome/install/iphone/+page.svelte', 'utf8');

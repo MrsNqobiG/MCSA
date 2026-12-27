@@ -122,6 +122,8 @@
     return () => { clearTimeout(timer); removeEventListener('mcsa:later', soon); removeEventListener('online', signal); document.removeEventListener('visibilitychange', back); };
   });
 
+  onMount(() => { try { if (sessionStorage.getItem('mcsa.tour.v1')) void import('$lib/tour').then((m) => m.show()).catch(() => {}); } catch { /* storage blocked: no tour */ } }); // ON-30
+
   // F44: Offline-ready saves the calm tools ahead, once the page has settled; and a low battery is offered Battery saver (ST-03)
   onMount(() => {
     const ahead = () => { if (readParts().ahead) void navigator.serviceWorker?.ready.then(() => import('$lib/save-ahead')).then((m) => m.saveAhead()).catch(() => {}); };

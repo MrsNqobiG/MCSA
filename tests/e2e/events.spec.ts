@@ -5,6 +5,7 @@ import { signInAsSyntheticAdmin } from './targets';
 
 /** F173 (N12) — an admin posts an event, a man says he is coming, it is called off and he is told. Real screens; the made-up event is taken out after. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

@@ -1895,6 +1895,26 @@
       "status": "works",
       "evidence": "/expert/pay — tests/tier1/pro-pay.test.ts, tests/e2e/pro-pay.spec.ts",
       "note": "F351: hours on call by the plan, questions answered and sessions held, by month, for him alone. It says that nothing is paid yet. No rate, no sponsor beside a session and no payout: the operator sets those once there is money"
+    },
+    "PR-26": {
+      "status": "works",
+      "evidence": "/expert/notes, /expert/notes/[id] — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: only after the man's own yes; draft, signed and locked, added to. Waits for the clinician's and lawyer's signature (docs/quality/signoff/items). Voice input is left out: it may send audio abroad (lawyer)"
+    },
+    "PR-28": {
+      "status": "works",
+      "evidence": "/expert/notes/copy — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: signed notes he picks, as text or data, written in the log. Waits for the lawyer's signature (docs/quality/signoff/items)"
+    },
+    "PR-29": {
+      "status": "works",
+      "evidence": "/expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: he asks, the professional gives, he reads. Waits for the lawyer's signature (docs/quality/signoff/items): when an answer is due, so no \"overdue\" yet, and holding back"
+    },
+    "PR-30": {
+      "status": "works",
+      "evidence": "/expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: corrected by adding, or kept with his words and the reason beside it. Waits for the lawyer's signature (docs/quality/signoff/items)"
     }
   }
 }

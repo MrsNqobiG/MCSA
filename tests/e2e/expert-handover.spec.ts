@@ -4,6 +4,7 @@ import { signInAsSyntheticExpert } from './targets';
 
 /** F182 (PR-46) — he can't make a session, names a colleague, and the man reads both and picks for himself. Real screens. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

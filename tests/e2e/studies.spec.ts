@@ -6,6 +6,7 @@ import { settled, signInAsSyntheticAdmin } from './targets';
 
 /** F270 (RS-02, ST-10 to ST-13) — two admins open a study, a man joins it, and leaves it. Real screens at 320 px. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   await settled(page); expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), page.url()).toEqual([]);
 };

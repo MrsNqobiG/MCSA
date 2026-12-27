@@ -4,6 +4,7 @@ import { signInAsSyntheticExpert } from './targets';
 
 /** F222 (PR-33, PR-34) — a professional asks, the man reads what a yes means and says it, the colleague sees his name, and he takes it back. Real screens at 320 px. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

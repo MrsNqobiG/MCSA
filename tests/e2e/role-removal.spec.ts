@@ -4,6 +4,7 @@ import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F183 (N72, MD-25), F189 (PR-47) — an admin takes a role away with a reason; the person is signed out, comes back as a man and reads why. Real screens. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

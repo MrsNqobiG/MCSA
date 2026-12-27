@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 233,
+    "works": 237,
     "partly": 172,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 137,
+    "not-found": 133,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -4620,10 +4620,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/notes, /expert/notes/[id] — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: only after the man's own yes; draft, signed and locked, added to. Waits for the clinician's and lawyer's signature (docs/quality/signoff/items). Voice input is left out: it may send audio abroad (lawyer)"
     },
     {
       "code": "PR-27",
@@ -4642,10 +4642,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/notes/copy — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: signed notes he picks, as text or data, written in the log. Waits for the lawyer's signature (docs/quality/signoff/items)"
     },
     {
       "code": "PR-29",
@@ -4653,10 +4653,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: he asks, the professional gives, he reads. Waits for the lawyer's signature (docs/quality/signoff/items): when an answer is due, so no \"overdue\" yet, and holding back"
     },
     {
       "code": "PR-30",
@@ -4664,10 +4664,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts",
+      "note": "F352: corrected by adding, or kept with his words and the reason beside it. Waits for the lawyer's signature (docs/quality/signoff/items)"
     },
     {
       "code": "PR-31",

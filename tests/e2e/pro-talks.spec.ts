@@ -6,7 +6,8 @@ import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 test('a live talk: offered, planned, found by a man, called off', async ({ page: pro, browser, baseURL }) => {
   test.setTimeout(150_000); const fresh = async () => (await browser.newContext({ ignoreHTTPSErrors: true, baseURL })).newPage(), [boss, man] = [await fresh(), await fresh()]; for (const p of [pro, boss, man]) { await p.setViewportSize({ width: 320, height: 640 }); await p.emulateMedia({ reducedMotion: 'reduce' }); }
   const me = await signInAsSyntheticExpert(pro); test.skip(!me || !(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  const clean = async (p: Page) => { expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
+  const clean = async (p: Page) => { await p.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
+  expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
   const name = 'Talk ' + Math.random().toString(36).slice(2, 9).replace(/\d/g, (d) => 'ghijklmnop'[Number(d)]), day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), told = (p: Page) => p.getByRole('status');
 
   await pro.goto('/expert/profile'); await pro.getByRole('link', { name: 'Live talks' }).click(); await clean(pro); await pro.locator('[name="title"]').fill(name); await pro.locator('[name="about"]').fill('Find me on WhatsApp for more.'); await pro.locator('[name="from"]').fill(`${day}T18:00`);

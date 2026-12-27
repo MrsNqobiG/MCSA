@@ -4,6 +4,7 @@ import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F200 (MD-10): a moderator asks, one admin agrees, the man reads why with Help still open, and another admin ends it after his second look. Real screens. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

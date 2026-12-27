@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 233 |
+| works (checked) | 237 |
 | partly works | 172 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 137 |
+| not found in code | 133 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 25 | 18 | 0 | 1 | 0 | 2 | 0 | 25 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 29 | 18 | 0 | 1 | 0 | 2 | 0 | 21 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -497,11 +497,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-25 | Before the session | [P] changed | not found in code | text search |  |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N47 | Session room | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| PR-26 | Session notes | [D] keep | not found in code | text search |  |
+| PR-26 | Session notes | [D] keep | works (checked) | set by hand | /expert/notes, /expert/notes/[id] — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts — F352: only after the man's own yes; draft, signed and locked, added to. Waits for the clinician's and lawyer's signature (docs/quality/signoff/items). Voice input is left out: it may send audio abroad (lawyer) |
 | PR-27 | AI transcript and summary sign-off | [R] changed | roadmap, not in scope now | list tag [R] |  |
-| PR-28 | Export notes to my practice system | [D] keep | not found in code | text search |  |
-| PR-29 | His request for his notes | [D] keep | not found in code | text search |  |
-| PR-30 | Correction request from him | [P] keep | not found in code | text search |  |
+| PR-28 | Export notes to my practice system | [D] keep | works (checked) | set by hand | /expert/notes/copy — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts — F352: signed notes he picks, as text or data, written in the log. Waits for the lawyer's signature (docs/quality/signoff/items) |
+| PR-29 | His request for his notes | [D] keep | works (checked) | set by hand | /expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts — F352: he asks, the professional gives, he reads. Waits for the lawyer's signature (docs/quality/signoff/items): when an answer is due, so no "overdue" yet, and holding back |
+| PR-30 | Correction request from him | [P] keep | works (checked) | set by hand | /expert/notes/asked/[id], /bookings/notes — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts — F352: corrected by adding, or kept with his words and the reason beside it. Waits for the lawyer's signature (docs/quality/signoff/items) |
 | PR-31 | Ask for edit history | [D] keep | partly works | set by hand | /expert/edits?post= — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: for a post or a reply. Not for a private message (messages keep no earlier versions), and the way in is the post itself, not a care thread (PR-13 is the Crisis builder's) |
 | PR-32 | Edit history received | [D] keep | works (checked) | set by hand | /expert/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: 7 days, a stand-in the operator sets |
 | PR-33 | Refer out | [D] keep | partly works | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: to a colleague on MCSA, only after the man says yes, and only his chosen name. Not built: an outside service (the directory is empty until a person has checked one). A man asks for a grootman himself. A lawyer has not signed the consent words |

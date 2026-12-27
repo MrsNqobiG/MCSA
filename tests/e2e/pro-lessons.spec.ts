@@ -7,7 +7,8 @@ test('a lesson goes all the way to a man, and comes off when its author takes it
   test.setTimeout(240_000); const fresh = async () => { const c = await browser.newContext({ ignoreHTTPSErrors: true, baseURL }); return c.newPage(); }, [second, boss, man] = [await fresh(), await fresh(), await fresh()];
   for (const p of [author, second, boss, man]) { await p.setViewportSize({ width: 320, height: 640 }); await p.emulateMedia({ reducedMotion: 'reduce' }); }
   const me = await signInAsSyntheticExpert(author), him = me && (await signInAsSyntheticExpert(second)); test.skip(!me || !him || !(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  const clean = async (p: Page) => { expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
+  const clean = async (p: Page) => { await p.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
+  expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
   const name = 'Listen first ' + Math.random().toString(36).slice(2, 7).replace(/\d/g, (d) => 'ghijklmnop'[Number(d)]), told = (p: Page) => p.getByRole('status'), box = (p: Page, field: string) => p.locator(`[name="${field}"]`).first();
 
   await author.goto('/expert/profile'); await author.getByRole('link', { name: 'My lessons' }).click(); await box(author, 'title').fill(name); await author.getByRole('button', { name: 'Start a lesson' }).click(); await expect(author.getByRole('heading', { level: 1 })).toHaveText(name);

@@ -7,6 +7,7 @@ import { settled, signInAsSyntheticAdmin } from './targets';
 /** F160 (GM-33) — a report pauses a grootman's role: what he, his man and nobody else is told. Real screens. */
 const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const };
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // F354: a page that has only half arrived has nothing to measure
   await settled(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   for (const theme of ['light', 'dark']) {

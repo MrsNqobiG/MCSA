@@ -22,13 +22,14 @@ const TICKET = '/api/crisis/tickets';
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
  *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
  *   pageHandle?: () => string,
+ *   whoIsHere?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -38,9 +39,13 @@ export function createHelpRequester(deps) {
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line;
+    // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
+    // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
+    const now = run.page ? '' : deps.whoIsHere?.();
+    if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
     const asHim = !run.notHim;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
@@ -118,7 +123,7 @@ export function createHelpRequester(deps) {
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
+      const run = { ref: newClientRef(), tappedAt: Date.now(), page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
       run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
       if (cur) window.removeEventListener('online', cur.onOnline);
       cur = run;

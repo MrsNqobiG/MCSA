@@ -8207,6 +8207,18 @@ GUARD: `tests/e2e/kept-after-log-out.spec.ts`, `tests/e2e/not-him-log-out.spec.t
 - No new words, no wait before the numbers, no migration.
 GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
 
+### F307 — "I'm not safe" pressed on a page opened with no signal could reach the team under the next man's name (27 Dec 2026)
+**Limits first:**
+- The phone knows that somebody else is here by the short hash the sign-in leaves on it. Where storage is blocked, or no name was ever written down on this phone, it can't always tell.
+- If the phone had nobody's name when he pressed and has one when it goes, the request goes without a name, also if it is his own: the team then can't write to him. A wrong name is the worse fault. On the clinician's list, ⟦CLINICIAN-UNSIGNED⟧.
+- Found by a test for F306, not by a report. Shown on `main` (f873c290), batch 1 (e79da95f) and d5faa8df.
+
+**DEFECT:** a page opened with no signal does not know who is signed in, so its request can't tell MCSA whose page it came from (F41). He pressed there; then he was logged out in another tab, or his sign-in just ended, and another man signed in. When signal was back the open page sent the first man's request on the second man's sign-in: the on-call team saw the second man's name.
+**FIX (`help-request.js`):** the request remembers whose phone it was when he pressed (that hash, in this page's memory only). At every try it asks again, without a wait. Somebody else is named: it goes without a name, once, under the same reference. A yes he gave in the moment is not sent as the other man's. A page that knew his name goes on saying that name, whatever happens to the page. Nothing new is kept, logged or sent: the hash is only compared, in the page.
+- **He himself signs in again:** it is the same hash, so it goes under his name, once, whether the open page or the queue sends it first.
+- **The queue's copy already agreed:** `flush()` compares the copy with the man signed in and deletes another man's unsent, and MCSA refuses one that says it is another man's (409, L94). Only the open page's own road was wrong.
+GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

@@ -8238,6 +8238,12 @@ Limits first: a test change only; the half-faded button itself was not reproduce
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
+### F202 — One list of words about suicide and self-harm for a clinician to sign, and the consult on the launch list (25 Dec 2026, rewritten 27 Dec)
+- **Limits first:** no clinician has read it. It is English only, not from a published clinical list, and the everyday sentences in it are made up. The live list is not changed here: its 47 suicide and self-harm phrases stay, marked as not signed (operator, 27 Dec).
+- **DEFECT (documents):** the first version said its words were not live and that "I want to kill myself" matched nothing. The same day F164 put 47 such phrases in the live list. Git joined the two without a word.
+- **Now:** `docs/quality/signoff/clinician-suicide-words.md` has all 56 live phrases, the 35 drafted ones that are not live, each reason F164 gave for leaving one out, the mistakes and seven questions. The questions that stood in `clinician-crisis-path.md` moved there, so there is one place to sign. The launch gate `clinician-suicide-words` still blocks production.
+GUARD: `tests/unit/clinician-suicide-words.test.ts` (the page and the live list can't differ), `scripts/audit/prelaunch-gates.mjs`
+
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.

@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { sessionsNow } from '$lib/server/before-session';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { MODES, availability, callOffBooking, decideBooking, expertCalendar, offerTime, sayNotMet, type DeskBooking, type Mode } from '$lib/server/bookings';
 import { openableBookings } from '$lib/server/share-details';
@@ -22,8 +23,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const free = c.requests.some((b) => !b.offered) ? await availability(me.handle).catch(() => null) : null; // his own open times, to put one forward
     const days = free?.ok ? free.days.map((d) => ({ label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map(({ time, at }) => ({ time, at })) })).filter((d) => d.times.length) : [];
     const row = ({ memberId: _m, createdAt: _c, startsAt, ...b }: DeskBooking) => ({ ...b, startsAt: startsAt?.toISOString() ?? null, shared: open.has(b.id) });
-    return { down: false, mode, modes: MODES, days, requests: c.requests.map(row), upcoming: c.upcoming.map(row), past: c.past.map(row) };
-  } catch { return { down: true, mode, modes: MODES, days: [], requests: [], upcoming: [], past: [] }; }
+    const now = (await sessionsNow(me.accountId)).map(({ man: _n, ...n }) => n); // F363
+    return { down: false, now, mode, modes: MODES, days, requests: c.requests.map(row), upcoming: c.upcoming.map(row), past: c.past.map(row) };
+  } catch { return { down: true, now: [], mode, modes: MODES, days: [], requests: [], upcoming: [], past: [] }; }
 };
 
 const OFFER: Record<string, string> = {

@@ -42,8 +42,7 @@ test.describe('with the database', () => {
   test.afterAll(async () => { await db?.end(); });
 
   test('F201: a grootman offers to be the backup on his page; the crew sees it, and he opens when the man whose turn it is can\'t', async ({ page: a, browser, baseURL }) => {
-    test.setTimeout(120_000);
-    test.skip(new Date(Date.now() + 2 * 3_600_000).getUTCHours() === 23 && new Date().getUTCMinutes() > 56, 'NOT RUN: the day changes in South Africa during this test');
+    await onOneDay(test, 120_000);
     const [m, g, w] = ['cm_' + rnd(), 'cg_' + rnd(), 'cw_' + rnd()], ctx = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 } }), groot = await ctx.newPage();
     try {
       await signup(a, w); await a.context().clearCookies(); await signup(a, m); await signup(groot, g);

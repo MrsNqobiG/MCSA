@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 250 |
-| partly works | 178 |
+| partly works | 179 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 78 |
+| not found in code | 77 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 9 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 35 | 19 | 0 | 1 | 0 | 2 | 0 | 6 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 35 | 20 | 0 | 1 | 0 | 2 | 0 | 5 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 15 | 24 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 2 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
@@ -494,7 +494,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-49 | Shared journal entries | [D] NEW | works (checked) | set by hand | /expert/journal/[id] — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only the one he sent it to, while the man is in his care and has not stopped it; every opening is logged first and the man sees it. Waits for the clinician's and the lawyer's signature. How long a copy is kept is open |
 | PR-50 | Set a task (pro) | [D] NEW | works (checked) | set by hand | /expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts — F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal |
 | PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
-| PR-25 | Before the session | [P] changed | not found in code | text search |  |
+| PR-25 | Before the session | [P] changed | partly works | set by hand | /expert/session/[id] — tests/tier1/before-session.test.ts, tests/e2e/before-session.spec.ts — F363: every line blocks Start, checked by the server; who he is at the first session, the same man later. His location is asked but not kept (location waits for the operator); no start without signal. Waits for the clinician's and the lawyer's signature |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N47 | Session room | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | PR-26 | Session notes | [D] keep | works (checked) | set by hand | /expert/notes, /expert/notes/[id] — tests/tier1/session-notes.test.ts, tests/e2e/session-notes.spec.ts — F352: only after the man's own yes; draft, signed and locked, added to. Waits for the clinician's and lawyer's signature (docs/quality/signoff/items). Voice input is left out: it may send audio abroad (lawyer) |

@@ -1,0 +1,17 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F363 (PR-25). The lines, their order, and how early and how late a session can be started are our recommendation, for the clinician. What counts as a man's yes to a session is for the lawyer too.",
+  "openMinutesBefore": 60,
+  "closeHoursAfter": 12,
+  "lead": "Go through this with him. You can't start until every line is ticked.",
+  "keepOut": "Don't write his answers here. Only your ticks and the time are kept.",
+  "lines": [
+    { "id": "yes", "when": "always", "text": "He knows what this session is, that it is free, and that he can stop at any time. He said yes to it." },
+    { "id": "private", "when": "always", "text": "He knows what stays between you, and when you may have to act: if he or somebody else is in serious danger." },
+    { "id": "who", "when": "first", "text": "You asked who he is and how to reach him if you lose each other. He may choose what to tell you." },
+    { "id": "same", "when": "later", "text": "You are sure it is the same man as last time." },
+    { "id": "where", "when": "always", "text": "You asked where he is right now, in case somebody must come to him. Ask it every time." },
+    { "id": "plan", "when": "always", "text": "You agreed what you both do if the line drops, and what you do if he is in danger." }
+  ]
+}

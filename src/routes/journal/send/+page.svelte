@@ -45,7 +45,7 @@
       {#each going as e (e.at)}<section class="lk-card lk-pad"><p class="meta">{when(Date.parse(e.at))}{#if e.prompt} · {e.prompt}{/if}</p><p class="text">{e.text}</p></section>{/each}
       <form method="POST" action="?/send" use:enhance={send}>
         <input type="hidden" name="ask" value={ask} /><input type="hidden" name="entries" value={JSON.stringify(going)} />
-        <p><strong>Nobody reads it straight away.</strong> If you need someone now, <a href="/help">open Help</a>.</p>
+        <p><strong>Nobody reads it straight away.</strong> If you need someone now, <a href="/help" data-sveltekit-reload>open Help</a>.</p>
         <p>{data.consent.wording}</p>
         <label class="pick"><input type="checkbox" name="yes" bind:checked={yes} /> <span>{data.consent.yes}</span></label>
         <button class="lk-btn wide" disabled={busy || !yes}>{busy ? 'Sending…' : `Send to ${to}`}</button>

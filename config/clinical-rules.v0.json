@@ -14,6 +14,12 @@
       "group": "help"
     },
     {
+      "file": "gbv",
+      "name": "What a man sees first when things are hard at home",
+      "what": "The short lines above the help numbers when a post may be about violence at home. They start with \"if\", because the word list can be wrong.",
+      "group": "help"
+    },
+    {
       "file": "triage",
       "name": "How urgent a request for help is, and how long we wait",
       "what": "The levels, the waiting times before the backups are called, and which check-in answers reach a person.",
@@ -191,6 +197,12 @@
       "file": "journal-share",
       "name": "Journal entries a professional asks for",
       "what": "How often he may ask, how much can be sent, what he is told, and the words a man says yes to.",
+      "group": "staff"
+    },
+    {
+      "file": "before-session",
+      "name": "The checklist before a session",
+      "what": "The lines a professional ticks with a man before a session can start, and how early and late it can.",
       "group": "staff"
     },
     {

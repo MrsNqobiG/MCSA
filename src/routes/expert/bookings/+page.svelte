@@ -25,6 +25,11 @@
   {#if data.down}
     <p class="box" role="alert">Your sessions could not be loaded. Open this page again in a moment.</p>
   {:else}
+    {#if data.now.length}
+      <h2>Now</h2>
+      <ul>{#each data.now as n (n.id)}<li><h3>{n.handle}</h3><p>{WHEN.format(n.at)} · {n.mode}</p><a class="back" href="/expert/session/{n.id}">{n.startedAt ? 'Started. Open it' : 'Before you start'}: {n.handle}</a></li>{/each}</ul>
+    {/if}
+
     <h2>Requests</h2>
     {#if data.requests.length}
       <ul>{#each data.requests as b (b.id)}

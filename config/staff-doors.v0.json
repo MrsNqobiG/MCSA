@@ -198,6 +198,17 @@
       ]
     },
     {
+      "name": "The checklist before a session",
+      "men": "It is in his download.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "His own confirmed sessions, near their time. Only ticks and a time.",
+      "doors": [
+        "expert/session/[id]"
+      ]
+    },
+    {
       "name": "Tasks a professional set a man in his care",
       "men": "Him. He says yes or no, and can drop one any time.",
       "expert": "own",

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 250,
-    "partly": 178,
+    "partly": 179,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 78,
+    "not-found": 77,
     "stub": 3,
     "not-started": 31,
     "blocked": 9,
@@ -4587,10 +4587,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/session/[id] — tests/tier1/before-session.test.ts, tests/e2e/before-session.spec.ts",
+      "note": "F363: every line blocks Start, checked by the server; who he is at the first session, the same man later. His location is asked but not kept (location waits for the operator); no start without signal. Waits for the clinician's and the lawyer's signature"
     },
     {
       "code": "E5",

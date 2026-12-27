@@ -2154,6 +2154,11 @@
     "PR-15": {
       "status": "blocked",
       "note": "not built: shares a man's location, so the operator decides first"
+    },
+    "PR-25": {
+      "status": "partly",
+      "evidence": "/expert/session/[id] — tests/tier1/before-session.test.ts, tests/e2e/before-session.spec.ts",
+      "note": "F363: every line blocks Start, checked by the server; who he is at the first session, the same man later. His location is asked but not kept (location waits for the operator); no start without signal. Waits for the clinician's and the lawyer's signature"
     }
   }
 }

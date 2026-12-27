@@ -9138,6 +9138,15 @@ GUARD: `tests/e2e/who-is-here.spec.ts`
 - **Locks checked:** no other job waits for the monitor's lock or uses its connection, and the walk itself takes no lock. A walking connection is busy, not idle, so the 2-minute idle limit does not apply to it.
 - GUARD: `tests/tier1/db-server-timeouts.test.ts`
 
+### L966 — A line about a share that ended goes with the man who shared, and only with him (27 Dec 2026)
+Tests only; the app is unchanged. Asked for by the supervisor session: L815's test (merged in here from `gemini/deletion-guard`) didn't know `operational.ended_shares.owner_id` and `plan_ref` (L835).
+- **Limits first:** the line has no database link to the account. A trigger removes it (migration 0182 says why), so the test below is what proves that it goes.
+- **The man who shared deletes his account:** his lines go the moment he asks. One written after that goes with the account when the deletion job runs.
+- **The man it was shared with deletes his:** the line stays, because it is the owner's: his own title, encrypted, so his page can say "no longer shared". It holds neither the other man's number nor his name. It goes when the owner asks for his own deletion.
+- Tried on synthetic accounts with the real deletion job, for a Plan with a crew brother and a goal with a grootman. With the trigger off, the test fails.
+- Both columns are on L815's list, each with its reason.
+GUARD: `tests/tier1/share-ended.test.ts`, `tests/tier1/deletion-covers.test.ts`
+
 ### L835 — A shared Plan or goal that ended without him says so, in the same words whatever ended it (26 Dec 2026)
 Operator, 26 Dec 2026, "yep" to showing a neutral line; the answer reached this builder through the parent session and the supervisor session, not directly. It is not a yes to merge. Built on L830 and L833, which this branch holds.
 - **Limits first:** the browser tests were not run. (1) The line needed a small record, because the copy itself is deleted at once: migration 0182 keeps the owner's OWN title, field-encrypted, and the Plan's random number. It has no other man, no reason and no time it ended. It goes when he asks someone else, clears it, deletes the Plan, or asks for his own account to be deleted. (2) If a block or a left crew is undone, his Plan shows the brother again; after a deletion it never does. (3) His data download still holds everything kept about him (s23): after a block it names the man he asked, after a deletion there is no such copy left. (4) A grootman's list of men loses a man who is leaving (L830); no line says why. (5) A deletion asked for before 0180 and 0181 leaves no line once the account is gone.

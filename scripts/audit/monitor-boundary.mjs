@@ -32,7 +32,7 @@ const ALLOWED_ALERT_KEYS = new Set([
   'undeliveredAlerts', 'smsSwitchedOff', // L101 + SG4: waiting alerts, counts only
   'auditWriteFailures', 'auditStoreUnavailable', // LF1: counts of lost audit entries, never the entries
   'queuedEvents', 'oldestAgeSeconds', 'lostEvents', 'maxAgeSeconds', // AD1: queue depth/age/lost — counts
-  'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'decryptGuardBlind', // LF2 + L62 + L95/L96 + L352: background fail-open counts
+  'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'decryptGuardBlind', 'valuesNotReadable', 'fieldKeysMissing', 'keyRotationRuns', // LF2 + L62 + L95/L96 + L352: background fail-open counts
   'shedDecorative', 'shedFeedReactions', 'shedEverythingElse', 'eventLoopLagMs', // AD2: shed counts per tier + measured lag
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);

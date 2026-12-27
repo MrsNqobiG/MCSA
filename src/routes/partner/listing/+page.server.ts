@@ -15,9 +15,9 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 };
 export const actions: Actions = {
   default: async ({ locals, request }) => {
-  const id = signedIn(locals, '/partner/listing'), p = Fields.safeParse(fields(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { version, ...l }: { version: number } & Listing = p.data; let r;
-  if (await limited(`partner:${id}`, 60, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved, and your words are still here. Try again in an hour.', kept: l });
-  try { r = await saveMine(id, version, l); } catch { return fail(503, { message: DOWN, kept: l }); }
-  if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], kept: l }); throw redirect(303, '/partner?did=saved');
-}
+    const id = signedIn(locals, '/partner/listing'), p = Fields.safeParse(fields(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { version, ...l }: { version: number } & Listing = p.data; let r;
+    if (await limited(`partner:${id}`, 60, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved, and your words are still here. Try again in an hour.', kept: l });
+    try { r = await saveMine(id, version, l); } catch { return fail(503, { message: DOWN, kept: l }); }
+    if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], kept: l }); throw redirect(303, '/partner?did=saved');
+  }
 };

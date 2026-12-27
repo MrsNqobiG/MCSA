@@ -17,8 +17,8 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, getClientA
 const text = z.string().max(60_000).catch(''), Send = z.object({ question: text, code: text });
 export const actions: Actions = {
   default: async ({ params, request, getClientAddress }) => {
-  const kept = Send.parse(Object.fromEntries(await request.formData())); if (await busy(getClientAddress())) return fail(429, { message: 'Too many tries. Wait an hour. Nothing was sent.', kept }); let r;
-  try { r = await sendCode(params.code.slice(0, 80), kept.question, kept.code); } catch { return fail(503, { message: 'MCSA could not save that. Press it again in a moment: it counts once.', kept }); }
-  if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], kept }); throw redirect(303, '?sent');
-}
+    const kept = Send.parse(Object.fromEntries(await request.formData())); if (await busy(getClientAddress())) return fail(429, { message: 'Too many tries. Wait an hour. Nothing was sent.', kept }); let r;
+    try { r = await sendCode(params.code.slice(0, 80), kept.question, kept.code); } catch { return fail(503, { message: 'MCSA could not save that. Press it again in a moment: it counts once.', kept }); }
+    if (!r.ok) return fail(r.reason === 'moved' ? 409 : 400, { message: NO[r.reason], kept }); throw redirect(303, '?sent');
+  }
 };

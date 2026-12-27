@@ -1,5 +1,6 @@
 import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
+import { oneTurn } from './one-turn';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
 import { countsSeen, trustedSees, notBlocked, notMuted } from './post-access';
@@ -47,11 +48,15 @@ export async function requestRally(accountId: string, postId: string, on: boolea
   if (post.rally_opened_at) return { ok: false, reason: 'already_open' };
   if (on && post.rally_declined_at) return { ok: false, reason: 'declined' };
   if (on) {
-    const had = (await op.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
-    const today = (await op.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
-    if (!had && today >= rallyCfg.maxRequestsPerDay) return { ok: false, reason: 'daily_cap' };
-    await op.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
-    if (!had) await auditEvent(accountId, 'rally.requested', { postId });
+    const asked = await oneTurn('rally', accountId, async (q) => {
+      if ((await q.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount) return 'had';
+      const today = (await q.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
+      if (today >= rallyCfg.maxRequestsPerDay) return 'full';
+      await q.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+      return 'new';
+    });
+    if (asked === 'full') return { ok: false, reason: 'daily_cap' };
+    if (asked === 'new') await auditEvent(accountId, 'rally.requested', { postId });
     if (post.own) await answerRally(accountId, postId, true); // asking for his own rally is his yes
     else await askHim(postId);
   } else {

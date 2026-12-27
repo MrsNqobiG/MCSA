@@ -8591,10 +8591,10 @@ GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for
 GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty different people; it fails when the limit is taken out.
 - **Also new there:** a limit of one still allows one; a check that breaks is not counted as a wrong guess; refused attempts are not counted; a late success gives nothing back to the next window; with no room left to count, other people's help requests never make his look like a flood. Seven of the thirteen planted bugs got past the older tests; these catch all seven.
 
-## L814 — OPEN: four limits can be passed by asking several times at the same moment (26 Dec 2026)
-**Nothing is changed yet.** Found by reading the code; no test shows it yet.
+## L814 — FIXED in L878: four limits could be passed by asking several times at the same moment (26 Dec 2026)
+**Fixed in L878 (26 Dec).** Found by reading the code.
 - REVIEW-FOUND: opening a conversation (5 a day), sending a message (40 an hour), asking for a rally (3 a day) and asking for a Fireside (3 open) each count first and save in a separate step. Requests sent at the same moment can all pass the count, up to the route's own limit (30 an hour, 60 an hour, 30 an hour, 5 a day).
-- **To do, once the message and rally branches are in main:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.
+- **The plan, done in L878:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.
 
 ## L816 — Operator answers that never reached main, listed (26 Dec 2026)
 **Limits first:** a list only, read by eye and by search; nothing was fixed or run. `docs/plan/operator-answers-not-on-main-2026-12-26.md` compares every operator file on every branch, and the vault's, with main f873c290. The ones that matter most: a help request still sending is stopped by a log-out ("Let it complete"), a failed sign-in lookup sends nothing ("do both"), deleting an account also deletes the offline crisis card until the next page he opens with signal ("Yes, deletion keeps it"), and his grootman still reads his goals during the 30 days ("Stop sharing at once").

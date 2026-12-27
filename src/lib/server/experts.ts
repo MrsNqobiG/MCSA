@@ -1,3 +1,4 @@
+import topicCfg from '../../../config/expert-topics.v0.json';
 import type { PoolClient } from 'pg';
 import { RECHECK_DUE } from './staff-access';
 import { openToMen } from './expert-pause';
@@ -255,9 +256,9 @@ export async function decideVerification(staff: { accountId: string; role: strin
  *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes, p.topics, COALESCE(p.announced_at > now() - make_interval(days => ${NEW_DAYS}), false) AS is_new FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY lower(a.handle), a.handle`); // L829: small and capital letters together
-  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], isNew: r.is_new === true, verified: true }));
+  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], topics: topicWords(r.topics), isNew: r.is_new === true, verified: true }));
 }
 
 /** N107 (F176): "New here" beside his name for this long, if he said yes. Stand-in, for the operator */
@@ -277,23 +278,28 @@ export async function setAnnounce(me: string, on: boolean): Promise<boolean> {
 
 /** N49 (F167): what he may change himself after he was checked. Never his profession, his registration or his handle. */
 export const EXPERT_LANGUAGES = ['English', 'isiZulu', 'isiXhosa', 'Sesotho', 'Afrikaans', 'Setswana'] as const; // the list on E1
+/** F344: what he can help with, in the order men see it. Only from the list; never guessed from his profession */
+export const TOPICS = topicCfg.topics, MOST_TOPICS = topicCfg.most;
+export const topicWords = (ids: string[]): string[] => TOPICS.filter((t) => ids.includes(t.id)).map((t) => t.label);
 export const OWN_WORDS = 300;
-export interface OwnProfile { bio: string; how: string; languages: string[]; modes: string[] }
+export interface OwnProfile { bio: string; how: string; languages: string[]; modes: string[]; topics: string[] }
 /** words that would take a man out of the app: a number, a link, an address, a handle elsewhere */
 export const leadsOut = (t: string): boolean => /(?:\d[\s().-]?){7,}|https?:|www\.|\S@\S|(?:^|\s)@\w|\b[\w-]+\.(?:co\.za|com|org|net|africa|me)\b|whats\s?app|telegram/i.test(t);
 export async function ownProfile(me: string): Promise<(OwnProfile & { profession: string }) | null> {
-  const r = (await getPool('operational').query(`SELECT profession, languages, bio, how, session_modes FROM operational.expert_profiles WHERE account_id = $1`, [me])).rows[0];
-  return r ? { profession: r.profession, languages: r.languages, bio: r.bio ?? '', how: r.how ?? '', modes: r.session_modes } : null;
+  const r = (await getPool('operational').query(`SELECT profession, languages, bio, how, session_modes, topics FROM operational.expert_profiles WHERE account_id = $1`, [me])).rows[0];
+  return r ? { profession: r.profession, languages: r.languages, bio: r.bio ?? '', how: r.how ?? '', modes: r.session_modes, topics: r.topics } : null;
 }
-export async function saveOwnProfile(me: string, p: OwnProfile): Promise<{ ok: true } | { ok: false; reason: 'leads_out' | 'too_long' | 'pick_one' | 'not_verified' }> {
+export async function saveOwnProfile(me: string, p: OwnProfile): Promise<{ ok: true } | { ok: false; reason: 'leads_out' | 'too_long' | 'pick_one' | 'topics' | 'not_verified' }> {
   const bio = p.bio.trim(), how = p.how.trim();
   const languages = EXPERT_LANGUAGES.filter((l) => p.languages.includes(l)), modes = ['Call', 'Video', 'Text'].filter((m) => p.modes.includes(m));
   if (bio.length > OWN_WORDS || how.length > OWN_WORDS) return { ok: false, reason: 'too_long' };
   if (leadsOut(bio) || leadsOut(how)) return { ok: false, reason: 'leads_out' };
+  const topics = TOPICS.map((t) => t.id).filter((t) => p.topics.includes(t));
+  if (topics.length > MOST_TOPICS || p.topics.some((t) => !topics.includes(t))) return { ok: false, reason: 'topics' };
   if (!languages.length || !modes.length) return { ok: false, reason: 'pick_one' };
   const r = await getPool('operational').query(
-    `UPDATE operational.expert_profiles p SET bio = NULLIF($2, ''), how = NULLIF($3, ''), languages = $4, session_modes = $5, updated_at = now()
-       FROM operational.accounts a WHERE p.account_id = $1 AND a.id = p.account_id AND a.role = 'expert' AND a.expert_status = 'verified'`, [me, bio, how, languages, modes]);
+    `UPDATE operational.expert_profiles p SET bio = NULLIF($2, ''), how = NULLIF($3, ''), languages = $4, session_modes = $5, topics = $6, updated_at = now()
+       FROM operational.accounts a WHERE p.account_id = $1 AND a.id = p.account_id AND a.role = 'expert' AND a.expert_status = 'verified'`, [me, bio, how, languages, modes, topics]);
   if (!r.rowCount) return { ok: false, reason: 'not_verified' };
   await auditEvent(me, 'expert.words_saved', {}); // never the words
   return { ok: true };

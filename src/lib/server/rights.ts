@@ -54,7 +54,7 @@ import { rotaExport } from './rota';
 import { swapsExport } from './rota-swaps';
 import { rightsStepsExport } from './rights-requests';
 import { myQuestions } from './ask-expert';
-import { forgetPapers } from './experts';
+import { forgetPapers, topicWords } from './experts';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -164,9 +164,9 @@ export async function exportData(accountId: string) {
   const menYouMuted = await mutedMen(accountId); // F19
   const countsShownOnNewPosts = await countsDefault(accountId);
   const menYouBlocked = await listBlocked(accountId);
-  const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at, announce, bio, how, session_modes, closed_times FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at, announce, bio, how, session_modes, closed_times, topics FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
-    profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages, aboutYou: expertProfile.bio, howYouWork: expertProfile.how, sessionsBy: expertProfile.session_modes, hoursYouClosed: expertProfile.closed_times, shownAsNew: expertProfile.announce, pausedSince: await pausedSince(accountId),
+    profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages, aboutYou: expertProfile.bio, howYouWork: expertProfile.how, sessionsBy: expertProfile.session_modes, canHelpWith: topicWords(expertProfile.topics), hoursYouClosed: expertProfile.closed_times, shownAsNew: expertProfile.announce, pausedSince: await pausedSince(accountId),
     registration: expertProfile.registration_number_enc ? decryptField(expertProfile.registration_number_enc) : null, submittedAt: expertProfile.submitted_at,
     credentials: (await op.query(`SELECT kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
     decisions: (await op.query(`SELECT decision, note, to_him AS "toYou", decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows,

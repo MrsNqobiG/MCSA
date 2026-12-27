@@ -18,6 +18,7 @@
     </div>
     <div class="lk-card facts">{#each v.expert.facts as fc}<div><span class="lk-meta">{fc.label}</span><b>{fc.value}</b></div>{/each}</div>
     <div class="lk-card lk-pad how"><span class="lk-label">How he works</span><p>{v.expert.how}</p></div>
+    {#if v.expert.topics?.length}<div class="lk-card lk-pad how" data-host="topics"><span class="lk-label">Can help with</span><p>{v.expert.topics.join(', ')}</p></div>{/if}
     <div class="btns">
       <button class="lk-btn wide" data-action="goBook" onclick={v.goBook}>Book a session</button>
       <button class="lk-btn ghost wide" data-action="messageExpert" onclick={v.messageExpert}>Message</button>

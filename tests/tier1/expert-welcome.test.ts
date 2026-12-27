@@ -23,7 +23,7 @@ describe.skipIf(!HAVE_DB)('shown as new', () => {
     const f = await expert(); await x.setAnnounce(f.id, true); await x.setAnnounce(f.id, false); expect(await isNew(f)).toBe(false); expect(await x.announceChoice(f.id)).toBe(false);
   });
   it('his data copy has his choice, his own words and his pause (F167 and F166 had left them out)', async () => {
-    const e = await expert(); await x.setAnnounce(e.id, true); await x.saveOwnProfile(e.id, { bio: 'I work with men on grief.', how: 'Slowly.', languages: ['English'], modes: ['Text'] }); await (await import('../../src/lib/server/expert-pause')).pause(e.id);
+    const e = await expert(); await x.setAnnounce(e.id, true); await x.saveOwnProfile(e.id, { bio: 'I work with men on grief.', how: 'Slowly.', languages: ['English'], modes: ['Text'], topics: [] }); await (await import('../../src/lib/server/expert-pause')).pause(e.id);
     const copy = await (await import('../../src/lib/server/rights')).exportData(e.id); expect(copy.expertFile).toMatchObject({ shownAsNew: true, aboutYou: 'I work with men on grief.', howYouWork: 'Slowly.', sessionsBy: ['Text'], pausedSince: expect.any(String) });
   });
   it('a professional who is not checked yet cannot choose it', async () => {

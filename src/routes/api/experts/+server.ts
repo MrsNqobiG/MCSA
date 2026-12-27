@@ -4,7 +4,7 @@ import { listVerifiedExperts } from '$lib/server/experts';
 import { storeConfigured } from '$lib/server/db';
 
 /**
- * A22 — verified experts as MEMBERS may see them: handle, profession, languages, the outlined
+ * A22 — verified experts as MEMBERS may see them: handle, profession, languages, what he can help with, the outlined
  * badge. Never a name, never a registration number (E3's promise; tests/tier1/experts.test.ts).
  * Public read; cacheable for a minute.
  */

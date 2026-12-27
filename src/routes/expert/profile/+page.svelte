@@ -24,6 +24,7 @@
       <p>{data.now?.bio || 'You have not written anything about yourself yet.'}</p>
       {#if data.now?.how}<p><b>How he works:</b> {data.now.how}</p>{/if}
       <p>Speaks {data.now?.languages.join(', ') || 'no language picked'}. Sessions by {data.now?.modes.join(', ').toLowerCase()}.</p>
+      {#if data.now?.topics.length}<p data-topics><b>Can help with:</b> {data.topics.filter((t) => data.now?.topics.includes(t.id)).map((t) => t.label).join(', ')}</p>{/if}
     </section>
     <p>Your profession and registration number can't be changed here: a person checked them. If one is wrong, <a href="/settings/contact">write to the team</a>.</p>
     <form method="POST" class="fields">
@@ -33,6 +34,9 @@
       <fieldset><legend>Languages you work in</legend>{#each data.all as l (l)}<label class="tick"><input type="checkbox" name="lang" value={l} checked={p.languages.includes(l)} /> {l}</label>{/each}</fieldset>
       <fieldset><legend>How you hold sessions</legend>{#each ['Call', 'Video', 'Text'] as m (m)}<label class="tick"><input type="checkbox" name="mode" value={m} checked={p.modes.includes(m)} /> {m}</label>{/each}
         <p>Sessions already agreed stay as they are.</p></fieldset>
+      <fieldset><legend>What you can help with</legend><p>Tick only what you are trained to help with, {data.mostTopics} at most. None is fine. Men see it, and can look for it.</p>
+        {#each data.topics as t (t.id)}<label class="tick"><input type="checkbox" name="topic" value={t.id} checked={p.topics.includes(t.id)} /> {t.label}</label>{/each}
+        <p>Suicide is not here: a man thinking of it goes to Help at once.</p></fieldset>
       <button>Save</button>
     </form>
     <p>What men say about a session is read by MCSA staff only.</p>

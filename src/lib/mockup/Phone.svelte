@@ -8,7 +8,6 @@
   import ProfileScreen from '../screens/ProfileScreen.svelte';
   import NotifsScreen from '../screens/NotifsScreen.svelte';
   import LearnScreen from '../screens/LearnScreen.svelte';
-  import ExpertsScreen from '../screens/ExpertsScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
@@ -264,7 +263,7 @@
 
 
 {#if v.is.experts}
-<ExpertsScreen {v} />
+<LaterScreen load={() => import('../screens/ExpertsScreen.svelte')} {v} />
 {/if}
 
 

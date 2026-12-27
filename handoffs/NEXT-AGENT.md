@@ -1,6 +1,16 @@
 # MCSA: start here for any agent taking over (Gemini, Claude or another)
 
-Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 26 Dec 2026, by the Claude supervisor session.**
+Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
+
+## 0000000000. Update, 27 Dec 2026, 00:05 UTC (wins over the sections below where they differ)
+**Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands. "Read" means the supervisor read the code; results are the builders' own.
+- **Log-out version under test: `build/own-logout-final` `4b681bb8`.** App code same as `c3a75b9e`, read by the supervisor and the parent session, nothing blocking. It closes F284 fully: an answer to a question asked while a log-out was owed is never kept. The version before it (`db24fd19`) still let the next person read his inbox; main has the same code by reading. Full runs under way; helper 1 repeats the riskiest files and measures the handle trace.
+- **Tell the operator with the PR 138 question:** two tests changed (dm.spec F20 waits for the planned restart; the lock test waits up to 10 s, was one look at 1.5 s); two tabs making the phone's first marker at once; the known limits in the ledger; and confirm directly "Allow both leftovers" (Firefox).
+- **Batch 1:** repair branch `gemini/help-request-join` `9a61d2a4`. Two WebKit failures in not-him-log-out.spec.ts are faults in the test, not the app (shown by the Crisis builder, 100 + 100 clean). Its corrected lines are not on the branch yet; the repair counts as ready once they are.
+- **Batch 2 also gets:** `gemini/unknown-names` `30b28bb6` after ledger-files (first commit read, the addition not read); `build/recovery-one-step` `0cdd9f00` (F297, read; name it separately, an account change); the Crisis builder's settledByQueue() and enqueue() commits (local); `build/named-late-draft` `ecda9a6f` must be rejoined on 4b681bb8.
+- **Batch 4 or later:** `claude/upload-limit` `994a984b` (read); Crisis builder's `gemini/second-step-faults` on delete-keeps-help (local, F291, F292).
+- **`helper/pro-fixes` `48e5020e`** (read) joins with the full build's stack. The operator said to leave its draft pull request unopened. Helper 2's ten second-step faults: `helper/second-step-tests` `b799971c`, red on purpose, never join as it is. Nos. 4 to 9 are helper 2's, 1, 3 and 10 the Crisis builder's, 2 the full build's.
+- **PR 115:** the CI builder rewrites it on its own branch as one list for the clinician; nobody else pushes there. `config/lexicon.v2.json` stays as it is.
 
 ## 000000000. Update, 26 Dec 2026, 23:13 UTC (wins over the sections below where they differ)
 **Still no merges.** PR 138 is still `0149a8b6` and must not be merged as it stands. "Read" means the supervisor read the code; results are the builders' own.

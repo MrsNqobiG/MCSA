@@ -257,6 +257,7 @@ export function beginClearing(everything = false, ended = false) {
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
+    if (ended) { thisPage.man = null; dispatchEvent(new Event('mcsa:cleared')); } // F315: nobody's page from here: a later check must not take whoever is joining for the man who left
     if (ended) localStorage.setItem(OUT, 'w'); // last: closed before this, it is done again and his request still stays
     clearTab();
     return true;

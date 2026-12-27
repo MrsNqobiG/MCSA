@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 
-/** L1104 (N6): a man whose sign-in ended is told, sees what this phone still holds (never a name or a word of it), and comes back to where he was. */
+/** L1104 (N6): a man whose sign-in ended is told, sees what this phone still holds (only how many), and comes back to where he was. */
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 760 } });
 const PASS = 'correct horse battery', name = (p: string) => p + Math.random().toString(36).slice(2, 10);
 const N6 = 'main[data-screen-code="N6"]';
@@ -55,7 +55,7 @@ test('ended from elsewhere: the reason is the other one; the words for it never 
   await expect(page.locator(N6)).toHaveAttribute('data-reason', 'expired');
 });
 
-test('what waits is counted, without a name or a word of it', async ({ page }) => {
+test('what waits is counted, and nothing says what it is', async ({ page }) => {
   const me = name('sw_'), other = name('sx_');
   await signedIn(page, me);
   await page.goto('/settings/contact');
@@ -68,8 +68,8 @@ test('what waits is counted, without a name or a word of it', async ({ page }) =
   await page.unroute('**/api/**');
   await ranOut(page);
   await page.goto('/session-expired?next=/goals');
-  await expect(page.locator('[data-waits] li')).toHaveText(['1 note to the team']);
-  await expect(page.locator(N6)).not.toContainText('secret'); await expect(page.locator(N6)).not.toContainText(other); await expect(page.locator(N6)).not.toContainText(me);
+  await expect(page.locator('[data-waits]')).toContainText('One thing you did is kept on this phone');
+  await expect(page.locator(N6)).not.toContainText(/secret|note|team/); await expect(page.locator(N6)).not.toContainText(other); await expect(page.locator(N6)).not.toContainText(me);
   await clean(page);
   await page.getByRole('link', { name: 'Sign in again' }).click(); await signIn(page, me);
   await expect(page).toHaveURL(/\/goals$/);

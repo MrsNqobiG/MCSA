@@ -2,12 +2,11 @@
      and "couldn't get it" with a way to try again. Always a sentence and one next step; never an empty page. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { endedHref, signInHref } from '$lib/sign-in-again.js';
   let { state: st, what, retry, gone = `We can't find ${what}.` }: {
     state: 'loading' | 'ok' | 'signed_out' | 'not_found' | 'error'; what: string; retry: () => void; gone?: string;
   } = $props();
   // N6: he was signed in here and it has ended. The page is empty without him, so he is told why, and comes back here after.
-  $effect(() => { if (st === 'signed_out') { const to = endedHref(); if (to) void goto(to, { replaceState: true }); } });
+  $effect(() => { if (st === 'signed_out') void import('$lib/sign-in-again.js').then((m) => { const to = m.endedHref(); if (to && st === 'signed_out') void goto(to, { replaceState: true }); }).catch(() => {}); });
 </script>
 
 <div class="page-state" role="status" aria-live="polite" data-page-state={st}>
@@ -16,7 +15,7 @@
   {:else if st === 'not_found'}<p>{gone}</p>
   {:else if st === 'error'}<p>Couldn't get {what} just now. Check your signal and try again.</p>{/if}
 </div>
-{#if st === 'signed_out'}<a class="lk-btn wide" href={signInHref()}>Sign in</a>{/if}
+{#if st === 'signed_out'}<a class="lk-btn wide" href="/signin">Sign in</a>{/if}
 {#if st === 'error'}<button type="button" class="lk-btn wide" onclick={retry}>Try again</button>{/if}
 
 <style>

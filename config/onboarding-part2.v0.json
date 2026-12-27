@@ -1,7 +1,7 @@
 {
   "_refs": {
     "n4.duressNote": "⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
-    "n4.wrongPinError": "⟦OPEN-OPERATOR⟧ recommended: five tries, then a wait of 30 seconds, 1 minute, then 5 minutes each time; nothing is ever deleted for a wrong PIN",
+    "n4.wrongPinError": "Operator, 27 Dec 2026: five tries, then a wait of 30 seconds, 1 minute, then 5 minutes each time; nothing is ever deleted for a wrong PIN",
     "n4": "⟦COPY-UNREVIEWED⟧"
   },
   "version": "v0",
@@ -144,8 +144,8 @@
     "expiredReason": "Your session timed out to keep your account safe on this phone.",
     "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
     "safeDataNote": "Sign in again and you go back to where you were. Help stays open without signing in.",
-    "waitsTitle": "Kept on this phone, not sent yet",
-    "waitsNote": "They go when you sign in here again, and only as you.",
+    "waitsOne": "One thing you did is kept on this phone and not sent yet. It goes when you sign in here again.",
+    "waitsMore": "{n} things you did are kept on this phone and not sent yet. They go when you sign in here again.",
     "signInLabel": "Sign in again",
     "recoverLabel": "Use a recovery code",
     "helpLabel": "Open the help numbers"

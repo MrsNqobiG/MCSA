@@ -542,7 +542,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
-      "note": "L1104: from any page that needs him, and back to it after; what waits is counted, never named"
+      "note": "L1104: from any page that needs him, and back to it after; what waits is only counted (F43), the list itself is on N79 after signing in"
     },
     {
       "code": "ON-26",
@@ -6196,7 +6196,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16)",
-      "note": "L1104: from any page that needs him, and back to it after; what waits is counted, never named"
+      "note": "L1104: from any page that needs him, and back to it after; what waits is only counted (F43), the list itself is on N79 after signing in"
     },
     {
       "code": "X-12",

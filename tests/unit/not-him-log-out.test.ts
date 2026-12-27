@@ -36,12 +36,12 @@ describe('"I\'m not <handle>" and a log-out in another tab', () => {
     await back(); expect(says()).toBe('sentNoReply'); oneRequest(p.bodies);
     const n = p.bodies.length; await vi.advanceTimersByTimeAsync(3_600_000); await back(); expect(p.bodies).toHaveLength(n); // answered: never again
   });
-  it('the log-out first, then "not him" with no signal: one request, marked, and one copy, never the unmarked one', async () => {
+  it('the log-out first, then "not him" with no signal: nothing is kept on the cleared phone, he is told so, and the one request goes, marked, when signal is back', async () => {
     const { p, r, says, back, wiped } = page();
     await r.start(); wiped(); expect(says()).toBe('sent');
     p.signal = false; await r.notHim();
-    expect(p.kept).toHaveLength(1); expect(p.kept[0]).toMatchObject({ notHim: true, clientRef: p.bodies[0].clientRef }); expect(says()).toBe('queued');
-    r.cancel(); await back(); oneRequest(p.bodies);
+    expect(p.kept).toEqual([]); expect(p.states).not.toContain('queued'); expect(says()).toBe('notSaved');
+    await back(); expect(says()).toBe('sentNoReply'); oneRequest(p.bodies); r.cancel();
   });
   it('the log-out lands while the copy is being swapped: never left on "saved", nothing left on the phone, and it goes when signal is back', async () => {
     for (const when of ['before the old copy is out', 'before the new one is in']) {

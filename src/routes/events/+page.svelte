@@ -1,3 +1,4 @@
+<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- Batch 14 · N12 Events and conferences [P] (Gemini labelled it BM-16, which the spec uses for talks).
      Built with LookPage and the kit (EmptyState).
      Uses user-picked province from ST-25 (zero GPS tracking); Clear filters.
@@ -47,7 +48,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="events-list" data-screen-code="N12" data-uses-gps="false">
+  <main class="events-list lk-open" data-screen-code="N12" data-uses-gps="false">
     <p class="lk-label demo-chip" role="note">DEMO DATA · ZERO GPS</p>
     <h1>Events &amp; indabas</h1>
     <p class="lede">
@@ -123,14 +124,15 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .top-acts, .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .grp { border: 0; padding: 0; margin: 0; }
-  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .grp { min-width: 0; border: 0; padding: 0; margin: 0; }
+  .grp legend { max-width: 100%; overflow-wrap: anywhere; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip { max-width: 100%; overflow-wrap: anywhere; min-width: 48px; min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .etitle { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .etitle, .meta, .body { overflow-wrap: anywhere; }
+  .etitle { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

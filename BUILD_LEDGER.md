@@ -8134,7 +8134,15 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
-
+### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
+- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
+- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
+- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
+- Changed only in the theme file and the generator; no colour is typed in a component.
+- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
+GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
 
 ### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
 - **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
@@ -8148,15 +8156,6 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way wh
 - **DECIDED (operator, 25 Dec "3 in 7 days"; confirmed 26 Dec "three yes votes in 7 days"):** the first answer of 24 Dec was five. How often a man may ask is still open.
 - **FIX:** "Do-over" and "Do-over vote" now say three.
 GUARD: `tests/unit/operator-decisions-24-dec.test.ts` (failed on both pages before the change)
-### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
-- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
-- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
-- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
-- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
-- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
-- Changed only in the theme file and the generator; no colour is typed in a component.
-- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
-GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
 ### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
 Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
 Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
@@ -8235,6 +8234,100 @@ GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)
 - **Limits first:** seen only in Chromium on a computer. The Map is not rebuilt here: another branch (`build/men-review`) holds A13. Learn's large lesson is simply the first one; its order did not change.
 - **WHY / WHAT:** `docs/design/fire-2026-12-25/`: a room is his brothers' words without boxes, Learn is one lesson large and the rest in plain rows, You is his picture large with settings as ordinary rows. Look only: every word, button, handler and the order are as they were.
 GUARD: `tests/e2e/fire-rest.spec.ts`
+### G129 — Home's ring: the words hold still while his finger turns it (26 Dec 2026)
+- **Limits first:** measured in Chromium on a computer slowed 6 times, 360 px wide, not on a real phone. The words no longer change as each man passes under his thumb; they change once, when he lifts it. The ring, and the man in front, still turn live.
+- **WHY:** each change of words laid the page out again in the middle of the drag. The supervisor asked for it (26 Dec), under the operator's rule that everything must run on the phones this is built for.
+- **WHAT:** the post is held from the moment the drag begins and shown a little lighter (opacity only). Arrows, keys, a tap on a man and what is read out are as they were.
+- **Measured, a drag across several men (Best experience / Battery saver):** layouts 9 / 10 before, 3 / 3 after; time in them 24 / 28 ms before, 2 / 3 ms after; frames a second 58 / 57 before, 60 / 60 after; longest frame 83 / 100 ms before, 33 / 17 ms after.
+GUARD: `tests/e2e/fire-home.spec.ts` (G129; failed before)
+
+### G122 — "Pull up to the fire": Settings, Your data, Room settings, the expert pages, the first choice (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with the demo experts. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`). The other builders change one or two lines in four of these files, so whichever goes in second needs a small merge.
+- **WHAT:** five screens in open rows with thin lines. The strong thing is the phone mode he picked, each expert's name, and "Hola, mfethu". Words, order, switches and every rule are as they were.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the two ways in on the first choice, and the feelings consent on Your data. The operator then chose the card look for Expert profile and Book a session too, so both look as they did; only the large-text faults are fixed.
+- **DEFECT (already there):** at 200% text on a 320 px phone the five days on Book a session were 35 to 47 px wide and their words cut; they take a second line now. On the first choice the professional card's words were cut.
+GUARD: `tests/e2e/fire-main.spec.ts` (all five failed on the old screens)
+
+### G121 — "Pull up to the fire": one challenge, rally questions, second looks, webinars, co-sign, Goodbye, signed out (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts and challenges. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eleven pages without cards. The strong thing is the days left, the words of the post, the talk's title, the Plan he is asked to back. The talk he picked keeps its ring. Words, order and every rule are as they were.
+- **NOT TOUCHED:** the help pages, Ask an expert, the grootman's own co-sign page and Report a post (others are rebuilding those), and the Tools page.
+- **DEFECT (already there):** "All challenges", "Switch it on" and "Back to start" were 18 to 20 px high, and "Switch it on" was told apart by colour alone; Webinars was wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-last.spec.ts` (all five failed on the old pages), `tests/e2e/cosign-brother.spec.ts` (unchanged)
+
+
+### G119 — "Pull up to the fire": his first pages, the lock, bookings, Partners and his picture (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list, a form and one strong thing are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** eighteen pages and the frame five booking pages share, without cards. The strong thing is the story's line, his name, the man he booked, the scene behind him. A scene or portrait he picks keeps its ring; a choice in a form keeps a thin edge.
+- **NOT TOUCHED:** the Help directory and "someone else needs help" (help pages stay plain), and Ask an expert (real pages are on their way in the Crisis builder's branches).
+- **DEFECT (already there):** four links 17 to 20 px high (Change portrait, Back to community partners, See your walk-out again, Back to start); the tour and the portraits page were wider than a 320 px phone at 200% text. Fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** the welcome story and tour (each step is one slide), the welcome card, the walk-out, each booking, the picture he makes with its scenes, and the portraits he picks from. The lock, install, partners and forms stay open.
+GUARD: `tests/e2e/fire-doors.spec.ts` (all five failed on the old pages)
+
+### G117 — "Pull up to the fire": Settings, his receipts, mute and block (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`).
+- **WHAT:** nineteen pages without cards. The language or phone mode he chose keeps its ring and the word "chosen", so it never depends on colour. A single receipt is not touched, because it shows the exact consent words. A help request in "Not sent yet" keeps its frame. Words, order and every switch are as they were.
+- **DEFECT (already there):** "block him" on Mute was 20 px high and told apart by colour alone; a long handle made Mute and Block wider than a 320 px phone at 200% text. Fixed.
+GUARD: `tests/e2e/fire-settings.spec.ts` (all five failed on the old pages), `tests/e2e/mutes.spec.ts` and `tests/e2e/waiting.spec.ts` (unchanged)
+
+### G116 — "Pull up to the fire": Inbox, a chat, another man's profile, Notifications (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with the demo's made-up men. The brief does not name these screens; You (G91) is the pattern. Goes in after G91 (`gemini/fire-rest`). PR 133 changes the same Notifications file, by other lines.
+- **WHAT:** open rows instead of cards. The man is the strong thing: his picture at 176 px and his name. Chat bubbles stay, because a bubble says who spoke. "If tonight is heavy" is crisis wording and is untouched, and so are Report and Block. Words, order and every button are as they were.
+- **DEFECT (already there, at 200% text on a 320 px phone):** "Inbox" stood one letter per line, "Notifications" ran off the edge, a notice was squeezed into a thin column, and "Message" was cut inside its own button. All fixed.
+GUARD: `tests/e2e/fire-talk.spec.ts` (all five failed on the old screens), `tests/e2e/dm.spec.ts` and `tests/e2e/member-profile.spec.ts` (unchanged)
+
+### G115 — "Pull up to the fire": shoutouts, Firesides, events, new majita, his week of check-ins, posting a win (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. The five events pages are still demos. Goes in after G91 (`gemini/fire-rest`). The map (PR 71) is not touched.
+- **WHAT:** fourteen pages without cards. The strong thing is the shoutout he got, the name of the Fireside, the day of the link-up. The question before he joins a private Fireside keeps its frame, and so do the plain help offers. Words, order and who sees what are as they were.
+- **DEFECT (already there):** "Back to Events", "Back to event detail" were 20 px high; "Delete", "Report" and "All" were under 48 px wide; Events and Crew link-ups were wider than a 320 px phone at 200% text. All fixed.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** a shoutout he was given, and his place at an event. Firesides, lists and forms stay open.
+GUARD: `tests/e2e/fire-together.spec.ts` (all five failed on the old pages), `tests/e2e/firesides.spec.ts` and `tests/e2e/walls.spec.ts` (unchanged)
+
+
+### G114 — "Pull up to the fire": his goals, journal, awards, milestones, pros and profile (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up answers. The brief does not name these screens; its rules for a list and a form are used. Goes in after G91 (`gemini/fire-rest`). The room switches are shared, so Settings → Notifications shows open rows too, inside a page that still has its old look.
+- **WHAT:** eight pages without cards. The strong thing is his goal, his award, the milestone, his handle. His own scene keeps its edges, because it is a picture. The heavy-words help card in the journal is untouched: the phone's own font, a 2px frame. Words, order and what stays on the phone are as they were.
+- **DEFECT (already there):** "Tools" was 37 px wide on My goals and Journal, and a post under "How others see me" was a 20 px high link. Both are 48 now.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** each goal, each booking, and the part of his profile other men see. The rest stays open.
+GUARD: `tests/e2e/fire-you.spec.ts` (all five failed on the old pages), `tests/e2e/goals.spec.ts` and `tests/e2e/journal.spec.ts` (unchanged)
+### G127 — A press on a button below the screen could be lost in Firefox, in the look tests (26 Dec 2026)
+- **Limits first:** test only; nothing a man sees changed. Firefox runs only on GitHub, so its run there is the proof.
+- **WHAT:** PR 154's Firefox run failed once: a goal was filled in, Save was pressed and nothing happened, with no error on the page. Save sits 1,017 px down a 700 px screen, so the test scrolled and pressed in one step, which F85 already measured as losing the press in Firefox. The look tests for his goals and journal, for Firesides and events, and for webinars now scroll first and then press, with F85's helper. Still one press, no retry.
+GUARD: `tests/e2e/targets.ts` (`pressInView`)
+
+
+### G128 — In Firefox, the message box pushed the Firesides page off a small phone at the largest text (26 Dec 2026)
+- **Limits first:** found by PR 155's Firefox run at 320 px and 200% text. Firefox runs only on GitHub, so its next run is the proof. Here the fault was copied in Chromium by giving the box the width Firefox counts.
+- **DEFECT:** at 200% text the box's own width is 403 px and its column is 276 px. The page's columns grew to fit it, so lines ran off the side. `main` has the same columns, so it probably has the fault too; no test there looked.
+- **FIX:** the columns on this page can no longer grow past the phone, the box takes the column's width, and a long word in a post breaks instead of pushing. My lock-screen page (`/lock/unlock`) was checked: its columns share the space equally.
+GUARD: `tests/e2e/fire-together.spec.ts` (the new test fails on the old page)
+
+### G112 — "Pull up to the fire": Better Man (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with a made-up Plan. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. Courses are still demo data, and say so; no clinician has signed off the tools or the "Is this normal?" cards, and they still say so.
+- **WHAT:** 21 pages and the reminder part of a Plan have no cards: the home page, his Plans, tools, courses, solo challenges, downloads, tasks, terms and journal privacy. On his Plan the next tiny step is the strong thing; on a challenge, the days he did it. The five parts on the home page are open rows instead of small tiles. Words, order, buttons and what is kept on the phone are as they were.
+- **DEFECT (already there):** three "Back" links (a Plan, its journal, a task offer) were 20 px high, under the 48 px every control must have. They are 48 now.
+- **DEFECT (mine, found in the picture):** without its card, the reminder part showed its empty error line as a pale strip. An empty line now has no background, and the test looks for this on every page.
+- **CARDS KEPT (operator, 26 Dec: "Please use your discernment ... what to keep a card on versus what not to ... it has to look the best"):** his next step, on Better Man and on his Plan, and each active Plan in the list. Tools, courses, lessons and reading stay open.
+GUARD: `tests/e2e/fire-better.spec.ts` (all five failed on the old pages), `tests/e2e/plan-reminder.spec.ts`, `tests/e2e/plans-batch-12-part2.spec.ts` and `tests/e2e/courses.spec.ts` (unchanged)
+
+### G125 — Open pages: one look for a link in words, buttons under each other in one width (26 Dec 2026)
+- **Limits first:** look only, Chromium on a computer. It holds pages that carry `lk-open`; staff pages, help pages and the pages left as they were are not touched.
+- **SEEN:** all 136 pages side by side, light and dark, with every waiting look branch joined. (1) Links in words had five looks, because each page set its own. (2) On Tools, "Is this normal?" and "Confirm a finished task" a short button stood above a full-width one. (3) On "Tasks offered to you" one line touched the edge of the phone.
+- **CAUSE:** (1) a page's own link rule beat the shared one; (2) `.lk-page .ghost` is full width and the button beside it is not; (3) the page set its side margins on each part, and one part's own `margin: 0` won.
+- **FIX:** one shared link rule for open pages in `look.css`; the three button rows and the one page's margins put right.
+GUARD: `tests/e2e/fire-lines.spec.ts` (all six failed before; a page joins it by carrying `lk-open`)
+
+### G111 — "Pull up to the fire": edit, delete and held posts, Saved and Search (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up posts. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The held page is still a demo, and says so. The report page, a single post and the composer are not touched: other open branches change them.
+- **WHAT:** no cards. On the delete page his own words are the strong thing, larger, between two thin lines. Saved shows what was said, larger; Search shows the names large. The search field keeps its box, because he types in it. Words, order and rules are as they were.
+GUARD: `tests/e2e/fire-posts.spec.ts` (all five failed on the old pages), `tests/e2e/saved.spec.ts` and `tests/e2e/own-post.spec.ts` (unchanged)
+
+### G110 — "Pull up to the fire": the inbox and the small pages round it (26 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer, with made-up men and messages. The brief does not name these screens; its rules for a list are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses. The conversation itself is not touched: other open branches change it.
+- **WHAT:** the inbox, conversation info, staff notices, read receipts and "Why am I seeing this?" have no cards; the men's names are large. A new staff notice says "New" in a word, as before, without the brown frame. "What a lock screen would show" keeps its one card: it is a picture of another screen. Words, order and rules are as they were.
+- **DEFECT (already there):** "Home" under the inbox was 42 px wide and "Inbox" under read receipts 39 px, under the 48 px every control must have. Both are 48 now.
+GUARD: `tests/e2e/fire-messages.spec.ts` (five of the six failed on the old pages; the sixth holds what must not change), `tests/e2e/dm.spec.ts` and `tests/e2e/notices.spec.ts` (unchanged)
+
 ### G109 — "Pull up to the fire": Fireside challenges and My Man Power (26 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer, with made-up challenges. The brief does not name these screens; its rules are used. Goes in after G91 (`gemini/fire-rest`), whose styles it uses.
 - **WHAT:** the cards are gone on the list, Pick a rival, the board, How scoring works, the walkthrough and My Man Power. Who is in a challenge is large and underlined, so it still looks like a link. His Man Power total is the size it was: a bigger one would read as a score. Words, order and rules are as they were.
@@ -8272,16 +8365,6 @@ GUARD: `tests/e2e/fire-pass.spec.ts` (all six failed on the old page), `tests/e2
 - **DEFECT (already there):** "All" was 41 px wide and "Report" 46 px, under the 48 px every control must have. Both are 48 now.
 GUARD: `tests/e2e/fire-wins.spec.ts` (all six failed on the old page), `tests/e2e/walls.spec.ts` (unchanged)
 
-### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
-- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.
-- **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
-- **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
-- **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.
-- **Help and crisis:** no value changes in either theme; pictures of the help screen before and after are the same to the pixel.
-- Changed only in the theme file and the generator; no colour is typed in a component.
-- **Avatars:** the ten pictures, their thirty skin-tone versions and the header picture have the design's warm backdrops. The men are unchanged. The ten as they were are in `tools/avatar-src/`, because the recolour finds skin by telling it from the old backdrop.
-GUARD: `tests/unit/avatar-tones.test.ts` (warm backdrops, the men unchanged, all thirty made by the tool), `tests/unit/website-palette.test.ts` (the list, 4.5:1 for words, a card against the page, no help surface), `tests/e2e/dark-mode.spec.ts` (the underline, both themes), `tests/e2e/a11y.spec.ts`
-
 ### G97 — The first page: the website's logo moment (25 Dec 2026)
 - **Limits first:** not seen on a real phone, and no man has tried it. "Better men. Better nation." is new on this page (the website's own line, in the approved design); its place here is ⟦COPY-UNREVIEWED⟧. The live light was watched in Chromium only.
 - **Asked for (operator, 25 Dec):** "Yes, build it", then: it plays by itself, the reading button matches "I need help now". Design: `design/fire-brief` at `c8c53abd`.
@@ -8305,6 +8388,7 @@ GUARD: `tests/e2e/first-page.spec.ts`, `tests/unit/fonts.test.ts`, `tests/e2e/fi
 - **FIX:** both now say "or later if a help request is still open", like Goodbye. Every man sees the same line, so it never tells whether he has a request open. "Help page still works after" stays.
 GUARD: `tests/e2e/delete-words.spec.ts` (failed before the change; checks all three pages, at 390 px and at 320 px with 200% text)
 
+
 ### G94 — A report, block or mute made just after Home shows is kept, even if the signal goes that moment (25 Dec 2026)
 - **Limits first:** made to happen on purpose in Chromium; not run on Firefox here (this machine has none), so that the two red Firefox jobs had this cause is a close fit, not shown. Not tried on a real phone. If the signal goes before `/api/me` itself is answered on a phone he is new on, nobody can say who he is, and he still reads the honest "we can't say".
 - **SEEN:** Firefox part 3 of 3, twice on 25 Dec with G81 in the code: PR 102 (`protect-offline.spec.ts:228`) and main at `cdc8bee0` (`:154`): "MCSA didn't answer, so we can't say if it was sent" instead of "Kept on this phone."
@@ -8322,6 +8406,7 @@ GUARD: `tests/e2e/protect-offline.spec.ts` ("a phone nobody is signed in on keep
 - GUARD: `tests/e2e/shared-phone.spec.ts`
 - **Firefox in CI (25 Dec), a real fault on `main`, not from this change (L795). CORRECTION:** commit `4c37dc36` called it a fault in the test, said nothing was lost, and made the test wait for the log-out to be over. That was wrong and the wait is taken out again. Checked on 26 Dec in Chromium, on a build without this change: with the first man's clearing still owed (`mcsa.out.v1`) when the second man opens his journal, he is sent to the app, which starts the clearing again, cannot tell whose it is and clears the whole phone. His journal was there before and gone after. `shared-phone.spec.ts` can stay red in Firefox until L795 is fixed (`build/own-logout-only`).
 GUARD: `tests/e2e/shared-phone.spec.ts`
+
 
 ### G101 — "What works with no signal" says what the app does now (25 Dec 2026)
 - **Limits first:** the new lines are unreviewed copy. The proof is browser tests on a computer; the page still says no iPhone and no real phone in airplane mode was tried.
@@ -8342,7 +8427,6 @@ GUARD: `tests/e2e/late-answer.spec.ts` (5 of 7 failed before)
 - **Now:** with no clear answer, "checking" shows only if it is still open, or when the app has just started and looks by itself. A sure answer (deleted, or signed out) still shows. His first press still counts, and the next opening of the app finds out.
 - Found by the CI builder. Both new tests failed on the old code.
 - GUARD: `tests/e2e/delete-reply-lost.spec.ts`
-
 ### G102 — The first visit is 7 kB lighter (25 Dec 2026)
 - **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
 - **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
@@ -8364,6 +8448,10 @@ GUARD: `tests/unit/demo-pages.test.ts` (failed first), `tests/e2e/demo-pages.spe
 - **DEFECT (near-miss):** `build/demo-controls` puts the real demo switch (AD-16) at `/admin/demo`, where this list of demo pages was. The files have different names, so git reports no clash, and the app builds without a word. The switch would have taken the address and "Pages to try" would have opened it.
 - **FIX:** the list and its pages are at `/admin/demos`. Older entries above still say `/admin/demo/…`.
 GUARD: `tests/unit/demo-pages.test.ts` (G104)
+### G126 — 26 Dec 2026 — found by joining the branches: the dark fill round the help link (PR 147) with the warm dark light (PR 91)
+- Joined, the light started just under "I need help now", so an edge showed there again. The light is now painted by the page behind the link (`tools/gen-tokens.mjs`, `look.css`); a browser without `:has` keeps it where it was.
+- Two tests only clash once joined: `dark-mode.spec.ts` expected Home behind the check-in (the fire check-in has its own night), and the newer specs take the axe check that waits for fades.
+GUARD: `tests/e2e/help-strip.spec.ts` (no edge beside and just below the link), `tests/e2e/dark-mode.spec.ts`, `tests/unit/e2e-axe-waits.test.ts`
 
 ### L795 — A slow log-out clears only what it began with (2026-12-26)
 **Limits first.** While the phone is still deleting the last man's journal, the next man on the same place is told it can't open; nothing of either man is shown. If the phone can't tell whose old clearing is owed, nothing is deleted and that place stays another man's (from versions before this one). If the browser never finishes a delete, the clearing stays written down. Blocked phone storage: the whole phone is cleared at log-out, as before. Tested in browsers, not on a real phone.
@@ -8476,9 +8564,3 @@ GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
 - **TEST CHANGED ON PURPOSE:** "logged out in another tab while Home is still asking" now lets the server say "nobody" the second time, as it would. Home then shows nothing of his and keeps nothing.
 - **FOUND BY THE FULL RUN:** `waiting.spec.ts` failed once in 1,618. Since G63 the help card is ready first and the other pages are saved after it: about 3.6 s here, every time, and this test gave it 5. Five tests now wait up to 30 s, as `appSaved` does. The app itself is not slower: before G63 the page simply was not "ready" until all of it was saved.
 GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/shared-phone.spec.ts`, `tests/unit/safety-kept-early.test.ts`
-### G129 — Home's ring: the words hold still while his finger turns it (26 Dec 2026)
-- **Limits first:** measured in Chromium on a computer slowed 6 times, 360 px wide, not on a real phone. The words no longer change as each man passes under his thumb; they change once, when he lifts it. The ring, and the man in front, still turn live.
-- **WHY:** each change of words laid the page out again in the middle of the drag. The supervisor asked for it (26 Dec), under the operator's rule that everything must run on the phones this is built for.
-- **WHAT:** the post is held from the moment the drag begins and shown a little lighter (opacity only). Arrows, keys, a tap on a man and what is read out are as they were.
-- **Measured, a drag across several men (Best experience / Battery saver):** layouts 9 / 10 before, 3 / 3 after; time in them 24 / 28 ms before, 2 / 3 ms after; frames a second 58 / 57 before, 60 / 60 after; longest frame 83 / 100 ms before, 33 / 17 ms after.
-GUARD: `tests/e2e/fire-home.spec.ts` (G129; failed before)

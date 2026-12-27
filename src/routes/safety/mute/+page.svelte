@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MS-12 Mute. F19 (22 Dec 2026): real, POST /api/mutes. He is never told, and nothing changes for him. The page lists what a
      mute does on the server today: no notices he causes, and his words out of the lists. The crew's own talk is not touched. -->
 <script lang="ts">
@@ -37,7 +38,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="mute" data-screen-code="MS-12" data-state={handle ? (got?.state ?? 'loading') : 'nobody'}>
+<main class="mute lk-open" data-screen-code="MS-12" data-state={handle ? (got?.state ?? 'loading') : 'nobody'}>
   <p role="status" class="said" id="mute-said" tabindex="-1">{said}</p>
   {#if !handle}
     <h1>Mute someone</h1>
@@ -60,9 +61,10 @@
 <style>
   .mute { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { overflow-wrap: anywhere; }
-  ul { margin: 0; padding: 16px 16px 16px 34px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  ul { margin: 0; padding: 16px 0 16px 20px; display: flex; flex-direction: column; gap: 8px; border-block: 1px solid var(--lk-hair); }
   p { margin: 0; }
   .said { font-weight: 700; }
   .said:empty { position: absolute; }
-  .back { display: inline-flex; align-items: center; min-height: 48px; }
+  .mute .lk-btn { overflow-wrap: anywhere; }
+  p > a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 </style>

@@ -1,6 +1,7 @@
 <!-- A19 Inbox, with A21 (its lock) and the waiting "Can we talk?" requests (MS-01..MS-04). F17 (22 Dec 2026): a page of its
      own for signed-in men, from GET /api/dm. Filters: All, Brothers, MCSA & experts (operator, 25 Oct, Q37). The lock gates
-     starting a conversation, never reading one he already has. -->
+     starting a conversation, never reading one he already has.
+     G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
@@ -75,7 +76,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="inbox" data-screen-code={locked && !rows.length ? 'A21' : 'A19'} data-state={box?.state ?? 'loading'}>
+<main class="inbox lk-open" data-screen-code={locked && !rows.length ? 'A21' : 'A19'} data-state={box?.state ?? 'loading'}>
   <h1 id="inbox-h" tabindex="-1">Inbox</h1>
   <p role="status" class="said">{said}</p>
   <p role="status" class="old">{#if away}MCSA didn't answer. This is your inbox as this phone last saw it, {ago(new Date(away).toISOString())}.{#if !last}{' '}"Can we talk?" requests are not shown.{/if}{/if}</p>
@@ -133,19 +134,22 @@
   .inbox { display: flex; flex-direction: column; gap: var(--rel-md); }
   .filters { flex-wrap: wrap; }
   .filters button { min-height: 48px; padding: 0 14px; }
-  .list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .list a { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); text-decoration: none; box-shadow: var(--lk-lift); }
+  .list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--lk-hair); }
+  .list li { border-bottom: 1px solid var(--lk-hair); }
+  .list a { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 14px 0; color: var(--t-text); text-decoration: none; }
   .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
   b { font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  .list a b { font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
   time { margin-left: auto; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .last { color: var(--t-muted); font-size: calc(14.5px * var(--lk-a)); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .unread .last { color: var(--t-text); font-weight: 700; }
   .tag { padding: 2px 8px; border-radius: 3px; background: var(--t-wash); color: var(--t-ink); font-size: calc(12.5px * var(--lk-a)); font-weight: 700; }
-  .panel { display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
-  .panel h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
+  section.panel { border-top: 1px solid var(--lk-hair); }
+  .panel h2 { margin: 0; font: 500 calc(32px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .panel p, .links, .small { margin: 0; }
   .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); line-height: 1.5; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

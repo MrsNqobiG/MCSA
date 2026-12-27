@@ -1,5 +1,6 @@
 <!-- BM-06 Downloads for offline (first drafted by Gemini, batch 12; recovered 22 Dec 2026, G36). Lists only what the phone has
-     really kept (src/lib/saved-pictures.ts), with measured sizes. Courses and talks cannot be downloaded yet. -->
+     really kept (src/lib/saved-pictures.ts), with measured sizes. Courses and talks cannot be downloaded yet.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -27,7 +28,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="downloads" data-screen-code="BM-06" data-state={items === undefined ? 'loading' : items === null ? 'unavailable' : 'ok'}>
+  <main class="downloads lk-open" data-screen-code="BM-06" data-state={items === undefined ? 'loading' : items === null ? 'unavailable' : 'ok'}>
     <h1>Downloads for offline</h1>
     <p class="lede">Pictures are kept on this phone after the first download, so you don't pay for them twice.</p>
     {#if items === undefined}<p role="status">Reading this phone…</p>
@@ -54,7 +55,7 @@
 <style>
   .downloads { display: flex; flex-direction: column; gap: var(--rel-md); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .panel p { margin: 0; }
   .panel .lk-btn { min-height: 48px; }
   .said { min-height: 1.4em; margin: 0; font-weight: 700; }

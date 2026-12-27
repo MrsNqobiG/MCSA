@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- ON-01 Install prompt, X-32 merged here (Gemini batch 03, reviewed 19 Dec 2026). Uses the browser's own install
      prompt when it offers one, the iPhone steps on iPhone, and plain manual words otherwise. F29: "Not now" is kept on the phone (a date only); never
      blocks the landing or /help. ?state=installed, ?platform=ios and ?offline=1 show those states for checking. -->
@@ -83,7 +84,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="install" data-screen-code="ON-01" data-install-state={surface}>
+  <main class="install lk-open" data-screen-code="ON-01" data-install-state={surface}>
     <h1>{copy.title}</h1>
 
     {#if surface === 'installed'}
@@ -142,7 +143,7 @@
 
 <style>
   .install { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .tile { flex-direction: row; align-items: center; gap: 14px; }
   .app-tile { width: 56px; height: 56px; flex: none; border-radius: var(--lk-radius-btn); overflow: hidden; }
@@ -150,4 +151,5 @@
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
 </style>

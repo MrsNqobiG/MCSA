@@ -1,7 +1,8 @@
 <!-- BM-10 · Plan done [P] (Screens List §3; Δ005, Δ123). Reviewed and rebuilt from Gemini batch 13, 19 Dec 2026.
      "You did it." with the Plan (read from his encrypted goals by ?plan=<id>) → Man Power line → "Next step?" → N92.
      Removed on review: the Plan title taken from the address bar, the "+10 Man Power" promise (Man Power is not connected)
-     and links to a milestone card (N101) that does not exist. Sharing a win (MJ-17) is said as not built here. -->
+     and links to a milestone card (N101) that does not exist. Sharing a win (MJ-17) is said as not built here.
+     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -28,7 +29,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="plan-done" data-screen-code="BM-10">
+<main class="plan-done lk-open" data-screen-code="BM-10">
   <section class="panel" aria-live="polite">
     <h1>You did it.</h1>
     {#if view === 'loading'}
@@ -51,8 +52,8 @@
 <style>
   .plan-done { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { margin: 0; }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .ptitle { margin: 0; font-weight: 700; font-size: calc(18px * var(--lk-a)); overflow-wrap: anywhere; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .ptitle { margin: 0; font: 500 calc(34px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

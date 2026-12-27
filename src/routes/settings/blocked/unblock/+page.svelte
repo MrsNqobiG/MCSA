@@ -1,3 +1,4 @@
+<!-- G117 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MS-14 Unblock confirm (layout and wording first drafted by Gemini, batch 08; recovered 21 Dec 2026, G28). The page IS the
      confirmation (Δ104), so there is no second dialog. It says "unblocked" only when the server did it. Old conversations
      come back for both men (operator, 22 Dec 2026), which replaces the 612 list's "don't reopen". -->
@@ -45,7 +46,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="unblock" data-screen-code="MS-14" data-state={view}>
+  <main class="unblock lk-open" data-screen-code="MS-14" data-state={view}>
     <h1 id="unblock-h" tabindex="-1">{view === 'ready' ? `Unblock ${handle}?` : view === 'done' ? `${handle} is unblocked` : view === 'waits' ? `Unblocking ${handle} is waiting` : 'Unblock'}</h1>
 
     <div role="status" aria-live="polite">
@@ -77,7 +78,7 @@
 <style>
   .unblock { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { overflow-wrap: anywhere; }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; line-height: 1.5; }
   .panel .lk-btn { overflow-wrap: anywhere; }
   .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }

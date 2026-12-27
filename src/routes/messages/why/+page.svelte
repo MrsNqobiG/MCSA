@@ -1,5 +1,6 @@
 <!-- MS-24 "Why am I seeing this?". F5 (22 Dec 2026): real. ?n=<notification id>; the reason is stored with the line and always
-     starts from something he did or chose, never a guess about him (Δ031). An older line without one says so. -->
+     starts from something he did or chose, never a guess about him (Δ031). An older line without one says so.
+     G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -20,7 +21,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="why-page" data-screen-code="MS-24" data-state={got?.state ?? 'loading'} data-source={info?.source}>
+  <main class="why-page lk-open" data-screen-code="MS-24" data-state={got?.state ?? 'loading'} data-source={info?.source}>
     <h1>{copy.title}</h1>
     {#if got?.state === 'ok' && info}
       <section class="panel">
@@ -38,8 +39,8 @@
 
 <style>
   .why-page { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; display: flex; flex-direction: column; gap: 10px; }
   .line { margin: 0; font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .explain { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; }
+  .explain { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
 </style>

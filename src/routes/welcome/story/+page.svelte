@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): each step is one slide, so it keeps its card -->
 <!-- ON-28 Welcome story, skippable (Gemini batch 03, reviewed 19 Dec 2026). Four short panels; Skip is always visible
      and goes to A2, the consent screen (/?screen=popia). Nothing stored. Read-aloud uses the phone's own voice. -->
 <script lang="ts">
@@ -46,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="story" data-screen-code="ON-28" data-panel-index={index}>
+  <main class="story lk-open" data-screen-code="ON-28" data-panel-index={index}>
     <div class="top-bar">
       <p class="lk-label">Step {index + 1} of {panels.length}</p>
       <a class="skip" href="/?screen=popia" data-sveltekit-reload data-action="on28.skip">{copy.skipLabel}</a>
@@ -121,4 +122,5 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row button { flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .card h1 { overflow-wrap: anywhere; }
 </style>

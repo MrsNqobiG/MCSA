@@ -1,3 +1,4 @@
+<!-- G119 (docs/design/fire-2026-12-25; operator, 26 Dec: "Please use your discernment ... what to keep a card on"): his one moment keeps its card -->
 <!-- N99 The walk-out. F22 (22 Dec 2026): right after he joins and has met his avatar, once. A quiet celebration: no sound plays, so there is no mute
      control to pretend with. The name and face are the signed-in man's own, from the server; a name in the address is never read. Skip is
      always there. Arriving from Help (?from=help) shows no fanfare, only the way back to the numbers. Nothing stored. -->
@@ -33,7 +34,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'} data-state={view}>
+  <main class="walkout lk-open" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'} data-state={view}>
     <div class="top-bar">
       <a class="skip" href="/?screen=home" data-sveltekit-reload data-action="n99.skip">{copy.skipLabel}</a>
     </div>

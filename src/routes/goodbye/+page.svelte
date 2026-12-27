@@ -1,3 +1,4 @@
+<!-- G121 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N104 Goodbye (made real in F34, 22 Dec 2026). He comes here from the deletion. His one-time ticket and his own counts come in
      a ten-minute cookie that scripts can't read, and the server takes it out as soon as this page opens. -->
 <script lang="ts">
@@ -30,7 +31,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="goodbye-page" data-screen-code="N104" data-state={ticket ? 'left' : 'plain'}>
+  <main class="goodbye-page lk-open" data-screen-code="N104" data-state={ticket ? 'left' : 'plain'}>
     <h1>Goodbye</h1>
 
     <section class="panel">
@@ -73,11 +74,11 @@
 
 <style>
   .goodbye-page { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel h2 { margin: 0; }
   ul { margin: 0; padding-left: 20px; }
   ul:focus, [role='status']:focus { outline: none; }
-  .lead-voice { font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
+  .lead-voice { font: 500 calc(36px * var(--lk-a)) / 1.08 var(--lk-display); color: var(--t-text); }
   .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

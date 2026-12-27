@@ -94,3 +94,23 @@ test('F280: what a man writes before he has signed in on this phone becomes his 
   await page.goto('/better-man/plans/new'); await fillPlan(page); await PAGES[0].save(page); await page.waitForURL(/\/better-man\/plans\/\d+/);
   await signIn(page, a); await page.goto('/goals'); await expect(main(page)).toContainText(WORDS);
 });
+
+/** a link the app's own router takes, so the page never loads again */
+const go = async (p: Page, href: string) => { await p.evaluate((h) => { document.getElementById('go-there')?.remove(); const l = document.createElement('a'); l.href = h; l.id = 'go-there'; l.textContent = 'Go'; document.body.prepend(l); }, href); await p.locator('#go-there').click(); };
+/** Home with no answer yet from MCSA or from the queue: it can't tell who is there. It came from his journal, so the code that hears a log-out is here */
+async function homeInTheDark(other: Page) {
+  await other.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...x: Parameters<typeof real>) { return x[0] === 'mcsa-queue' ? (new EventTarget() as IDBOpenDBRequest) : real.apply(this, x); }; });
+  await other.route('**/api/me', () => { /* no answer yet */ }); await other.goto('/journal'); await running(other); await expect(main(other)).toContainText('Nothing written yet');
+  await other.evaluate(() => { (window as unknown as { same: boolean }).same = true; }); await go(other, '/?screen=home'); await other.waitForURL(/screen=home/); await other.waitForTimeout(500);
+}
+test('F285: Home hears the log-out before it knows who is there; he goes on from it to a new Plan without a reload: nothing is kept', async ({ page, context }) => {
+  await signIn(page, a); await page.goto('/works-offline.html'); const other = await context.newPage(); await homeInTheDark(other);
+  await logOut(page); await other.waitForTimeout(500); expect(await other.evaluate(() => (window as unknown as { same?: boolean }).same), 'it stayed on Home').toBe(true);
+  await go(other, '/better-man/plans/new'); await other.waitForURL('**/better-man/plans/new'); await fillPlan(other); await comeBack(other, '/better-man/plans/new', PAGES[0].save); await nothingForTheNext(page, context);
+});
+test('F285: the same, but another man signs in before he saves: he is not given it', async ({ page, context }) => {
+  await signIn(page, a); await page.goto('/works-offline.html'); const other = await context.newPage(); await homeInTheDark(other);
+  await logOut(page); await other.waitForTimeout(500); await go(other, '/better-man/plans/new'); await other.waitForURL('**/better-man/plans/new'); await fillPlan(other);
+  await signIn(page, b); await comeBack(other, '/better-man/plans/new', PAGES[0].save);
+  await page.goto('/goals'); await expect(main(page)).toBeVisible(); await page.waitForTimeout(500); await expect(page.locator('body')).not.toContainText(WORDS);
+});

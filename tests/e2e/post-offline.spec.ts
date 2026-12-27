@@ -315,7 +315,9 @@ test('G81: posted with no signal while a slow phone is still finding out whose i
   await slowNaming(page, 6000);
   await homeStillNaming(page); await expect(home(page)).toBeVisible();
   await page.route('**/api/**', (r) => r.abort());
-  await write(page, words); await share(page);
+  await write(page, words);
+  // on the phone at once, while it is still working out whose it is; the message has its 5 seconds from his tap all the same
+  await Promise.all([share(page), expect.poll(async () => (await phoneHas(page)).some((r) => r.kind === 'post' && r.who === me) && await naming(page) > 0).toBe(true)]);
   await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet.');
   expect(await naming(page), 'the phone was still finding out whose it is when it kept the post').toBeGreaterThan(0);
   await expect.poll(() => naming(page), { timeout: 30_000 }).toBe(0);
@@ -324,4 +326,18 @@ test('G81: posted with no signal while a slow phone is still finding out whose i
   await page.unroute('**/api/**');
   await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect.poll(async () => (await landed(words)).length, { timeout: 15_000 }).toBe(1);
+});
+
+test('F299: no signal, and a slow phone is still working out whose it is: once his post is kept he is told so, not "Sending…"; it stands there once, and he can take it back', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const words = 'kept ' + name(''); await signup(page, name('pk_'));
+  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle), w = window as unknown as { hashes: number }; w.hashes = 0; crypto.subtle.digest = async (...a: Parameters<typeof real>) => { w.hashes++; try { await new Promise((ok) => setTimeout(ok, 12_000)); return await real(...a); } finally { w.hashes--; } }; });
+  const hashes = () => page.evaluate(() => (window as unknown as { hashes: number }).hashes), named = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/me' && r.ok());
+  await page.goto('/?screen=home'); await named; await expect(home(page)).toBeVisible();
+  await page.route('**/api/**', (r) => r.abort()); await write(page, words); await share(page);
+  const post = home(page).locator('.post', { hasText: words }); await expect(post).toContainText('MCSA has not answered yet.'); await expect(post).not.toContainText('Sending…');
+  expect(await hashes(), 'said while the phone was still working it out').toBeGreaterThan(0);
+  await expect.poll(hashes, { timeout: 30_000 }).toBe(0); await page.waitForTimeout(500);
+  await expect(post).toHaveCount(1); await expect(post).toContainText('MCSA has not answered yet.'); expect(await landed(words)).toEqual([]);
+  await post.getByRole('button', { name: /take it back/i }).click(); await expect(post).toHaveCount(0);
 });

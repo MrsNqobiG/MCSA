@@ -23,6 +23,7 @@ export const actions: Actions = {
     if (!locals.session) throw error(401, 'Sign in first.');
     const f = Object.fromEntries(await request.formData()), kept = String(f.words ?? '').replace(/\r\n/g, '\n').slice(0, LOOK_MOST), p = Ask.safeParse({ id: f.id, words: kept });
     if (!p.success) return fail(400, { kept, message: 'Write what you want them to know first. Nothing was sent.' });
+    if (await limited(`role-look:${locals.session.accountId}`, 10, 60 * 60 * 1000)) return fail(429, { kept, message: 'Too many tries. Your words are still here. Try again in an hour.' });
     let ok; try { ok = await askLook(locals.session.accountId, p.data.id, p.data.words); } catch { return fail(503, { kept, message: 'MCSA could not send that. Your words are still here. Try again.' }); }
     if (!ok) return fail(409, { kept, message: 'You have asked for this already, or it is not needed any more. Nothing was sent.' });
     throw redirect(303, '/staff/ended?sent');

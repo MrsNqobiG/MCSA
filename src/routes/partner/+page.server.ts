@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { limited } from '$lib/server/ratelimit';
 import type { Actions, PageServerLoad } from './$types';
 import { complete, DAYS, FEWEST, opened, send, takeBack } from '$lib/server/partners';
 import { MOST, newLesson, partnerLessons } from '$lib/server/pro-lessons';
@@ -20,6 +21,7 @@ const Send = z.object({ version: z.coerce.number().int() }), Start = z.object({ 
 export const actions: Actions = {
   send: async ({ locals, request }) => {
     const id = signedIn(locals, '/partner'), p = Send.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); let r;
+    if (await limited(`partner:${id}`, 60, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved. Try again in an hour.' });
     try { r = await send(id, p.data.version); } catch { return fail(503, { message: DOWN }); } if (!r.ok) return fail(409, { message: NO[r.reason] }); throw redirect(303, '/partner?did=sent');
   },
   back: async ({ locals }) => {
@@ -27,6 +29,7 @@ export const actions: Actions = {
   },
   lesson: async ({ locals, request }) => {
     const accountId = signedIn(locals, '/partner'), { title } = Start.parse(Object.fromEntries(await request.formData())); let r;
+    if (await limited(`partner:${accountId}`, 60, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved. Try again in an hour.', title });
     try { r = await newLesson({ accountId, role: 'partner' }, title); } catch { return fail(503, { message: DOWN, title }); } if (!r.ok) return fail(400, { message: LESSON_NO[r.reason], title }); throw redirect(303, `/partner/lessons/${r.id}`);
   }
 };

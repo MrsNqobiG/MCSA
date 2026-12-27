@@ -3,7 +3,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { enhance } from '$lib/enhance';
-  import type { SubmitFunction } from '@sveltejs/kit';
+  import type { SubmitFunction } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { WHEN } from '$lib/sa-time';

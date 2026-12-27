@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { limited } from '$lib/server/ratelimit';
 import type { Actions, PageServerLoad } from './$types';
 import { CONSENT, myHandovers, passOn, stopPassing, WORDING } from '$lib/server/handover-note';
 
@@ -18,6 +19,7 @@ const OUT = 'You are signed out. Sign in, then try again. Nothing was changed.',
 export const actions: Actions = {
   pass: async ({ locals, request }) => {
     if (!locals.session) return fail(401, { message: OUT }); const p = Form.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: WHY.none });
+    if (await limited(`handover-pass:${locals.session.accountId}`, 20, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was passed on. Try again in an hour.' });
     let r; try { r = await passOn(locals.session.accountId, p.data.id, p.data.wording); } catch { return fail(503, { message: UNSURE }); } if (!r.ok) return fail(409, { message: WHY[r.reason] }); throw redirect(303, '/bookings/handover?done=passed');
   },
   stop: async ({ locals, request }) => {

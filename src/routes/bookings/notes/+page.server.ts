@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { limited } from '$lib/server/ratelimit';
 import type { Actions, PageServerLoad } from './$types';
 import cfg from '../../../../config/session-notes.v0.json';
 import { askForNotes, MOST, myNotes, notesYes, sayWrong, setNotesYes } from '$lib/server/session-notes';
@@ -22,10 +23,12 @@ export const actions: Actions = {
   },
   ask: async ({ locals, request }) => {
     if (!locals.session) return fail(401, { message: OUT }); const ref = Ref.safeParse((await request.formData()).get('ref')); if (!ref.success) return fail(400, { message: WHY.none });
+    if (await limited(`note-ask:${locals.session.accountId}`, 20, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in an hour.' });
     let r; try { r = await askForNotes(locals.session.accountId, ref.data); } catch { return fail(503, { message: UNSURE }); } if (!r.ok) return fail(409, { message: WHY[r.reason] }); throw redirect(303, '/bookings/notes?done=asked');
   },
   wrong: async ({ locals, request }) => {
     const f = await request.formData(), words = String(f.get('words') ?? ''), ref = Ref.safeParse(f.get('ref')); if (!locals.session) return fail(401, { message: OUT }); if (!ref.success) return fail(400, { message: WHY.none });
+    if (await limited(`note-wrong:${locals.session.accountId}`, 20, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent, and your words are still here. Try again in an hour.', ref: ref.data, words });
     let r; try { r = await sayWrong(locals.session.accountId, ref.data, words); } catch { return fail(503, { message: UNSURE, ref: ref.data, words }); } if (!r.ok) return fail(400, { message: WHY[r.reason], ref: ref.data, words }); throw redirect(303, '/bookings/notes?done=wrong');
   }
 };

@@ -2,7 +2,6 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled } from './targets';
 import pg from 'pg';
-import { settled } from './targets';
 
 /** F23 (N14, PF-01, A15, N100, N101): what a man picks to show is what another man gets, and a milestone reaches his crew only when he sends it. */
 const send = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {

@@ -19,6 +19,7 @@ const Form = z.object({ wording: z.string().max(64) });
 export const actions: Actions = {
   sign: async ({ locals, request }) => {
     const me = requireApplicant(locals), p = Form.safeParse(Object.fromEntries(await request.formData()));
+    if (await limited(`expert-sign:${me.accountId}`, 20, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries. Wait a while and try again. Nothing was signed.' });
     let ok; try { ok = p.success && (await signAgreement(me.accountId, p.data.wording)); } catch { return fail(503, { message: 'MCSA could not write that down. Nothing was signed. Try again.' }); }
     if (!ok) return fail(409, { message: 'These words changed while your page was open. Read them again. Nothing was signed.' });
     throw redirect(303, '/expert/agreement');

@@ -7,6 +7,7 @@
  *   2. explicit `any` in src (": any", "as any", "<any>", "any[]") — rule 1;
  *   3. request handlers that read a body without a zod schema (src/routes: a POST/PUT/PATCH/DELETE in +server.ts, or a
  *      form action in +page.server.ts, that reads request.json/formData/text and never calls .safeParse/.parse) — rule 3.
+ * And one count that must be nought, whatever the totals say (L885): a name, file or export that isn't there.
  * Rule 2 ("every state handled") has no honest static count; svelte-check's exhaustiveness errors are part of count 1.
  * When a count drops, the audit says so: lower the baseline in the same loop so the gain is locked in.
  * Static and mechanical: it counts what it greps for and what svelte-check reports — nothing more.
@@ -14,6 +15,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { unknownName } from './unknown-names.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const BASE = path.join(ROOT, 'config', 'type-baseline.json');
@@ -24,6 +26,8 @@ const counts = { svelteCheck: { src: 0, tests: 0, tools: 0, other: 0 }, explicit
 const sc = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'svelte-check', 'bin', 'svelte-check'), '--output', 'machine', '--tsconfig', './tsconfig.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const out = (sc.stdout || '') + (sc.stderr || '');
 if (!/COMPLETED/.test(out)) { console.log('FAIL type-ratchet — svelte-check did not complete\n' + out.slice(-800)); process.exit(1); }
+const missing = out.split('\n').filter(unknownName);
+if (missing.length) { console.log('FAIL type-ratchet — something is used that is not there:\n  ' + missing.map((l) => l.replace(/^\d+ ERROR /, '')).join('\n  ')); process.exit(1); }
 for (const line of out.split('\n')) {
   const m = line.match(/ ERROR "([^"]+)"/);
   if (!m) continue;

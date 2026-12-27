@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { enhance } from '$lib/enhance';
-  import type { SubmitFunction } from '@sveltejs/kit';
+  import type { SubmitFunction } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';

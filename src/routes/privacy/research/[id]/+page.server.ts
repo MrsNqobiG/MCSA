@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { limited } from '$lib/server/ratelimit';
 import type { Actions, PageServerLoad } from './$types';
 import { answerStudy, leaveStudy, studiesFor, type Mine, type No } from '$lib/server/studies';
 
@@ -15,6 +16,7 @@ const DOWN = 'MCSA could not save that. You are not in until this page says so. 
 export const actions: Actions = {
   answer: async ({ locals, params, request }) => {
     const me = signedIn(locals, params.id), p = Answer.safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.moved }); const { session, version, say } = p.data; let r;
+    if (say === 'yes' && (await limited(`study-yes:${me.accountId}`, 20, 60 * 60 * 1000))) return fail(429, { message: 'That was a lot at once. Nothing was saved. Try again in an hour.' }); // his no is never refused
     try { r = await answerStudy(me, params.id, session || null, say === 'yes', version); } catch { return fail(503, { message: DOWN }); }
     if (!r.ok) return fail(409, { message: NO[r.reason] ?? NO.moved }); throw redirect(303, `/privacy/research?did=${say}`);
   },

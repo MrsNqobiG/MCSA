@@ -13,8 +13,11 @@ const faults = () => {
     const r = b.getBoundingClientRect(), s = getComputedStyle(b);
     if (!r.width || s.visibility === 'hidden' || r.width <= 2) continue;
     const words = (b.textContent ?? '').trim().slice(0, 40);
-    if (Math.round(r.width) < 48 || Math.round(r.height) < 48) out.push(`${words}: ${Math.round(r.width)} by ${Math.round(r.height)}`);
+    // a switch is drawn smaller than it can be pressed: what counts is where a finger on it lands
+    let high = r.height; if (b.getAttribute('role') === 'switch' && high < 48) { b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(), x = q.left + q.width / 2, m = q.top + q.height / 2; if ([m - 23, m + 23].every((y) => b.contains(document.elementFromPoint(x, y)))) high = 48; }
+    if (Math.round(r.width) < 48 || Math.round(high) < 48) out.push(`${words}: ${Math.round(r.width)} by ${Math.round(r.height)}`);
     if (b.tagName !== 'SELECT' && b.scrollWidth > b.clientWidth + 1 && s.overflowX !== 'auto') out.push(`${words}: cut off`);
+    if (r.right > wide + 1 || r.left < -1 || [...b.querySelectorAll('span')].some((c) => c.getBoundingClientRect().right > wide + 1)) out.push(`${words}: off the edge`);
   }
   return out;
 };

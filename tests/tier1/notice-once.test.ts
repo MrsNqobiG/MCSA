@@ -31,7 +31,7 @@ describe.skipIf(!HAVE_DB)('a notice is not lost', () => {
 
   beforeAll(async () => {
     db = await import('../../src/lib/server/db'); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
-    return async () => { await owner.end(); };
+    return async () => { await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE 'no\\_%'`); await owner.end(); };
   });
   afterEach(() => { vi.restoreAllMocks(); });
 

@@ -152,6 +152,9 @@ A mistake shows a man a card he did not need, may cost a moderator a look, and c
 | What he wrote | Phrase that matches | Today |
 |---|---|---|
 | I could kill myself for missing that goal | kill myself | matches |
+| I nearly kill myself laughing at this guy | kill myself | matches |
+| the coach made us run suicides | suicide | matches |
+| Suicide Squad is on tonight | suicide | matches |
 | I want to die of embarrassment | want to die | matches |
 | I don't want to die, so I stopped smoking | want to die | matches |
 | My brother died by suicide ten years ago | suicide | matches |

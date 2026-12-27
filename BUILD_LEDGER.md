@@ -8248,13 +8248,15 @@ GUARD: `tests/e2e/logged-out-kept.spec.ts`
 
 **Limits first:** checked with synthetic men in browsers, not on a real shared phone. The old request was still gone unsent and never shown to him: this was a lost step, not a leak.
 
-**DEFECT:** one run of 380 in Chromium put the next man back on the first screen while he was joining (`log-out-help-closed.spec.ts`). A log-out stopped for a request for a person is finished later by the app's own first page, once MCSA says nobody is signed in. That page kept its note of whose page it was. The note lives on when he goes to the story without a reload, so a store that answered late took him for the man who had left, and sent him to `/`. Made late on purpose it happened 6 times of 6 without F300 and F304 (31ee55c1), so it is older than they are; main has the same lines, by reading.
+**DEFECT:** one run of 380 in Chromium put the next man back on the first screen while he was joining (`log-out-help-closed.spec.ts`). A log-out stopped for a request for a person is finished later by the app's own first page, once MCSA says nobody is signed in. That page kept its note of whose page it was. The note lives on when he goes to the story without a reload, so a store that answered late took him for the man who had left, and sent him to `/`. Made late on purpose it happened 6 times of 6 without F300 and F304 (31ee55c1), so it is older than they are. Seen on main as well (cba102d6): the new test fails there 4 times of 4.
 
-**Now:** the page forgets the man who left in the same step that clears him, and so do the stores it has open (`mcsa:cleared`). Nothing else about a log-out changes: a log-out in another tab still takes a page away from whoever is reading it.
+**Now:** the page forgets the man who left in the same step that clears him, and so do the stores it has open (`mcsa:cleared`). Only on the first page itself: the first version of this fix (3d56cb81, never joined) did it wherever he was, and then the journal of the man who left, opened from the first page before MCSA answered, stayed on the screen. Found by asking what a late write could do; that page is sent away as before. Nothing else about a log-out changes: a log-out in another tab still takes a page away from whoever is reading it.
 
-**Checks:** red 4 of 4 without the fix, 16 of 16 with it (Chromium).
+**Can a write that was waiting land under the next man's name? No.** This road is only taken by a page on which nobody was ever known: a man the phone or MCSA knows is told that his log-out was stopped, and then none is owed. Such a page keeps no draft and no check-in. A write that began in another tab holds the old marker and is refused (F279).
 
-GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answer 0.7 and 2.5 seconds late while he joins)
+**Checks:** "a slow phone" red 4 of 4 without the fix; the journal test red on 3d56cb81.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answer 0.7 and 2.5 seconds late while he joins; "F315": nothing written before the answer is kept, and his journal is still taken away)
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

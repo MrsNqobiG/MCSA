@@ -13,7 +13,18 @@ Below is what the supervisor knew when the pause went out. The builders' own sto
 - **Screens:** `gemini/look-base` `b888114b`. Your profile and Learn left Home's first visit; the full build must keep that version. Size numbers and S1 to S4 commits still owed.
 - **Full build:** `build/pro-screens` `8472fc9c` (topics N49, real name and council number F346, my pay N51; none read yet). Owes F299, the late "Saved on this phone" line. Merges main once, after the look changes land.
 - **Look polish (fork):** `look/polish-majita` `6d616a81` (titles, A6, crew page; read). Next: huddle, goal, awards; a two-line button at 200%; a softer top edge on the crew page in the light theme.
-- **Crisis builder and the older Crisis session:** see the section below; nothing new heard since.
+- **Crisis builder:** nothing new heard; see the section below. **Older Crisis session:** its own note is `status/crisis-security.md` (key branch gate 4 BLOCK, fixes committed; stuck-request alerts built as L951, not gated). Its branches are local only.
+
+### Stop notes (12:40 UTC; these win over the lines above). Confirmed paused: 5 of 9
+Results are the builders' own; the supervisor has read none of this new code.
+- **Helper 1, paused.** `helper/f279-note` 85e14595 (written, NOT run), `helper/two-tab-log-out` 48883a47 (written, NOT run), `helper/notes-off-phones` e3b0729a (finished; offline, first-visit, search and speed tests still to run), `helper/wip-log-out-probes` 477f86a4 (never merge). **First:** `next-man-while-clearing.spec.ts` on main in three browsers, and report it before anything else. Then f279-note.
+- **Helper 2, paused.** `helper/reports-leave-distress` b7b4732d, done; Home 136,955 bytes. `helper/moderator-area` 71157cc4, WIP: L978 (warnings, held posts, bursts and bans leave the review queue's posts alone), MD-24 phone alerts, N55 (its browser test is red). Needs migrations 0231 to 0233. It copied three commits instead of a real merge, which clashed in 21 files. **First:** the N55 browser test, then the full set.
+- **Full build, paused.** `build/pro-screens` 65247822, WIP. **12 browser tests failed on dfc61566, cause unknown, 7 of them about what stays on the phone after a log-out in another tab: join it into nothing until settled.** Session notes (F352, migration 0174) half built. F299 IS DONE: `build/one-hash` 6aebfbde, 0.06 kB, needs `build/draft-on-close` d9a8cb66 beside it; for batch 2. **First:** those 12 tests alone, on dfc61566 and on main. Note: PR 83, comment 8120474224.
+- **Look polish (fork), paused.** 283ef6f7, all done and pushed. **First:** /crews; 0.07 kB left on Home on that branch.
+- **Generator, paused.** All pushed; a local test join can be remade.
+- **Screens, not confirmed.** S1 e4db82a1, S2 725cf004, S3 84cc13d7, S4 1bbb806b (same files as b888114b) and the cut 85c95351 were on its machine only at 12:35. Joined with batches 1 and 2: 138.93 of 140 kB. **For the operator before S1 to S4 go in:** two audits get an exception (token-diff: the app's own dark colours; two-queues: dragging on the check-in and Home's fire), consent buttons wait until they work, Heavy opens help, and what stays on the phone after a deletion. Note: PR 74, comment 8120226077.
+- **CI builder and the Crisis builder, not confirmed.**
+- **Old reminders:** nine of them, set by the Crisis and CI builders for PRs 1, 3, 4, 41, 63 (all merged) and "Carry on building", still fire daily and fail. Deleting them waits for the operator.
 
 ## 0000000000000000. Update, 27 Dec 2026, 11:50 UTC, merge rule changed 12:15 UTC (wins over the sections below where they differ)
 **Main is `cba102d6`** (PR 140 merged with the operator's yes). **Batches 1 to 4 and S1 to S4 now have the operator's yes, each only once green and read by the supervisor** (exact limits in status/operator-answers.md). Every other merge stays on hold. "Read" means the supervisor read the code; results are the builders' own. No real phone was used.

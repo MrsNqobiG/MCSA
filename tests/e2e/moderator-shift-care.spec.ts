@@ -16,9 +16,9 @@ test('N58: he takes ten, a colleague has the queue, he comes back, says how he w
   test.setTimeout(90_000); const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), h = 'mc_' + randomBytes(4).toString('hex'); await db.connect();
   try {
     await page.goto('/staff/shift'); if (await page.getByRole('button', { name: 'Start shift' }).isVisible()) await page.getByRole('button', { name: 'Start shift' }).click();
-    await expect(page.getByRole('heading', { name: 'How it is for you' })).toBeVisible(); await clean(page);
+    await expect(page.getByText('You are on since')).toBeVisible(); await expect(page.getByRole('heading', { name: 'How it is for you' })).toBeVisible(); await clean(page);
     await db.query(`WITH a AS (INSERT INTO operational.accounts (handle, role, pass_hash, mfa_totp_enc) VALUES ($1, 'moderator', 'x', 'x') RETURNING id) INSERT INTO operational.staff_shifts (account_id) SELECT id FROM a`, [h]);
-    await page.getByRole('link', { name: 'A break, how you are, and support' }).click(); await clean(page);
+    await page.getByRole('link', { name: 'A break, how you are, and support' }).click(); await expect(page).toHaveURL(/\/staff\/shift\/care$/); await clean(page);
     await page.getByRole('button', { name: 'Take ten' }).click(); await expect(page.getByRole('heading', { name: 'You are on a break' })).toBeVisible(); await clean(page);
     await page.goto('/review?why=synthetic'); await expect(page.locator('main')).toContainText('Take ten. The queue holds.'); await expect(page.locator('article')).toHaveCount(0);
     await page.getByRole('link', { name: "I'm back" }).click(); await page.getByRole('button', { name: "I'm back" }).click(); await expect(page.getByRole('heading', { name: 'How it is for you' })).toBeVisible();

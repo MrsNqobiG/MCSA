@@ -55,7 +55,7 @@
 
     <h2>Support, if you want it</h2>
     {#if c.support}<p><b>That can stay with a man. You don't have to carry it alone.</b></p>{/if}
-    <a class="back" href="/help">The help page. It is for you too</a>
+    <a class="back" href="/help" data-sveltekit-reload>The help page. It is for you too</a>
     <a class="back" href="/moderate/huddle">Talk to the other moderators</a>
     <p>A support line outside MCSA, only for people who serve, is not set up yet. Time with a supervisor is not set up for moderators yet either.</p>
   {/if}

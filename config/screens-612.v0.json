@@ -1904,7 +1904,7 @@
     "MD-13": {
       "status": "works",
       "evidence": "/moderate/unchecked — tests/tier1/unchecked-words.test.ts, tests/e2e/moderator-shift-care.spec.ts",
-      "note": "L975: words on a rally written while no moderator was on shift, keep or remove with a rule, a notice and a second look; words the review queue has are left alone. The app shows a man's words at once, marked In review, so there is no wait before they open: that wait is still for the operator"
+      "note": "L975: words on a rally written while no moderator was on shift, keep or remove with a rule, a notice and a second look; words the review queue has are left alone. The app shows a man's words at once, marked In review, in every room, the sensitive ones too (operator, 27 Dec)"
     }
   }
 }

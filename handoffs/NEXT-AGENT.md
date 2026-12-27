@@ -2,6 +2,19 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 0000000000000. Update, 27 Dec 2026, 07:40 UTC (wins over the sections below where they differ)
+**Still no merges.** "Read" means the supervisor read the code; results are the builders' own. No real phone was used.
+- **PR 138 is now at `4b681bb8`** (operator: "Yes, put it on"; a fast-forward). Its 14 checks started 07:31 UTC. It is a draft; merging needs its own yes, asked only when all checks pass. Then the order is: PR 138 alone, batch 1, 2, 3, 4 and later, one yes each.
+- **`4b681bb8` results:** unit and Tier 1 3,268 passed; 27 audits; Chromium 1,490 and mobile Chrome 1,468, no failures; Firefox 1,465 passed, 2 failed; WebKit and mobile Safari 1,457 passed, 1 failed each. The failures: the demo rehearsal at a wrong address (9 of 9 at the right one) and one test that left Home too early (F298).
+- **Tell the operator with the merge question:** tests that changed (slow-log-out lock check polls up to 10 s, was one look at 1.5 s; dm F20 waits for the page's own restart; "stays open" waits for the marker); "Allow both leftovers" in Firefox to confirm directly; the limits that wait for batch 2 (handle trace, F283, F285, F295, F299: on a slow line block and report fail, with no signal the next man sees the last man's inbox; these are on main too).
+- **Batch 1: `gemini/batch-1` goes to `f0496a3d`** (adds L888, a test change; Firefox x5 100/100, WebKit and mobile Safari 40/40). Helper 1 runs it whole in Firefox, WebKit and mobile Safari; the CI builder in Chromium and mobile Chrome.
+- **Batch 2, the CI builder's local join, last told `1d7cfa82`:** now also `build/batch-2-next` `e03e0078` (read), `gemini/fast-gate` `1d3174f6` (L889, read), F298's test commit `d9a8cb66` only (the rest of `build/draft-on-close` is F296, later), and `gemini/kept-after-log-out` `d5faa8df` (F289, F290, F305; read). Never F290 without F305: it lost his live request. Early checks clean; full five-browser runs still to come on the final version.
+- **Batch 3 local `e5ab8523`**, early checks clean. **Batch 4:** `gemini/second-step-faults` `e7915c1f` (Tier 1 1,099 passed) never without F304 (`79be1bd0`, the tip commit only, once F305 is joined under it).
+- **Known gap, with the Crisis builder, not in batches 1 or 2:** a man who has just joined and opens the app again at Help at once, with no signal: his "I'm not safe" is not kept (about 1 in 20). The numbers show every time; with F290 he is told.
+- **Helper 1 looks for:** "Save my goal" in Firefox sometimes does nothing on an early press (3 of 50 on main too).
+- **Helper 2's line:** `helper/pro-deletion-ends-sessions` `934bbb83` (L963), then `helper/power-cut-no-signal` `5b9395f8` (L851). Both read.
+- **Screens:** told to base its local S1 trial on `4b681bb8`.
+
 ## 000000000000. Update, 27 Dec 2026, 01:30 UTC (adds to the section below)
 - **A waiting "I'm not safe" request could be deleted unsent** when his sign-in had just ended (409 taken as final). True, also on main by reading. Fix F300, Crisis builder, local on top of `gemini/second-step-faults` `55f92ffa` (F293, read, nothing blocking). Only one fix goes in: the older session's caf2a623 is dropped. First in batch 4, named separately. Limit: another man signing in first still loses the request; whether it should then reach the team without a name is for the clinical lead.
 - **"Held, and no answer yet"** is built (F301, local), light look only.

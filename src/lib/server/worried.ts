@@ -57,6 +57,9 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
   if (note.length > cfg.maxLetters) return { ok: false, reason: 'too_long' };
   const about = (await getPool('operational').query(
     `SELECT id FROM operational.accounts WHERE lower(handle) = $1 AND deletion_requested_at IS NULL`, [canonicalHandle(input.aboutHandle)])).rows[0]?.id as string | undefined;
+  const mayMore = `count(*) FILTER (WHERE at > now() - interval '24 hours')::int AS today`;
+  // F308: a day's worth sent is the same answer for a name that is not here, or this answer would say which names are
+  if (!about && input.from !== 'staff' && (await getPool('clinical').query(`SELECT ${mayMore} FROM clinical.worry_reports WHERE raised_by = $1 AND sent_as <> 'staff'`, [input.accountId])).rows[0].today >= cfg.perDay) return { ok: false, reason: 'limit' };
   if (!about) return { ok: false, reason: 'not_found' };
   if (about === input.accountId) return { ok: false, reason: 'yourself' };
   const onCall = (await roster()).filter((r) => r.id !== about); // never the man himself, if he is a professional
@@ -70,7 +73,7 @@ export async function raiseWorry(input: { accountId: string; aboutHandle: string
     // one at a time per man who sends, so several sent together can't each see room under the limit
     await cl.query(`SELECT pg_advisory_xact_lock(hashtext('worry:' || $1::text))`, [input.accountId]);
     const n = (await cl.query(
-      `SELECT count(*) FILTER (WHERE client_ref = $2)::int AS same, count(*) FILTER (WHERE at > now() - interval '24 hours')::int AS today
+      `SELECT count(*) FILTER (WHERE client_ref = $2)::int AS same, ${mayMore}
          FROM clinical.worry_reports WHERE raised_by = $1 AND sent_as <> 'staff'`, [input.accountId, ref])).rows[0] as { same: number; today: number };
     if (n.same || (input.from !== 'staff' && n.today >= cfg.perDay)) {
       await cl.query('ROLLBACK');

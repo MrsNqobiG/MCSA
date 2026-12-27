@@ -8169,6 +8169,29 @@ GUARD: `tests/tier1/held-waiting.test.ts`, `tests/e2e/held-waiting.spec.ts`
 On the way: the F76 test "pressed before the page has its code" failed 6 of 16 runs in WebKit, also without any change to the Claim button. Signing in opens the desk once, and WebKit then took its code from memory, past the test's hold. The test now opens the desk in a clean window with the same sign-in; every check is as it was, and it passed 16 of 16.
 GUARD: `tests/e2e/claim-repeat.spec.ts`
 
+### F308 — A man could try names without end on two pages, and learn who is in MCSA (27 Dec 2026)
+**Limits first:**
+- Found while answering L806 (`tests/unit/write-limits.test.ts`, not on this branch) for this branch's forms.
+- 20 wrong names in an hour, on each page. That slows it down; it does not make it impossible. The number is the build's.
+- **"I'm worried about him"** past that: a right and a wrong name get the same answer, "If that name is in MCSA, this is kept for the on-call team. We can't say when someone will look. If you think he is in danger now, call a number on this page.", and a right one is still taken (the supervisor's better way; at first the build refused both). He is then not told that he spelled a name wrong, nor whether anyone is on call. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+- He can send five of those in 24 hours, right or wrong. After that he is refused until the next day, with the numbers on the page, as with the day's limit he already had. On the clinician's list.
+- What could still tell him: a right name takes a little longer, it is in the file of his own data, and it counts towards the day's limit. Because of the five a day, that tells him less than the 20 an hour he is told openly.
+- **The Net's invite** is refused past the 20; nothing is lost there.
+- The Net and the grootman's message are switched off, so there it is not open to anybody yet.
+
+**DEFECT:** "I'm worried about him" and "Ask him to your Net" say when a name is not in MCSA, and only names that are in it counted towards the daily limit.
+**FIX:** a name that is not there counts; one that is there, and an error, do not. The day's limit on worries is now the same answer for a right and a wrong name; before, it came only for a right one. A help request is not touched by any of this, nor is a professional closing or handing back one. The grootman's message now counts with the other messages he sends (60 in an hour).
+**The other forms on this branch need no limit of their own.** For the list in L806's test:
+- `care/question answer`: one question a professional asked, answered once; his way to a person.
+- `grootman/handoff/after default`: `contact.ts sendNote` stops at the notes that still wait for an answer.
+- `net answer`: answers one invitation, once.
+- `net/call call`: `net.ts callNet` counts, per day; the numbers stay on the page.
+- `net/call helped`: his answer about one call, once.
+- `net/call/[id] back`: he can always step back; the second time changes nothing.
+- `net/leave default`: he can always leave, or take a man out.
+- Staff pages (a named person, a second sign-in step): `admin/numbers/check`, `admin/unreachable`, `expert/follow-ups`, `expert/practice`, `expert/ticket/[id]`, `expert/ticket/[id]/end`, `expert/worries`, `expert/worries/[id]`. Closing and handing back a request are never limited.
+GUARD: `tests/tier1/worried-pages.test.ts`, `tests/tier1/net.test.ts`, `tests/tier1/grootman-handoff.test.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

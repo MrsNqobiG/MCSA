@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -19,6 +19,8 @@ describe.skipIf(!HAVE_DB)('a grootman hands over', () => {
   const pair = async () => { const g = await man(), m = await man(); return { g, m, pairing: (await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id, status) VALUES ($1, $2, 'active') RETURNING id`, [m, g])).rows[0].id as string }; };
   const between = async (g: string) => (await op.query('SELECT 1 FROM operational.dm_messages WHERE sender_id = $1', [g])).rowCount;
   beforeAll(async () => {
+    // the real limits, not the test-only x10 (as signin-step.test.ts)
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     [h, id] = await Promise.all([import('../../src/lib/server/grootman-handoff'), import('../../src/lib/server/identity')]);
     [op, au] = ['OPERATIONAL', 'AUDIT'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
   });
@@ -49,6 +51,14 @@ describe.skipIf(!HAVE_DB)('a grootman hands over', () => {
     await op.query('INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $2)', [g, m]);
     for (let i = 0; i < 2; i++) expect(await h.sendHandoff(g, pairing, ref)).toEqual({ ok: true });
     expect(await between(g)).toBe(1);
+  });
+  it('F308: it counts with the messages he sends (60 in an hour), and past that the next steps are still on the page', async () => {
+    const { g, m, pairing } = await pair(), page = await import('../../src/routes/grootman/handoff/+page.server');
+    await op.query('INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $2)', [g, m]);
+    const press = async (): Promise<any> => { const body = new FormData(); body.set('man', pairing); body.set('ref', randomUUID());
+      return (page.actions.default as any)({ locals: { session: { accountId: g, handle: 'x', role: 'member' } }, request: new Request('http://x', { method: 'POST', body }) }); };
+    const { limited } = await import('../../src/lib/server/ratelimit'); for (let i = 0; i < 59; i++) await limited(`dm-send:${g}`, 60, 60 * 60 * 1000);
+    expect(await press()).toEqual({ sent: true }); expect(await press()).toMatchObject({ status: 429, data: { message: "Not sent. You've sent as many messages as you can this hour. Use the next step." } }); expect(await between(g)).toBe(1);
   });
   it('messages not open between them: it says not sent, and nothing went', async () => {
     const { g, pairing } = await pair(); // a new account has not earned messages yet

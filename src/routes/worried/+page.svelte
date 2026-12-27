@@ -38,9 +38,9 @@
 
 <HelpLink />
 <main class="plain-page" data-plain="" data-screen-code={view.code}>
-  <h1 tabindex="-1">{view.title}</h1>
+  <h1 tabindex="-1">{form?.unsaid ? copy.unsaid.title : view.title}</h1>
   {#if form?.sent}
-    <p role="status">{form.onDuty ? copy.onDuty : copy.nobodyOnDuty}</p>
+    <p role="status">{form.unsaid ? copy.unsaid.line : form.onDuty ? copy.onDuty : copy.nobodyOnDuty}</p>
     <p>{copy.after}</p>
   {:else}
     <p>{view.lead}</p>

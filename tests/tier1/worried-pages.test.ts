@@ -51,6 +51,8 @@ describe.skipIf(!HAVE_DB)('the pages of "I\'m worried about him"', () => {
   const raised = async () => { const him = await man(), from = await man(); expect(await send(from, him.handle)).toMatchObject({ sent: true }); return { him, from, c: (await caseOf(him)).id as string }; };
 
   beforeAll(async () => {
+    // the real limits, not the test-only x10 (as signin-step.test.ts)
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     id = await import('../../src/lib/server/identity');
     w = await import('../../src/lib/server/worried');
     guard = await import('../../src/lib/server/decrypt-guard');
@@ -71,6 +73,32 @@ describe.skipIf(!HAVE_DB)('the pages of "I\'m worried about him"', () => {
   });
 
   describe('the man who sends (MJ-14, MS-16, MS-17, GM-23, GM-24)', () => {
+    it('F308: past 20 wrong names in an hour a right and a wrong name get one answer, and the right one is still taken', async () => {
+      const him = await man(), from = await man(), bad = () => 'nobody_' + randomBytes(5).toString('hex');
+      for (let i = 0; i < 19; i++) expect(await send(from, bad())).toMatchObject({ status: 400, message: copy.refused.not_found });
+      expect(await send(from, him.handle), 'a name that is here does not count').toMatchObject({ sent: true, onDuty: false });
+      expect(await send(from, from.handle)).toMatchObject({ status: 400, message: copy.refused.yourself });
+      expect(await send(from, bad())).toMatchObject({ status: 400 });
+      const real = await man(), ref = randomUUID(), wrong = await send(from, bad()), right = await send(from, real.handle, WORDS, ref);
+      expect(wrong).toEqual({ sent: true, unsaid: true }); expect(right, 'the same answer, to the letter').toEqual(wrong);
+      expect(await caseOf(real), 'and it is there for the team').toBeTruthy();
+      expect(await send(from, real.handle, WORDS, ref), 'a second press is the same answer, and the same worry').toEqual(wrong);
+      expect((await cl.query('SELECT 1 FROM clinical.worry_reports WHERE raised_by = $1', [from.id])).rowCount).toBe(2);
+      expect(await send(await man(), real.handle), 'another man is not touched').toMatchObject({ sent: true, onDuty: false });
+    });
+    it('F308: those tries end after a day\'s worth, whatever names they were; so nothing else he can see tells him much', async () => {
+      const from = await man(), bad = () => 'nobody_' + randomBytes(5).toString('hex');
+      for (let i = 0; i < 20; i++) await send(from, bad());
+      for (let i = 0; i < cfg.perDay; i++) expect(await send(from, bad())).toEqual({ sent: true, unsaid: true });
+      for (const h of [bad(), (await man()).handle]) expect(await send(from, h)).toMatchObject({ status: 429, message: copy.refused.limit, note: WORDS });
+      expect(copy.refused.limit).toMatch(/use a number on this page/);
+    });
+    it('F308: the day\'s limit is the same answer for a right and a wrong name', async () => {
+      const from = await man(), him = await man();
+      for (let i = 0; i < cfg.perDay; i++) expect(await send(from, him.handle, `${WORDS} ${i}`)).toMatchObject({ sent: true });
+      for (const h of ['nobody_' + randomBytes(5).toString('hex'), (await man()).handle]) expect(await send(from, h)).toMatchObject({ status: 429, message: copy.refused.limit });
+    });
+
     it('it is stored for the on-call team, and he is told whether anyone is on call', async () => {
       const him = await man();
       expect(await send(await man(), him.handle)).toEqual({ sent: true, onDuty: false });

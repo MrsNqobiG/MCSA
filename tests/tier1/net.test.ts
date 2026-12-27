@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -25,11 +25,24 @@ describe.skipIf(!HAVE_DB)('his Net', () => {
   const call = (o: Who, line = '', ref = randomUUID()) => net.callNet(o.id, line, ref);
 
   beforeAll(async () => {
+    // the real limits, not the test-only x10 (as signin-step.test.ts)
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     [net, dm, id] = await Promise.all([import('../../src/lib/server/net'), import('../../src/lib/server/dm'), import('../../src/lib/server/identity')]);
     [op, au, cl] = ['OPERATIONAL', 'AUDIT', 'CLINICAL'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
   });
   beforeEach(() => Object.assign(c, { on: true, invitesPerDay: 20, callsPerDay: 5, alertsPerMemberPerWeek: 5 }));
   afterAll(async () => { Object.assign(c, { on: false, invitesPerDay: 5, callsPerDay: 3, alertsPerMemberPerWeek: 10 }); await Promise.all([op, au, cl].map((p) => p?.end())); });
+
+  it('F308: names that are not in MCSA are counted, so he can not go on trying names to learn who is here', async () => {
+    const { actions } = await import('../../src/routes/net/invite/+page.server'), me = await man(), him = await man();
+    const ask = async (handle: string): Promise<any> => { const body = new FormData(); body.set('handle', handle);
+      try { return await (actions.default as any)({ locals: { session: { accountId: me.id, handle: me.handle, role: 'member' } }, request: new Request('http://x', { method: 'POST', body }) }); } catch (e: any) { return { status: e.status }; } };
+    const no = () => ask('nobody_' + randomBytes(5).toString('hex'));
+    for (let i = 0; i < 19; i++) expect(await no()).toMatchObject({ status: 409 });
+    expect((await ask(him.handle)).status, 'a name that is here is asked, and does not count').toBe(303);
+    expect(await no()).toMatchObject({ status: 409 });
+    for (const h of ['nobody_' + randomBytes(5).toString('hex'), (await man()).handle]) expect(await ask(h)).toMatchObject({ status: 429, data: { handle: h, message: "Not sent. You've tried too many names we can't find. Try again in an hour." } });
+  });
 
   it('ships closed; one missing limit keeps it closed, and then nothing is written', async () => {
     expect(JSON.parse(fs.readFileSync('config/net.v0.json', 'utf8'))).toMatchObject({ on: false, invitesPerDay: 5, callsPerDay: 3, alertsPerMemberPerWeek: 10 }); // operator, 25 Dec

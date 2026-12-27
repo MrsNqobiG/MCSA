@@ -164,9 +164,17 @@ test('F300: left on the phone from before, and his session ends with the page op
   page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => answers.length).toBeGreaterThan(0);
-  await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.");
+  await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
   await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
   await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `320 px, text ${size}: no sideways scroll`).toBe(true);
+    for (const name of ['See the help numbers', 'Sign in']) { const b = page.locator(NOTICE).getByRole('button', { name }); await b.scrollIntoViewIfNeeded(); await expect(b, `${name}, text ${size}`).toBeInViewport({ ratio: 0.99 }); }
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept-${size.replace('%', '')}.png` });
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   await page.waitForTimeout(4000);
   expect(answers, 'asked once, not over and over').toEqual([401]);
   expect(await kept(page), 'still on the phone').toBe(1);

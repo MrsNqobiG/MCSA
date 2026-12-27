@@ -5,7 +5,7 @@ import { getSession } from './lib/server/auth';
 import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepLeavers, sweepTimeouts } from './lib/server/triage';
-import { alertWaiting } from './lib/server/worried';
+import { alertWaiting, sweepWorryLeavers } from './lib/server/worried';
 import { retryPhones } from './lib/server/on-call';
 import { settle } from '$lib/server/challenges';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
@@ -50,6 +50,7 @@ function initOnce() {
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {
     every(30_000, () => sweepLeavers().catch(() => { log.error('leaver_sweep_failed', {}); recordFailOpen('sweep_failed'); })); // F293
+    every(30_000, () => sweepWorryLeavers().catch(() => { log.error('leaver_sweep_failed', {}); recordFailOpen('sweep_failed'); })); // F311
     every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again

@@ -243,6 +243,25 @@ export async function closeWorry(input: { id: string; expertId: string; reason: 
   return { ok: true };
 }
 
+/** F311: everything he holds waits for the others again: he is leaving, or is no professional here any more. The next check (alertWaiting) tells them. */
+export async function putBackAll(expertId: string): Promise<string[]> {
+  const ids = (await getPool('clinical').query(
+    `UPDATE clinical.worries SET claimed_by = NULL, claimed_at = NULL, claimed_until = NULL, read_at = NULL, told_at = NULL, told_to = '{}'
+      WHERE closed_at IS NULL AND claimed_by = $1 AND claimed_until > now() RETURNING id`, [expertId])).rows.map((r) => r.id as string);
+  for (const id of ids) await auditEvent(expertId, 'worry.put_back', { worryId: id, reason: 'left' });
+  return ids;
+}
+/** F311: as sweepLeavers does for requests for help (F293, triage.ts). If the accounts can't be read it throws, and nothing is taken from anybody. */
+export async function sweepWorryLeavers(): Promise<number> {
+  const by = (await getPool('clinical').query(`SELECT DISTINCT claimed_by AS id FROM clinical.worries WHERE closed_at IS NULL AND claimed_until > now()`)).rows.map((r) => r.id as string);
+  if (!by.length) return 0;
+  const stay = new Set((await getPool('operational').query(
+    `SELECT id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [by])).rows.map((r) => r.id as string));
+  let n = 0;
+  for (const id of by) if (!stay.has(id)) n += (await putBackAll(id)).length;
+  return n;
+}
+
 /** He gives it back (he knows the man, or his shift ends). It waits for the others again. */
 export async function putBackWorry(id: string, expertId: string, tell: Tell = tellStaff): Promise<boolean> {
   if (!UUID.test(id)) return false;

@@ -189,6 +189,16 @@ async function loggedOut(life, man) {
   const w = whose(); return (cookieMan() ?? w.men[w.now]) !== await manTag(man);
 }
 
+/** F304: MCSA says nobody is signed in. Did he log out on this phone (then nothing with his name stays on it), or did his session merely end
+ *  (then his kept request stays his, F300)? The marker says so; where the phone could keep none, its list of who is here does,
+ *  which every log-out takes him off. Limit: a phone that keeps neither can't tell, and then the copy goes. @param {string} handle */
+export async function loggedOutHere(handle) {
+  const man = ownerOf(handle);
+  if (await loggedOut(man && man === pageOf.man ? pageOf.life : null, man)) return true;
+  if (markNow()) return false;
+  const w = whose(); return (cookieMan() ?? w.men[w.now]) !== await manTag(man);
+}
+
 /**
  * Keep one write on the phone, encrypted. Refuses any path not in QUEUEABLE, and any write with no owner.
  * L309: with no owner known (no signal at start-up), ONLY his help request may be kept, and only under the hint's tag;

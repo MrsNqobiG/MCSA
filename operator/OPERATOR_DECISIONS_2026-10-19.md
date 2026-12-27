@@ -1069,3 +1069,16 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 ## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
 - Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
 - This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.
+
+## 27 Dec — Finish the screens first (operator, typed in the overseeing session, passed on to the supervisor)
+*The supervisor who wrote this down did not see the message itself.*
+- Asked whether to send the plan "finish screens first" to the supervisor as the operator's decision. Answer: "Okay, I rate supervisor fresh fork does the screen polish while it's idle because it does nothing. But we can do the rest of your plan as is."
+- Builders finish partly built screens before missing ones and before anything new. WhatsApp and USSD stay last. Only a new fault that touches safety, privacy or lost data interrupts this. The look polish moves to its own session.
+- This lifts the hold on new screens until the open pull requests are down to about ten. It approves no merge.
+
+## 27 Dec — Build what needs a lawyer or a clinician; they sign afterwards (operator, typed in the overseeing session, passed on to the supervisor)
+*The supervisor who wrote this down did not see the message itself.*
+- The operator's words: "And also build out anything that needs a lawyer or a clinician. We can always just give me a document about what they need to sign off. And I'll sign that off after it's done. Lock this decision in."
+- **So:** no screen is skipped because a clinician or a lawyer still has to look at it. It is built fully, with recommended words and values, marked ⟦CLINICIAN-UNSIGNED⟧ or ⟦LAWYER-UNSIGNED⟧, and listed in a sign-off document for that professional: what the man sees, the exact words or value, why it was chosen, what goes wrong if it is wrong, and room for yes, change or no with a name and a date.
+- **What the operator's signature means (a reading, told to the operator, who may correct it):** it approves the product. It is not a clinician's or a lawyer's signature, so the marks stay until that professional signs.
+- **Unchanged:** nothing is made up (retention periods, legal citations, helpline numbers, organisations and statistics stay marked placeholders or settings); no AI on the crisis path; help is never gated; the stop points of CLAUDE.md §12; one yes for each merge. Screens left out for another reason (keeping a phone number, sharing a location, AI summaries, paid calls) stay out.

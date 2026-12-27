@@ -10,7 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import savedFiles from 'virtual:saved-files';
+import savedFiles, { first } from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -114,6 +114,64 @@ const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { statu
 /** The page cannot be drawn until these arrive or fail, so they get the shorter limit; the app's code may be slow on a slow line. */
 const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
 
+// G63: the files his first visit did not wait for. A few at a time, so his own taps come first. Each one is kept as it
+// arrives, so a lost signal or a stopped worker loses nothing: the next request to the worker carries on with what is missing.
+const homeAssets = shellAssets.filter((f) => first.some((p) => asset(p as Parameters<typeof asset>[0]) === f) || HOLDS_THE_PAGE.test(f) && files.includes(f));
+const REST_AT_ONCE = 4;
+// G78: one file or page that keeps failing never stops the others, and a try that kept nothing new makes the next wait
+// twice as long. That is written on the phone BEFORE anything is downloaded, because the worker forgets when the phone stops
+// it: a full phone can't write it, so nothing is downloaded there over and over on his data.
+const REST_AGAIN_MS = 30_000;
+const REST_AGAIN_MOST_MS = 6 * 3_600_000;
+const TRIES = '/.mcsa-save-tries';
+let homeSaved = false, filesSaved = false, allSaved = false;
+let saving: Promise<void> | undefined;
+let notBefore = 0;
+function saveRest(): Promise<void> {
+  if (allSaved || Date.now() < notBefore) return Promise.resolve();
+  return saving ??= (async () => {
+    notBefore = Date.now() + REST_AGAIN_MS;
+    const shell = await caches.open(SHELL);
+    const have = new Set((await shell.keys()).map((r) => r.url.slice(new URL(r.url).origin.length))); // with its ?query: /?screen=x is not Home
+    const missing = (list: string[]) => list.filter((f) => !have.has(f));
+    const look = () => {
+      homeSaved = !missing(homeAssets).length;
+      filesSaved = homeSaved && !missing(shellAssets).length;
+      allSaved = filesSaved && !missing([APP_URL, ...PRECACHED_PAGES]).length;
+      return missing([APP_URL, ...shellAssets, ...PRECACHED_PAGES]).length;
+    };
+    const left = look();
+    if (allSaved) return;
+    const last = have.has(TRIES) ? await shell.match(TRIES).then((r) => r?.json()).catch(() => undefined) as { left: number; tries: number; at: number } | undefined : undefined;
+    const tries = last?.left === left ? last.tries + 1 : 0; // something new was kept since: start counting again
+    const wait = tries ? Math.min(REST_AGAIN_MS * 2 ** (tries - 1), REST_AGAIN_MOST_MS) : 0;
+    if (last && wait && Date.now() >= last.at && Date.now() < last.at + wait) { notBefore = last.at + wait; return; }
+    await shell.put(TRIES, new Response(JSON.stringify({ left, tries, at: Date.now() })));
+    let failed = 0;
+    const save = async (list: string[]) => {
+      const todo = missing(list);
+      const next = async () => {
+        for (let f = todo.shift(); f && failed < REST_AT_ONCE; f = todo.shift()) {
+          try {
+            const res = await fetch(f, { signal: AbortSignal.timeout(20_000) });
+            if (!res.ok || res.redirected) throw new Error('not saved');
+            await shell.put(f, res);
+            have.add(f);
+          } catch { failed++; } // a few in one go: no signal, or the phone is full, so the rest waits for the next try
+        }
+      };
+      await Promise.all(Array.from({ length: REST_AT_ONCE }, next));
+      look();
+    };
+    // Home first. Each page after its files: /welcome/ready counts a page as saved when it is here, so its scripts must be too
+    await save(homeAssets);
+    if (homeSaved) await save([APP_URL]);
+    await save(shellAssets);
+    if (filesSaved) await save(PRECACHED_PAGES);
+    if (look() === left) notBefore = Date.now() + Math.min(REST_AGAIN_MS * 2 ** tries, REST_AGAIN_MOST_MS);
+  })().catch(() => { notBefore = Math.max(notBefore, Date.now() + REST_AGAIN_MS); }).finally(() => { saving = undefined; });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -124,11 +182,16 @@ self.addEventListener('install', (event) => {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
       }
-      const shell = await caches.open(SHELL);
-      await shell.addAll(shellAssets);
-      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
-      try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      // G63: on his first visit offline help waits for nothing but the card: the rest follows (saveRest), Home first, and an
+      // open with no signal before then shows the numbers. An update still saves everything first: taking over clears the old
+      // release's copies, and an update cut short by a lost signal would leave him without the journal or tools he had.
+      if (self.registration.active) {
+        const shell = await caches.open(SHELL);
+        await shell.addAll(shellAssets);
+        // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
+        try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
+        await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      }
       await self.skipWaiting();
     })()
   );
@@ -144,6 +207,7 @@ self.addEventListener('activate', (event) => {
         }
       })(), 2000);
       await within(self.clients.claim(), 1000); // L751: so does this; it carries on by itself if it is slow
+      void saveRest(); // G63: never awaited here, because every page waits for this step
     })()
   );
 });
@@ -151,6 +215,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (!allSaved) event.waitUntil(saveRest()); // G63: goes on if the phone stopped the worker part-way; no answer waits for it
 
   // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
@@ -230,7 +295,10 @@ self.addEventListener('fetch', (event) => {
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
             const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
-            event.waitUntil(keep(SHELL, key, res));
+            // G63: only when its files are here: a page kept before them would open half-made with no signal, in place
+            // of the numbers
+            const copy = res.clone();
+            event.waitUntil(saveRest().then(() => (url.pathname === APP_URL ? homeSaved : filesSaved) ? keep(SHELL, key, copy) : undefined));
           }
           return res;
         } catch {

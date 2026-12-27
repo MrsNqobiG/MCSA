@@ -114,6 +114,7 @@
 
   <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
   <h2 class="section">Session requests</h2>
+  <p class="sessions-link"><a href="/expert/sessions" data-sveltekit-reload>All your sessions and open times</a></p>
   {#if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
   <ul class="tickets">
   {#each data.bookings as b (b.id)}
@@ -177,6 +178,8 @@
   .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ticket h2 { font-size: 16px; margin: 0; }
   h2.section { font-size: 18px; margin: 8px 0 0; }
+  .sessions-link { margin: 0; }
+  .sessions-link a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
   .booking { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   .booking h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
   .ticket.mine h3 { font-size: 15px; margin: 0; }

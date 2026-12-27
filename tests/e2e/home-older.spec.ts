@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 
 /** F28 (A4): older posts on Home, a page at a time, to the last one. Needs the database. */

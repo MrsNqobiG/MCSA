@@ -73,7 +73,7 @@ describe('the pages saved on his phone', () => {
     expect(routes.filter((r) => STAFF.test(r))).toEqual([]);
   });
   it('the worker saves that list, and never adds a script it was asked for later', () => {
-    expect(sw).toContain("import savedFiles from 'virtual:saved-files'");
+    expect(sw).toContain("import savedFiles, { first } from 'virtual:saved-files'");
     expect(sw).toMatch(/filter\(\(f\) => saved\.has\(f\) \|\| !\/\\\.\(js\|css\)\$\/\.test\(f\)\)/);
   });
 });

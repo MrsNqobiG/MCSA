@@ -30,6 +30,17 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
   const notes = async (a: string) => (await owner.query(`SELECT text, why, ref FROM operational.notifications WHERE account_id = $1 ORDER BY created_at`, [a])).rows;
   const done = async (m: { id: string }, e: { id: string; handle: string }) => { const b = await ask(m, e, 72); await bk.decideBooking(e.id, b, 'confirmed'); await at(b, '-' + (1 + Math.random() * 1000) + ' hours'); return b; };
 
+  it('G78: more than 50 old sessions never push a coming one, or a request, off the professional\'s list', async () => {
+    const m = await account('member'), e = await account('expert');
+    const coming = await ask(m, e, 48); await bk.decideBooking(e.id, coming, 'confirmed');
+    const asked = await ask(m, e, 72);
+    await owner.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at, status, created_at)
+      SELECT $1, $2, 'Call', 'Mon', '10:00', now() - (n || ' days')::interval, 'confirmed', now() - (n + 5 || ' days')::interval FROM generate_series(2, 61) n`, [m.id, e.id]);
+    const list = await bk.expertBookings(e.id);
+    expect(list).toHaveLength(50);
+    expect(list.slice(0, 2).map((b) => b.id)).toEqual([asked, coming]);
+  });
+
   it('HP-28: a move keeps one booking, needs a new yes, tells the pro, and never costs him the old time', async () => {
     const m = await account('member'), m2 = await account('member'), e = await account('expert');
     const b = await ask(m, e, 48); await bk.decideBooking(e.id, b, 'confirmed');

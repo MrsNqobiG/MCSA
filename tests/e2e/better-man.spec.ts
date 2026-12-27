@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Better Man pages reviewed from Gemini batches 12–14 (19 Dec 2026). Each: help link first in focus, the page shell, no

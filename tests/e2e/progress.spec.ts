@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import { pressInView } from './targets';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 import presets from '../../config/avatar-presets.v0.json' with { type: 'json' };
 

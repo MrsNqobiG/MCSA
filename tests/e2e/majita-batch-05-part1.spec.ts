@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 05, part 1: Playwright behaviour tests for N100 strip, MJ-23 and A13.

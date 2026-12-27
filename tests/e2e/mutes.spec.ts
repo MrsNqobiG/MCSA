@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * F19 through the real screens: MS-12 mute from a man's profile, what it changes in the Fireside, and unmute from ST-06; ST-06's
  * counts switch on the next post; MS-13 after blocking a crew mate is in crews.spec.ts. Needs the database. Synthetic accounts only.
  */
+test.use({ serviceWorkers: 'block' }); // the lost answer below is made by the test's own network, which a worker goes around
 const db = async (page: Page) => (await (await page.request.get('/api/health')).json()).accounts;
 const name = (p: string) => p + Math.random().toString(36).slice(2, 10);
 async function signup(page: Page, handle: string) {

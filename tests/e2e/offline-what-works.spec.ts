@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect, openFresh } from './signal';
 import { BASE } from './base';
@@ -17,6 +18,7 @@ async function installWorker(context: BrowserContext): Promise<Page | null> {
   if (!ready) return null;
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await appSaved(page); // G63
   return page;
 }
 

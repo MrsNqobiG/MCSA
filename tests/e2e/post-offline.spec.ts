@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 
 /** F32 (A5): a post that got no answer waits on his phone and goes by itself, once; what he has not finished is never lost. Needs the database. */

@@ -1,0 +1,3 @@
+<script>let { props } = $props();</script>
+<a href="#x"><span><strong>{props.title}</strong><br /><small>{props.detail}</small></span><em class:late={props.late}>{props.status}</em></a>
+<style>a { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--lk-hair); color: var(--t-text) !important; text-decoration: none; } a:last-child { border-bottom: 0; } small { color: var(--t-muted); font-size: 13.5px; } em { flex: none; font-style: normal; font-size: 13.5px; font-weight: 600; } .late { background: var(--t-text); color: var(--t-surface); padding: 4px 8px; border-radius: 3px; }</style>

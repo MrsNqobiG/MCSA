@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -166,6 +167,7 @@ signalTest('failure handling: no signal at all — the app still opens and the n
   });
   test.skip(!ready, 'NO SERVICE WORKER — the offline leg DID NOT RUN');
   await timed('failure', 'cold open with no signal: the app, then the numbers in one tap', async () => {
+    await appSaved(page); // G63
     await signal.cut(page); // GC17: proven offline, one way for every engine
     await openFresh(page, '/?screen=home');
     await expect(page.locator('[data-screen-label]').first()).toBeVisible();

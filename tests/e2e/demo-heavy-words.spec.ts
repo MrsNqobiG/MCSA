@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import fs from 'node:fs';
 import pg from 'pg';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G46: heavy words bring the way to help, and it stays after he presses Send. On this branch these pages really send, so each
  *  test also checks that his words went: the offer never stands in their way. */

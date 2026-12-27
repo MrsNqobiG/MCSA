@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F48 (N91, N92, BM-09): his own reminder and the ways out when he is stuck. Kept on his phone; Home never says what the Plan is. */
 test.use({ viewport: { width: 320, height: 640 }, timezoneId: 'Africa/Johannesburg' });

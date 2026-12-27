@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * F1 (N8, MJ-10..MJ-13): two men use one real post. Every check reads the saved result back from the server: from the

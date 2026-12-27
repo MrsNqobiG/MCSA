@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F14 — what he finished in a course is really kept on this phone, encrypted, sent nowhere, and he can undo it. */
 test.use({ viewport: { width: 320, height: 640 } });

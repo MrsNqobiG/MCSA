@@ -77,13 +77,15 @@ export async function expertBookings(expertId: string) {
   return (await expertBookingsWithMembers(expertId)).map(({ memberId: _m, ...b }) => b);
 }
 
-/** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API. */
+/** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API.
+ *  G78: what is over comes last, so old sessions never push a coming one off the list. */
 export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date }
 export async function expertBookingsWithMembers(expertId: string): Promise<DeskBooking[]> {
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
-      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed') ORDER BY b.status DESC, b.created_at LIMIT 50`, [expertId]);
+      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed')
+      ORDER BY b.starts_at < now() - interval '1 hour' IS TRUE, b.status DESC, CASE WHEN b.status = 'confirmed' THEN b.starts_at END, b.created_at LIMIT 50`, [expertId]);
   return rows;
 }
 

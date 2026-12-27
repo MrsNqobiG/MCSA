@@ -1,0 +1,1189 @@
+{
+  "version": "0.1.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for moderators. ⟦CLINICIAN-UNSIGNED⟧: training, breaks and hard posts. Lawyer to check: what is recorded, and reports the law may need. Every man, post and figure is made up.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "base": "/moderate/demo",
+  "home": [
+    "/moderate",
+    "Moderation"
+  ],
+  "title": "Pages to try",
+  "lede": "Made-up pages that show what is planned for moderators. Nothing you type or pick here is sent or kept.",
+  "pages": {
+    "invited": {
+      "code": "MD-26",
+      "group": "Joining as a moderator",
+      "title": "You’ve been invited to moderate",
+      "lede": "What someone sees when he opens his invite link. Moderators are hired and checked outside the app first.",
+      "blocks": [
+        {
+          "h": "The invite",
+          "rows": [
+            [
+              "Your role",
+              "Room moderator"
+            ],
+            [
+              "Invited by",
+              "An admin"
+            ]
+          ]
+        },
+        {
+          "h": "What happens next",
+          "list": [
+            "What we record about you",
+            "Your own choices",
+            "Setting up",
+            "Training"
+          ]
+        },
+        {
+          "h": "Is this you?",
+          "choices": [
+            "Yes, carry on",
+            "No, this isn’t me"
+          ]
+        }
+      ],
+      "act": "Answer",
+      "after": "This is a demo, so no invite was used.",
+      "link": [
+        "notice",
+        "What we record about you"
+      ]
+    },
+    "notice": {
+      "code": "MD-01",
+      "group": "Joining as a moderator",
+      "title": "What we record about you",
+      "lede": "Every moderator reads this first, and again if the words change.",
+      "blocks": [
+        {
+          "h": "What is recorded",
+          "list": [
+            "Your account",
+            "What you do on staff pages, and when",
+            "The reason you type before you open a queue"
+          ]
+        },
+        {
+          "h": "Who can see it",
+          "text": [
+            "You and the admins. Other moderators can’t read your record. How long it is kept is not decided yet."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "text": [
+            "You can ask to see it and to have mistakes fixed. You can also complain to the Information Regulator."
+          ]
+        },
+        {
+          "h": "Before you go on",
+          "ticks": [
+            "I’ve read this"
+          ]
+        }
+      ],
+      "act": "Carry on",
+      "after": "This is a demo, so nothing was recorded.",
+      "notes": [
+        "A lawyer still has to check these words."
+      ],
+      "link": [
+        "choices",
+        "Your own choices"
+      ]
+    },
+    "choices": {
+      "code": "MD-02",
+      "group": "Joining as a moderator",
+      "title": "Your own choices",
+      "lede": "You can say no to all of these. Saying no changes nothing about your work, and nobody is told.",
+      "blocks": [
+        {
+          "h": "Both start as no",
+          "many": [
+            "MCSA may contact me for feedback on the pilot",
+            "Put my team on the Flexes board"
+          ]
+        }
+      ],
+      "act": "Save my choices",
+      "after": "This is a demo, so nothing was saved.",
+      "link": [
+        "training",
+        "Your training"
+      ]
+    },
+    "training": {
+      "code": "N61",
+      "group": "Joining as a moderator",
+      "title": "Your training",
+      "lede": "Keep the rooms safe so men can be honest. Some of what you read will be hard, and you won’t carry it alone.",
+      "blocks": [
+        {
+          "h": "The parts",
+          "rows": [
+            [
+              "House rules",
+              "Done"
+            ],
+            [
+              "How to work a queue",
+              "Half way"
+            ],
+            [
+              "Safe words about suicide",
+              "Not written yet"
+            ],
+            [
+              "Help is never held back",
+              "Not started"
+            ]
+          ]
+        },
+        {
+          "h": "Who sees what",
+          "list": [
+            "Room moderators: their own room",
+            "Staff moderators: every room, and the harder queue",
+            "Nobody: a man’s private messages without a report"
+          ]
+        },
+        {
+          "h": "Before your first live shift",
+          "text": [
+            "Every part has to be done, and your sign-in code has to be set up."
+          ]
+        }
+      ],
+      "notes": [
+        "A clinician still has to write and check the part on safe words."
+      ],
+      "link": [
+        "practice",
+        "Practice shift"
+      ]
+    },
+    "practice": {
+      "code": "MD-20",
+      "group": "Joining as a moderator",
+      "title": "Practice shift",
+      "lede": "PRACTICE. Not a real person. Practice posts never mix with real ones.",
+      "blocks": [
+        {
+          "h": "A reported post",
+          "quote": "Selling cheap airtime, DM me.",
+          "rows": [
+            [
+              "Reported for",
+              "Selling"
+            ]
+          ],
+          "choices": [
+            "Keep it",
+            "Remove it",
+            "Pass it on"
+          ]
+        },
+        {
+          "h": "Why",
+          "field": "The reason he would read"
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so no post was touched."
+    },
+    "today": {
+      "code": "MD-03",
+      "group": "Your shift",
+      "title": "Your shift today",
+      "lede": "What is waiting, as counts only. The figures are made up; your real queue is on the moderation page.",
+      "blocks": [
+        {
+          "h": "Waiting",
+          "rows": [
+            [
+              "Reports",
+              "3"
+            ],
+            [
+              "Held posts",
+              "2"
+            ],
+            [
+              "Rally requests",
+              "1"
+            ],
+            [
+              "Second looks",
+              "0"
+            ]
+          ]
+        },
+        {
+          "h": "On shift",
+          "rows": [
+            [
+              "Moderators",
+              "You and one other"
+            ],
+            [
+              "A professional on call",
+              "Yes"
+            ]
+          ]
+        },
+        {
+          "h": "From the last shift",
+          "quote": "Quiet night. One rally is still waiting for the author’s yes."
+        }
+      ],
+      "act": "Start shift",
+      "after": "This is a demo, so no shift started.",
+      "notes": [
+        "Counts are never used to compare moderators."
+      ],
+      "link": [
+        "handover",
+        "End your shift"
+      ]
+    },
+    "handover": {
+      "code": "MD-18",
+      "group": "Your shift",
+      "title": "End your shift",
+      "lede": "What you were working on goes back in the queue, so nothing waits for a man who went home.",
+      "blocks": [
+        {
+          "h": "Goes back in the queue",
+          "rows": [
+            [
+              "Reports you took",
+              "1"
+            ],
+            [
+              "Rallies waiting for a yes",
+              "1"
+            ]
+          ]
+        },
+        {
+          "h": "For the next moderator",
+          "field": "A short note, with no names",
+          "long": true
+        }
+      ],
+      "act": "End shift",
+      "after": "This is a demo, so nothing was handed over.",
+      "link": [
+        "how-you-are",
+        "How are you after that?"
+      ]
+    },
+    "how-you-are": {
+      "code": "N58",
+      "group": "Your shift",
+      "title": "How are you after that?",
+      "lede": "Hard posts add up. The limit is not set yet; the clinical lead decides it.",
+      "blocks": [
+        {
+          "h": "This shift",
+          "rows": [
+            [
+              "Hard posts you read",
+              "4"
+            ]
+          ]
+        },
+        {
+          "h": "A break",
+          "text": [
+            "“Take ten. The queue holds.” New posts go to someone else while you rest. If you’re alone on shift, an urgent one still reaches you."
+          ]
+        },
+        {
+          "h": "How are you?",
+          "choices": [
+            "I’m fine",
+            "That was heavy",
+            "I’d rather not say"
+          ]
+        },
+        {
+          "h": "Support, if you want it",
+          "many": [
+            "An outside support line",
+            "Time with a supervisor"
+          ]
+        }
+      ],
+      "act": "Save",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "Your answer would be private. Nobody ranks it."
+      ]
+    },
+    "room": {
+      "code": "N59",
+      "group": "Your shift",
+      "title": "The moderators’ room",
+      "lede": "We lift men, so men can lift each other, and South Africa rises with them. For moderators only; no names of men. These messages are made up.",
+      "blocks": [
+        {
+          "h": "Today",
+          "rows": [
+            [
+              "Example moderator",
+              "Same advert in three rooms again."
+            ],
+            [
+              "Another one",
+              "Hold them all, I’ll check."
+            ]
+          ]
+        },
+        {
+          "h": "Once a month: a look back",
+          "text": [
+            "Come if you want to. Skipping is fine and nobody asks why."
+          ],
+          "choices": [
+            "Join",
+            "Skip this month"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nobody was told."
+    },
+    "report": {
+      "code": "MD-08",
+      "group": "Reports and posts",
+      "title": "A report",
+      "lede": "You see the post and its replies, and nothing else about the man. Made up.",
+      "blocks": [
+        {
+          "h": "What was reported",
+          "quote": "You’re weak, that’s why she left.",
+          "rows": [
+            [
+              "Room",
+              "Fatherhood"
+            ],
+            [
+              "When",
+              "Tuesday 20:14"
+            ],
+            [
+              "Reported for",
+              "Putting a man down"
+            ],
+            [
+              "Edited",
+              "Yes"
+            ]
+          ]
+        },
+        {
+          "h": "What the reporter added",
+          "text": [
+            "“He says this to everyone.” The man who posted never learns who reported it."
+          ]
+        },
+        {
+          "h": "What now?",
+          "choices": [
+            "Keep the post",
+            "Remove the post",
+            "Act on the member",
+            "Pass it to a staff moderator"
+          ]
+        }
+      ],
+      "act": "Carry on",
+      "after": "This is a demo, so nothing was decided.",
+      "link": [
+        "decide",
+        "Decide, with a reason"
+      ]
+    },
+    "decide": {
+      "code": "MD-09",
+      "group": "Reports and posts",
+      "title": "Keep or remove",
+      "lede": "You pick the rule, and the rule writes the notice. A person decides every time.",
+      "blocks": [
+        {
+          "h": "Your decision",
+          "choices": [
+            "Keep",
+            "Remove"
+          ]
+        },
+        {
+          "h": "What he would read",
+          "quote": "We removed your post because it put another man down. If you think we got it wrong, ask for a second look."
+        },
+        {
+          "h": "Anything to add?",
+          "field": "Your note"
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so no post changed and he wasn’t told.",
+      "notes": [
+        "He sees the reason, not your name."
+      ]
+    },
+    "member-actions": {
+      "code": "MD-10",
+      "group": "Reports and posts",
+      "title": "Act on a member",
+      "lede": "For one room at a time. Help always stays open to him. Made up.",
+      "blocks": [
+        {
+          "h": "What has happened before",
+          "rows": [
+            [
+              "Warned in this room",
+              "Once"
+            ],
+            [
+              "Posts removed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "h": "What now?",
+          "choices": [
+            "Warn him privately",
+            "Time out in this room",
+            "Ask staff to look at a ban"
+          ]
+        },
+        {
+          "h": "What he would read",
+          "field": "The reason, in plain words"
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nothing happened to anyone.",
+      "notes": [
+        "Which step comes when is not decided yet."
+      ],
+      "link": [
+        "timeout",
+        "A timeout"
+      ]
+    },
+    "timeout": {
+      "code": "MD-11",
+      "group": "Reports and posts",
+      "title": "A timeout",
+      "lede": "One room, for a while. Nothing else in the app closes.",
+      "blocks": [
+        {
+          "h": "How long",
+          "text": [
+            "The usual length is not decided yet."
+          ],
+          "choices": [
+            "One day",
+            "Three days",
+            "A week"
+          ]
+        },
+        {
+          "h": "What he would read",
+          "quote": "Help still works. Only this room is paused.",
+          "field": "Your reason"
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nobody was timed out."
+    },
+    "held": {
+      "code": "MD-07",
+      "group": "Reports and posts",
+      "title": "Held posts",
+      "lede": "Fixed rules hold a post until a person looks. They never remove one. Made up.",
+      "blocks": [
+        {
+          "h": "Held: a link",
+          "quote": "This helped me fix my CV: example.co.za",
+          "rows": [
+            [
+              "Room",
+              "Work and money"
+            ],
+            [
+              "Waiting",
+              "12 minutes"
+            ]
+          ],
+          "choices": [
+            "Let it through",
+            "Remove it"
+          ]
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so no post moved.",
+      "notes": [
+        "Posts about harm at home come first, go to a staff moderator, and the man is offered help."
+      ],
+      "link": [
+        "burst",
+        "Many of the same post"
+      ]
+    },
+    "burst": {
+      "code": "MD-27",
+      "group": "Reports and posts",
+      "title": "Many of the same post",
+      "lede": "When the same words land in many rooms at once. Made up.",
+      "blocks": [
+        {
+          "h": "The posts",
+          "quote": "Double your money by Friday, ask me how.",
+          "rows": [
+            [
+              "How many",
+              "14"
+            ],
+            [
+              "Rooms",
+              "5"
+            ]
+          ]
+        },
+        {
+          "h": "What now?",
+          "text": [
+            "Holding hides them until you decide. Removing needs one reason, and every author is told how to ask for a second look."
+          ],
+          "choices": [
+            "Hold them all",
+            "Remove them all",
+            "Look one by one"
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so no post was held."
+    },
+    "auto-opened": {
+      "code": "MD-13",
+      "group": "Reports and posts",
+      "title": "Words nobody checked yet",
+      "lede": "Rally words that opened by themselves because no moderator was on shift. Made up.",
+      "blocks": [
+        {
+          "h": "Oldest first",
+          "quote": "You got this, bra. One day at a time.",
+          "rows": [
+            [
+              "Room",
+              "Fatherhood"
+            ],
+            [
+              "Opened",
+              "02:10"
+            ]
+          ],
+          "choices": [
+            "Keep it",
+            "Remove it"
+          ]
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so nothing changed.",
+      "notes": [
+        "This never happens in the sensitive room."
+      ]
+    },
+    "earlier-versions": {
+      "code": "MD-15",
+      "group": "Reports and posts",
+      "title": "What the post said before",
+      "lede": "For staff moderators handling a report. Each look would be logged. Made up.",
+      "blocks": [
+        {
+          "h": "First version, 20:10",
+          "quote": "You’re weak."
+        },
+        {
+          "h": "Now",
+          "quote": "You’re weak, that’s why she left."
+        },
+        {
+          "h": "Everyone else",
+          "text": [
+            "Sees the word “edited” and nothing more. How long the old words are kept is not decided yet."
+          ]
+        }
+      ],
+      "link": [
+        "send-versions",
+        "Send them to a professional"
+      ]
+    },
+    "send-versions": {
+      "code": "MD-16",
+      "group": "Reports and posts",
+      "title": "Send earlier versions to a professional",
+      "lede": "Only when a verified professional asks. You decide, and your reason is logged. Made up.",
+      "blocks": [
+        {
+          "h": "The request",
+          "quote": "I need to see what he wrote before he changed it.",
+          "rows": [
+            [
+              "Asked by",
+              "A verified professional"
+            ],
+            [
+              "What would go",
+              "2 earlier versions"
+            ]
+          ]
+        },
+        {
+          "h": "Your reason",
+          "field": "Why you agree"
+        }
+      ],
+      "act": "Try sending them",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "second-review": {
+      "code": "N57",
+      "group": "Reports and posts",
+      "title": "Would you decide the same?",
+      "lede": "You see an old decision without the answer, and say what you’d do. It’s for learning, never for ranking. Made up.",
+      "blocks": [
+        {
+          "h": "The post",
+          "quote": "Anyone want to buy my old phone?",
+          "rows": [
+            [
+              "Reported for",
+              "Selling"
+            ]
+          ],
+          "choices": [
+            "Keep it",
+            "Remove it"
+          ]
+        },
+        {
+          "h": "Why",
+          "field": "One line, for the other moderator only"
+        }
+      ],
+      "act": "Compare",
+      "after": "This is a demo, so no answer was kept."
+    },
+    "law-report": {
+      "code": "N55",
+      "group": "Reports and posts",
+      "title": "When the law may need a report",
+      "lede": "For staff moderators. People make these reports, never the app. The rules and words are still with our lawyer.",
+      "blocks": [
+        {
+          "h": "What it is about",
+          "choices": [
+            "A child",
+            "An older or disabled person",
+            "A sexual crime",
+            "Pictures of child abuse"
+          ]
+        },
+        {
+          "h": "What you know",
+          "field": "Only the facts",
+          "long": true
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nothing was saved and nobody was told.",
+      "notes": [
+        "Please don’t type anything real here. Who makes the report is not decided yet."
+      ]
+    },
+    "feels-off": {
+      "code": "MD-17",
+      "group": "Reports and posts",
+      "title": "“Something feels off”",
+      "lede": "When a man reports a request a professional sent him. Made up.",
+      "blocks": [
+        {
+          "h": "What he saw",
+          "quote": "Can you share where you are?",
+          "rows": [
+            [
+              "His reason",
+              "I don’t know why he needs it"
+            ],
+            [
+              "The professional’s note",
+              "To find a clinic near him"
+            ]
+          ],
+          "choices": [
+            "Nothing wrong",
+            "Warn the professional",
+            "Pass it to an admin"
+          ]
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so nobody was told.",
+      "notes": [
+        "He would hear that a person looked at it."
+      ]
+    },
+    "room-rules": {
+      "code": "MD-04",
+      "group": "Rooms and rallies",
+      "title": "Room rules, pins and holds",
+      "lede": "For your own room. Room rules add to the house rules and can never hold back help. Made up.",
+      "blocks": [
+        {
+          "h": "Rules",
+          "list": [
+            "Speak for yourself",
+            "No selling",
+            "What’s said here stays here"
+          ]
+        },
+        {
+          "h": "Pinned",
+          "list": [
+            "Start here: how this room works"
+          ]
+        },
+        {
+          "h": "Hold these until I look",
+          "text": [
+            "Fixed rules, not AI."
+          ],
+          "many": [
+            "Posts with a link",
+            "Posts from brand-new accounts",
+            "Known scam words",
+            "The same post many times"
+          ]
+        },
+        {
+          "h": "Add a rule",
+          "field": "One plain line"
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so no room changed."
+    },
+    "room-request": {
+      "code": "N60",
+      "group": "Rooms and rallies",
+      "title": "A man asks for a room",
+      "lede": "A room opens only when a moderator is there to hold it. Made up.",
+      "blocks": [
+        {
+          "h": "The request",
+          "quote": "A place for men who work nights.",
+          "rows": [
+            [
+              "Name",
+              "Night shift"
+            ],
+            [
+              "Language",
+              "English"
+            ]
+          ]
+        },
+        {
+          "h": "The name",
+          "text": [
+            "Names say what life looks like, never a sickness."
+          ]
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Open it",
+            "Ask for a change",
+            "Not this time"
+          ]
+        },
+        {
+          "h": "What he would read",
+          "field": "Your reason"
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so no room opened.",
+      "notes": [
+        "Real room requests are on the moderation page."
+      ]
+    },
+    "rally": {
+      "code": "MD-12",
+      "group": "Rooms and rallies",
+      "title": "A rally request",
+      "lede": "A brother thinks this man needs backing. Nothing public happens unless the man says yes. Made up.",
+      "blocks": [
+        {
+          "h": "The post",
+          "quote": "Didn’t get the job. Again.",
+          "rows": [
+            [
+              "Asked by",
+              "A brother"
+            ],
+            [
+              "Waiting",
+              "8 minutes"
+            ]
+          ]
+        },
+        {
+          "h": "What now?",
+          "choices": [
+            "Quietly check on him",
+            "Ask him if he wants a rally",
+            "Leave it"
+          ]
+        },
+        {
+          "h": "If he says yes, brothers can send",
+          "choices": [
+            "Stickers only",
+            "Words too"
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so he wasn’t asked.",
+      "notes": [
+        "He is told privately that someone asked. Nobody else sees who."
+      ]
+    },
+    "live-talk": {
+      "code": "MD-28",
+      "group": "Rooms and rallies",
+      "title": "Looking after a live talk",
+      "lede": "You read each question before the speaker does. Live talks can’t run in the app yet. Made up.",
+      "blocks": [
+        {
+          "h": "Waiting for you",
+          "quote": "How do I tell my father I’m not coming home?",
+          "rows": [
+            [
+              "From",
+              "Not shown"
+            ]
+          ],
+          "choices": [
+            "Let it through",
+            "Hold it",
+            "He may need help: pass it on"
+          ]
+        }
+      ],
+      "act": "Try deciding",
+      "after": "This is a demo, so no question moved.",
+      "notes": [
+        "A person decides if a question is a cry for help. No machine does."
+      ]
+    },
+    "rules-library": {
+      "code": "MD-19",
+      "group": "You and MCSA",
+      "title": "Rules and how we work",
+      "lede": "To look up while you decide. Nothing here is policy until the operator signs it.",
+      "blocks": [
+        {
+          "h": "House rules",
+          "list": [
+            "Respect every man",
+            "No selling",
+            "No names or numbers of other people"
+          ]
+        },
+        {
+          "h": "How we work",
+          "rows": [
+            [
+              "How to work a queue",
+              "Draft"
+            ],
+            [
+              "Safe words about suicide",
+              "Not written yet"
+            ],
+            [
+              "When to pass it on",
+              "Draft"
+            ]
+          ]
+        }
+      ]
+    },
+    "what-we-watch": {
+      "code": "MD-21",
+      "group": "You and MCSA",
+      "title": "What the system watches",
+      "lede": "For everyone on the team. It watches what staff do, not what they feel. A person reads every alert.",
+      "blocks": [
+        {
+          "h": "It notices when",
+          "list": [
+            "Someone opens many private records in a short time",
+            "Someone signs in too many times with a wrong code",
+            "Someone tries a page that isn’t theirs"
+          ]
+        },
+        {
+          "h": "Then",
+          "text": [
+            "An admin is told and looks at it. Nobody loses access because a machine said so."
+          ]
+        }
+      ],
+      "notes": [
+        "The exact limits aren’t on this page. In the finished version they would come straight from the settings."
+      ],
+      "link": [
+        "your-record",
+        "What is recorded about you"
+      ]
+    },
+    "your-record": {
+      "code": "MD-22",
+      "group": "You and MCSA",
+      "title": "What is recorded about you",
+      "lede": "Your own entries only. Nobody on your level can read yours. Made up.",
+      "blocks": [
+        {
+          "h": "Last week",
+          "rows": [
+            [
+              "Monday 18:00",
+              "Signed in"
+            ],
+            [
+              "Monday 18:20",
+              "Removed a post. Reason: selling"
+            ],
+            [
+              "Tuesday 19:05",
+              "Kept a post"
+            ]
+          ]
+        },
+        {
+          "h": "What you read and signed",
+          "rows": [
+            [
+              "What we record about you",
+              "Read"
+            ]
+          ]
+        }
+      ]
+    },
+    "alerts": {
+      "code": "MD-24",
+      "group": "You and MCSA",
+      "title": "How alerts reach you",
+      "lede": "What is planned for moderators. No alert is set up yet.",
+      "blocks": [
+        {
+          "h": "Tell me when",
+          "many": [
+            "A report is waiting",
+            "A post is held",
+            "Someone asks for a second look"
+          ]
+        },
+        {
+          "h": "Quiet hours",
+          "choices": [
+            "22:00 to 06:00",
+            "No quiet hours"
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so no alert was set.",
+      "notes": [
+        "The message on a locked phone would never say what a post is about."
+      ]
+    },
+    "access-changed": {
+      "code": "MD-25",
+      "group": "You and MCSA",
+      "title": "Your access has changed",
+      "lede": "What a moderator sees if his access is paused or ended. Made up.",
+      "blocks": [
+        {
+          "h": "What changed",
+          "rows": [
+            [
+              "Now",
+              "Paused"
+            ],
+            [
+              "Reason",
+              "You asked for time off"
+            ],
+            [
+              "Your open work",
+              "Handed over"
+            ]
+          ]
+        },
+        {
+          "h": "Who to speak to",
+          "text": [
+            "The admin who made the change. You can ask for a second look by someone else."
+          ]
+        }
+      ]
+    },
+    "goodbye": {
+      "code": "N106",
+      "group": "You and MCSA",
+      "title": "Thank you",
+      "lede": "What a moderator sees when he stops. The figures are made up.",
+      "blocks": [
+        {
+          "h": "What you gave",
+          "quote": "Men could be honest because you kept the room safe.",
+          "rows": [
+            [
+              "Shifts",
+              "31"
+            ],
+            [
+              "Posts you looked at",
+              "212"
+            ]
+          ]
+        },
+        {
+          "h": "Support, if you want it",
+          "text": [
+            "You can still book time with a supervisor for 30 days."
+          ],
+          "many": [
+            "An outside support line",
+            "Time with a supervisor"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "Only he would see this. He is never compared with anyone."
+      ]
+    },
+    "still-there": {
+      "code": "X-12",
+      "group": "You and MCSA",
+      "title": "Are you still there?",
+      "lede": "Staff pages would close by themselves when nobody touches them, so nobody reads them over your shoulder. This isn’t built yet.",
+      "blocks": [
+        {
+          "h": "In one minute",
+          "text": [
+            "This page closes and you sign in again. Anything you typed for a man is gone from the screen."
+          ],
+          "choices": [
+            "Stay signed in",
+            "Sign me out"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so you are still signed in.",
+      "notes": [
+        "Today a sign-in ends by itself after 12 hours."
+      ]
+    },
+    "flexes": {
+      "code": "X-41",
+      "group": "You and MCSA",
+      "title": "Flexes",
+      "lede": "Points for a whole team, for the way it cares. Never for speed, and never for one person. Made up.",
+      "blocks": [
+        {
+          "h": "Your team this month",
+          "rows": [
+            [
+              "Clean handovers",
+              "12"
+            ],
+            [
+              "Time with a supervisor",
+              "6"
+            ],
+            [
+              "Second looks done well",
+              "3"
+            ]
+          ]
+        },
+        {
+          "h": "Do you want in?",
+          "text": [
+            "If you stay out, nobody sees that."
+          ],
+          "choices": [
+            "Put my team on the board",
+            "Stay out"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "There is no prize yet."
+      ]
+    },
+    "team-huddle": {
+      "code": "X-42",
+      "group": "You and MCSA",
+      "title": "The whole team’s huddle",
+      "lede": "We lift men, so men can lift each other, and South Africa rises with them. Moderators, professionals and grootmen in one room. Made up.",
+      "blocks": [
+        {
+          "h": "Today",
+          "rows": [
+            [
+              "A professional",
+              "Thanks for the quick handover last night."
+            ],
+            [
+              "A moderator",
+              "Anytime. Get some sleep."
+            ]
+          ]
+        },
+        {
+          "h": "One rule",
+          "text": [
+            "Nothing here that could point to a man."
+          ]
+        }
+      ]
+    }
+  }
+}

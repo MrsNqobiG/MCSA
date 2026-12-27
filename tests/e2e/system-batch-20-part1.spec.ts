@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Gemini batches 08 and 20, reviewed 19 Dec 2026: the screens that survived review — N82 update available, N83 storage

@@ -1076,3 +1076,21 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Now:** the app has its own dark colours, brighter and warmer than the website's, a thin warm edge on each card and one warm light at the top of the screen. The values are in `docs/extracted/overrides/theme.website.json` (`darkDeparture`), next to the website's own dark column, which is kept.
 - **This replaces, for dark mode only,** the 10 Nov rule that every dark value is the website's own.
 - **Not changed:** light mode, type on photographs, and every plain help and crisis screen or card.
+
+## 24 Dec — Eight answers for the demo pages (operator, in chat with the Screens builder)
+*Recorded here on 25 Dec at the supervisor's request, as written in ledger entry G60. Words on pages only: no limit, vote, code or application check exists on the server, and every page says so.*
+- **Calls and video:** keep both choices; the man and the professional agree how to talk. Compare providers; nothing is bought.
+- **Course awards:** only men who finished a course vote for it, once a year before the conference.
+- **Avatar do-over:** ~~five~~ **three** yes votes within 7 days. Changed 25 Dec (operator: "3 in 7 days") and confirmed 26 Dec, in chat with the Screens builder ("three yes votes in 7 days"). **Open:** how often a man may ask.
+- **Free sessions:** three a year for each man, if sponsors fund them.
+- **Invites:** a link that fills in the code; he can also type it; each code works once.
+- **Grootman applicants:** three months as an active member, with one brother or staff member vouching. A person decides. **25 Dec:** the two references of 23 Dec hold as well (section below).
+- **Community partners:** registered non-profits, clinics and faith or sports groups; two founders check each one and record it.
+- **json-render:** a small trial (three screens, three variations each) outside the app. OpenUI is not used: it needs an AI model running.
+
+## 25 Dec — Grootman applicants: both rules apply
+
+Asked by the MCSA supervisor on 25 Dec: "Should a grootman need one man vouching to apply, plus two references we check?" The operator answered: "Yes, both". Passed on to the builder by the supervisor.
+- **To apply:** three months as an active member, and one brother or staff member who vouches for him (24 Dec).
+- **Before he is matched with anyone:** two references, checked by the coordinator (23 Dec).
+- **Still open for the lawyer:** which background checks are allowed.

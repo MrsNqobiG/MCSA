@@ -34,6 +34,8 @@
       <p class="small">None of these is working today, so there is nothing to switch on.</p>
     </section>
 
+    <p><a class="back" href="/messages/notifications-ask" data-ask-link>Notifications on your phone</a></p>
+    <p><a class="back" href="/settings/messages">Messages and privacy</a></p>
     <p><a class="back" href="/messages/lock-preview">What a lock screen would show</a></p>
     <p><a class="back" href="/?screen=notifs">See your notifications</a></p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>

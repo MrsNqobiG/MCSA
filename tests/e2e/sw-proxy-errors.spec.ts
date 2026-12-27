@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { expect, type Page, type BrowserContext } from '@playwright/test';
 import { test, type Gate } from './gate';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
@@ -24,6 +25,7 @@ async function installWorker(context: BrowserContext): Promise<Page> {
   test.skip(!ready, 'NO SERVICE WORKER (dev server?) — this test DID NOT RUN; run against npm run preview');
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await appSaved(page); // G63
   return page;
 }
 /** Navigate as his browser does, from the page, and wait for the NEW document. */

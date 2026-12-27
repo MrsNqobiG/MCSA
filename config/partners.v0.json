@@ -1,7 +1,7 @@
 {
   "version": "v0",
   "source": "Screens 612 rows N121 Community partners directory, N122 Partner profile (docs/plan/screens-612-tracker.json). First drafted by Gemini (batch 02 part 3), reviewed 19 Dec 2026.",
-  "status": "⟦COPY-UNREVIEWED⟧ ⟦NEEDS-SOURCE: which kinds of community partner MCSA lists, and who vets them⟧ No partner is real: there is no partner list, vetting or report route yet, so the screens show synthetic demo partners behind a DEMO DATA label. Never on the crisis path, never ranked by payment, every partner labelled 'Not a health professional'. Zero helpline numbers live here.",
+  "status": "⟦COPY-UNREVIEWED⟧ Decided by the operator 24 Dec 2026: registered non-profits, clinics and faith or sports groups; two founders check each one and record it. No partner is real: there is no partner list, vetting or report route yet, so the screens show synthetic demo partners behind a DEMO DATA label. Never on the crisis path, never ranked by payment, every partner labelled 'Not a health professional'. Zero helpline numbers live here.",
   "notHealthProfessionalLabel": "Not a health professional",
   "categories": [
     { "value": "faith", "label": "Faith and spiritual leaders" },
@@ -11,7 +11,7 @@
   "copy": {
     "title": "Community partners",
     "lead": "Community groups near you. Listed in A to Z order, never by payment. Not for emergencies.",
-    "demoNote": "These partners are made up for the prototype. No real partner is listed yet, and none has been checked by a person.",
+    "demoNote": "These partners are made up for the prototype. No real partner is listed yet. When they are, each will be a registered group that two of our founders have checked.",
     "needProHeading": "Need a health professional?",
     "needProLead": "Community partners are not clinicians. For medical or psychological care, speak with a verified professional.",
     "findProLabel": "Find a verified professional",

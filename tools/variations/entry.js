@@ -1,0 +1,3 @@
+import { render } from 'svelte/server'; import App from './App.svelte'; import { catalog } from './catalog.js'; import { screens } from './specs.js';
+const mods = import.meta.glob('./parts/*.svelte', { eager: true }); const components = Object.fromEntries(Object.entries(mods).map(([k, m]) => [k.slice(8, -7), m.default]));
+export const run = () => screens.flatMap((s) => s.variants.map(([name, why, spec], i) => { const v = catalog.validate(spec); if (!v.success) throw new Error(s.code + ' ' + name + ' ' + JSON.stringify(v.error?.issues ?? v)); const { head, body } = render(App, { props: { spec, components } }); return { code: s.code, screen: s.name, name, why, i, head, body }; }));

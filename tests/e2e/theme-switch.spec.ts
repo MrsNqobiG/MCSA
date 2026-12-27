@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import { BASE } from './base';
@@ -62,6 +63,7 @@ test.describe('offline', () => {
     test.skip(!ready, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
     await page.reload();
     await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
+    await appSaved(page); // G63
     await signal.cut(page);
     await openFresh(page, '/?screen=home');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

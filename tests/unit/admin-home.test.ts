@@ -26,7 +26,8 @@ describe('admin home', () => {
     for (const h of new Set(hrefs)) {
       const route = path.join('src/routes', h, '+page.server.ts');
       const alt = path.join('src/routes', h, '+page.svelte');
-      expect(fs.existsSync(route) || fs.existsSync(alt), `${h} has no route`).toBe(true);
+      const list = path.join('src/routes', h, '[[page]]', '+page.server.ts'); // G65: an address that lists its demos
+      expect([route, alt, list].some((f) => fs.existsSync(f)), `${h} has no route`).toBe(true);
     }
   });
   it('uses no hardcoded hex (tokens only)', () => {

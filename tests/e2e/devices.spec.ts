@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { submitForm } from './targets';
 
 /** F41 (N39): he sees his other phone, signs it out from here, and that phone really is out. */

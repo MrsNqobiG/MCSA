@@ -1,4 +1,7 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import fs from 'node:fs';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
+
+const PRECACHED = JSON.parse(fs.readFileSync('src/service-worker.ts', 'utf8').match(/const PRECACHED_PAGES = (\[[^\]]*\]);/)![1].replace(/'/g, '"')) as string[];
 
 /**
  * L130: go truly offline, the same way in every offline leg, and PROVE it (worklist #23, E-164: an offline guard that
@@ -22,4 +25,20 @@ export async function goTrulyOffline(context: BrowserContext, page: Page, browse
     try { const r = await fetch('/api/health?offline-proof=' + Date.now(), { cache: 'no-store' }); return r.status; } catch { return null; }
   });
   if (reached !== null) throw new Error(`not offline: an uncached request still reached the server (HTTP ${reached})`);
+}
+
+/**
+ * G63: since the first visit saves the help card first and the app after it, a ready worker promises the numbers only.
+ * A test about the APP with no signal waits here for the rest, as it would be on his phone a little later. A test about
+ * HELP must not call this: help may never wait for it. The pages are kept last, so the last one means everything is there.
+ */
+export async function appSaved(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(async (PAGES) => {
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('mcsa-shell-')) continue;
+      const c = await caches.open(k);
+      if ((await Promise.all(PAGES.map((p) => c.match(p)))).every(Boolean)) return true;
+    }
+    return false;
+  }, ['/', ...PRECACHED]), { message: 'the rest of the app is saved after the help card', timeout: 30_000 }).toBe(true);
 }

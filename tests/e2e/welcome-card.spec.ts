@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F11 (N100) through the real screens: he sees his card first, shares it, a brother welcomes him, he hears of it, he takes it back. */
 test.use({ viewport: { width: 320, height: 640 } });

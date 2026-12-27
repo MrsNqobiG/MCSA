@@ -20,6 +20,36 @@ describe('G39: internal config notes stay out of the browser build', () => {
     expect(out).toEqual(full);
   });
 
+  it('no page or library reads a top-level note that the browser build leaves out', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(svelte|js|ts)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+    const src = walk('src').filter((f) => !f.includes('/server/') && !f.endsWith('.server.ts')).map((f) => [f, fs.readFileSync(f, 'utf8')] as const);
+    const bad: string[] = [];
+    for (const [file, notes] of Object.entries(NOTES)) {
+      const names = new Set<string>();
+      for (const [, t] of src) for (const m of t.matchAll(new RegExp(`import\\s+(\\w+)\\s+from\\s+['"][^'"]*/${file.replace(/\./g, '\\.')}`, 'g'))) {
+        names.add(m[1]);
+        for (const a of t.matchAll(new RegExp(`export const (\\w+)\\s*=[^;\\n]*\\b${m[1]}\\b(?!\\.)`, 'g'))) names.add(a[1]);
+      }
+      for (const n of names) for (const note of notes) for (const [f, t] of src) {
+        const uses = t.includes(`/${file}`) || (n.length > 4 && t.includes(n));
+        if (uses && new RegExp(`\\b${n}\\??\\.${note.replace('.', '\\.')}\\b`).test(t)) bad.push(`${f}: ${n}.${note}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('G45: a field left out by its own name is named nowhere in code that runs on the phone', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(svelte|js|ts)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+    const code = walk('src').filter((f) => !/\/server\/|\.?server\.ts$|\/api\/|generated/.test(f))
+      .map((f) => fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
+    // checked by hand (23 Dec): the same name belongs to another section's line, or to a page's own variable
+    const sameNameElsewhere = ['words.sources', 'n102.queuedNotice', 'mj15.sentNotice', 'n101.offlineNote', 'n7.approvedNotice', 'n7.declinedNotice'];
+    for (const n of sameNameElsewhere) expect(code, n).not.toContain(`.${n}`);
+    const own = Object.values(NOTES).flat().filter((n) => !sameNameElsewhere.includes(n)).map((n) => n.split('.').pop()!).filter((n) => !['status', 'source', 'note'].includes(n));
+    expect(own.length).toBeGreaterThan(20);
+    expect(own.filter((n) => new RegExp(`[.'"\\s{,\\[]${n}\\b`).test(code))).toEqual([]);
+  });
+
   it('no file is on this list and on client-copy\'s: only the first of two steps would ever run', () => {
     expect(Object.keys(NOTES).filter((f) => f in COPY_NOTES || f === 'copy-overrides.v0.json')).toEqual([]);
   });

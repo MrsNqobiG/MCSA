@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * U12 (operator 8 Dec: "plain explainer with an expansion option in a button leading to the full notice"): A2b's

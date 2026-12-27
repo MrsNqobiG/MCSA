@@ -49,6 +49,18 @@ export function canCancel(b) {
 }
 
 /**
+ * His next confirmed session: the soonest one that has not been over for an hour (G51). Null when there is none.
+ * @template {Pick<Booking, 'status' | 'startsAt'>} T
+ * @param {T[]} bookings
+ * @param {number} now
+ * @returns {T | null}
+ */
+export function nextSession(bookings, now) {
+  const at = (/** @type {T} */ b) => Date.parse(b.startsAt ?? '');
+  return bookings.filter((b) => b.status === 'confirmed' && at(b) > now - 3_600_000).sort((x, y) => at(x) - at(y))[0] ?? null;
+}
+
+/**
  * Keep only well-formed rows from the server's answer (boundary check on what we render).
  * @param {unknown} rows
  * @returns {Booking[]}

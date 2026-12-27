@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import type { Page, BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
 import { test, expect, openFresh } from './signal';
@@ -39,6 +40,7 @@ async function installWorker(context: BrowserContext): Promise<Page> {
   // the first visit is not yet controlled; a second load is, exactly as on his phone
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await appSaved(page); // G63
   return page;
 }
 

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 08 part 3 (reviewed 19 Dec 2026): MS-18 Staff notices, MS-19 Decision notice and MS-24 Why am I seeing this —

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F42 (N38): log-out says what goes from this phone, and waits for his yes. It never says he is out when he is not. */
 test.use({ viewport: { width: 320, height: 700 }, serviceWorkers: 'block' });

@@ -31,16 +31,20 @@ export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leavi
 export async function saving(line: HTMLElement) {
   const copy = SYSTEM_RESILIENCE.savingLine;
   const say = (words: string) => { if (line.textContent !== words) line.textContent = words; }; // said once, not every second
-  let none = 0;
+  let none = 0, had = 0, still = 0;
   for (let i = 0; i < 120 && line.isConnected; i++) {
-    const { state } = await checkThisPhone();
+    const { state, parts } = await checkThisPhone();
     if (state === 'unsupported') return say(''); // this browser keeps nothing: nothing to promise
     if (state === 'ready') return say(copy.ready);
-    if (state === 'partly') return say(copy.partly);
+    // G78: help is saved first and the rest follows while he looks, so this is "saving" until nothing new has come for a minute
+    const now = parts.filter((p) => p.saved).length;
+    still = state === 'partly' && now === had ? still + 1 : 0;
+    had = now;
+    if (still > 60) return say(copy.partly);
     // the browser starts saving only after the whole page has loaded, which can take long on a slow line
     if (state === 'none' && document.readyState === 'complete') none++; else none = 0;
     say(none > 5 ? copy.none : copy.saving); // still looked at: a late start corrects it
     await new Promise((ok) => setTimeout(ok, 1000));
   }
-  if (line.isConnected) say('');
+  if (line.isConnected) say(had ? copy.partly : '');
 }

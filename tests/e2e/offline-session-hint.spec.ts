@@ -1,6 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
-import { goTrulyOffline } from './offline';
+import { goTrulyOffline, appSaved } from './offline';
 import { leftOf } from './left';
 
 /**
@@ -42,6 +42,7 @@ async function openOnceWithSignal(page: Page) {
   test.skip(!ready, 'NO SERVICE WORKER (dev server?) — this test DID NOT RUN; run against npm run preview');
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.reload()]);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await appSaved(page); // G63
   await page.waitForTimeout(500); // the start-up check's own writes on the phone are done
 }
 

@@ -149,6 +149,7 @@
     {/if}
 
     <p class="meta">{copy.tonesNote}</p>
+    <p class="small"><a href="/avatar/pick" data-pick-link>Describe him in words instead</a></p>
     <p class="small"><a href="/?screen=avatar">Back to Describe your avatar</a></p>
   </main>
 </LookPage>

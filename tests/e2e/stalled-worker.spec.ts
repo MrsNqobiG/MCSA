@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { signInAsDemoModerator } from './targets';
 import { NUMBERS } from './lines';
@@ -20,6 +21,7 @@ test.describe('the worker\'s store or network never answers', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await appSaved(page); // G63
     await page.close();
   }
   /** `network` is a pattern of addresses that never answer. The abort is honoured, as a real request honours it. */
@@ -63,6 +65,20 @@ test.describe('the worker\'s store or network never answers', () => {
     await expect(home.locator('html[data-ready]')).toBeAttached({ timeout: 25_000 });
     await home.locator('button.tab.help').click();
     await expect(home.locator(NUMBERS).first()).toBeVisible();
+  });
+
+  test('first visit cut short (G63): the card is kept but not all of the app, so Home with no signal is the numbers, never half a page', async ({ context }) => {
+    // the worker's own requests for scripts fail, the page's do not: the signal went while the rest was being saved
+    await context.route('**/_app/immutable/**', (r) => r.request().serviceWorker() ? r.abort() : r.continue());
+    const page = await context.newPage();
+    await page.goto('/?screen=home');
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await context.setOffline(true);
+    for (const url of ['/', '/?screen=home', '/?screen=help']) {
+      const next = await open(context, url);
+      await expect(next.locator(NUMBERS).first(), url).toBeVisible({ timeout: 10_000 });
+      await next.close();
+    }
   });
 
   test('neither answers: /help and Home give the numbers to tap; a staff page says there is no connection', async ({ context }) => {

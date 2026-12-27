@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import fs from 'node:fs';
 import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, ADMIN_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin, type Target, settled } from './targets';
 

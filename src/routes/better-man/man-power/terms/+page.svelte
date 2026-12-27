@@ -41,6 +41,7 @@
     <p class="meta">{copy.legalStatus}</p>
     <p class="meta">{copy.wording}</p>
   </section>
+  <p class="links"><a href="/profile/man-power/how" data-how-link>How Man Power works</a></p>
   <p class="links"><a href="/better-man">Better Man</a></p>
 </main>
 </LookPage>

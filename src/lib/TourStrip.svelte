@@ -25,6 +25,12 @@
     now = where();
     if (next !== was) location.assign(next);
   }
+  // any way to help, on any page while the tour is under way: the tour is over
+  onMount(() => {
+    const gone = (e: Event) => { if ((e.target as Element | null)?.closest?.('a[href^="/help"], a[href^="tel:"], [form="help-now"]')) over(); };
+    addEventListener('click', gone, true);
+    return () => removeEventListener('click', gone, true);
+  });
   onMount(() => {
     const phone = document.querySelector('.phone');
     if (!phone) return;

@@ -18,7 +18,7 @@ test('five stops on the real screens, back and forward, then done', async ({ pag
   expect((await new AxeBuilder({ page }).include('.tour-strip').analyze()).violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await press(page, 'next'); await expect(strip(page)).toHaveAttribute('data-tour-stop', '2');
-  await expect(strip(page).getByRole('status')).toContainText('Your Today card');
+  await expect(strip(page).locator('.sr')).toContainText('Your Today card');
   await press(page, 'next'); await press(page, 'next');
   await expect(page).toHaveURL(/\/better-man/); await expect(strip(page)).toHaveAttribute('data-tour-stop', '4', { timeout: 15_000 });
   await press(page, 'next'); await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'settings');
@@ -35,9 +35,9 @@ test('needing help ends it, in the app and by the help page', async ({ page }) =
   await expect(strip(page)).toBeHidden();
   expect(await page.evaluate(() => sessionStorage.getItem('mcsa.tour.v1'))).toBeNull();
   await begin(page);
-  await page.goto('/better-man'); await page.locator('a[href="/help"]').first().click();
+  await page.goto('/tools'); await page.waitForTimeout(1500); await page.locator('a[href="/help"]').first().click();
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-  await page.getByRole('link', { name: /back|MCSA/i }).first().click().catch(() => {});
+  await page.goto('/?screen=home'); await page.waitForTimeout(1500);
   await expect(strip(page)).toHaveCount(0);
 });
 

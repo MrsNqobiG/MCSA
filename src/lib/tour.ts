@@ -22,6 +22,5 @@ export function at(stop: number, only = false) { try { sessionStorage.setItem(KE
 
 /** Called by the layout when a page opens with a tour under way. */
 export function show() {
-  if (/\/help\/?$/.test(document.referrer.split('?')[0]!)) return end(); // he went for help: the tour is over
   if (where() && !document.querySelector('.tour-strip')) mount(TourStrip, { target: document.body });
 }

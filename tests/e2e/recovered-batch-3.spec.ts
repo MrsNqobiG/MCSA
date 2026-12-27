@@ -54,7 +54,7 @@ test('ST-22: rows say what is true on this phone, and never that it is safe to s
   await page.goto('/?screen=settings');
   await page.locator('[data-shared-link]').click();
   await expect(page.locator('[data-row="sound"]')).toContainText('Off.');
-  await expect(page.locator('[data-row="pin"]')).toContainText('Not set, and not working yet');
+  await expect(page.locator('[data-row="pin"]')).toContainText('Off. Anyone who opens MCSA on this phone sees what you see.'); // N4: the PIN works now
   await page.evaluate(() => localStorage.setItem('mcsa.sound.v1', 'on'));
   await page.reload();
   await expect(page.locator('[data-row="sound"]')).toContainText('On.');

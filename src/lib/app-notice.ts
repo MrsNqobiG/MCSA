@@ -4,6 +4,8 @@ import { checkThisPhone } from './offline-ready';
 import { mayOffer, notNow } from './install-offer';
 import { pinOffered } from './pin-lock.js';
 import { SYSTEM_RESILIENCE } from './system-resilience.js';
+import { STILL_CLEARING } from './still-clearing.js';
+import { owes } from './log-out-owed.js';
 
 let bar: Record<string, unknown> | null = null;
 const clear = () => { if (bar) void unmount(bar); bar = null; };
@@ -45,6 +47,16 @@ export async function welcomeBack() {
   if (me?.signedIn !== true || !me.handle || !(Date.now() - Date.parse(me.joinedAt) > 86_400_000)) return;
   const n = await get('/api/notifications');
   if (!bar && document.querySelector('.phone[data-screen="home"]')) tell('back', { handle: me.handle, news: Boolean(n?.notifications?.some((x: { unread: boolean }) => x.unread)) });
+}
+
+/** L1118: the front page says that this phone is still finishing the last log-out, for as long as that is so and he is looking at it. */
+export async function finishing(line: HTMLElement) {
+  for (let i = 0; i < 120; i++) {
+    await new Promise((ok) => setTimeout(ok, 1000)); // most are over within the first second: then there is nothing to say
+    if (!line.isConnected || !owes('w')) break;
+    if (line.textContent !== STILL_CLEARING) line.textContent = STILL_CLEARING;
+  }
+  if (line.textContent === STILL_CLEARING) line.textContent = '';
 }
 
 /** F29 (ON-03): a first visit says on the landing what is being saved on the phone, and then what really was. */

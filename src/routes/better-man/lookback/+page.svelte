@@ -6,6 +6,7 @@
      Save waits for the page's code (K5/K6 early-tap guard). F16: his week at a glance, counted on this phone from what
      is already there, and "already done this week". A missed week says nothing. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -84,7 +85,7 @@
   {#if week?.length}
     <section class="week" aria-labelledby="week-h"><h2 id="week-h">Your week</h2><ul>{#each week as w (w)}<li>{w}</li>{/each}</ul></section>
   {/if}
-  {#if store === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so a look-back can't be saved here.</p>{/if}
+  {#if store === 'unavailable'}<p><StillClearing stores={['mcsa-goals', 'mcsa-courses', 'mcsa-growth']}>This browser won't let the app keep anything on the phone (private browsing can do this), so a look-back can't be saved here.</StillClearing></p>{/if}
   {#if already && !saved}<p>You've already looked back this week. You can add more if you want to.</p>{/if}
   {#if !saved && store !== 'unavailable'}
     <form onsubmit={save} novalidate>

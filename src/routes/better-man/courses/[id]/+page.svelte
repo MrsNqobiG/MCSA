@@ -4,6 +4,7 @@
      weekly check-in (a §12.6 stop).
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -38,7 +39,7 @@
 
   {#key course.id}<ReadAloud lines={[course.title, ...course.lessons.map((l, i) => `Lesson ${i + 1}: ${l.title}`), course.adviceNote]} label="Read the course outline aloud"/>{/key}
 
-  {#if done === null}<p class="meta">This browser won't let the app keep anything on the phone, so finished lessons can't be marked.</p>
+  {#if done === null}<p class="meta"><StillClearing stores={['mcsa-courses']}>This browser won't let the app keep anything on the phone, so finished lessons can't be marked.</StillClearing></p>
   {:else if done.length && doneIn(done, course)}<p>You finished <strong>{doneIn(done, course)} of {course.lessons.length}</strong> lessons. Only this phone knows.</p>{/if}
   {#if next && done && doneIn(done, course)}<a class="lk-btn wide" href="/better-man/courses/{encodeURIComponent(course.id)}/lesson/{encodeURIComponent(next.id)}">Carry on: {next.title}</a>{/if}
   <p class="said" role="status">{said}</p>

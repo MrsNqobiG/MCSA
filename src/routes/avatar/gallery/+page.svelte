@@ -160,7 +160,7 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .tones { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip { min-height: 48px; min-width: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
   .tile { min-height: 112px; padding: 10px 8px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; }
@@ -171,6 +171,7 @@
   .meta { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
-  .gallery h1, .chip, .lk-btn, .status { overflow-wrap: anywhere; min-width: 0; }
+  .gallery h1, .lk-btn, .status { min-width: 0; }
+  .gallery h1, .chip, .lk-btn, .status { overflow-wrap: anywhere; }
   .demo-chip { max-width: 100%; overflow-wrap: anywhere; }
 </style>

@@ -3,6 +3,7 @@
      link to a milestone card that does not exist (N101 is not built).
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -25,7 +26,7 @@
   <h1>{!course ? 'Course not found' : done === undefined ? course.title : done === null ? 'That was the last lesson' : left ? 'Not finished yet' : 'Course done.'}</h1>
   {#if course}
     {#if done !== undefined}<p class="lede">{course.title}</p>{/if}
-    {#if done === null}<p>This browser won't let the app keep anything on the phone, so finished lessons can't be marked.</p>{/if}
+    {#if done === null}<p><StillClearing stores={['mcsa-courses']}>This browser won't let the app keep anything on the phone, so finished lessons can't be marked.</StillClearing></p>{/if}
     {#if left}<a class="lk-btn wide" href="/better-man/courses/{encodeURIComponent(course.id)}/lesson/{encodeURIComponent(left.id)}">Next lesson: {left.title}</a>{/if}
     <p class="meta">{BETTER_MAN_CORE.manPowerNote}</p>
   {/if}

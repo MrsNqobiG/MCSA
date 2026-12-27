@@ -29,9 +29,10 @@
     /** @type {Response | null} */
     const r = await fetch('/api/cosign', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) }).catch(() => null);
     if (mine !== turn) return;
-    if (r?.status === 401) { view = 'demo'; return; } // nobody is signed in: the design's sample, labelled as demo by the shell
     const body = r?.ok ? await r.json().catch(() => null) : null;
     if (mine !== turn) return;
+    // nobody is signed in: the design's sample, labelled as demo by the shell. The server says so in a plain answer, not a refusal (L769, F353)
+    if (r?.status === 401 || body?.reason === 'signed_out') { view = 'demo'; return; }
     if (!body?.ok) { view = 'error'; return; }
     groot = body.grootman ?? null;
     inboxOpen = body.inboxOpen === true;

@@ -21,7 +21,7 @@ const later = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.lat
 async function toHome(page: Page, first = false) {
   // F83 (as F80): the phone keeps a post only once the server has told it who he is, which it asks on his FIRST Home here. "Network
   // quiet" can come before that question is even sent on a slow machine (CI's Firefox), so a first Home waits for the answer itself.
-  const named = first ? page.waitForResponse((r) => r.url().includes('/api/dm/receipts') && r.ok()) : null;
+  const named = first ? page.waitForResponse((r) => r.url().endsWith('/api/me') && r.ok()) : null;
   await page.goto('/?screen=home');
   await expect(home(page)).toBeVisible();
   await named;
@@ -76,8 +76,8 @@ test('F77: a post shared in the phone\'s first moment, before it knows who he is
   const me = name('pv_'), words = 'first moment ' + name('');
   await signup(page, me);
   let answer!: () => void; const held = new Promise<void>((r) => { answer = r; });
-  await page.route('**/api/dm/receipts', async (route) => { const res = await route.fetch(); await held; await route.fulfill({ response: res }); });
-  const asked = page.waitForRequest('**/api/dm/receipts');
+  await page.route('**/api/me', async (route) => { const res = await route.fetch(); await held; await route.fulfill({ response: res }); });
+  const asked = page.waitForRequest('**/api/me');
   await page.goto('/?screen=home'); await expect(home(page)).toBeVisible();
   await asked; // the phone has asked who he is, and has no answer yet
   await page.route('**/api/posts', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));

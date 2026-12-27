@@ -16,7 +16,7 @@ const send = (page: Page, url: string, body: unknown) => page.evaluate(async ([u
 /** F80: the first Home on a phone asks the server who he is, and only after that answer can the phone keep things for him. "Network
  *  quiet" came before that question was even sent on a slow machine (CI's Firefox), so these tests wait for the answer itself. */
 async function homeThatKnowsHim(page: Page) {
-  const named = page.waitForResponse((r) => r.url().includes('/api/dm/receipts') && r.ok());
+  const named = page.waitForResponse((r) => r.url().endsWith('/api/me') && r.ok());
   await page.goto('/?screen=home');
   await named;
 }
@@ -166,18 +166,18 @@ test('F77: a report sent in the phone\'s first moment, before it knows who he is
   const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
   const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
   await signup(page, me);
-  let answer!: () => void; const held = new Promise<void>((r) => { answer = r; });
-  await page.route('**/api/dm/receipts', async (route) => { const res = await route.fetch(); await held; await route.fulfill({ response: res }); });
-  const asked = page.waitForRequest('**/api/dm/receipts');
+  // Home gets his name with its first answer now (L795): the moment left is the phone working out which man's store is his
+  await page.addInitScript(() => { const w = window as unknown as { __asked: number; __go: () => void }, real = crypto.subtle.digest.bind(crypto.subtle), held = new Promise<void>((r) => { w.__go = r; }); w.__asked = 0;
+    crypto.subtle.digest = async (...a: Parameters<typeof real>) => { w.__asked++; await held; return real(...a); }; });
   await page.goto('/?screen=home');
   const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
   await expect(post).toBeVisible();
-  await asked; // the phone has asked who he is, and has no answer yet
+  await page.waitForFunction(() => (window as unknown as { __asked: number }).__asked > 0); // it is finding out, and does not know yet
   await page.route('**/api/reports', (r) => r.abort());
   await post.getByRole('button', { name: 'Report', exact: true }).click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await page.waitForTimeout(300); // he has pressed; only now does the answer come
-  answer();
+  await page.evaluate(() => (window as unknown as { __go: () => void }).__go());
   await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
   expect(await reports(me)).toHaveLength(0);
   await page.unroute('**/api/reports');

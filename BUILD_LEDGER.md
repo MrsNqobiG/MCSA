@@ -8143,6 +8143,16 @@ GUARD: `tests/tier1/leaving-staff.test.ts`
 **Also:** the page said "It was deleted just before you pressed", which could now show before it was true. It says "We had started deleting it just before you pressed". The dates he is given ("after" that day, "can go at any time now") stay true.
 GUARD: `tests/tier1/delete-keeps-help.test.ts`
 
+### F300 — A help request kept on the phone was deleted because its man was signed out (27 Dec 2026)
+**Limits first:**
+- While he is signed out the request waits on the phone, and nobody has it. He is told "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.", with the help numbers and Sign in beside it. If the help or crisis page is up, that notice waits until he leaves it; the numbers are already in front of him. The notice does not say what was kept: somebody else may be holding the phone.
+- If another man signs in on the phone, the request is still dropped, as before (L94), and nobody sees it.
+- The same on `main` (f873c290), by reading, not run. The older crisis session has its own fix, local (caf2a623); this one was made separately and the two must not both go in.
+
+**DEFECT (found by another session, by reading; confirmed here in a browser):** a request kept from an earlier visit was sent just after his session ended, with the page still open. The server answered 409, "someone else's", which the phone takes as final: it deleted the request, no person had seen it, and he was told nothing. The same happened when the server could not look his session up at that moment. A Tier 1 test held that 409 in place.
+**FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged.
+GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

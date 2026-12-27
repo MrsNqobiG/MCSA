@@ -1,3 +1,10 @@
+# Crisis and security: 27 Dec 2026, 05:05 UTC (cloud session) — gate 2 running on both branches
+- **Limits first:** nothing of mine is gated clean, pushed or merged. Both first gates said BLOCK (67 and 87); fixes written. Firefox was not run (it cannot run here).
+- `claude/session-lookup-honest` (L941, L943, L945, L946, L948) and `wip/field-key-rotation-main` (L942), both on main `f873c290`. Full tests 3,386 and 3,312 passed, 0 failed; audits 27 of 27 on each; type check passes; three browser projects passed earlier.
+- Scores under 91, each listed in the ledger with its reason: sign-in code check 86.7 to 88.9 (the database refuses a used code too), top of the expert page 85.7.
+- **Closed:** the help card wiped after an account deletion is already fixed in `gemini/deletion-waits`; I am not touching it.
+- **Operator, still open:** may the key-change tool skip the staff reading limit, always logged and alerting? I recommend yes.
+
 # Crisis and security (old cloud session): 26 Dec 2026, 22:20 UTC, resumed by the operator ("Resume work")
 - **Limits first:** nothing of mine is gated clean. L327 gate 10 = NOT COMPLETE (spend limit). My five branches start from 26 Nov (`bc82a6fc`); main is 534 commits ahead.
 - **Overlap found:** L818 / L832 (posts and sign-in never shed, moderators to /review), `gemini/delete-keeps-help` (my L402) and `gemini/staff-refusals` (my staff refusal logging) are being built on the live line by the other crisis builder. I have stopped work on my versions of these until the operator says which stands.

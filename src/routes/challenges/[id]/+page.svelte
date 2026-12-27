@@ -91,7 +91,7 @@
         <p class="panel days"><strong>{timeLeft(c.endsAt ?? '')}</strong></p>
         {#if inIt && !changing}<section class="panel" role="status" data-part><h2>Your part</h2><p>{part}</p>
             {#if !c.me.manPowerOn}<p>Your Man Power is off, so you add nothing to the score. <a href="/profile/man-power">Switch it on</a></p>{/if}
-            <button type="button" class="lk-btn ghost wide" data-action="mj28.change" onclick={() => (changing = true)}>Change it</button></section>
+            <button type="button" class="go" data-action="mj28.change" onclick={() => (changing = true)}>Change it</button></section>
         {:else}<section class="panel" aria-labelledby="mj27-h"><h2 id="mj27-h">Play or cheer</h2>
             <p>Men in MCSA will see your name here for the 7 days, unless you hide that Fireside on your profile.</p>
             {#each choices as o (o.label)}<button type="button" class="lk-btn wide" class:ghost={!o.play} disabled={busy} onclick={() => choose(o)}>{o.label}</button>{/each}
@@ -104,7 +104,7 @@
         {#if c.sides.from.more || c.sides.to.more}<p class="small">There are more men than the names shown.</p>{/if}
       {/if}
       {#if error}<p class="err" role="alert">{error}</p>{/if}
-      {#if c.phase !== 'lapsed'}<button type="button" class="lk-btn ghost wide" data-action="scoring" onclick={() => (scoring = true)}>How scoring works</button>{/if}
+      {#if c.phase !== 'lapsed'}<button type="button" class="go" data-action="scoring" onclick={() => (scoring = true)}>How scoring works</button>{/if}
     {:else}<h1>Fireside challenge</h1>{#if got?.state === 'members_only'}<p class="panel" role="status">This part is for members. Your staff account doesn't use it.</p>{:else}<PageState state={got?.state ?? 'loading'} what="this challenge" retry={load} gone="This challenge is not here, or it is not for one of your Firesides."/>{/if}{/if}
     <p class="small"><a href="/challenges">All challenges</a></p>
   </main>
@@ -116,10 +116,11 @@
   .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
-  .panel.days strong { font: 500 calc(40px * var(--lk-a)) / 1.05 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel.days strong { font: 500 min(calc(44px * var(--lk-a)), 13.5vw) / 1.05 var(--lk-display); }
   .badge { display: inline-flex; margin-top: 16px; color: var(--t-accent); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .small { font-size: calc(14px * var(--lk-a)); }
   .small a, .panel p a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; text-decoration: underline; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 </style>

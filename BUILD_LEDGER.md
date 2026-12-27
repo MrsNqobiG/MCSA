@@ -8122,7 +8122,7 @@ GUARD: `tests/tier1/half-saved.test.ts`
 **Limits first:**
 - A verified professional who stays and simply stops answering still keeps a request that has no time limit. Not covered here; the time is the clinical lead's to set.
 - The deletion mark and the requests are in two stores. If the very last step of the deletion fails, the requests are already back with the team and no deletion is planned: the safe way round. A request claimed at that same moment is returned by the sweep, up to 30 seconds later.
-- That it goes back at once, also when he is in contact with the man, was agreed with the supervisor session; the clinical lead has not seen it.
+- That everything he holds goes back at once, also when he is in contact with the man: approved by the operator, 27 Dec. The clinical lead has not seen it.
 - The same on `main` (f873c290), by reading, not run.
 
 **DEFECT (found by the older crisis session, by reading):** a Tier 1 request and a yes to a check-in have a time limit and come back by themselves. Any other request does not, and nothing gave it back when the professional asked for deletion, lost approval or role, or was gone. It stayed "claimed", another professional was told it was taken, and the man waited for good.

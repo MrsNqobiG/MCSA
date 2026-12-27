@@ -2,7 +2,7 @@
      him posting, and it says nothing about what the app thinks of him. Draws nothing for any other words.
      G46: once such words leave the box, sent, the offer stays. It is kept in memory only, never on the phone. -->
 <script module lang="ts">
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { hasHeavyWordsInText } from '$lib/heavy-words.js';
   let carried = false;
   /** he is about to be taken to another page because his words went: the offer there takes over */
   export const carryHelp = (words: string) => { carried = hasHeavyWordsInText(words); };

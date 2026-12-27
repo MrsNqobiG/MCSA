@@ -153,6 +153,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
+    },
+    {
+      "id": "clinician-suicide-words",
+      "title": "A clinician consult on the words about suicide and self-harm: a clinician reads the one list, live and proposed, changes it and signs it, and the live list is made to match",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/clinician-suicide-words.md", "quote": "Part 1 is live in the app today, marked as not signed by a clinician" }
     }
   ]
 }

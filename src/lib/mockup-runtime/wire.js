@@ -63,10 +63,10 @@ import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
-import { presortWith } from '../lexicon.js';
+import { presortWith, termsIn } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
-import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+import { SEARCH_HIDDEN_ROOMS } from './hidden-rooms.js';
 import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
@@ -396,32 +396,19 @@ export function wire(logic, host) {
       v.onCallBg = on ? v.onCallBg : 'transparent';
       v.toggleOnCall = () => host.setOnCall(!on);
     }
-    // A16 (L600, W1): the box filters ON THE PHONE (search.js). Signed in: rooms, verified experts, tracks and the real
-    // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
-    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
-      const q = String(s.x_searchQ ?? '');
-      v.searchBox = q;
-      if (host.signedIn()) {
-        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: (s.posts ?? []).filter((/** @type {any} */ p) => !p.kept), experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
-        // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
-        const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
-        v.recentSearches = past;
-        v.searchQ = words;
-        v.openPost = (/** @type {string} */ id) => host.openPost(id);
-        v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
-        v.clearSearches = () => logic.setState({ x_searches: [] });
-        if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
-      } else if (q.trim()) {
-        const n = q.trim().toLowerCase();
-        const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
-        v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
-      }
-    }
+    // A16 (L600, W1): the box filters ON THE PHONE. L1122: done by the search screen itself (search-view.js), so a first visit does not download it
+    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) v.searchWith = { s, logic, host, people: PEOPLE, rooms: () => ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })) };
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
+    // HP-14: which of the three lines. Harm to him first, then to someone close, then his own worry.
+    const kind = gbvHit ? /** @type {const} */ (['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour']).find((k) => hit.categories.includes(k)) : undefined;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
     // F164: both help cards go by the app's one word list. The design's own copy of nine phrases showed no card for "kill myself"
     v.distress = hit.categories.length > 0;
     v.dmDistress = presortWith(lexicon, s.dmText ?? '').categories.length > 0;
+    // F166: Not now covers only the words on the list when he tapped it, so worse words bring the card back. On this phone, in memory only.
+    const heavy = v.distress ? termsIn(lexicon, s.text ?? '') : [];
+    if (Array.isArray(s.x_cardOff) && heavy.every((t) => s.x_cardOff.includes(t))) v.distress = false;
+    v.cardNotNow = () => logic.setState({ x_cardOff: heavy });
 
     // A8: operator-approved extra rows, same shape the mock-up gives its own
     if (Array.isArray(v.lines)) {
@@ -429,6 +416,7 @@ export function wire(logic, host) {
       // never say something the card no longer says
       // L132: and a row withdrawn after a recorded failed check is gone here too
       v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
+      v.homeCard = kind && v.distress ? { lead: gbv.helpFirstCard[kind], lines: v.lines, room: copyOverrides.additions.cardRoom.value, openRoom: () => logic.go('room', { roomId: GBV_ROOM }) } : null;
     }
     // U9 (A17): signed in, his saved list is the server's, never the design's; with honest loading, error and empty
     // states. Signed out, the design's rows stay (behind the demo banner) and saving asks him to sign in.
@@ -662,9 +650,9 @@ export function wire(logic, host) {
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
-            logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light' });
+            logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light', x_heavyTold: false });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
-            if (triage.checkinEscalates.includes(m.id)) v.goHelp();
+            if (triage.checkinEscalates.includes(m.id)) { v.goHelp(); logic.setState({ x_heavy: true }); }
           }
         }));
       }
@@ -853,6 +841,12 @@ export function wire(logic, host) {
       // L133 (N2; operator 24 Oct): signed in WITHOUT the switch, he is asked in the moment, under the numbers; a Yes
       // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
       // asked (nobody could reach him). The numbers are first in every case.
+      // N20: whose name the request on this page carries. A second press while one is still going is the same request
+      // (help-request.js), so what he already said about the name stands.
+      const raise = (/** @type {{ askedNow?: true, notHim?: true } | undefined} */ opts, /** @type {boolean} */ unasked) => {
+        if (!host.requestOpen?.()) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked });
+        if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
+      };
       v.crisisNotSafe = () => {
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
@@ -860,7 +854,7 @@ export function wire(logic, host) {
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
           const c = logic.state.consents;
-          if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
+          if (Array.isArray(c) && c[1]) raise(undefined, true);
           else logic.setState({ x_askNow: 'asking' });
         });
       };
@@ -884,15 +878,41 @@ export function wire(logic, host) {
       v.askNowYes = () => {
         const on = host.signedIn() && Array.isArray(s.consents) && s.consents[1]; // his standing consent: no one-time one is recorded
         logic.setState({ x_askNow: '' });
-        if (on) host.raiseTicket('not_safe'); else host.raiseTicket('not_safe', { askedNow: true });
+        raise(on ? undefined : { askedNow: true }, false);
       };
+      // N20: whose phone is this? With the question on screen it is one more answer; with his switch on the request has
+      // already gone (nothing is asked before help), so the same answer sits under the line and takes the name off.
+      const me = (s.screen === 'help' && host.handle?.()) || '';
+      const named = (/** @type {string} */ t) => t.replace('{handle}', me);
+      v.askNowWho = me ? named(askCopy.askNowWho.value) : '';
+      v.askNowNotHimLabel = me ? named(askCopy.askNowNotHim.value) : askCopy.askNowNotHimUnknown.value;
+      v.askNowNotHim = () => { logic.setState({ x_askNow: '' }); raise({ notHim: true }, false); };
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
       const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
-      v.ticketLine = key ? copyOverrides.additions[key].value : '';
-      v.ticketLink = s.x_ticket === 'sent' ? copyOverrides.additions.ticketLink.value : ''; // M21: his thread is open once the server has his request
+      // N21: once it is sent as his, the line follows what the server says about it, and nothing else
+      const WHERE = { alerted: 'ticketAlerted', taken: 'ticketTaken', nobody_yet: 'ticketNobodyYet', closed: 'ticketClosed' };
+      const where = s.x_ticket === 'sent' ? s.x_where : null;
+      const kept = s.x_ticket === 'sentOnly' && s.x_off ? 'ticketStillNamed' : '';
+      const line = kept || WHERE[/** @type {keyof typeof WHERE} */ (where?.state)] || key;
+      v.ticketLine = line ? askCopy[line].value : '';
+      v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
+      v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
+      v.helpMore = s.screen === 'help' ? {
+        sentAs: s.x_unasked && me && ['sending', 'queued', 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
+        again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',
+        looked: where ? askCopy.lookedAt.value.replace('{time}', new Date(where.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '',
+        write: askCopy.writeInstead.value,
+        heavy: s.x_heavy ? { told: s.x_heavyTold ? askCopy.heavyTold.value : '', breathe: askCopy.heavyBreathe.value, talk: askCopy.heavyTalk.value, notNow: askCopy.heavyNotNow.value } : null
+      } : null;
+      v.notHim = () => { logic.setState({ x_unasked: false, x_off: true }); host.notHim(); };
+      v.lookAgain = () => host.lookAgain();
+      v.heavyTalk = () => v.goCrisis();
+      v.heavyNotNow = () => v.back();
+      // the browser's own form would take the tap to /help before the app runs; now it opens the page itself
+      v.writeInstead = (/** @type {Event} */ e) => { e.preventDefault(); location.assign('/help/write'); };
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.leaving = host.signedIn() && !!s.x_me?.leaving; // F34
@@ -913,6 +933,7 @@ export function wire(logic, host) {
         const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
         const post = { roomId, body, rally: !!s.reqRally, visibility, ...(s.x_noReplies ? { repliesClosed: true } : {}) };
         const out = baseShare();
+        logic.setState({ x_cardOff: '' });
         if (body && roomId) {
           // F25: "sending" until the server says it has it; one that could not be sent leaves Home and his words go back in the box
           const id = logic.state.posts[0]?.id;

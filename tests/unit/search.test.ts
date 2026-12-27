@@ -1,6 +1,7 @@
 // L600 (W1, A16 Search): results are filtered ON THE PHONE from what it already holds. No route, no new data exposed.
 import { describe, it, expect } from 'vitest';
-import { searchResults, SEARCH_HIDDEN_ROOMS } from '../../src/lib/mockup-runtime/search.js';
+import { searchResults } from '../../src/lib/mockup-runtime/search.js';
+import { SEARCH_HIDDEN_ROOMS } from '../../src/lib/mockup-runtime/hidden-rooms.js';
 
 const rooms = [
   { id: 'father', name: 'Fatherhood', desc: 'Where fathers talk about being fathers.', avs: ['/avatars/a1.png'] },

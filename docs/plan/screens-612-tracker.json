@@ -1,17 +1,17 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 167,
-    "partly": 82,
+    "works": 170,
+    "partly": 93,
     "demo": 230,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
     "test-only": 3,
-    "not-found": 57,
+    "not-found": 3,
     "stub": 5,
-    "not-started": 0,
-    "blocked": 0,
+    "not-started": 34,
+    "blocked": 6,
     "roadmap": 4,
     "closed": 27
   },
@@ -671,10 +671,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "numbers, breathing, the honest line about his check-in, a person, Not now; no Net (N17), safety plan (N24) or encouragement line; words unsigned"
     },
     {
       "code": "A13",
@@ -993,7 +993,7 @@
       "status": "stub",
       "how": "set by hand",
       "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "plain page; sending a worry is NOT connected"
+      "note": "plain page; sending a worry is NOT connected. The server part is built and tested on branch gemini/crisis-worried, not merged"
     },
     {
       "code": "MJ-15",
@@ -1914,10 +1914,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "switch off: one screen, three answers, one with his handle; switch on: it goes at once and \"I'm not <handle>\" takes the name off the same request. The append-only audit log keeps the account id on a request that went first. Clinician and lawyer to confirm"
     },
     {
       "code": "N21",
@@ -1925,10 +1925,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "sent, alerted, taken, nobody yet, closed, kept, failed: each only when the server says it, with the time; no call-back (HP-07 needs the operator)"
     },
     {
       "code": "HP-03",
@@ -1947,10 +1947,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "kept encrypted, never shown as sent, sent first when signal returns; the way to write a message himself opens with no signal; words unsigned"
     },
     {
       "code": "HP-05",
@@ -1958,10 +1958,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "/care: numbers first, messages both ways, stop and start again; no voice input, call-back, or message kept with no signal"
     },
     {
       "code": "HP-06",
@@ -1969,10 +1969,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page"
     },
     {
       "code": "HP-07",
@@ -1980,10 +1980,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: keeps a man's phone number, so the operator decides first"
     },
     {
       "code": "HP-08",
@@ -1991,10 +1991,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: shares a man's location, so the operator decides first"
     },
     {
       "code": "HP-09",
@@ -2002,10 +2002,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: shares a man's location, so the operator decides first"
     },
     {
       "code": "HP-10",
@@ -2013,10 +2013,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "HP-11",
@@ -2024,10 +2024,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "HP-12",
@@ -2035,10 +2035,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "\"Stop messages\" works; no question first, no note of what stays, and no outcome on the professional's side"
     },
     {
       "code": "N22",
@@ -2057,10 +2057,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "/help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧"
     },
     {
       "code": "HP-13",
@@ -2068,10 +2068,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "same card as MJ-03; same parts missing"
     },
     {
       "code": "HP-14",
@@ -2079,10 +2079,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer"
     },
     {
       "code": "HP-15",
@@ -2090,10 +2090,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: a post goes up at once today. Holding posts needs the operator: CLAUDE.md §2 says the word list never blocks a post"
     },
     {
       "code": "N15",
@@ -2101,10 +2101,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "HP-16",
@@ -2112,10 +2112,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "N16",
@@ -2123,10 +2123,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "N17",
@@ -2134,10 +2134,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "HP-17",
@@ -2145,10 +2145,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "N18",
@@ -2156,10 +2156,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "HP-18",
@@ -2167,10 +2167,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "N24",
@@ -2178,10 +2178,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; keeping a safety plan on the phone needs the operator (device storage policy)"
     },
     {
       "code": "HP-19",
@@ -2189,10 +2189,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; see N24"
     },
     {
       "code": "HP-20",
@@ -2706,10 +2706,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "MS-17",
@@ -2717,10 +2717,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "MS-18",
@@ -3806,10 +3806,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "GM-24",
@@ -3817,10 +3817,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "GM-25",
@@ -3828,10 +3828,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; the grootman page only points to the help options"
     },
     {
       "code": "GM-26",
@@ -3839,10 +3839,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "GM-27",
@@ -4290,10 +4290,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/tier1/alert-outbox.test.ts, tests/tier1/staff-push.test.ts; tests/e2e/staff-alerts.spec.ts (chromium, 25 Dec 2026)",
+      "note": "neutral push, reminders and escalation; SMS is off (needs a provider), no clinical lead is named, and no alert page of its own; never tried on a real phone"
     },
     {
       "code": "/expert",
@@ -4323,10 +4323,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/expert-view-claimed.spec.ts (chromium, 25 Dec 2026)",
+      "note": "claim, reason, his words; \"First contact made\" in demo-rehearsal.spec.ts; no outcome, closing or handover"
     },
     {
       "code": "PR-09",
@@ -4334,10 +4334,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/tier1/claim-lease.test.ts (25 Dec 2026)",
+      "note": "renewing, lapsing and returning are tested in the database; the page shows \"Renew by\" but no browser test covers it, and there is no countdown"
     },
     {
       "code": "/review",
@@ -4356,10 +4356,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: /review has one button, \"Mark reviewed\", and records no outcome"
     },
     {
       "code": "PR-11",
@@ -4367,10 +4367,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "PR-12",
@@ -4378,10 +4378,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page"
     },
     {
       "code": "PR-13",
@@ -4389,10 +4389,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026)",
+      "note": "/expert/care/[id]: read with a logged reason, write, stopped by him; no handle, call-back or location tools"
     },
     {
       "code": "PR-14",
@@ -4400,10 +4400,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: shares a man's location, so the operator decides first"
     },
     {
       "code": "PR-15",
@@ -4411,10 +4411,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: shares a man's location, so the operator decides first"
     },
     {
       "code": "PR-16",
@@ -4422,10 +4422,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "PR-17",
@@ -4433,10 +4433,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "PR-18",
@@ -4444,10 +4444,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "PR-51",
@@ -4466,10 +4466,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "PR-20",
@@ -5159,10 +5159,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "server part built and tested on branch gemini/crisis-worried, not merged; no page"
     },
     {
       "code": "MD-15",
@@ -5555,10 +5555,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "no staff page; men see every number, labelled where it is not checked"
     },
     {
       "code": "AD-09",
@@ -5566,10 +5566,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built"
     },
     {
       "code": "AD-19",
@@ -6490,10 +6490,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
+      "note": "shown with every request on a site that runs on demo rules and sends no real alerts; words unsigned"
     },
     {
       "code": "X-30",
@@ -6589,10 +6589,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     {
       "code": "CH-W4",
@@ -6622,10 +6622,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     {
       "code": "CH-U02",
@@ -6633,10 +6633,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     {
       "code": "CH-U03",
@@ -6644,10 +6644,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built: keeps a man's phone number, so the operator decides first"
     },
     {
       "code": "CH-U04",
@@ -6655,10 +6655,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     {
       "code": "CH-U05",
@@ -6666,10 +6666,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     {
       "code": "CH-U06",

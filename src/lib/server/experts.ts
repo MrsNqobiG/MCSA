@@ -53,6 +53,9 @@ export async function saveProfile(accountId: string, p: ProfileInput): Promise<{
   return { ok: true };
 }
 
+/** F231 (s24): his papers on the disk; the database rows go with his account, the files do not. Throws when the disk refuses. */
+export const forgetPapers = (accountId: string): void => fs.rmSync(path.join(credentialDir(), accountId), { recursive: true, force: true });
+
 export async function addCredential(accountId: string, kind: CredentialKind, originalName: string, buf: Buffer)
   : Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   if (!(CREDENTIAL_KINDS as readonly string[]).includes(kind)) return { ok: false, reason: 'bad_kind' };

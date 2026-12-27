@@ -5,7 +5,9 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import { send } from '$lib/recovered-client';
-  let { v } = $props();
+  import { searchView } from '$lib/mockup-runtime/search-view.js';
+  let { v: from } = $props();
+  const v = $derived(searchView(from));
 
   // F33: what he types stays on his phone. Only this button asks the server, for posts this phone has not got.
   let asked = $state(''), view = $state(''), found = $state(/** @type {{ id: string, handle: string, roomName: string, body: string, mine: boolean }[]} */ ([]));

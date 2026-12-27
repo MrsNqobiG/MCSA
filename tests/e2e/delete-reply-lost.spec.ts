@@ -34,7 +34,7 @@ test('it went through but the reply was lost, with no signal after: it says it i
   await press(page);
   await expect(panel(page, 'checking')).toContainText('We have no clear answer yet.');
   await expect(page.locator('.help-badge')).toBeVisible();
-  await settled(page); // the panel fades in; half-faded words fail contrast
+  await settled(page); // F79: the panel as it stands, not half-way through its ease-in (Safari on CI read it mid-fade, three times)
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('mcsa.probe'))).toBe('his'); // nothing cleared on a guess
   await expect(page.getByRole('heading', { name: 'Checking if your delete went through' })).toBeFocused();

@@ -7,7 +7,9 @@ import AxeBuilder from './axe';
  * F82, piece 2 of the help-screen plan (operator, 25 Dec): MJ-03/HP-13, N20, N21, HP-04, N23, HP-14, X-29.
  * Every one keeps the numbers first; nothing says a person was told, has it or is coming unless the server said so.
  */
-test.use({ viewport: { width: 320, height: 568 } });
+// L1125: the offline worker now takes over within a second of the first visit, and what goes through it is not seen by page.route:
+// a request these tests stop would really be sent. HP-04, which is about the worker, has it on.
+test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' });
 const axeCheck = async (page: Page) => expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 const TICKETS = '**/api/crisis/tickets', STATUS = '**/api/crisis/tickets/status';
 const status = (page: Page) => page.locator('[data-host="ticket-status"]');
@@ -134,21 +136,24 @@ test('X-29: in a demo the request says so, under the numbers', async ({ page }) 
   await numbersFirst(page, demo);
 });
 
-test('HP-04: no signal: kept, said so, and the way to write a message himself is there and opens', async ({ page, context, browserName }) => {
-  await join(page, true);
-  await open(page, '/?screen=crisis');
-  if (browserName === 'chromium') await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.route(TICKETS, (r) => r.abort());
-  await page.locator('[data-action="crisisNotSafe"]').click();
-  await expect(status(page)).toContainText('Saved on this phone, not sent yet');
-  await expect(status(page)).not.toContainText('Sent to');
-  await expect(page.locator('[data-action="lookAgain"]')).toHaveCount(0);
-  const write = more(page).locator('a[href="/help/write"]');
-  await expect(write).toBeVisible();
-  if (browserName === 'chromium') await context.setOffline(true); // the worker has kept the page
-  await write.click();
-  await expect(page.locator('h1')).toHaveText('Write instead of calling');
-  await context.setOffline(false);
+test.describe('with the offline worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('HP-04: no signal: kept, said so, and the way to write a message himself is there and opens', async ({ page, context, browserName }) => {
+    await join(page, true);
+    await open(page, '/?screen=crisis');
+    if (browserName === 'chromium') await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/help/write'))), { message: 'the worker has kept the page, straight after Home', timeout: 15_000 }).toBe(true);
+    await context.route(TICKETS, (r) => r.abort());
+    await page.locator('[data-action="crisisNotSafe"]').click();
+    await expect(status(page)).toContainText('Saved on this phone, not sent yet');
+    await expect(status(page)).not.toContainText('Sent to');
+    await expect(page.locator('[data-action="lookAgain"]')).toHaveCount(0);
+    const write = more(page).locator('a[href="/help/write"]');
+    await expect(write).toBeVisible();
+    if (browserName === 'chromium') await context.setOffline(true); // the worker has kept the page
+    await write.click();
+    await expect(page.locator('h1')).toHaveText('Write instead of calling');
+    await context.setOffline(false);
+  });
 });
 
 test.describe('N23: write instead of calling', () => {

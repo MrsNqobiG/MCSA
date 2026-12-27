@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('$app/manifest', () => ({ immutable: [{ path: '_app/home.js' }, { path: '_app/journal.js' }, { path: '_app/journal.css' }, { path: '_app/tools.js' }], assets: [{ path: 'theme-boot.js' }, { path: 'fonts/a.woff2' }] }));
 vi.mock('$app/env', () => ({ version: 'test' }));
 vi.mock('$app/paths', () => ({ asset: (p: string) => `/${p}` }));
-vi.mock('virtual:saved-files', () => ({ default: ['_app/home.js', '_app/journal.js', '_app/journal.css', '_app/tools.js'], first: ['_app/home.js'] }));
+vi.mock('virtual:saved-files', () => ({ default: ['_app/home.js', '_app/journal.js', '_app/journal.css', '_app/tools.js'], first: ['_app/home.js'], write: ['_app/tools.js'] }));
 
 const ORIGIN = 'https://mcsa.test';
 const PAGES = ['/access', '/tools', '/journal', '/goals'];
@@ -73,6 +73,10 @@ describe('his first visit', () => {
     await vi.advanceTimersByTimeAsync(500);
     for (const f of [...REST, ...PAGES]) expect(kept(), f).toContain(f);
     expect(most).toBeLessThanOrEqual(4);
+    // L1125: the page for writing instead of calling is on the help path: straight after Home, and after its own file
+    const when = (f: string) => kept().indexOf(f);
+    expect(when('/')).toBeLessThan(when('/_app/tools.js')); expect(when('/_app/tools.js')).toBeLessThan(when('/help/write'));
+    for (const f of [...REST.filter((x) => x !== '/_app/tools.js'), ...PAGES]) expect(when('/help/write'), f).toBeLessThan(when(f));
     expect(kept().slice(0, 3).sort()).toEqual(['/', '/_app/home.js', '/theme-boot.js']);
     expect(kept()[2]).toBe('/'); // Home counts as saved only with its files
     expect(new Set(asked).size, 'nothing is asked for twice').toBe(asked.length);

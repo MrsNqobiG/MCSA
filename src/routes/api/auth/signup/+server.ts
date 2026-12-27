@@ -27,7 +27,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   let res = await signUp(parsed.data);
   if (!res.ok && res.reason === 'handle_taken' && parsed.data.role === 'member') res = (await signUpAgain(parsed.data)) ?? res; // L1107: his account was made, the answer never reached him
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
-  setSessionCookie(cookies, res.sessionId);
+  setSessionCookie(cookies, res.sessionId, res.handle);
   // ON-31 (L1114): his invite is used up now he has an account. It can never cost him the account, or his recovery codes
   const invite = plainCode(cookies.get(INVITE_COOKIE) ?? '');
   if (invite) {

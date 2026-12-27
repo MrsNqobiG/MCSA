@@ -10,7 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import savedFiles, { first } from 'virtual:saved-files';
+import savedFiles, { first, write } from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -167,6 +167,10 @@ function saveRest(): Promise<void> {
     // Home first. Each page after its files: /welcome/ready counts a page as saved when it is here, so its scripts must be too
     await save(homeAssets);
     if (homeSaved) await save([APP_URL]);
+    // L1125: the page for writing instead of calling comes next: the numbers screen links to it when there is no signal
+    const forWriting = write.map((p) => asset(p as Parameters<typeof asset>[0]));
+    await save(forWriting);
+    if (forWriting.every((f) => have.has(f))) await save(['/help/write']);
     await save(shellAssets);
     if (filesSaved) await save(PRECACHED_PAGES);
     if (look() === left) notBefore = Date.now() + Math.min(REST_AGAIN_MS * 2 ** tries, REST_AGAIN_MOST_MS);

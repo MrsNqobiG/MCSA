@@ -19,18 +19,22 @@ const asked = (address: string, kept: Record<string, string> = {}) => {
 
 describe('Home\'s photo comes with the first words', () => {
   it('is asked for at its real address, once, in Best experience', () => {
-    for (const a of ['/', '/?screen=home', '/?x=1']) expect(asked(a), a).toEqual([`/look/today.avif?v=${LOOK_VERSION}`]);
-    expect(fs.existsSync('static/look/today.avif')).toBe(true);
-    for (const f of ['HomeScreen', 'LandingScreen']) expect(fs.readFileSync(`src/lib/screens/${f}.svelte`, 'utf8')).toMatch(/<Photo slot="today"[^>]* eager/);
+    for (const a of ['/?screen=home', '/?x=1&screen=home']) expect(asked(a), a).toEqual([`/look/room-faith.avif?v=${LOOK_VERSION}`]);
+    expect(fs.existsSync('static/look/room-faith.avif')).toBe(true);
+    expect(fs.readFileSync('src/lib/screens/HomeScreen.svelte', 'utf8').match(/<Photo slot="[^"]+"[^>]* eager/g)).toEqual([expect.stringContaining('slot="room-faith"')]);
+  });
+  it('is not asked for on the first page, which has no photo: he would pay for one he never sees (L1123)', () => {
+    for (const f of ['LandingScreen', '../look/NameReveal']) expect(fs.readFileSync(`src/lib/screens/${f}.svelte`, 'utf8')).not.toContain('<Photo');
+    for (const a of ['/', '/?x=1']) expect(asked(a), a).toEqual([]);
   });
   it('is never asked for in Battery saver or Offline-ready, on his help screens or on any other page', () => {
-    for (const mode of ['saver', 'offline']) expect(asked('/', { 'mcsa.mode.v1': mode }), mode).toEqual([]);
-    expect(asked('/', { 'mcsa.mix.v1': JSON.stringify({ mark: 'saver' }) })).toEqual([]);
+    for (const mode of ['saver', 'offline']) expect(asked('/?screen=home', { 'mcsa.mode.v1': mode }), mode).toEqual([]);
+    expect(asked('/?screen=home', { 'mcsa.mix.v1': JSON.stringify({ mark: 'saver' }) })).toEqual([]);
     for (const a of ['/?screen=crisis', '/?x=1&screen=tier', '/help', '/journal', '/?screen=homely']) expect(asked(a), a).toEqual([]);
   });
   it('that script can ask for nothing else: one address, on this site, and no way to send anything', () => {
     expect(boot.match(/\.(href|src|action)\s*=[^=]|open\(|import\(|new (Image|WebSocket|EventSource|Worker)/g)).toEqual(['.href = ']);
-    expect(boot).toContain(`l.href = '/look/today.avif?v=${LOOK_VERSION}'`);
+    expect(boot).toContain(`l.href = '/look/room-faith.avif?v=${LOOK_VERSION}'`);
   });
   it('that script is the first in the page, before every style file', () => {
     const html = fs.readFileSync('src/app.html', 'utf8');

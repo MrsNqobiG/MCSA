@@ -66,7 +66,7 @@ import triage from '../../../config/triage.v0.json';
 import { presortWith, termsIn } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
-import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+import { SEARCH_HIDDEN_ROOMS } from './hidden-rooms.js';
 import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
@@ -396,27 +396,8 @@ export function wire(logic, host) {
       v.onCallBg = on ? v.onCallBg : 'transparent';
       v.toggleOnCall = () => host.setOnCall(!on);
     }
-    // A16 (L600, W1): the box filters ON THE PHONE (search.js). Signed in: rooms, verified experts, tracks and the real
-    // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
-    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
-      const q = String(s.x_searchQ ?? '');
-      v.searchBox = q;
-      if (host.signedIn()) {
-        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: (s.posts ?? []).filter((/** @type {any} */ p) => !p.kept), experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
-        // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
-        const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
-        v.recentSearches = past;
-        v.searchQ = words;
-        v.openPost = (/** @type {string} */ id) => host.openPost(id);
-        v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
-        v.clearSearches = () => logic.setState({ x_searches: [] });
-        if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
-      } else if (q.trim()) {
-        const n = q.trim().toLowerCase();
-        const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
-        v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
-      }
-    }
+    // A16 (L600, W1): the box filters ON THE PHONE. L1122: done by the search screen itself (search-view.js), so a first visit does not download it
+    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) v.searchWith = { s, logic, host, people: PEOPLE, rooms: () => ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })) };
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     // HP-14: which of the three lines. Harm to him first, then to someone close, then his own worry.
     const kind = gbvHit ? /** @type {const} */ (['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour']).find((k) => hit.categories.includes(k)) : undefined;

@@ -9,7 +9,7 @@
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
-  import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/search.js';
+  import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/hidden-rooms.js';
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
@@ -68,7 +68,7 @@ import { createRequestWatch } from './request-watch.js';
     lastScreen = id;
   });
   // L600 (W1): the design draws A16's box with no handler. The host listens on the phone (event delegation, so the generated
-  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. SearchScreen.svelte shows them in
+  // markup stays untouched) and keeps the words in x_searchQ; search-view.js filters on the phone. SearchScreen.svelte shows them in
   // the box again when he comes back. Only its own button sends them anywhere (F33).
   const SEARCH_BOX = '[data-screen-label="A16 Search"] input';
   function onPhoneInput(/** @type {Event} */ e) {

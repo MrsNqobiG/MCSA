@@ -6,9 +6,15 @@ test.use({ serviceWorkers: 'block' });
 test('Home: its photo is asked for while the later script that also asks is still on its way', async ({ page }) => {
   let free = () => {}; const held = new Promise<void>((ok) => { free = ok; });
   await page.route('**/hero-boot.js', async (r) => { await held; await r.continue(); });
-  const photo = page.waitForRequest((r) => r.url().includes('/look/today.'), { timeout: 10_000 });
-  await page.goto('/', { waitUntil: 'commit' });
-  try { expect((await photo).url()).toContain('/look/today.avif'); } finally { free(); }
+  const photo = page.waitForRequest((r) => r.url().includes('/look/room-faith.'), { timeout: 10_000 });
+  await page.goto('/?screen=home', { waitUntil: 'commit' });
+  try { expect((await photo).url()).toContain('/look/room-faith.avif'); } finally { free(); }
+});
+
+test('the first page has no photo, so none is downloaded (L1123)', async ({ page }) => {
+  const photos: string[] = []; page.on('request', (r) => { if (r.url().includes('/look/')) photos.push(r.url()); });
+  await page.goto('/'); await expect(page.locator('.phone .landing, .landing').first()).toBeVisible(); await expect(page.locator('html')).toHaveAttribute('data-ready');
+  await page.waitForLoadState('networkidle'); expect(photos).toEqual([]);
 });
 
 for (const at of ['/', '/?screen=home']) test(`${at}: the first screen does not fade in from nothing`, async ({ page }) => {

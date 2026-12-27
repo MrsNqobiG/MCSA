@@ -61,7 +61,8 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await rights.requestDeletion(me.accountId); await rights.purgeDueDeletions(); expect(fs.existsSync(dir(me.accountId))).toBe(true); // his days to change his mind
     const due = new Date(Date.now() + (rights.deletionGraceDays() + 1) * 86_400_000), left = async () => (await owner.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount;
     const rm = fs.rmSync, broken = vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => { if (String(p) === dir(me.accountId)) throw new Error('disk'); rm(p, o); }); // his folder only
-    expect((await rights.purgeDueDeletions(due)).purged).not.toContain(me.accountId); broken.mockRestore(); expect(await left()).toBe(1);
+    const said = vi.spyOn((await import('../../src/lib/server/log')).log, 'error');
+    expect((await rights.purgeDueDeletions(due)).purged).not.toContain(me.accountId); broken.mockRestore(); expect(said.mock.calls.map((c) => c[0]), 'the log says which failure it was, beside the general one').toEqual(expect.arrayContaining(['papers_not_deleted', 'deletion_sweep_failed'])); said.mockRestore(); expect(await left()).toBe(1);
     expect((await rights.purgeDueDeletions(due)).purged).toContain(me.accountId); expect(await left()).toBe(0);
     expect(fs.existsSync(dir(me.accountId))).toBe(false); expect(fs.readdirSync(dir(other.accountId))).toHaveLength(1);
   });

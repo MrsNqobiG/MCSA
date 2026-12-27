@@ -297,7 +297,7 @@ async function purgeOnce(now: Date, settleMinutes: number): Promise<{ purged: st
       const begun = await pool.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1 AND deletion_requested_at <= $2
         RETURNING purge_started_at <= now() - make_interval(mins => $3) AS settled`, [id, cutoff, settleMinutes]);
       if (!begun.rows[0]?.settled) continue;
-      forgetPapers(id); // F231: his papers first. If the disk refuses, none of his records is deleted yet and the next run tries again: his row is the only thing that knows where they are
+      try { forgetPapers(id); } catch (e) { log.error('papers_not_deleted', { count: 1 }); throw e; } // F231: his papers first. If the disk refuses, none of his records is deleted yet and the next run tries again: his row is the only thing that knows where they are
       await purgeClinical(id);
       await purgeAccount(id);
       purged.push(id);

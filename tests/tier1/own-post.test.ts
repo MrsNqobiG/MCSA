@@ -386,12 +386,12 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
     const page = await import('../../src/routes/review/+page.server');
     const staff = await join();
     const ev = { locals: { session: { accountId: staff.accountId, role: 'moderator', handle: staff.handle, expertStatus: null, mfaEnrolled: true } }, url: new URL('https://x/review?why=shift') };
-    const load = () => (page.load as (e: unknown) => Promise<{ items: unknown[]; open: number }>)(ev);
-    const before = (await load()).open;
+    const load = () => (page.load as (e: unknown) => Promise<{ items: unknown[]; total: number }>)(ev);
+    const before = (await load()).total;
     try {
       await owner.query(`INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, lexicon_version, derived_from) SELECT gen_random_uuid(), gen_random_uuid(), 'distress', '{}', 'test', 'L794' FROM generate_series(1, 60)`);
       const r = await load();
-      expect([r.items.length, r.open]).toEqual([50, before + 60]);
+      expect([r.items.length, r.total]).toEqual([50, before + 60]);
     } finally { await owner.query(`DELETE FROM clinical.review_items WHERE derived_from = 'L794'`); }
   });
 

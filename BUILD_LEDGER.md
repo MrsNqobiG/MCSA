@@ -8128,7 +8128,7 @@ GUARD: `tests/tier1/half-saved.test.ts`
 **DEFECT (found by the older crisis session, by reading):** a Tier 1 request and a yes to a check-in have a time limit and come back by themselves. Any other request does not, and nothing gave it back when the professional asked for deletion, lost approval or role, or was gone. It stayed "claimed", another professional was told it was taken, and the man waited for good.
 **FIX:**
 - Asking for deletion hands back everything he holds, as "give it back" does, also after contact, because his sessions end in that same step. If it can't be done, no deletion is planned. Keeping the account does not bring the request back, and an offer he had made of it is withdrawn.
-- Every 30 seconds the server returns whatever is held by somebody who is not a verified professional, or whose deletion is planned (`sweepLeavers()`). That frees what is stuck already, and covers the role removal on the pro-supervision line. If the accounts can't be read, nothing is taken from anybody.
+- Every 30 seconds the server returns whatever is held by somebody who is not a verified professional, or whose deletion is planned (`sweepLeavers()`). That frees what is stuck already, and covers the role removal on the pro-supervision line. If the accounts can't be read, nothing is taken from anybody. One that can't go back is logged and tried again, and never holds up the others (found by the supervisor session's read of 55f92ffa).
 - The request keeps its tier and its place by how long he has waited; the alerts start again. His conversation stays readable to him, and no longer says that somebody has it.
 GUARD: `tests/tier1/leaving-staff.test.ts`
 
@@ -8146,7 +8146,7 @@ GUARD: `tests/tier1/delete-keeps-help.test.ts`
 ### F300 — A help request kept on the phone was deleted because its man was signed out (27 Dec 2026)
 **Limits first:**
 - While he is signed out the request waits on the phone, and nobody has it. He is told "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.", with the help numbers and Sign in beside it. If the help or crisis page is up, that notice waits until he leaves it; the numbers are already in front of him. The notice does not say what was kept: somebody else may be holding the phone.
-- If another man signs in on the phone, the request is still dropped, as before (L94), and nobody sees it.
+- If another man signs in on that phone first, the request is lost: it is dropped, as before (L94), and nobody sees it. The first man was told that it goes when he signs in again, and nothing tells him that it did not.
 - The same on `main` (f873c290), by reading, not run. The older crisis session has its own fix, local (caf2a623); this one was made separately and the two must not both go in.
 
 **DEFECT (found by another session, by reading; confirmed here in a browser):** a request kept from an earlier visit was sent just after his session ended, with the page still open. The server answered 409, "someone else's", which the phone takes as final: it deleted the request, no person had seen it, and he was told nothing. The same happened when the server could not look his session up at that moment. A Tier 1 test held that 409 in place.

@@ -91,6 +91,20 @@ describe.skipIf(!HAVE_DB)('an account that is going, or gone', () => {
     expect(await triage.claimResult(t, other)).toBe('won');
   });
 
+  it('one that can not go back does not hold up the others: they go back, the failure is reported, and it is tried again', async () => {
+    const two = (await pros()).slice().sort((a, b) => (a < b ? -1 : 1)), n = 't_' + randomBytes(6).toString('hex'), [bad, good] = [await held(two[0]), await held(two[1])];
+    await owner.query('DELETE FROM operational.accounts WHERE id = ANY($1::uuid[])', [two]);
+    // whichever of the two is looked at first: both orders are tried
+    for (const [stuck, other] of [[bad, good], [good, bad]]) {
+      await owner.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_at = now(), claimed_by = CASE WHEN id = $1 THEN $3::uuid ELSE $4::uuid END WHERE id IN ($1, $2)`, [bad, good, ...two]);
+      await owner.query(`CREATE FUNCTION clinical.${n}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused by the test'; END $$`);
+      await owner.query(`CREATE TRIGGER ${n} BEFORE UPDATE ON clinical.crisis_tickets FOR EACH ROW WHEN (OLD.id = '${stuck}') EXECUTE FUNCTION clinical.${n}()`);
+      try { await expect(triage.sweepLeavers(async () => {})).rejects.toThrow(/1 of/); } finally { await owner.query(`DROP TRIGGER ${n} ON clinical.crisis_tickets; DROP FUNCTION clinical.${n}()`); }
+      expect.soft(await ticket(other)).toMatchObject({ status: 'open', claimed_by: null }); expect((await ticket(stuck)).status).toBe('claimed');
+      await triage.sweepLeavers(async () => {}); expect(await ticket(stuck)).toMatchObject({ status: 'open', claimed_by: null });
+    }
+  });
+
   it('the check: a verified professional who stays keeps what he holds, whatever else the sweep takes', async () => {
     const [pro, gone] = await pros(), his = await held(pro), t = await held(gone); await owner.query('DELETE FROM operational.accounts WHERE id = $1', [gone]);
     await triage.sweepLeavers(async () => {}); expect((await ticket(t)).claimed_by).toBeNull(); expect(await ticket(his)).toMatchObject({ status: 'claimed', claimed_by: pro });

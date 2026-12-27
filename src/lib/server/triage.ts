@@ -288,11 +288,15 @@ export async function sweepLeavers(tell: (ids: string[]) => Promise<unknown> = t
   if (!by.length) return 0;
   const stay = new Set((await getPool('operational').query(
     `SELECT id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [by])).rows.map((r) => r.id as string));
-  let n = 0;
-  for (const id of by.filter((x) => !stay.has(x))) {
-    const back = await handBackAll(id); n += back.length;
-    const quiet = back.filter((b) => b.severity_tier !== 1).map((b) => b.id); if (quiet.length) await tell(quiet);
+  const gone = by.filter((x) => !stay.has(x));
+  let n = 0, failed = 0;
+  for (const id of gone) {
+    try { // each on its own: one that can't go back never holds up the men with the others
+      const back = await handBackAll(id); n += back.length;
+      const quiet = back.filter((b) => b.severity_tier !== 1).map((b) => b.id); if (quiet.length) await tell(quiet);
+    } catch { failed++; log.error('leaver_handback_failed', {}); }
   }
+  if (failed) throw new Error(`the requests of ${failed} of ${gone.length} could not go back`); // the caller reports it; tried again in 30 seconds
   return n;
 }
 

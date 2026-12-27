@@ -49,7 +49,7 @@
         {/each}
         {#if error}<p class="err" role="alert">{error}</p>{/if}
         <button type="submit" class="lk-btn wide" data-action="mj35.send" disabled={busy}>{busy ? 'Sending…' : 'Send my suggestions'}</button>
-        <a class="lk-btn ghost wide" href="/crews/{id}/awards">Skip</a>
+        <a class="go" href="/crews/{id}/awards">Skip</a>
       </form>
     {:else}<PageState state={got?.state ?? 'loading'} what="the awards" retry={load} gone="You are not in this crew."/>{/if}
     <p class="small"><a href="/crews/{id}">Back to the crew</a></p>
@@ -60,14 +60,15 @@
   .suggest { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   form { display: flex; flex-direction: column; gap: 12px; }
   fieldset { border: 0; min-width: 0; }
-  legend { float: left; max-width: 100%; padding: 0; overflow-wrap: anywhere; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); }
-  .chips { clear: both; display: flex; flex-direction: column; gap: 8px; }
+  legend { float: left; max-width: 100%; padding: 0; overflow-wrap: anywhere; font: 500 min(calc(28px * var(--lk-a)), 11vw) / 1.1 var(--lk-display); }
+  .chips { clear: both; display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 48px; padding: 8px 12px; text-align: left; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-weight: 600; }
   .chip[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--w-ember); }
   .chip[aria-pressed='true']::before { content: '✓ '; }
+  .go { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

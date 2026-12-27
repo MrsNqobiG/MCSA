@@ -85,13 +85,17 @@
   .awards { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .list li[data-award] { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   .list li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: calc(15px * var(--lk-a)); }
   .list .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
-  .list .name { font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .list .name { font: 500 min(calc(26px * var(--lk-a)), 11vw) / 1.1 var(--lk-display); font-synthesis: none; }
+  /* L1507: his own is the strong one; the others are told quieter. Never an order of merit: the list is as the server sends it */
+  .list [data-award='me'] { padding: 24px 20px; }
+  .list [data-award='me'] .name { font-size: min(calc(42px * var(--lk-a)), 14vw); line-height: 1; margin-bottom: 8px; }
+  .list .lk-btn { width: auto; }
   .list form { width: 100%; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

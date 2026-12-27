@@ -1890,6 +1890,11 @@
       "status": "works",
       "evidence": "/privacy/research/helped — tests/tier1/study-findings.test.ts, tests/e2e/studies.spec.ts",
       "note": "F272: what a study found and what changed, once a quarter, for the men in it; two admins; never under 10 men in it. Nothing is collected for a study yet, and the page says so. Words unsigned"
+    },
+    "N51": {
+      "status": "works",
+      "evidence": "/expert/pay — tests/tier1/pro-pay.test.ts, tests/e2e/pro-pay.spec.ts",
+      "note": "F351: hours on call by the plan, questions answered and sessions held, by month, for him alone. It says that nothing is paid yet. No rate, no sponsor beside a session and no payout: the operator sets those once there is money"
     }
   }
 }

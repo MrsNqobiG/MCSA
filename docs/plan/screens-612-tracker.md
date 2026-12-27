@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 232 |
+| works (checked) | 233 |
 | partly works | 172 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 138 |
+| not found in code | 137 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 1 |
 | blocked on a decision | 3 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 12 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 24 | 18 | 0 | 1 | 0 | 2 | 0 | 26 | 0 | 1 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 25 | 18 | 0 | 1 | 0 | 2 | 0 | 25 | 0 | 1 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 13 | 26 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 1 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 20 | 17 | 0 | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
@@ -463,7 +463,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N49 | Professional profile editor | [P] changed | works (checked) | set by hand | /expert/profile, /expert/profile/name, /verify/names — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/e2e/pro-name.spec.ts, tests/tier1/experts.test.ts, tests/tier1/pro-name.test.ts — F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with: waits for the clinician's signature. F346: real name, council and number after his yes and a person's check, and "I am a man" if he says so: waits for the lawyer's signature. No in-person area, because no session is in person |
 | N45 | Availability and on-call rota | [P] changed | works (checked) | set by hand | /staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts — F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's |
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
-| N51 | My pay | [D] changed | not found in code | text search |  |
+| N51 | My pay | [D] changed | works (checked) | set by hand | /expert/pay — tests/tier1/pro-pay.test.ts, tests/e2e/pro-pay.spec.ts — F351: hours on call by the plan, questions answered and sessions held, by month, for him alone. It says that nothing is paid yet. No rate, no sponsor beside a session and no payout: the operator sets those once there is money |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-05 | Registration re-check | [D] keep | works (checked) | set by hand | /expert/registration, /admin/access — tests/tier1/staff-access.test.ts, tests/tier1/newer-paper.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/newer-paper.spec.ts, tests/e2e/admin-access.spec.ts — F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. F347: he sends a newer paper and an admin looks again. What follows a registration that has lapsed is for the operator (PR-47) |
 | PR-06 | Status strip and status page | [D] keep | partly works | set by hand | /staff/status — tests/unit/staff-status.test.ts, tests/tier1/staff-status.test.ts, tests/e2e/staff-status.spec.ts — F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open |

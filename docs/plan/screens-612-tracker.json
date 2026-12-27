@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 232,
+    "works": 233,
     "partly": 172,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 138,
+    "not-found": 137,
     "stub": 3,
     "not-started": 1,
     "blocked": 3,
@@ -4246,10 +4246,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/pay — tests/tier1/pro-pay.test.ts, tests/e2e/pro-pay.spec.ts",
+      "note": "F351: hours on call by the plan, questions answered and sessions held, by month, for him alone. It says that nothing is paid yet. No rate, no sponsor beside a session and no payout: the operator sets those once there is money"
     },
     {
       "code": "E4",

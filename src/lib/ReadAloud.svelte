@@ -1,12 +1,14 @@
 <svelte:options css="injected" />
 <!-- G85 (X-17) · the read-aloud control for words the app wrote: read, pause, carry on, stop, speed. The phone's own voice, with the
      voice and speed he picked in Accessibility. One sentence at a time: Android ignores a real pause, so Pause ends the
-     sentence and Carry on says it again. Wrap it in {#key} where the words change under it. Nothing is sent. -->
+     sentence and Carry on says it again. Wrap it in {#key} where the words change under it. Nothing is sent.
+     `his` (L1130): a man's own words. Only a voice that is on the phone itself may read them, never one that works online.
+     `start`: he has asked already, so it reads as it opens. -->
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { load, save, speak, stopSpeaking, voicesOf, RATES } from '$lib/access-prefs.js';
-  let { lines, label, action }: { lines: readonly string[]; label: string; action?: string } = $props();
+  let { lines, label, action, his = false, start = false }: { lines: readonly string[]; label: string; action?: string; his?: boolean; start?: boolean } = $props();
 
   let ready = $state(false); // an early tap would do nothing, so the button waits for the page
   let how = $state<'off' | 'reading' | 'paused'>('off');
@@ -14,13 +16,13 @@
   let rate = $state(1);
   let at = 0, run = 0; // the sentence he is in; and which reading this is, as Safari says "end" for a sentence that was cut off
 
-  onMount(() => { voicesOf(globalThis.speechSynthesis); rate = load().rate; ready = true; }); // asking once makes the phone load its voices
+  onMount(() => { voicesOf(globalThis.speechSynthesis); rate = load().rate; ready = true; if (start) void tick().then(() => { main?.focus(); return press(); }); }); // asking once makes the phone load its voices
   onDestroy(stop);
 
   function say() {
     const mine = ++run;
     if (at >= lines.length) { how = 'off'; return; }
-    const r = speak(lines[at], load(), { lang: 'en', userContent: false, onEnd: () => { if (mine === run) { at++; say(); } } });
+    const r = speak(lines[at], load(), { lang: 'en', userContent: his, onEnd: () => { if (mine === run) { at++; say(); } } });
     how = r.ok ? 'reading' : 'off';
     cannot = !r.ok;
   }
@@ -65,7 +67,7 @@
       </select>
     </label>
   {/if}
-  <p role="status" class:shown={cannot}>{cannot ? 'This phone has no voice to read this aloud. The words are on the page.' : ''}</p>
+  <p role="status" class:shown={cannot}>{!cannot ? '' : his ? 'This phone has no voice of its own to read this. Your words are never sent to one online.' : 'This phone has no voice to read this aloud. The words are on the page.'}</p>
 </div>
 
 <style>

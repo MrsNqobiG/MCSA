@@ -5,11 +5,11 @@ import AxeBuilder from './axe';
 type Said = { text: string; rate: number; voice: string };
 type W = { said: Said[]; finish: (by?: 'end' | 'cut') => void; voicesCome: () => void };
 /** a phone voice the test controls: a sentence ends only when the test says so. `late`: its voices load after the page. */
-const phone = (page: Page, how: 'ready' | 'late' | 'none' = 'ready') => page.addInitScript((how) => {
-  const v = (name: string) => ({ lang: 'en-ZA', localService: true, name, voiceURI: name });
+const phone = (page: Page, how: 'ready' | 'late' | 'none' | 'online' = 'ready') => page.addInitScript((how) => {
+  const v = (name: string) => ({ lang: 'en-ZA', localService: how !== 'online', name, voiceURI: name });
   const w = window as unknown as W;
   type U = Said & { voice: { name: string }; onend?: () => void; onerror?: (e: { error: string }) => void };
-  let now: U | undefined, voices = how === 'ready' ? [v('A'), v('B')] : [], tell: (() => void)[] = [];
+  let now: U | undefined, voices = how === 'ready' || how === 'online' ? [v('A'), v('B')] : [], tell: (() => void)[] = [];
   w.said = [];
   w.finish = () => { const u = now; now = undefined; u?.onend?.(); };
   w.voicesCome = () => { voices = [v('A'), v('B')]; tell.forEach((f) => f()); };
@@ -131,4 +131,35 @@ test('nothing can be pressed before it works, and nothing is sent', async ({ pag
   await b(page, 'Pause').click();
   await b(page, 'Stop').click();
   expect(writes).toEqual([]);
+});
+
+/** BM-11 (L1130): his own words */
+async function wrote(page: Page, words: string) {
+  await page.goto('/journal');
+  await page.locator('#entry').fill(words);
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.locator('.text')).toHaveText(words);
+}
+test('his journal entry is read to him a sentence at a time, and stops when he deletes it or leaves', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await phone(page);
+  await wrote(page, 'Fixed the gate today. My son held the torch.');
+  await page.locator('main').getByRole('button', { name: /^Read this entry aloud/ }).click();
+  await expect(b(page, 'Pause')).toBeFocused();
+  expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((x) => `${x.id} ${x.nodes[0]?.target}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'overflows at 320 px').toBe(false);
+  expect(await texts(page)).toEqual(['Fixed the gate today.']);
+  await finish(page);
+  await expect.poll(() => texts(page)).toEqual(['Fixed the gate today.', 'My son held the torch.']);
+  await page.getByRole('button', { name: /^Delete this entry/ }).click();
+  await expect(b(page, 'Pause'), 'the question to delete takes its place, and the voice is quiet').toHaveCount(0);
+  await finish(page);
+  expect(await texts(page)).toHaveLength(2);
+});
+test('a voice that works online never gets his words, and he is told why nothing is read', async ({ page }) => {
+  await phone(page, 'online');
+  await wrote(page, 'Fixed the gate today.');
+  await page.locator('main').getByRole('button', { name: /^Read this entry aloud/ }).click();
+  await expect(page.locator('main')).toContainText('Your words are never sent to one online.');
+  expect(await said(page)).toEqual([]);
 });

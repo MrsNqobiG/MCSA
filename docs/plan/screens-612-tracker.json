@@ -1575,8 +1575,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
-      "note": "F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page"
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/e2e/read-aloud.spec.ts, tests/unit/journal.test.ts (chromium pass 27 Dec 2026)",
+      "note": "F13, L1130: write, prompts, unsaved words kept, save, read, read aloud by a voice on the phone itself, delete. No voice input: it can send his voice to the browser's maker (lawyer)"
     },
     {
       "code": "BM-12",

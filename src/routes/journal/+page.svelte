@@ -7,6 +7,7 @@
   import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import ReadAloud from '$lib/ReadAloud.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
@@ -106,6 +107,10 @@
       saving = false;
     }
   }
+
+  /** BM-11 (L1130): the entry being read to him, by the phone's own voice */
+  let hearing = $state<number | null>(null);
+  const sentences = (t: string) => t.match(/[^.!?\n]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [t];
 
   async function ask(which: number | 'all' | 'file') {
     confirming = which;
@@ -222,6 +227,8 @@
               <button type="button" class="lk-btn ghost sm" onclick={() => remove(e.id)}>Yes, delete this entry</button>
               <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
             {:else}
+              {#if hearing === e.id}<ReadAloud lines={sentences(e.text)} label="Read it again" his start />
+              {:else}<button type="button" class="lk-btn ghost sm" aria-label="Read this entry aloud, {when(e.at)}" onclick={() => (hearing = e.id)}>Read aloud</button>{/if}
               <button type="button" class="lk-btn ghost sm" id="del-{e.id}" aria-label="Delete this entry, {when(e.at)}" onclick={() => ask(e.id)}>Delete this entry</button>
             {/if}
           </li>

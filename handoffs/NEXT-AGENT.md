@@ -2,6 +2,19 @@
 
 Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 27 Dec 2026, by the Claude supervisor session.**
 
+## 00000000000000000. ALL SESSIONS PAUSED, 27 Dec 2026, about 12:35 UTC (wins over everything below)
+**The operator, typed to the parent session and passed on by it: "update and pause all sessions".** Start nothing until the operator says to carry on. **No merges while paused,** even if a batch turns green: the standing yes for batches 1 to 4 and S1 to S4 waits too.
+Below is what the supervisor knew when the pause went out. The builders' own stop notes are added when they arrive; until then "last commit" is only the newest one pushed.
+- **Main:** `cba102d6`, unchanged.
+- **Batch 1 (draft PR 162, `3cb269b9`): red, two causes found.** (1) Home's photo: the CI builder reports it repaired (L893: the first screen no longer fades in, and theme-boot.js asks for the photo in Best experience only); 0 of 40 Lighthouse rounds over 2,500 ms, main 5 of 20. Not pushed, not read. (2) `slow-log-out.spec.ts:332` in Firefox is the test's own fault, on main too (1 of 40): `leftOpen()` replaces the app's note instead of adding to it. Helper 1 repairs it on `helper/f279-note`. First on resuming: join both, plus PR 84 `db307437` and PR 115 `3eb6eced`, test, push, read, merge when green.
+- **Batches 2 (`5a84b7d4`) and 3 (`c2822567`)** were only on the CI builder's machine; asked to push them to parking branches.
+- **Log-out with two Firefox tabs (real fault, on main):** clearing took 5 s to over 80 s. The operator: "Yes, repair it. Also test signing in as the next man while the first man's things are still being cleared. This is not a yes to merge." Helper 1; no results yet.
+- **Covering a distressed man's post (L976, L977):** built, `helper/reports-leave-distress` `b7b4732d` (the supervisor read d46b38eb; the last commit is not read). Migration 0231 before the code. Needs its own merge question after batch 1. Next for helper 2: join it into `helper/moderator-area` `5b6a1883` and make warnings, held posts, the burst card and bans ask `mayLandOnHim`.
+- **Screens:** `gemini/look-base` `b888114b`. Your profile and Learn left Home's first visit; the full build must keep that version. Size numbers and S1 to S4 commits still owed.
+- **Full build:** `build/pro-screens` `8472fc9c` (topics N49, real name and council number F346, my pay N51; none read yet). Owes F299, the late "Saved on this phone" line. Merges main once, after the look changes land.
+- **Look polish (fork):** `look/polish-majita` `6d616a81` (titles, A6, crew page; read). Next: huddle, goal, awards; a two-line button at 200%; a softer top edge on the crew page in the light theme.
+- **Crisis builder and the older Crisis session:** see the section below; nothing new heard since.
+
 ## 0000000000000000. Update, 27 Dec 2026, 11:50 UTC, merge rule changed 12:15 UTC (wins over the sections below where they differ)
 **Main is `cba102d6`** (PR 140 merged with the operator's yes). **Batches 1 to 4 and S1 to S4 now have the operator's yes, each only once green and read by the supervisor** (exact limits in status/operator-answers.md). Every other merge stays on hold. "Read" means the supervisor read the code; results are the builders' own. No real phone was used.
 - **Batch 1, draft PR 162, `3cb269b9`: 13 PRs, checks RED; the next push adds PR 84 `db307437` and PR 115 `3eb6eced`.** (1) Lighthouse: Home's photo sometimes misses the first frame and paints at 3.1 s, limit 2.5; main does it too. The CI builder repairs the race; the limit stays. (2) Firefox, slow-log-out.spec.ts:332 (F279): the phone still owed the log-out after 15 s. Unexplained; helper 1 repeats it on batch 1 and main. Changed checks to name: L886, L887, L888, L890 (Help speed test alone, easier to pass), L892.

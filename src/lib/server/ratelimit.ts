@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { createHmac, randomBytes } from 'node:crypto';
 import { env } from './env';
+import { SERVER_LIMITS } from './db';
 import { log } from './log';
 import { recordFailOpen } from './metrics';
 
@@ -93,7 +94,7 @@ function limiterPool(lane: Lane): pg.Pool | null {
   let url: string | undefined;
   try { url = env().PG_URL_OPERATIONAL; } catch { return null; } // no valid environment (a unit test): this process counts alone
   if (!url) return null;
-  const p = new pg.Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 1000, query_timeout: 1000, idleTimeoutMillis: 30_000 });
+  const p = new pg.Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 1000, query_timeout: 1000, idleTimeoutMillis: 30_000, ...SERVER_LIMITS });
   const dropped = (err: Error & { code?: string }) => { log.error('limiter_connection_dropped', { code: err.code ?? 'unknown' }); };
   p.on('error', dropped);
   p.on('connect', (client) => { client.on('error', dropped); }); // GC6: a held client's drop must not end the process either

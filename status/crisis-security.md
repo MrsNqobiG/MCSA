@@ -1,3 +1,10 @@
+# Crisis and security: 27 Dec 2026, about 20:40 UTC: gate 5 on L942 = BLOCK; its fixes are in, being measured
+- **Limits first:** nothing of mine is gated clean yet; no pull request, no merge. Firefox can't run here. I can't see the weekly usage figure: write here if I should stop.
+- **Gate 5, L942:** BLOCK, 44 findings, all reviewers ran. 43 fixed or put to the operator, one was wrong (its test exists). Before the fixes three browsers passed, 309 each.
+- **What changed that matters:** each run of the key tool now has its own alert, and without a monitor it does not start (the operator's condition was "an alert each time"; two close runs shared one). With no key on the server, a request sent with words is stored without them, and a heavy check-in still puts its request on the queue. The release stops when the keys don't open what is stored.
+- **For the operator, two small ones:** should a second named person be able to reach the offline key copy (I had put it in a launch gate without asking; now only asked); and the release's key check opens up to five staff values per key, like the server's hourly check you are asking about.
+- **Next:** full run, test strength, audits, browsers, gate 6. The sign-in branch's full run is going now; then its browsers and gate 3; then L951.
+
 # Crisis and security: 27 Dec 2026, about 20:25 UTC: carried on; gate 5 on L942 running
 - **Limits first:** nothing of mine is gated clean yet; no pull request, no merge. Firefox can't run here.
 - **The backup was already pushed** (the operator typed "Push as WIP" in my session) and is kept up to date. Main `62171293` is merged into all three branches.

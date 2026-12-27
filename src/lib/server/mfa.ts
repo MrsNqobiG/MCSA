@@ -18,8 +18,8 @@ import { createSession } from './auth';
 const STEP_SECONDS = 30;
 const ISSUER = 'MCSA';
 const PENDING_TTL_MS = 10 * 60 * 1000;
-/** The token's row reference: the account id is inside the sealed token, so it cannot be the reference. */
-const PENDING_REF = 'mfa-pending';
+/** Which half-state a token is for. It is the token's row reference, so an enrolment token never opens as "passphrase accepted". */
+export type PendingKind = 'sign-in' | 'enrolment';
 
 export const stepNow = (): number => Math.floor(Date.now() / 1000 / STEP_SECONDS);
 
@@ -29,13 +29,13 @@ export function mfaRequiredFor(session: NonNullable<App.Locals['session']>): boo
 }
 
 /** A short-lived, encrypted, httpOnly token for the two half-states (passphrase accepted / enrolment started). */
-export function sealPending(payload: Record<string, unknown>): string {
-  return seal('auth.mfa_pending', PENDING_REF, JSON.stringify({ ...payload, exp: Date.now() + PENDING_TTL_MS })).toString('base64url');
+export function sealPending(kind: PendingKind, payload: Record<string, unknown>): string {
+  return seal('auth.mfa_pending', `mfa-pending:${kind}`, JSON.stringify({ ...payload, exp: Date.now() + PENDING_TTL_MS })).toString('base64url');
 }
-export function openPending<T extends { exp?: number }>(token: string | undefined): T | null {
+export function openPending<T extends { exp?: number }>(kind: PendingKind, token: string | undefined): T | null {
   if (!token) return null;
   try {
-    const obj = JSON.parse(open('auth.mfa_pending', PENDING_REF, Buffer.from(token, 'base64url'))) as T;
+    const obj = JSON.parse(open('auth.mfa_pending', `mfa-pending:${kind}`, Buffer.from(token, 'base64url'))) as T;
     if (!obj.exp || obj.exp < Date.now()) return null;
     return obj;
   } catch { return null; }

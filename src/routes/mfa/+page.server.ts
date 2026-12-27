@@ -17,7 +17,7 @@ type Pending = { accountId: string; handle: string; exp: number };
 
 export const load: PageServerLoad = async ({ cookies, locals }) => {
   if (locals.session) throw redirect(303, isPendingExpert(locals.session) ? '/?screen=pro3' : '/');
-  const p = openPending<Pending>(cookies.get('mcsa_mfa'));
+  const p = openPending<Pending>('sign-in', cookies.get('mcsa_mfa'));
   if (!p) throw redirect(303, '/signin');
   // L74: offer what he enrolled — a passkey, the 6-digit code, or both (the code works without JavaScript)
   const [passkey, code] = await Promise.all([hasPasskey(p.accountId), hasTotp(p.accountId)]);
@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ cookies, locals }) => {
 export const actions: Actions = {
   default: async ({ request, cookies }) => {
     if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
-    const p = openPending<Pending>(cookies.get('mcsa_mfa'));
+    const p = openPending<Pending>('sign-in', cookies.get('mcsa_mfa'));
     if (!p) throw redirect(303, '/signin');
     // L51: only FAILED codes count — six wrong codes in five minutes lock the account's code step; an honest sign-in never uses the budget
     if (await overLimit(`mfa:${p.accountId}`, 6)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });

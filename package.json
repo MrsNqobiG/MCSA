@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "node tools/gen-tokens.mjs && node tools/gen-i18n.mjs && node tools/gen-crisis-card.mjs && vite build",
+    "build": "node tools/gen-tokens.mjs && node tools/gen-i18n.mjs && node tools/gen-crisis-card.mjs && vite build && node tools/build-rekey.mjs",
     "preview": "vite preview",
     "gen": "node tools/gen-tokens.mjs && node tools/gen-i18n.mjs && node tools/gen-crisis-card.mjs",
     "extract": "node tools/extract-mockup.mjs",

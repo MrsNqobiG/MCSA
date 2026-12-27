@@ -12,7 +12,7 @@ import { overLimit } from '$lib/server/ratelimit';
 type Pending = { accountId: string; handle: string; exp: number };
 
 export const POST: RequestHandler = async ({ cookies, url }) => {
-  const p = openPending<Pending>(cookies.get('mcsa_mfa'));
+  const p = openPending<Pending>('sign-in', cookies.get('mcsa_mfa'));
   if (!p) return json({ ok: false, reason: 'no_pending_signin' }, { status: 401 });
   if (await overLimit(`mfa:${p.accountId}`, 6)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
   const options = await authenticationOptions(p.accountId, relyingParty(url));

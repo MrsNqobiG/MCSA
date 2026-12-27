@@ -36,7 +36,7 @@ The clinical fields (mood, crisis text, registration numbers) are stored encrypt
 So:
 1. The key lives in the host's secret store (docs/DEPLOY.md §3) **and** in one offline place the operator controls, such as a password manager. Never in the same place as the database backups.
 2. Write down who holds it: ⟦OPERATOR: name/role⟧.
-3. Key rotation is not built. Rotating means re-encrypting every clinical field (audit plan U15 covers key management). Until then, a leaked key means every copy of the database, including old backups, should be treated as readable.
+3. Moving to a new key does not change a backup that already exists: it stays readable with the key it was made under, by whoever has that key, and unreadable without it. So keep every retired key offline until the last backup made under it is gone, and treat a leaked key as opening every old backup too. Steps, and how to restore an old backup after a key was retired: `docs/runbooks/field-key-rotation.md`.
 
 ## The host's backups — fill in from the host's documentation (OPERATOR)
 

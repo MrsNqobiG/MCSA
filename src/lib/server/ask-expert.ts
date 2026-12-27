@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import cfg from '../../../config/ask-expert.v0.json';
 import { getPool } from './db';
-import { seal, open } from './crypto';
+import { seal, open, openOrSay } from './crypto';
 import { auditEvent } from './audit';
 import { beforeDecrypt } from './decrypt-guard';
 import { canonicalHandle } from './handle';
@@ -106,7 +106,7 @@ export async function myQuestions(accountId: string): Promise<MyQuestion[]> {
     `SELECT id, handle FROM operational.accounts WHERE id = ANY($1::uuid[]) AND expert_status = 'verified' AND deletion_requested_at IS NULL`,
     [rows.map((r) => r.expert_ref)])).rows.map((r) => [r.id, r.handle]));
   return rows.map((r) => ({ id: r.id, expert: names.get(r.expert_ref) ?? null, type: r.pro_type, askedAt: r.asked_at, answeredAt: r.answered_at,
-    question: open(Q, r.id, r.question_enc), answer: r.answer_enc ? open(A, r.id, r.answer_enc) : null }));
+    question: openOrSay(Q, r.id, r.question_enc), answer: r.answer_enc ? openOrSay(A, r.id, r.answer_enc) : null }));
 }
 
 /** He takes back a question that has no answer yet: its words are removed. False when there is nothing of his to take back. */
@@ -137,10 +137,10 @@ export async function questionsFor(expertId: string): Promise<{ id: string; aske
 }
 
 /** The question, if it is this professional's and may still be opened. One answer for every "no", so an id tells him nothing. */
-async function his(id: string, expertId: string): Promise<{ asked_by: string; question_enc: Buffer; answer_enc: Buffer | null; asked_at: Date } | null> {
+async function his(id: string, expertId: string): Promise<{ id: string; asked_by: string; question_enc: Buffer; answer_enc: Buffer | null; asked_at: Date } | null> {
   if (!UUID.test(id) || !(await isVerified(expertId))) return null;
   const r = (await getPool('clinical').query(
-    `SELECT asked_by, question_enc, answer_enc, asked_at FROM clinical.expert_questions WHERE id = $1 AND expert_ref = $2 AND withdrawn_at IS NULL`, [id, expertId])).rows[0];
+    `SELECT id, asked_by, question_enc, answer_enc, asked_at FROM clinical.expert_questions WHERE id = $1 AND expert_ref = $2 AND withdrawn_at IS NULL`, [id, expertId])).rows[0];
   return r && (await stillAgreed([r.asked_by])).has(r.asked_by) ? r : null;
 }
 
@@ -152,7 +152,7 @@ export async function openQuestion(input: { id: string; expertId: string }): Pro
   if (!q) return { ok: false, reason: 'not_yours' };
   const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'question', subject: input.id });
   if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
-  return { ok: true, askedAt: q.asked_at, question: open(Q, input.id, q.question_enc), answer: q.answer_enc ? open(A, input.id, q.answer_enc) : null };
+  return { ok: true, askedAt: q.asked_at, question: open(Q, q.id, q.question_enc), answer: q.answer_enc ? open(A, q.id, q.answer_enc) : null };
 }
 
 export type AnswerResult = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'not_yours' | 'answered' };
@@ -166,11 +166,11 @@ export async function answerQuestion(input: { id: string; expertId: string; text
   const cl = getPool('clinical');
   const { rowCount } = await cl.query(
     `UPDATE clinical.expert_questions SET answer_enc = $3, answered_at = now() WHERE id = $1 AND expert_ref = $2 AND ${OPEN}`,
-    [input.id, input.expertId, seal(A, input.id, w.text)]);
+    [input.id, input.expertId, seal(A, q.id, w.text)]);
   if (!rowCount) {
     const now = (await cl.query(`SELECT answer_enc FROM clinical.expert_questions WHERE id = $1 AND withdrawn_at IS NULL`, [input.id])).rows[0];
     if (!now?.answer_enc) return { ok: false, reason: 'not_yours' }; // he took it back a moment ago
-    return open(A, input.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
+    return open(A, q.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
   }
   await auditEvent(input.expertId, 'question.answered', { questionId: input.id });
   void notify(q.asked_by, 'System', lines.questionAnswered(), null);

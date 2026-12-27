@@ -9,6 +9,8 @@ import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { recordFailOpen } from '$lib/server/metrics';
+import { log } from '$lib/server/log';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -156,11 +158,16 @@ export const actions: Actions = {
         : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
     }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
+    // opened first: "decrypted" is recorded only when he has the words (a hold then leaves the request with him)
+    let content = '(no text content)';
+    try { if (rows[0].content_enc) content = open('crisis.ticket.content', rows[0].id, rows[0].content_enc); } catch {
+      log.error('ticket_words_unreadable', {}); recordFailOpen('field_unreadable');
+      return fail(500, { message: 'His words could not be opened. The fault is on our side and is recorded. The request is still yours, and he still needs someone: carry on without his words.' }); // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+    }
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]
     );
-    const content = rows[0].content_enc ? open('crisis.ticket.content', rows[0].id, rows[0].content_enc) : '(no text content)';
     // L358: under a lockdown his claimed ticket is still readable, once, as a logged break-glass read ⟦COPY-UNREVIEWED⟧
     return { viewed: ticketId, content, ...(guard.ok && guard.breakGlass ? { message: 'Read during a security lockdown, once, for the ticket you claimed. Logged as break-glass.' } : {}) };
   }

@@ -11,8 +11,8 @@ import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
-import { open as openField } from './crypto';
-import { openMood } from './mood-cipher';
+import { openOrSay as openField } from './crypto'; // one value that does not open never costs him the rest of his file
+import { openMoodOrSay } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
@@ -138,7 +138,7 @@ export async function exportData(accountId: string) {
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT id, at, mood_enc, on_map FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
-  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.id, r.mood_enc), countedOnMap: r.on_map }));
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMoodOrSay(r.id, r.mood_enc), countedOnMap: r.on_map }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
   const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? openField('crisis.ticket.content', r.id, r.content_enc) : null }));

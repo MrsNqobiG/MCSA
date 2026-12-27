@@ -8,7 +8,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
  * stored field, and every value that is not already MCS2 under the active key is opened and sealed anew, bound to its own
  * column and row, under the active key. Each write is a compare-and-swap (a value changed since it was read is left as the
  * writer left it, and counted). A value that cannot be opened is left untouched and counted, and its content, row and
- * account are never logged or written to the audit log: one audit entry per run, counts only.
+ * account are never logged or written to the audit log. Counting opens every value too, so it is recorded like a run.
  * Tier 1: real database, synthetic people and text. The tool runs over the whole database, so every assertion here is
  * about this test's own rows, or about totals that only go one way.
  */
@@ -18,6 +18,12 @@ if (!HAVE_DB) console.error('TIER-1 field-reseal SKIPPED: database not configure
 const MCS2 = Buffer.from('MCS2', 'latin1');
 const keyIdOf = (b: Buffer) => (b.subarray(0, 4).equals(MCS2) ? b[4] : null);
 const SECOND_KEY = '5e'.repeat(32); // synthetic
+
+/** These tests re-seal the WHOLE database, once under a key that is public in this file. Only ever a test database on this machine. */
+const { hostname, pathname } = new URL(process.env.PG_URL_CLINICAL ?? 'postgres://localhost/none_test');
+const TEST_DB = ['localhost', '127.0.0.1'].includes(hostname) && (/_test(_|$)/.test(pathname) || process.env.CI === 'true');
+if (HAVE_DB && !TEST_DB) throw new Error('field-reseal: not a test database (its name must hold "_test"); nothing was run');
+const why = { reason: 'synthetic test', by: 'test' };
 
 describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 under the active key (key rotation part B)', () => {
   let id: typeof import('../../src/lib/server/identity');
@@ -30,6 +36,17 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     return res.accountId as string;
   };
   const v1 = (t: string) => crypto.encryptField(t);
+
+  const lastAudit = async () => Number((await au.query(`SELECT coalesce(max(id), 0) AS id FROM audit.log`)).rows[0].id);
+  const auditSince = async (id: number) => (await au.query(`SELECT actor, event_type, meta FROM audit.log WHERE id > $1 AND event_type LIKE 'field.reseal%' ORDER BY id`, [id])).rows;
+  /** the same modules with other settings */
+  const withSettings = async (more: Record<string, string | undefined>) => {
+    vi.resetModules();
+    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, ...more } }));
+    return { tool: await import('../../src/lib/server/field-reseal'), c: await import('../../src/lib/server/crypto') };
+  };
+  const ring = (active: string) => ({ FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: active });
+  const settingsBack = () => { vi.doUnmock('$lib/server/private-env.js'); vi.resetModules(); };
 
   /** One row in every column, each written in v1 as before part A. Returns how to read each back raw. */
   async function oldRows() {
@@ -87,27 +104,29 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect(reseal.COLUMNS.map((c) => c.purpose).sort()).toEqual([...crypto.FIELD_PURPOSES].filter((p) => p !== 'auth.mfa_pending').sort());
   });
 
-  it('--check counts the old rows and writes nothing', async () => {
+  it('counting is what it does unless told to write: every value as it was', async () => {
     const rows = await oldRows();
     const before = await rows.raw();
-    const audits = Number((await au.query(`SELECT count(*) FROM audit.log WHERE event_type = 'field.reseal'`)).rows[0].count);
-    const counts = await reseal.resealAll({ check: true });
+    const last = await lastAudit();
+    const counts = await reseal.resealAll(why);
     for (const p of STORED_V1) expect(counts[p].stale, `${p}: at least this test's old row is counted`).toBeGreaterThanOrEqual(1);
     expect(Object.values(counts).every((c) => c.resealed === 0), 'a check writes nothing').toBe(true);
     expect(await rows.raw(), 'every value as it was').toEqual(before);
-    expect(Number((await au.query(`SELECT count(*) FROM audit.log WHERE event_type = 'field.reseal'`)).rows[0].count), 'a check is not a run').toBe(audits);
+    const wrote = await auditSince(last);
+    expect(wrote.map((e) => [e.event_type, e.meta.mode]), 'it opened every value, so it is on record').toEqual([['field.reseal_started', 'count'], ['field.reseal', 'count']]);
+    expect(wrote[0].meta).toEqual({ mode: 'count', ...why });
   });
 
   it('a run re-seals every old value, bound to its own column and row; every reader reads the same words; a second run re-seals nothing', async () => {
     const rows = await oldRows();
-    const counts = await reseal.resealAll({ batchSize: 2 }); // pages of two: every page is read, none twice
+    const counts = await reseal.resealAll({ ...why, apply: true, batchSize: 2 }); // pages of two: every page is read, none twice
     for (const p of STORED_V1) expect(counts[p].resealed, p).toBeGreaterThanOrEqual(1);
     const after = await rows.raw();
     for (const [name, b] of Object.entries(after)) expect(keyIdOf(b), `${name}: MCS2 under the active key`).toBe(1);
     expect(await rows.read(crypto)).toEqual(WORDS);
     expect(() => crypto.open('crisis.ticket.content', randomUUID(), after.ticket), 'bound: another row cannot open it').toThrow('field could not be opened');
     expect(after.mood.length, 'an old unpadded mood is padded to the one width as it is re-sealed (L303)').toBe((await import('../../src/lib/server/mood-cipher')).sealMood(randomUUID(), 'okay').length);
-    const again = await reseal.resealAll({});
+    const again = await reseal.resealAll({ ...why, apply: true });
     expect(Object.values(again).every((c) => c.resealed === 0 && c.stale === 0), 'nothing left to do').toBe(true);
     for (const p of STORED_V1) expect(again[p].current, `${p}: counted as current now`).toBeGreaterThanOrEqual(counts[p].resealed);
     expect(await rows.raw(), 'a value already current is not rewritten').toEqual(after);
@@ -117,35 +136,38 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
 
   it('with a second key made active, values under key 1 move to key 2 and read the same', async () => {
     const rows = await oldRows();
-    await reseal.resealAll({}); // now all under key 1
-    const withRing = async (active: string) => {
-      vi.resetModules();
-      vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: active } }));
-      return { tool: await import('../../src/lib/server/field-reseal'), c: await import('../../src/lib/server/crypto') };
-    };
+    await reseal.resealAll({ ...why, apply: true }); // now all under key 1
+    // a care message is a man's words too: it has only ever been written in the new form, so its older key is key 1
+    const { ticketId } = await (await import('../../src/lib/server/triage')).raiseTicket({ raisedBy: null, source: 'manual', text: 'SYNTH care test' }), care = randomUUID();
+    await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $2, 'member', $3, $4)`, [care, ticketId, randomUUID(), crypto.seal('care.message.content', care, 'SYNTH care words')]);
+    const careRow = async () => (await cl.query(`SELECT body_enc FROM clinical.care_messages WHERE id = $1`, [care])).rows[0].body_enc as Buffer;
     try {
-      const { tool, c } = await withRing('2');
-      const counts = await tool.resealAll({});
+      const { tool, c } = await withSettings(ring('2'));
+      expect(await tool.missingKeys(), 'both keys are held').toEqual([]);
+      const counts = await tool.resealAll({ ...why, apply: true });
       expect(counts['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1);
       for (const [name, b] of Object.entries(await rows.raw())) expect(keyIdOf(b), `${name}: under key 2`).toBe(2);
       expect(await rows.read(c)).toEqual(WORDS);
+      expect([keyIdOf(await careRow()), c.open('care.message.content', care, await careRow())]).toEqual([2, 'SYNTH care words']);
       const under2 = (await rows.raw()).ticket;
+      settingsBack();
+      expect(await (await import('../../src/lib/server/field-reseal')).missingKeys(), 'a server without key 2 knows it: nobody could read these words').toEqual([2]);
       expect(() => crypto.open('crisis.ticket.content', rows.ticket, under2), 'the old ring (key 1 only) cannot open it: it really moved').toThrow('field could not be opened');
-      expect(Object.values(await tool.resealAll({ check: true })).every((x) => x.stale === x.kept), 'nothing left under key 1 but expert questions, which the database never lets change').toBe(true);
+      expect(Object.values(await tool.resealAll(why)).every((x) => x.stale === x.kept), 'nothing left under key 1 but expert questions, which the database never lets change').toBe(true);
     } finally {
       // every row back under key 1, so the rest of the suite (which knows only key 1) reads them
-      await (await withRing('1')).tool.resealAll({});
-      vi.doUnmock('$lib/server/private-env.js');
-      vi.resetModules();
+      await (await withSettings(ring('1'))).tool.resealAll({ ...why, apply: true });
+      settingsBack();
+      await cl.query(`DELETE FROM clinical.care_messages WHERE id = $1`, [care]);
     }
     expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
-  });
+  }, 120_000);
 
   it('a value changed between the read and the write is left as the writer left it, and counted', async () => {
     const rows = await oldRows();
     let fresh: Buffer | null = null;
     const counts = await reseal.resealAll({
-      beforeWrite: async (purpose, rowRef) => {
+      ...why, apply: true, beforeWrite: async (purpose, rowRef) => {
         if (purpose !== 'crisis.ticket.content' || rowRef !== rows.ticket || fresh) return;
         fresh = crypto.seal('crisis.ticket.content', rows.ticket, 'SYNTH words written meanwhile');
         await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [rows.ticket, fresh]);
@@ -158,8 +180,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
   });
 
   it('a value that cannot be opened is left untouched and counted; nothing of it, its row or its account is logged or audited', async () => {
-    const log = (await import('../../src/lib/server/log')).log;
-    const spies = (['info', 'warn', 'error'] as const).map((l) => vi.spyOn(log, l));
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((l) => vi.spyOn(console, l).mockImplementation(() => {})); // where log.ts really writes
     const groot = await join(), man = await join();
     await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man, groot]);
     const gm = await import('../../src/lib/server/grootman');
@@ -167,23 +188,27 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     if (!r.ok) throw new Error('share failed');
     const junk = randomBytes(60);
     await op.query(`UPDATE operational.goal_shares SET tweak_enc = $2 WHERE id = $1`, [r.shareId, junk]);
+    // opens, but would not fit the one width of a mood
+    const wide = v1('seventeen letters'), mood = (await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app') RETURNING id`, [man, wide])).rows[0].id as string;
     try {
-      const before = Number((await au.query(`SELECT count(*) FROM audit.log WHERE event_type = 'field.reseal'`)).rows[0].count);
-      const counts = await reseal.resealAll({});
+      const last = await lastAudit();
+      const counts = await reseal.resealAll({ ...why, apply: true });
       expect(counts['grootman.goal.tweak'].unreadable).toBeGreaterThanOrEqual(1);
       expect((await op.query(`SELECT tweak_enc FROM operational.goal_shares WHERE id = $1`, [r.shareId])).rows[0].tweak_enc, 'untouched').toEqual(junk);
-      const entries = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'field.reseal' ORDER BY id DESC LIMIT 1`)).rows;
-      expect(Number((await au.query(`SELECT count(*) FROM audit.log WHERE event_type = 'field.reseal'`)).rows[0].count), 'one entry per run').toBe(before + 1);
-      expect(entries[0].actor).toBe('system');
-      const text = JSON.stringify(entries[0].meta);
-      expect(text, 'counts only').toMatch(/^\{"counts":\{/);
-      for (const v of [r.shareId, man, groot, junk.toString('hex'), junk.toString('base64')]) expect(text).not.toContain(v);
-      expect(Object.values(entries[0].meta.counts).every((c) => Object.values(c as object).every((n) => typeof n === 'number')), 'numbers only').toBe(true);
+      expect(counts['clinical.checkin.mood'].unreadable).toBeGreaterThanOrEqual(1);
+      expect((await cl.query(`SELECT mood_enc FROM clinical.checkins WHERE id = $1`, [mood])).rows[0].mood_enc, 'untouched').toEqual(wide);
+      const entries = await auditSince(last);
+      expect(entries.map((e) => [e.actor, e.event_type, e.meta.mode])).toEqual([['system', 'field.reseal_started', 'apply'], ['system', 'field.reseal', 'apply']]);
+      expect(Object.keys(entries[1].meta).sort()).toEqual(['counts', 'mode']);
+      const text = JSON.stringify(entries);
+      for (const v of [r.shareId, man, groot, mood, junk.toString('hex'), junk.toString('base64')]) expect(text).not.toContain(v);
+      expect(Object.values(entries[1].meta.counts).every((c) => Object.values(c as object).every((n) => typeof n === 'number')), 'numbers only').toBe(true);
       const logged = JSON.stringify(spies.flatMap((s) => s.mock.calls));
       for (const v of [r.shareId, man, groot, junk.toString('hex'), junk.toString('base64')]) expect(logged).not.toContain(v);
     } finally {
       spies.forEach((s) => s.mockRestore());
       await op.query(`DELETE FROM operational.goal_shares WHERE id = $1`, [r.shareId]);
+      await cl.query(`DELETE FROM clinical.checkins WHERE id = $1`, [mood]);
     }
   });
 
@@ -195,7 +220,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const note = (await one(`INSERT INTO operational.contact_notes (account_id, client_ref, topic, body_enc, answer_enc, answered_at) VALUES ($1, $2, 'idea', $3, $4, now()) RETURNING id`, [me, randomUUID(), v1('b'), v1('r')])).id;
     await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer')`, [me, hash, v1('{}')]);
     await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2)`, [me, v1('synthetic-phone')]);
-    const counts = await reseal.resealAll({});
+    const counts = await reseal.resealAll({ ...why, apply: true });
     const p = await one(`SELECT * FROM operational.plan_backers WHERE id = $1`, [plan]), f = await one(`SELECT * FROM operational.fund_requests WHERE id = $1`, [fund]), n = await one(`SELECT * FROM operational.contact_notes WHERE id = $1`, [note]);
     const d = await one(`SELECT sub_enc FROM operational.staff_alert_devices WHERE account_id = $1`, [me]), ph = await one(`SELECT phone_enc FROM operational.staff_alert_phones WHERE account_id = $1`, [me]);
     for (const [purpose, ref, blob, words] of [
@@ -214,33 +239,28 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', $4)`, [id2, randomUUID(), randomUUID(), crypto.seal('expert.question.content', id2, 'SYNTH question')]);
     const raw = async () => (await cl.query(`SELECT question_enc FROM clinical.expert_questions WHERE id = $1`, [id2])).rows[0].question_enc as Buffer;
     const before = await raw();
-    vi.resetModules();
-    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: '2' } }));
     try {
-      const { COLUMNS, resealAll } = await import('../../src/lib/server/field-reseal');
+      const { COLUMNS, resealAll } = (await withSettings(ring('2'))).tool;
       expect(COLUMNS.filter((c) => c.neverChanges).map((c) => c.purpose)).toEqual(['expert.question.content', 'expert.answer.content']);
-      const counts = await resealAll({});
+      const counts = await resealAll({ ...why, apply: true });
       expect(counts['expert.question.content']).toMatchObject({ resealed: 0, changedMeanwhile: 0 });
       expect(counts['expert.question.content'].kept).toBeGreaterThanOrEqual(1);
       expect(await raw()).toEqual(before);
     } finally {
-      vi.resetModules();
-      vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, FIELD_KEYS: `1:${process.env.CLINICAL_FIELD_KEY},2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: '1' } }));
-      await (await import('../../src/lib/server/field-reseal')).resealAll({});
-      vi.doUnmock('$lib/server/private-env.js');
-      vi.resetModules();
+      await (await withSettings(ring('1'))).tool.resealAll({ ...why, apply: true });
+      settingsBack();
       await cl.query(`DELETE FROM clinical.expert_questions WHERE id = $1`, [id2]);
     }
-  });
+  }, 120_000);
 
-  it('a care message under an older key is re-sealed; a v1 one (which no reader accepts) is counted unreadable, never opened', async () => {
+  it('a care message already current is left alone; a v1 one (which no reader accepts) is counted unreadable, never opened', async () => {
     const triage = await import('../../src/lib/server/triage');
     const t = await triage.raiseTicket({ raisedBy: null, source: 'manual', text: 'SYNTH care test' });
     const good = randomUUID(), bad = randomUUID();
     await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $3, 'member', $4, $5), ($2, $3, 'member', $4, $6)`,
       [good, bad, t.ticketId, randomUUID(), crypto.seal('care.message.content', good, 'SYNTH care words'), v1('SYNTH v1 care words')]);
     try {
-      const counts = await reseal.resealAll({});
+      const counts = await reseal.resealAll({ ...why, apply: true });
       expect(counts['care.message.content'].unreadable).toBeGreaterThanOrEqual(1);
       const rows = (await cl.query(`SELECT id, body_enc FROM clinical.care_messages WHERE id = ANY($1)`, [[good, bad]])).rows;
       const byId = Object.fromEntries(rows.map((x) => [x.id, x.body_enc as Buffer]));
@@ -251,26 +271,99 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     }
   });
 
-  it('the command-line tool: a check prints numbers only and exits 2 while anything is left, 0 once nothing is', async () => {
-    const { execFile } = await import('node:child_process');
-    const run = (...a: string[]) => new Promise<{ code: number; out: string }>((done) =>
-      execFile('node', ['tools/rekey-fields.mjs', ...a], { env: process.env, timeout: 60_000 }, (err, stdout, stderr) => done({ code: err ? Number((err as { code?: number }).code) : 0, out: stdout + stderr })));
+  it('no reason, nobody named, or no audit store: refused before anything is read; two at once: the second is refused', async () => {
+    const last = await lastAudit();
+    for (const o of [{ reason: '', by: 'x' }, { reason: '  ', by: 'x' }, { reason: 'x', by: '' }]) await expect(reseal.resealAll(o)).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+    await expect(reseal.resealAll({} as never)).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+    expect(await auditSince(last)).toEqual([]);
+    const both = await Promise.allSettled([reseal.resealAll(why), reseal.resealAll(why)]);
+    expect(both.filter((b) => b.status === 'rejected').map((b) => (b as PromiseRejectedResult).reason.code)).toEqual(['ALREADY_RUNNING']);
+    await expect(reseal.resealAll(why), 'the lock is gone when a run ends').resolves.toBeTruthy();
+    const { tool } = await withSettings({ PG_URL_AUDIT: 'postgres://nobody:wrong@localhost:1/none' });
     const rows = await oldRows();
-    const checked = await run('--check');
-    expect(checked.code, 'old rows are left').toBe(2);
-    expect(checked.out).toContain('check only: nothing was written');
-    for (const v of [rows.me, rows.ticket, rows.shareId, ...Object.values(WORDS)]) expect(checked.out, 'never a value or an id').not.toContain(v);
-    expect(keyIdOf((await rows.raw()).ticket), 'still v1').toBeNull();
-    const ran = await run('--batch', '3');
-    expect(ran.out).toContain('run: one audit entry written');
+    try { await expect(tool.resealAll({ ...why, apply: true })).rejects.toThrow(); } finally { settingsBack(); }
+    expect(keyIdOf((await rows.raw()).ticket), 'nothing written').toBeNull();
+  }, 60_000);
+
+  it('it fails part way: the audit log and the caller are told how far it came', async () => {
+    const rows = await oldRows(), last = await lastAudit();
+    const run = reseal.resealAll({ ...why, apply: true, beforeWrite: async (purpose) => { if (purpose === 'clinical.checkin.mood') throw Object.assign(new Error('quotes a value: heavy'), { code: '57P01' }); } });
+    const e = await run.then(() => null, (x) => x as { message: string; code: string; counts: Record<string, { resealed: number }> });
+    expect([e?.code, e?.message]).toEqual(['57P01', '57P01']);
+    expect(e?.counts['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1);
+    const wrote = await auditSince(last);
+    expect(wrote.map((x) => x.event_type)).toEqual(['field.reseal_started', 'field.reseal_stopped']);
+    expect(wrote[1].meta.counts['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1);
     expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
-    // other suites leave values damaged on purpose (unreadable, never changed by the tool): the exit is 0 only when the
-    // database holds nothing stale and nothing unreadable, and 2 otherwise
-    const left = Object.values(await reseal.resealAll({ check: true })).reduce((n, c) => n + c.stale + c.unreadable, 0);
-    const after = await run('--check');
-    expect(after.code, `exit 0 only when nothing is left (left: ${left})`).toBe(left === 0 ? 0 : 2);
-    expect(after.out).toContain(left === 0 ? 'nothing left' : 'something is left');
-    expect((await run('--batch', '0')).code, 'a bad batch size is refused').toBe(1);
-    expect((await run('--checks')).code, 'an unknown argument is refused').toBe(1);
-  }, 120_000);
+  });
+
+  it('a run always raises the bulk-decryption alert, and never counts towards the lockdown', async () => {
+    const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
+    const cfg = (await import('../../config/monitor.v0.json')).default;
+    const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+    try {
+      await reseal.resealAll(why);
+      const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['decrypt_volume'] } as never);
+      expect(Number((alerts[0]?.summary as { keyRotationRuns?: number }).keyRotationRuns)).toBeGreaterThanOrEqual(1);
+    } finally { await mon.end(); }
+    expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
+  });
+
+  it('what the counts allow (source check: pure)', () => {
+    const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0, ...o } }) as never;
+    const says = (o: object, applied: boolean) => { const v = reseal.verdict(c(o), applied); return [v.code, v.line]; };
+    for (const applied of [true, false]) {
+      expect(says({}, applied)).toEqual([0, expect.stringContaining('Nothing is left in this database')]);
+      expect(says({ stale: 2, kept: 2 }, applied)).toEqual([2, expect.stringMatching(/2 can not .*must stay in FIELD_KEYS\. Running again changes nothing/)]);
+      expect(says({ stale: 3, kept: 1, unreadable: 1, changedMeanwhile: 1 }, applied)).toEqual([2, expect.stringMatching(/^1 did not open.*Do not retire a key\.$/)]);
+    }
+    expect(says({ stale: 3, kept: 1 }, false)).toEqual([2, expect.stringMatching(/^2 can still be moved: run with --apply\. Do not retire/)]);
+    expect(says({ stale: 3, resealed: 3 }, true)[0], 'all moved').toBe(0);
+    expect(says({ stale: 3, resealed: 2, changedMeanwhile: 1 }, true)).toEqual([2, expect.stringMatching(/^1 can still be moved/)]);
+  });
+
+  it('the command-line tool, as in the production image (no source, no Vite): counts by default, writes only with --apply, says what is left', async () => {
+    const { execFile } = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+    const sh = (cwd: string, args: string[], env: NodeJS.ProcessEnv = process.env) => new Promise<{ code: number; out: string }>((done) =>
+      execFile('node', args, { cwd, env, timeout: 60_000 }, (err, stdout, stderr) => done({ code: err ? Number((err as { code?: number }).code) : 0, out: stdout + stderr })));
+    expect(await sh('.', ['tools/build-rekey.mjs'])).toEqual({ code: 0, out: '' });
+    // what the Dockerfile's runtime stage copies, and nothing else of ours
+    const image = fs.mkdtempSync(path.join(os.tmpdir(), 'rekey-image-'));
+    try {
+      const copied = [...fs.readFileSync('Dockerfile', 'utf8').matchAll(/^COPY --from=build .*\/app\/(\S+) /gm)].map((m) => m[1]);
+      expect(copied).toEqual(expect.arrayContaining(['build', 'tools', 'node_modules']));
+      expect(copied).not.toContain('src');
+      fs.mkdirSync(path.join(image, 'build')); fs.cpSync('build/tools', path.join(image, 'build/tools'), { recursive: true });
+      fs.cpSync('tools', path.join(image, 'tools'), { recursive: true });
+      fs.symlinkSync(path.resolve('node_modules'), path.join(image, 'node_modules')); fs.copyFileSync('package.json', path.join(image, 'package.json'));
+      const run = (args: string[], env?: NodeJS.ProcessEnv) => sh(image, ['tools/rekey-fields.mjs', ...args], env), named = ['--by', 'test', '--reason', 'synthetic test'];
+      const rows = await oldRows();
+      const checked = await run(named);
+      expect(checked.code, checked.out).toBe(2);
+      expect(checked.out).toContain('counted only, no field was changed');
+      expect(checked.out).toContain('active key id 1');
+      const secrets = [rows.me, rows.ticket, rows.shareId, ...Object.values(WORDS), process.env.CLINICAL_FIELD_KEY!, new URL(process.env.PG_URL_CLINICAL!).password];
+      for (const v of secrets) expect(checked.out, 'never a value, an id, a key or a login').not.toContain(v);
+      expect(keyIdOf((await rows.raw()).ticket), 'still v1').toBeNull();
+      const last = await lastAudit(), ran = await run([...named, '--apply', '--batch', '3']);
+      expect((await auditSince(last)).map((e) => e.event_type), 'it says so, and it is so').toEqual(['field.reseal_started', 'field.reseal']);
+      expect(ran.out).toContain('applied; start and end are in the audit log');
+      expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
+      const left = reseal.verdict(await reseal.resealAll(why), false); // other suites leave damaged values on purpose
+      const after = await run([...named, '--check']);
+      expect([after.code, ran.code]).toEqual([left.code, left.code]);
+      expect(after.out.trim().split('\n').at(-1)).toBe(left.line);
+      for (const [args, says] of [[['--batch', '0', ...named], 'whole number'], [['--checks'], 'unknown argument'], [['--apply', '--check', ...named], 'nothing was done'], [[], 'both needed; nothing was read']] as const) {
+        const r = await run([...args]); expect([r.code, r.out.includes(says)], says).toEqual([1, true]);
+      }
+      const { PG_URL_AUDIT: _a, ...noAudit } = process.env;
+      expect(await run(named, noAudit)).toEqual({ code: 1, out: 'rekey-fields: PG_URL_AUDIT is not set for this process; nothing was done\n' });
+      const wrong = await run(named, { ...process.env, FIELD_KEYS: `2:${SECOND_KEY}`, FIELD_ACTIVE_KEY_ID: '2' });
+      expect([wrong.code, wrong.out.includes('REFUSING TO START'), wrong.out.includes(SECOND_KEY)]).toEqual([1, true, false]);
+      const gone = await run(named, { ...process.env, PG_URL_OPERATIONAL: 'postgres://u:synthetic-pass@localhost:1/none' });
+      expect([gone.code, gone.out.includes('failed (ECONNREFUSED)'), gone.out.includes('synthetic-pass')]).toEqual([1, true, false]);
+      fs.rmSync(path.join(image, 'build/tools'), { recursive: true });
+      expect((await run(named)).out).toContain('the bundle is missing');
+    } finally { fs.rmSync(image, { recursive: true, force: true }); }
+  }, 180_000);
 });

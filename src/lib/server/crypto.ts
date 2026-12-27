@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
 import { env, parseFieldKeys } from './env';
+import { recordFailOpen } from './metrics';
 
 /**
  * Field-level AES-256-GCM for the clinical store (Data-Lifecycle t4/t6). Keys live only in the environment
@@ -19,8 +20,8 @@ import { env, parseFieldKeys } from './env';
  *   staff.alert.device     a staff phone's push subscription (rowRef: its endpoint hash in hex: adding the same phone again
  *                          keeps the row but replaces the value in one statement, so the row id isn't known when sealing)
  *   staff.alert.phone      a staff mobile number (rowRef: the account id)
- *   auth.mfa_pending       the short-lived MFA tokens, not stored. rowRef and the two token kinds are settled in WP-4d (#84):
- *                          the account id sits inside the sealed token, so it cannot be the rowRef as the brief words it
+ *   auth.mfa_pending       the short-lived MFA tokens, not stored. rowRef: which of the two half-states it is (sign-in or enrolment),
+ *                          so one is never taken for the other. The account id sits inside the sealed token
  * A new purpose is a code change here and a new test, never a value from a caller. It must also be kept out of the
  * v1 fallback in open(): v1 has no binding, so an old value could otherwise be copied into the new column (#44).
  *
@@ -68,6 +69,9 @@ function keyRing(): { active: number; keys: Map<number, Buffer> } {
   if (e.FIELD_KEYS) return { active: Number(e.FIELD_ACTIVE_KEY_ID), keys: parseFieldKeys(e.FIELD_KEYS) };
   return { active: 1, keys: new Map(e.CLINICAL_FIELD_KEY ? [[1, Buffer.from(e.CLINICAL_FIELD_KEY, 'hex')]] : []) };
 }
+
+/** The key ids this server can read under. */
+export const keyIds = (): number[] => [...keyRing().keys.keys()];
 
 function checkBinding(purpose: FieldPurpose, rowRef: string) {
   if (!FIELD_PURPOSES.includes(purpose)) throw new Error('unknown field purpose');
@@ -126,6 +130,12 @@ export function open(purpose: FieldPurpose, rowRef: string, blob: Buffer): strin
     }
   }
   throw new Error('field could not be opened');
+}
+
+export const NOT_READABLE = '(This could not be opened. The words are still stored.)'; // ⟦COPY-UNREVIEWED⟧
+/** For a list of a man's own words: one value that does not open never hides the rest. Counted, so the monitor shows it. */
+export function openOrSay(purpose: FieldPurpose, rowRef: string, blob: Buffer): string {
+  try { return open(purpose, rowRef, blob); } catch { recordFailOpen('field_unreadable'); return NOT_READABLE; }
 }
 
 function key(): Buffer {

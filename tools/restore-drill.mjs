@@ -12,7 +12,7 @@
  *
  * It only READS the source (pg_dump). The one database it creates or drops is `<source>_restore_drill`.
  * The clinical columns are restored as the same ciphertext (step 1 proves byte-equality); they are
- * readable only with CLINICAL_FIELD_KEY — which this dump does NOT contain. Back the key up separately
+ * readable only with the field keys (CLINICAL_FIELD_KEY, FIELD_KEYS) — which this dump does NOT contain. Back them up separately
  * (docs/runbooks/backup-restore.md). Needs PG_URL_OWNER and PG_URL_CLINICAL; pg_dump/pg_restore 16
  * on PATH or in PG_BIN.
  */

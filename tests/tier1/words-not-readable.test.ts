@@ -1,0 +1,79 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import pg from 'pg';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * L942: a stored value that does not open (its key is missing, or it is damaged). The expert got a bare error and "decrypted"
+ * went on record; one bad care message hid the rest; one bad value cost a man his whole file. Real database, synthetic words.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
+if (!HAVE_DB) console.error('TIER-1 words-not-readable SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
+  let cl: pg.Pool, op: pg.Pool, man = '', expert = '', ticket = '', good = '', bad = '';
+  let triage: typeof import('../../src/lib/server/triage'), metrics: typeof import('../../src/lib/server/metrics'), crypto: typeof import('../../src/lib/server/crypto');
+  const join = async (role: 'member' | 'expert') => {
+    const res = await (await import('../../src/lib/server/identity')).signUp({ handle: 'N_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role, acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    return res.accountId as string;
+  };
+  const events = async () => (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'decrypted'`, [ticket])).rowCount;
+  beforeAll(async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL }); op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    triage = await import('../../src/lib/server/triage'); metrics = await import('../../src/lib/server/metrics'); crypto = await import('../../src/lib/server/crypto');
+    man = await join('member'); expert = await join('expert');
+    await op.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [expert]);
+    ticket = (await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe', text: 'SYNTH words' })).ticketId;
+    expect(await triage.claimTicket(ticket, expert)).toBe(true);
+    good = randomUUID(); bad = randomUUID();
+    await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $3, 'member', $4, $5), ($2, $3, 'member', $4, $6)`,
+      [good, bad, ticket, man, crypto.seal('care.message.content', good, 'SYNTH care words'), randomBytes(60)]);
+    return async () => {
+      await cl.query(`DELETE FROM clinical.care_messages WHERE id = ANY($1::uuid[])`, [[good, bad]]);
+      await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticket]);
+      await cl.end(); await op.end();
+    };
+  });
+  const view = async () => {
+    const { actions } = await import('../../src/routes/expert/+page.server');
+    const form = new FormData(); form.set('ticketId', ticket); form.set('why', 'synthetic check');
+    return (actions.view as unknown as (e: unknown) => Promise<{ content?: string; status?: number; data?: { message: string } }>)({
+      locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } }, request: new Request('http://x/expert', { method: 'POST', body: form }) });
+  };
+
+  it('the expert: he is told, told to carry on, "decrypted" is not on record, and the monitor hears of it', async () => {
+    expect((await view()).content).toBe('SYNTH words');
+    expect(await events()).toBe(1);
+    await cl.query(`UPDATE clinical.crisis_tickets SET content_enc = $2 WHERE id = $1`, [ticket, randomBytes(60)]);
+    metrics.snapshotAndReset();
+    const r = await view();
+    expect([r.status, r.data?.message]).toEqual([500, expect.stringMatching(/could not be opened.*still yours.*he still needs someone/)]);
+    expect(await events(), 'he did not get the words').toBe(1);
+    const { runDetectors } = await import('../../src/lib/server/monitor-core.js');
+    const alerts = await runDetectors({ q: async () => ({ rows: [] }), now: new Date(), cfg: (await import('../../config/monitor.v0.json')).default, metrics: metrics.snapshotAndReset(), only: ['background_failures'] } as never);
+    expect(alerts[0]?.summary).toMatchObject({ valuesNotReadable: 1, fieldKeysMissing: 0 });
+  });
+  it('a care thread: the message that does not open says so, the others are there', async () => {
+    const { readCareThread } = await import('../../src/lib/server/care');
+    const r = await readCareThread({ ticketId: ticket, readerId: man, reason: 'his own messages' });
+    expect(r.ok && r.messages.map((m) => m.text).sort()).toEqual([crypto.NOT_READABLE, 'SYNTH care words']);
+  });
+  it('his own file still comes, with the one value marked', async () => {
+    await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);
+    const file = JSON.stringify(await (await import('../../src/lib/server/rights')).exportData(man));
+    expect(file).toContain('SYNTH care words');
+    expect(file.split(crypto.NOT_READABLE).length - 1, 'the request, the message and the check-in').toBe(3);
+  });
+  it('an enrolment token never opens as "passphrase accepted"', async () => {
+    const mfa = await import('../../src/lib/server/mfa');
+    const token = mfa.sealPending('enrolment', { accountId: man });
+    expect([mfa.openPending('sign-in', token), mfa.openPending('enrolment', token)]).toEqual([null, expect.objectContaining({ accountId: man })]);
+  });
+  it('the seed tools seal as the app does, also under a ring', async () => {
+    const { sealField } = await import('../../tools/lib/seal-field.mjs');
+    expect(crypto.open('auth.totp_secret', man, sealField('auth.totp_secret', man, 'SYNTH'))).toBe('SYNTH');
+    expect(() => crypto.open('auth.totp_secret', expert, sealField('auth.totp_secret', man, 'SYNTH'))).toThrow('field could not be opened');
+    expect(sealField('auth.totp_secret', man, 'x', { FIELD_KEYS: `1:${'a'.repeat(64)},7:${'b'.repeat(64)}`, FIELD_ACTIVE_KEY_ID: '7' })[4]).toBe(7);
+  });
+});

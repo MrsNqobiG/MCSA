@@ -1,56 +1,57 @@
-# Rotating the field-encryption key — re-seal, then retire the old key
+# Moving stored words to a new encryption key
 
-**For:** whoever runs the deployment. **Status:** written 18 Dec 2026, brought to the current code 26 Dec 2026. Not yet rehearsed on a real host: the steps below are proven only against the test database (`tests/tier1/field-reseal.test.ts`, `tests/tier1/mcs2-format.test.ts`). Nothing here has been deployed.
+**For:** whoever runs the deployment. **Status:** 27 Dec 2026. Proven only on test databases (`tests/tier1/field-reseal.test.ts`, `tests/tier1/mcs2-format.test.ts`). Never run on a real host or on a large database: how long it takes is not known.
 
-## What is encrypted, and why rotation needs a tool
-Nineteen stored columns hold field-encrypted values (help-request words, care messages, expert questions and answers, check-in moods, expert registration numbers, MFA secrets, shared goals, backed plans, Brothers Fund notes, notes to the team, staff phones). The full list is `COLUMNS` in `src/lib/server/field-reseal.ts`; a test fails if a purpose is added without a column there.
+## What is encrypted
+Nineteen stored columns: help-request words, care messages, expert questions and answers, check-in moods, expert registration numbers, second-factor secrets, shared goals, backed plans, Brothers Fund notes, notes to the team, staff phones. The list is `COLUMNS` in `src/lib/server/field-reseal.ts`.
 
-- Since key rotation part A, every writer seals in the **MCS2** format: the key id is stored with the value, and the value is bound to its column and row.
-- Values written **before** part A are **v1**: no key id, readable only with `CLINICAL_FIELD_KEY`, and only while `ALLOW_LEGACY_FIELD_FORMAT` is not `false`.
-- A value stays under the key it was sealed with until something re-seals it. `tools/rekey-fields.mjs` is that something.
+- New values are **MCS2**: the key id is stored with the value, and the value is tied to its column and row.
+- Older values are **v1**: no key id, tied to nothing, readable only with `CLINICAL_FIELD_KEY` while `ALLOW_LEGACY_FIELD_FORMAT` is not `false`.
+- Nothing moves by itself. `tools/rekey-fields.mjs` moves stored values to the active key.
 
-## Keys are backed up first
-Every key in `FIELD_KEYS`, and `CLINICAL_FIELD_KEY`, is backed up **before** it is put in the environment. A database dump does not contain them (`docs/runbooks/backup-restore.md`). A key that is lost makes every value under it unreadable for good. Never reuse a key id for a different key.
+## Before you start
+1. **Back up every key first**, offline, apart from the database backups (`docs/runbooks/backup-restore.md`). A lost key means the words under it are gone for good. Never use a key id again for another key; id 1 is always `CLINICAL_FIELD_KEY`.
+2. **Check that the version running now has L942 or later on every server**, and that you will not roll back past it (`docs/DEPLOY.md`, Rollback).
+3. **Know what a slip does.** The settings are checked at the first request, not when the server starts. With a wrong key ring every page fails except the help numbers (`/help`, `/help/numbers`), which still answer. So after **every** restart below, open the home page, not only `/help`. If it fails, put the old settings back.
+4. If a stored value needs a key the server does not hold, the server says so on the monitor shortly after its first request (`fieldKeysMissing`). Put the key back at once: nobody can read those words meanwhile.
 
-## Step 1 — check (writes nothing)
-With the server's own environment:
+## The tool
+It runs on the server itself, with the server's own settings. On Fly (`# operator`):
+```bash
+fly ssh console -C "/nodejs/bin/node tools/rekey-fields.mjs --by 'operator' --reason 'yearly key change: count'"
 ```
-node tools/rekey-fields.mjs --check
-```
-It prints, per column: `current` (already MCS2 under the active key), `stale` (would be re-sealed), `unreadable` (does not open with the keys in the environment). It never prints a value, a row id or an account. Exit 0 means nothing is left; exit 2 means something is.
+In a checkout, run `npm run build` first; the tool reads settings from the process only, never from a `.env` file.
 
-`unreadable` above 0 is a stop: find out why before going on (a key missing from the ring, or a damaged value). The tool never changes an unreadable value. One known case: a care message is never accepted in v1, so a v1 care message (which no writer ever produced) shows as unreadable.
+- Without `--apply` it only counts. Add `--apply` to move values.
+- **Counting opens every stored value too.** So both ways need `--by` (a role) and `--reason`; both go into the audit log before the first value is read, and the monitor raises its bulk-decryption alert each time. Tell whoever watches the monitor first. Never put a man's details in the reason. With no audit store it refuses.
+- It is not slowed down or stopped by the staff reading limit. ⟦OPERATOR: this exemption needs your written yes⟧
+- One run at a time. It can run while the app is up: a value the app changes meanwhile is left alone and counted.
+- It prints numbers, the databases it used and the active key id. It never prints a value, a row or a key.
+- `kept`: expert questions and answers. The database refuses any change to them (`db/migrations/0053_expert_questions.sql`), so **their key can never leave `FIELD_KEYS`** unless the operator changes that rule. `unreadable`: stop and find out why (a missing key, or a damaged value).
+- The last line says what is left. Exit 0: nothing. Exit 2: something. Exit 1: refused or failed; after a failure part way it is safe to run again.
 
-**Expert questions can't be re-sealed today.** The database refuses any change to an asked question's words, and to anything in an answered one (`db/migrations/0053_expert_questions.sql`, on purpose). The tool counts such a value as `kept` and exits 2, so once any question has been asked, the key it was sealed under **can't be retired** until those questions are deleted or the rule is changed to let a re-seal through. That change is the operator's decision and isn't made. Every other column does move to the new key.
+## Step 1. Seal older values under the key you have
+Count, then `--apply`, then count again. Go on when `stale` equals `kept` and `unreadable` is 0.
 
-## Step 2 — re-seal
-```
-node tools/rekey-fields.mjs
-```
-- Each stale value is opened and sealed again under the active key, bound to its own column and row. Old check-in moods are padded to the one width as they go (L303).
-- Each write is a compare-and-swap: a value the app changed in the meantime is left as the app wrote it and counted as `changedMeanwhile`. Run the tool again until that is 0.
-- One audit entry (`field.reseal`, actor `system`) per run, holding counts only.
-- It pages through each table (`--batch N`, default 200 rows), so it can run while the app is up.
+## Step 2. Move to a new key
+1. **Add the new key everywhere, not active yet:** `FIELD_KEYS=1:<CLINICAL_FIELD_KEY>,2:<new key>`, `FIELD_ACTIVE_KEY_ID=1`. Restart, and wait until every server has restarted. A server without key 2 can't read what another has just sealed under it.
+2. **Then make it active:** `FIELD_ACTIVE_KEY_ID=2`. Restart. New values go under key 2.
+3. When every server has restarted, count, `--apply`, count again, as in Step 1.
 
-Then run `--check` again. Go on only when it exits 0.
+## Step 3. Take the old key off the servers
+Only when the count exits 0. If only `kept` is left, stop here: the old key stays.
+- **Any key but 1:** remove it from `FIELD_KEYS`, restart, count once more.
+- **Key 1:** set `ALLOW_LEGACY_FIELD_FORMAT=false`, remove `CLINICAL_FIELD_KEY`, and remove id 1 from `FIELD_KEYS`, all in one change. Restart, count once more.
 
-## Step 3a — move to a new key
-1. Add the new key to the ring and make it active, keeping the old ones, for example: `FIELD_KEYS=1:<CLINICAL_FIELD_KEY>,2:<new key>`, `FIELD_ACTIVE_KEY_ID=2`. Restart. New values now go under key 2.
-2. Run Step 1 and Step 2 again: values under key 1 move to key 2.
-3. Only after `--check` exits 0 under the new ring, take the old key out (Step 3b for key 1; for any other id, remove it from `FIELD_KEYS` and restart).
+The settings check refuses: a ring without key 1 while older values can still be read, a new key under id 1, one key under two ids, and a server with a database but no key.
 
-## Step 3b — retire key 1 (`CLINICAL_FIELD_KEY`) and stop reading v1
-Only after a `--check` that exits 0:
-1. Set `ALLOW_LEGACY_FIELD_FORMAT=false`.
-2. Remove `CLINICAL_FIELD_KEY` from the environment, and remove id 1 from `FIELD_KEYS` (for example `FIELD_KEYS=2:<key>`, `FIELD_ACTIVE_KEY_ID=2`).
-3. Restart, and run `--check` once more: it must still exit 0.
+## Retired keys and backups
+A count speaks only for the live database. **Keep a retired key offline until the last backup made while it was in use is gone.** Those backups are unreadable without it.
 
-The server refuses to start if `CLINICAL_FIELD_KEY` is left out of the ring while it is still set, or while v1 can still be read (`src/lib/server/env.ts`). A key that is still set is never silently unused.
+To restore such a backup: put the old settings back first (the retired key in `FIELD_KEYS`; for key 1 also `CLINICAL_FIELD_KEY`, and `ALLOW_LEGACY_FIELD_FORMAT` not `false`), keep the current key in the ring and active, restore, then do Step 1 and Step 3 again.
 
-## Demo databases
-`tools/seed-demo.mjs` writes the demo staff's MFA secret in v1, and `tools/seed-showcase.mjs` copies it to the admin. A demo database therefore needs Step 2 before legacy reading is turned off there. Never set `SEED_MFA_SECRET` in a real deployment.
+**If a key leaked:** moving the live database does not close it. Every old backup still opens with that key. Follow `docs/runbooks/breach.md`, and delete old backups as soon as the retention rules allow.
 
-## What this does not do
-- It does not prove the host's own at-rest encryption or backups.
-- It has not been run against a production-sized database. Its time per row is not measured.
-- It does not rotate `SESSION_SECRET` or any other secret.
+## What this does not settle
+- While older values can be read, someone who can write to the database can still copy an old value into another row. If that was done before Step 1, Step 1 ties the copy to its new row, and nothing here can show it. After a suspected break-in, make staff set up their second factor again.
+- It does not rotate `SESSION_SECRET` or any other secret, and proves nothing about the host's own disk encryption.

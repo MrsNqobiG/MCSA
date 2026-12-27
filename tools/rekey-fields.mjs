@@ -1,59 +1,48 @@
 #!/usr/bin/env node
 /**
- * Key rotation, part B: re-seal every stored field value under the active key (src/lib/server/field-reseal.ts).
- *   node tools/rekey-fields.mjs --check     counts only, writes nothing (run this first)
- *   node tools/rekey-fields.mjs             re-seals; one audit entry, counts only
- *   --batch N                               rows per page (default 200)
- * Reads the same environment as the server (PG_URL_CLINICAL, PG_URL_OPERATIONAL, PG_URL_AUDIT, CLINICAL_FIELD_KEY,
- * FIELD_KEYS, FIELD_ACTIVE_KEY_ID). Prints numbers only: never a value, a row id or an account.
- * Exit: 0 = nothing left to re-seal and nothing unreadable (legacy reading can be turned off, the old key retired);
- *       2 = something left (a check that found stale values, a value changed meanwhile, one the database
- *           never lets change (`kept`, an expert question: it needs its old key), or a value that does not open);
- *       1 = the tool failed.
- * The server's own TypeScript module is loaded through Vite (already a dev dependency), so the tool and the app share one
- * implementation of the field format; nothing is copied.
+ * Key rotation, part B: re-seal every stored field value under the active key (src/lib/server/field-reseal.ts, bundled by
+ * `npm run build`). Run it with docs/runbooks/field-key-rotation.md open.
+ *   node tools/rekey-fields.mjs --by "<role>" --reason "<why>"            counts only
+ *   node tools/rekey-fields.mjs --by "<role>" --reason "<why>" --apply    re-seals
+ *   --batch N                                                             rows per page (default 200)
+ * Counting opens every value too, so both need --by and --reason. Both go into the audit log: never a man's details there.
+ * Settings come from the process, exactly as for the server; no .env file is read.
+ * Prints numbers, the databases it used (host and name) and the active key id: never a value, a row id, a login or a key.
+ * Exit: 0 = nothing is left; 2 = something is left, the last line says what; 1 = refused or failed.
  */
-import { createServer } from 'vite';
-import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
-const args = process.argv.slice(2);
-const check = args.includes('--check');
-const b = args.indexOf('--batch');
-const batchSize = b >= 0 ? Number(args[b + 1]) : 200;
-if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 10_000) {
-  console.error('rekey-fields: --batch must be a whole number from 1 to 10000');
-  process.exit(1);
-}
-const unknown = args.filter((a, i) => a !== '--check' && a !== '--batch' && !(b >= 0 && i === b + 1));
-if (unknown.length) {
-  console.error('rekey-fields: unknown argument (use --check, --batch N)');
-  process.exit(1);
-}
-
-const root = fileURLToPath(new URL('..', import.meta.url));
-const vite = await createServer({ root, configFile: `${root}vite.config.ts`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
-let code = 1;
+const end = (code, line) => { (code === 1 ? console.error : console.log)(line); process.exit(code); };
+let a;
 try {
-  const { resealAll } = await vite.ssrLoadModule('/src/lib/server/field-reseal.ts');
-  const counts = await resealAll({ check, batchSize });
-  const cols = ['current', 'stale', 'resealed', 'kept', 'changedMeanwhile', 'unreadable'];
-  console.log(['purpose'.padEnd(24), ...cols.map((c) => c.padStart(17))].join(''));
-  let left = 0;
-  for (const [purpose, c] of Object.entries(counts)) {
-    console.log([purpose.padEnd(24), ...cols.map((k) => String(c[k]).padStart(17))].join(''));
-    left += c.unreadable + c.changedMeanwhile + (check ? c.stale : c.kept);
-  }
-  console.log(check ? 'check only: nothing was written' : 'run: one audit entry written (counts only)');
-  console.log(left === 0 ? 'nothing left: legacy reading can be turned off and an old key retired' : 'something is left: see the counts; run again, and do not retire a key yet');
-  code = left === 0 ? 0 : 2;
-} catch (err) {
-  // the error's code only (ECONNREFUSED, 42501 ...): its message could quote a value
-  console.error(`rekey-fields: failed (${err?.code ?? 'no code'}); no field value is ever printed; check the environment and the database`);
-} finally {
-  const { getPool } = await vite.ssrLoadModule('/src/lib/server/db.ts').catch(() => ({}));
-  for (const s of ['clinical', 'operational', 'audit']) {
-    try { await getPool?.(s).end(); } catch { /* not configured, or already closed */ }
-  }
-  await vite.close();
+  a = parseArgs({ options: { by: { type: 'string', default: '' }, reason: { type: 'string', default: '' }, apply: { type: 'boolean' }, check: { type: 'boolean' }, batch: { type: 'string', default: '200' } } }).values;
+} catch { end(1, 'rekey-fields: unknown argument (use --by, --reason, --apply, --batch N)'); }
+if (a.apply && a.check) end(1, 'rekey-fields: --apply and --check were both given; nothing was done');
+const batchSize = Number(a.batch);
+if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 10_000) end(1, 'rekey-fields: --batch must be a whole number from 1 to 10000');
+
+const target = [];
+for (const store of ['CLINICAL', 'OPERATIONAL', 'AUDIT']) {
+  try { const u = new URL(process.env[`PG_URL_${store}`] ?? ''); target.push(`${store.toLowerCase()} ${u.hostname}${u.pathname}`); }
+  catch { end(1, `rekey-fields: PG_URL_${store} is not set for this process; nothing was done`); }
 }
-process.exit(code);
+const where = `databases: ${target.join(', ')}; active key id ${process.env.FIELD_ACTIVE_KEY_ID || '1'}`;
+const cols = ['current', 'stale', 'resealed', 'kept', 'changedMeanwhile', 'unreadable'];
+const table = (counts) => [['purpose'.padEnd(24), ...cols.map((c) => c.padStart(17))], ...Object.entries(counts).map(([p, c]) => [p.padEnd(24), ...cols.map((k) => String(c[k]).padStart(17))])].map((r) => r.join('')).join('\n');
+
+const tool = await import('../build/tools/field-reseal.mjs').catch(() => end(1, 'rekey-fields: the bundle is missing; run `npm run build` first'));
+console.log(where);
+try {
+  const counts = await tool.resealAll({ apply: a.apply === true, reason: a.reason, by: a.by, batchSize });
+  console.log(table(counts));
+  console.log(`${a.apply ? 'applied' : 'counted only, no field was changed'}; start and end are in the audit log`);
+  const v = tool.verdict(counts, a.apply === true);
+  console.log(where);
+  end(v.code, v.line);
+} catch (err) {
+  // a code only (ECONNREFUSED, 42501 ...): a message could quote a value. The settings check's own message names settings, never their content
+  const why = { REASON_REQUIRED: '--by and --reason are both needed; nothing was read', ALREADY_RUNNING: 'another run is going; nothing was read' }[err?.code] ?? (String(err?.message).startsWith('REFUSING TO START') ? err.message : `failed (${err?.code ?? 'no code'})`);
+  if (err?.counts) console.error(`${table(err.counts)}\nstopped part way: what was re-sealed stays so, and it is safe to run again`);
+  else if (!['REASON_REQUIRED', 'ALREADY_RUNNING'].includes(err?.code)) console.error('no field value was read or changed');
+  end(1, `rekey-fields: ${why}`);
+}

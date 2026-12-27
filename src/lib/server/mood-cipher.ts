@@ -1,4 +1,4 @@
-import { open, seal } from './crypto';
+import { open, openOrSay, seal } from './crypto';
 
 /**
  * L303 (found by the 10 Nov demo review): the mood was stored unpadded, so the ciphertext's size (28 bytes + the word)
@@ -17,3 +17,5 @@ export function sealMood(checkinId: string, moodId: string): Buffer {
 export function openMood(checkinId: string, blob: Buffer): string {
   return open('clinical.checkin.mood', checkinId, blob).replace(/\0+$/, '');
 }
+/** For his own file: a mood that does not open says so, and the rest of the file still comes. */
+export const openMoodOrSay = (checkinId: string, blob: Buffer): string => openOrSay('clinical.checkin.mood', checkinId, blob).replace(/\0+$/, '');

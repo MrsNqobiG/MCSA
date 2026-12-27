@@ -14,7 +14,7 @@ describe('admin home', () => {
   });
   it('shows counts and states only — no man\'s words are loaded', () => {
     // the load reads aggregate counts, never a post body, a check-in, a handle list, or decrypted content
-    expect(server).not.toMatch(/decryptField|mood_enc|content_enc|\bbody\b|handle/);
+    expect(server).not.toMatch(/decryptField|openMood|openOrSay|server\/crypto|server\/mood-cipher|mood_enc|content_enc|\bbody\b|handle/);
   });
   it('help comes first', () => {
     expect(page.indexOf('HelpLink')).toBeGreaterThanOrEqual(0);

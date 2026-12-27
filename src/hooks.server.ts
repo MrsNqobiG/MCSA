@@ -16,8 +16,10 @@ import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
-import { every, stopCleanly } from './lib/server/shutdown';
+import { background, every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
+import { missingKeys } from './lib/server/field-reseal';
+import { GET as card } from './routes/help/+server';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -64,6 +66,10 @@ function initOnce() {
     }, 5 * 60_000).unref();
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
+  // L942: stored words under a key this server does not hold can't be read by anyone. Say so now, not when a man is waiting
+  if (storeConfigured('operational') && storeConfigured('clinical')) {
+    background(() => missingKeys().then((ids) => { if (ids.length) { log.error('field_key_missing', {}); recordFailOpen('field_key_missing'); } }).catch(() => { log.error('field_key_check_failed', {}); }));
+  }
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
@@ -111,8 +117,15 @@ const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+/** Asked before anything can fail: the paths where a man is only after the numbers. */
+const NUMBERS = /^\/help(\/numbers)?\/?$/;
+
 export const handle: Handle = async ({ event, resolve }) => {
-  initOnce();
+  try { initOnce(); } catch (e) {
+    // wrong settings (a slip while changing a key, say): the server refuses everything, but never the numbers
+    if (event.request.method === 'GET' && NUMBERS.test(event.url.pathname)) return secure(await card(event as never));
+    throw e;
+  }
 
   // AD2: under measured strain, shed in the fixed order — never the help card, the ticket API, the
   // service worker, health or the help-failure beacon (hard-coded in load-shed.js, not config).

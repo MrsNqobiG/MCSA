@@ -1,20 +1,22 @@
 import { getPool } from './db';
-import { isCurrent, open, seal, type FieldPurpose } from './crypto';
+import { isCurrent, keyIds, open, seal, type FieldPurpose } from './crypto';
 import { sealMood } from './mood-cipher';
-import { auditEvent } from './audit';
 
 /**
- * Key rotation, part B: the re-seal tool (run by tools/rekey-fields.mjs, never by the app). Every stored field value that
- * is not already MCS2 under the active key (a v1 value from before part A, or one sealed under an older key) is opened and
- * sealed anew, bound to its own column and row, under the active key. Once a run leaves no stale value, legacy reading
- * can be turned off (ALLOW_LEGACY_FIELD_FORMAT=false) and an old key taken out of FIELD_KEYS.
- *  - Each write is a compare-and-swap on the value that was read: a value the app changed meanwhile is left as the app
- *    left it (counted, never overwritten with older words).
+ * Key rotation, part B: the re-seal tool (tools/rekey-fields.mjs runs it, never the app). Every stored field value that is
+ * not already MCS2 under the active key (a v1 value from before part A, or one sealed under an older key) is opened and
+ * sealed anew, bound to its own column and row, under the active key.
+ *  - Counting is the default; only `apply` writes. Both decrypt every value, so both need a reason and who asked, both are
+ *    in the audit log BEFORE the first value is read, and both raise the monitor's bulk-decryption alert. No audit store: no run.
+ *    They are not `clinical.decrypt` entries: those count towards the lockdown that stops experts reading live requests.
+ *  - One run at a time. Each write is a compare-and-swap on the value that was read: a value the app changed meanwhile is
+ *    left as the app left it (counted, never overwritten with older words).
  *  - A value that does not open is left untouched and counted. Its content, row and account are never logged.
- *  - One audit entry per run, counts only (no ids, no text). A check (--check) writes nothing, not even that entry.
  *  - Two columns can't be re-sealed: the database refuses any change to the words of an asked question, or to an answered
  *    one (0053, on purpose). They are opened and counted as `kept`, never written, so an old key they need is never
  *    reported as ready to retire. Letting a re-seal through is a change to that rule, for the operator to decide.
+ *  - A v1 value that someone copied into another row before the run opens there, and the run then binds it to that row. v1
+ *    can't show this. Only staff re-enrolling their second factor settles it for the values where it matters most.
  * The MFA half-sign-in token (auth.mfa_pending) is a ten-minute cookie, never stored, so it has no column here.
  */
 type Store = 'clinical' | 'operational';
@@ -62,11 +64,16 @@ export interface ResealCounts {
 }
 
 export interface ResealOptions {
-  check?: boolean;
+  /** write; without it values are only counted */
+  apply?: boolean;
+  /** why, and who asked (a role or initials): both go into the audit log, so no man's details in either */
+  reason: string;
+  by: string;
   batchSize?: number;
   /** tests only: runs between the read and the compare-and-swap write */
   beforeWrite?: (purpose: FieldPurpose, rowRef: string) => Promise<void>;
 }
+export type AllCounts = Record<FieldPurpose, ResealCounts>;
 
 const zero = (): ResealCounts => ({ current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, unreadable: 0 });
 
@@ -98,7 +105,7 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
       }
       counts.stale++;
       if (c.neverChanges) { counts.kept++; continue; }
-      if (opts.check) continue;
+      if (!opts.apply) continue;
       await opts.beforeWrite?.(c.purpose, ref);
       const res = await pool.query(`UPDATE ${c.table} SET ${c.column} = $2 WHERE ${c.key} = $1::uuid AND ${c.column} = $3`, [row.k, fresh, row.v]);
       if (res.rowCount === 1) counts.resealed++;
@@ -109,12 +116,49 @@ async function resealColumn(c: FieldColumn, opts: ResealOptions, counts: ResealC
   }
 }
 
-export async function resealAll(opts: ResealOptions = {}): Promise<Record<FieldPurpose, ResealCounts>> {
-  const counts = {} as Record<FieldPurpose, ResealCounts>;
-  for (const c of COLUMNS) {
-    counts[c.purpose] = zero();
-    await resealColumn(c, opts, counts[c.purpose]);
+/** A refusal the tool can print: the code says which, and never holds a value. */
+const refuse = (code: string) => Object.assign(new Error(code), { code });
+/** Written directly, not through auditEvent(): that one never fails, and a run nobody can trace must not happen. */
+const audit = (event: string, meta: object) => getPool('audit').query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ('system', $1, $2)`, [event, JSON.stringify(meta)]);
+
+export async function resealAll(opts: ResealOptions): Promise<AllCounts> {
+  const [reason, by] = [opts.reason, opts.by].map((t) => String(t ?? '').trim().slice(0, 200));
+  if (!reason || !by) throw refuse('REASON_REQUIRED');
+  const lock = await getPool('operational').connect();
+  try {
+    if (!(await lock.query(`SELECT pg_try_advisory_lock(hashtext('mcsa.job.field-reseal')) AS got`)).rows[0].got) throw refuse('ALREADY_RUNNING');
+    const mode = opts.apply ? 'apply' : 'count';
+    await audit('field.reseal_started', { mode, reason, by });
+    const counts = Object.fromEntries(COLUMNS.map((c) => [c.purpose, zero()])) as AllCounts;
+    try {
+      for (const c of COLUMNS) await resealColumn(c, opts, counts[c.purpose]);
+    } catch (e) {
+      await audit('field.reseal_stopped', { mode, counts }).catch(() => {}); // what was done stays done: say how far it came
+      throw Object.assign(refuse(String((e as { code?: string }).code ?? 'FAILED')), { counts });
+    }
+    await audit('field.reseal', { mode, counts });
+    return counts;
+  } finally {
+    lock.release(true); // the connection ends, and the lock with it
   }
-  if (!opts.check) await auditEvent('system', 'field.reseal', { counts });
-  return counts;
+}
+
+/** What the counts allow. Someone may destroy a key on the strength of this, so it is one pure function with its own tests. */
+export function verdict(counts: AllCounts, applied: boolean): { code: 0 | 2; line: string } {
+  const all = Object.values(counts), sum = (k: keyof ResealCounts) => all.reduce((n, c) => n + c[k], 0);
+  const kept = sum('kept'), unreadable = sum('unreadable'), movable = applied ? sum('changedMeanwhile') : sum('stale') - kept;
+  if (unreadable) return { code: 2, line: `${unreadable} did not open. Find out why first (a key missing from FIELD_KEYS, or a damaged value). Do not retire a key.` };
+  if (movable) return { code: 2, line: `${movable} can still be moved: run with --apply. Do not retire a key yet.` };
+  if (kept) return { code: 2, line: `Everything that can move has moved. ${kept} can not (expert questions): the key they are under must stay in FIELD_KEYS. Running again changes nothing.` };
+  return { code: 0, line: 'Nothing is left in this database. Before an old key leaves the servers, read "Retired keys and backups" in docs/runbooks/field-key-rotation.md.' };
+}
+
+/** Key ids that stored values still need and this server does not hold. Reads one byte of each value, never opens one. */
+export async function missingKeys(): Promise<number[]> {
+  const held = keyIds(), missing = new Set<number>();
+  for (const c of COLUMNS) {
+    const { rows } = await getPool(c.store).query(`SELECT DISTINCT get_byte(${c.column}, 4) AS id FROM ${c.table} WHERE length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea`);
+    for (const { id } of rows) if (!held.includes(id)) missing.add(id);
+  }
+  return [...missing].sort((a, b) => a - b);
 }

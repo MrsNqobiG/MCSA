@@ -53,6 +53,7 @@ const EnvSchema = z.object({
   const refuse = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
   if (e.ALERT_SENDER === 'push' && !(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT)) refuse('ALERT_SENDER', 'push needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT');
   if (e.SMS_SENDER === 'winsms' && !e.WINSMS_API_KEY) refuse('SMS_SENDER', 'winsms needs WINSMS_API_KEY');
+  if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) refuse('FIELD_KEYS', 'a server with a database needs a field key: without one no help request can be stored or read');
   if (!e.FIELD_KEYS) {
     if (e.FIELD_ACTIVE_KEY_ID && e.FIELD_ACTIVE_KEY_ID !== '1') refuse('FIELD_ACTIVE_KEY_ID', 'without FIELD_KEYS the only key id is 1');
     return;
@@ -72,6 +73,7 @@ const EnvSchema = z.object({
   if (!retired && (!e.CLINICAL_FIELD_KEY || !pairs.includes(`1:${e.CLINICAL_FIELD_KEY.toLowerCase()}`))) {
     refuse('FIELD_KEYS', 'while v1 values can be read, CLINICAL_FIELD_KEY must be set and in the ring as key id 1 (to retire it, see the key-rotation runbook)');
   }
+  if (retired && ids.includes(1)) refuse('FIELD_KEYS', 'key id 1 is CLINICAL_FIELD_KEY for ever: give a new key a new id, or set CLINICAL_FIELD_KEY again if this is that key');
   // The key id is not in the associated data: its only protection is that different ids mean different keys.
   const values = pairs.map((pair) => pair.split(':')[1]);
   if (new Set(values).size !== values.length) refuse('FIELD_KEYS', 'the same key appears under two ids');

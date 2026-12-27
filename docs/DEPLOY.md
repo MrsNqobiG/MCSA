@@ -86,3 +86,5 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 ## Rollback
 
 `fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
+
+**One limit (L942): do not roll back to a version from before the sealed field format (MCS2).** From its first minute the newer version writes help requests, moods, staff alert phones and second factors in that format, and an older version can't read them: on-call professionals could not read new requests, get alerts or sign in. If the first release with L942 goes wrong, fix it forward. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS` and `FIELD_ACTIVE_KEY_ID`.

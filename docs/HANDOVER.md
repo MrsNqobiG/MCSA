@@ -100,7 +100,7 @@ An unsupplied string shows English and the language is visibly marked incomplete
 
 ## 5. Rotate a secret
 
-`SESSION_SECRET`: set the new value in the environment and restart — every session is invalidated (men sign in again; the help path never needed a session). `CLINICAL_FIELD_KEY`: **do not rotate casually** — every check-in and ticket is encrypted under it and there is no re-encryption tool yet (ledger item). Database passwords: change the `PG_URL_*` values and run:
+`SESSION_SECRET`: set the new value in the environment and restart — every session is invalidated (men sign in again; the help path never needed a session). The field-encryption keys (`CLINICAL_FIELD_KEY`, `FIELD_KEYS`): **never just replace one** — every check-in and help request is encrypted under it. Follow `docs/runbooks/field-key-rotation.md`: a new key is added, stored values are moved with `tools/rekey-fields.mjs`, and only then can the old key leave the servers. Not rehearsed on a real host yet. Database passwords: change the `PG_URL_*` values and run:
 
 ```bash
 npm run provision:db

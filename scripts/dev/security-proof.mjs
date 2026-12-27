@@ -51,8 +51,8 @@ const client = async (key) => { const c = new pg.Client({ connectionString: proc
       if (!rows.length) say(false, '(1) check-in ciphertext', `no check-in by ${handle} in the last 10 minutes: tap a mood first`);
       else {
         const b = rows[0].mood_enc;
-        // IV (12 bytes, random, public) + tag (16) + ciphertext: show a few ciphertext bytes, never the length
-        say(Buffer.isBuffer(b) && b.length > 28, '(1) check-in ciphertext', `his row at ${rows[0].at.toISOString()}: mood_enc = ${b.subarray(28, 32).toString('hex')}… (AES-256-GCM; the server holds the key)`);
+        // MCS2: marker (4) + key id (1) + IV (12, random, public) + tag (16) + ciphertext: show a few ciphertext bytes, never the length
+        say(Buffer.isBuffer(b) && b.length > 33 && b.subarray(0, 4).toString('latin1') === 'MCS2', '(1) check-in ciphertext', `his row at ${rows[0].at.toISOString()}: mood_enc = ${b.subarray(33, 37).toString('hex')}… (AES-256-GCM; the server holds the key)`);
       }
     }
   }

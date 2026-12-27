@@ -275,6 +275,8 @@ describe('field key settings make env() refuse when wrong (what a running server
   }
 
   const WRONG: [string, Record<string, string>, string][] = [
+    ['a new key under id 1 once CLINICAL_FIELD_KEY is gone', { FIELD_KEYS: `1:${KEY_A},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '2', ALLOW_LEGACY_FIELD_FORMAT: 'false' }, 'FIELD_KEYS'],
+    ['a database and no key at all', { PG_URL_CLINICAL: 'postgres://u:p@localhost/x' }, 'FIELD_KEYS'],
     ['id 0', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `0:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '0' }, 'FIELD_KEYS'],
     ['id 256', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},256:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '256' }, 'FIELD_KEYS'],
     ['a short key', { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A.slice(2)}`, FIELD_ACTIVE_KEY_ID: '1' }, 'FIELD_KEYS'],

@@ -105,10 +105,10 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect((await auth.getSession((ok as { sessionId: string }).sessionId))?.accountId).toBe(e.accountId);
     expect(await mfa.completeSignIn(e.accountId, same)).toEqual({ ok: false, reason: 'bad_code' }); // replayed
     // the pending token is sealed and expires
-    const t = mfa.sealPending({ accountId: e.accountId, handle: e.handle });
+    const t = mfa.sealPending('sign-in', { accountId: e.accountId, handle: e.handle });
     expect(t).not.toContain(e.accountId);
-    expect(mfa.openPending<{ accountId: string; exp: number }>(t)?.accountId).toBe(e.accountId);
-    expect(mfa.openPending('not-a-token')).toBeNull();
+    expect(mfa.openPending<{ accountId: string; exp: number }>('sign-in', t)?.accountId).toBe(e.accountId);
+    expect(mfa.openPending('sign-in', 'not-a-token')).toBeNull();
   });
 
   it('a used code stays refused in the next step, where a slightly late code would still be taken; the next code opens one session', async () => {

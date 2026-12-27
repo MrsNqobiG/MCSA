@@ -69,13 +69,13 @@ describe.skipIf(!HAVE_DB)('every field writer seals bound to its column and row 
 
   it('the MFA half-sign-in token: sealed for its purpose only; a v1 token (or any other column\'s value) is refused', async () => {
     const mfa = await import('../../src/lib/server/mfa');
-    const token = mfa.sealPending({ accountId: 'synthetic-account', exp: Date.now() + 60_000 });
+    const token = mfa.sealPending('sign-in', { accountId: 'synthetic-account', exp: Date.now() + 60_000 });
     expect(isV2(Buffer.from(token, 'base64url'))).toBe(true);
-    expect(mfa.openPending<{ accountId: string; exp: number }>(token)?.accountId).toBe('synthetic-account');
+    expect(mfa.openPending<{ accountId: string; exp: number }>('sign-in', token)?.accountId).toBe('synthetic-account');
     const v1 = crypto.encryptField(JSON.stringify({ accountId: 'synthetic-account', exp: Date.now() + 60_000 })).toString('base64url');
-    expect(mfa.openPending(v1), 'a v1 token: asked for the passphrase again').toBeNull();
+    expect(mfa.openPending('sign-in', v1), 'a v1 token: asked for the passphrase again').toBeNull();
     const asTicket = crypto.seal('crisis.ticket.content', 'mfa-pending', JSON.stringify({ accountId: 'x', exp: Date.now() + 60_000 })).toString('base64url');
-    expect(mfa.openPending(asTicket), 'a value sealed for another column').toBeNull();
+    expect(mfa.openPending('sign-in', asTicket), 'a value sealed for another column').toBeNull();
   });
 
   it('a shared goal\'s title, step and his grootman\'s tweak: sealed to the share, each to its own column', async () => {

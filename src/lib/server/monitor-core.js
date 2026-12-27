@@ -97,8 +97,8 @@ const DETECTORS = {
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
     // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0); // L352: a blind decryption guard is a failure a person must see
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0 } : null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.field_unreadable ?? 0) + (f.field_key_missing ?? 0); // L942: words that do not open, or a key stored words still need; L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, valuesNotReadable: f.field_unreadable ?? 0, fieldKeysMissing: f.field_key_missing ?? 0 } : null;
   },
   // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
   // is a degradation a person reviews; shedding the app itself means men could not open it — page.
@@ -161,7 +161,9 @@ const DETECTORS = {
     const one = rows[0]?.max_one_actor ?? 0;
     const hard = overCeiling(c, 'hardCeiling', total) || overCeiling(c, 'hardCeilingPerActor', one);
     await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
-    return test.fired || hard ? { decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
+    // L942: the key-rotation tool opens every stored value, so one run is always an alert (it never counts towards the lockdown)
+    const everyValueRead = (await q(`SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'field.reseal_started' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`, [now, c.windowSeconds])).rows[0]?.n ?? 0;
+    return test.fired || hard || everyValueRead ? { ...(everyValueRead ? { keyRotationRuns: everyValueRead } : {}), decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
   },
   async justification_clustering({ q, now, c }) {
     const { rows } = await q(

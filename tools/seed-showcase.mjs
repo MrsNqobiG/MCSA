@@ -11,6 +11,7 @@
  */
 import { readFileSync, appendFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { sealField } from './lib/seal-field.mjs';
 import pg from 'pg';
 import argon2 from 'argon2';
 import { parseEnv, seedLogPath } from './demo-db.mjs';
@@ -53,12 +54,15 @@ const post = async (m, roomId, body, extra = {}) => (await m.call('/api/posts', 
 const op = new pg.Client({ connectionString: vars.PG_URL_OWNER });
 await op.connect();
 try {
-  // staff-only facts: an admin (second factor copied from the demo staff's synthetic test secret) and the Firesides held
+  // staff-only facts: an admin (second factor: the demo staff's synthetic test secret) and the Firesides held
   const pass = randomBytes(9).toString('base64url');
   await op.query(
     `INSERT INTO operational.accounts (handle, pass_hash, role, source) VALUES ('Admin_demo', $1, 'admin', 'seed-showcase')
      ON CONFLICT (lower(handle)) DO UPDATE SET pass_hash = EXCLUDED.pass_hash`, [await argon2.hash(pass)]);
-  await op.query(`UPDATE operational.accounts SET mfa_totp_enc = (SELECT mfa_totp_enc FROM operational.accounts WHERE handle = 'Mod_demo'), mfa_enrolled_at = now() WHERE handle = 'Admin_demo'`);
+  if (vars.SEED_MFA_SECRET) { // sealed to his own account: a copy of another man's value would not open
+    const { id } = (await op.query(`SELECT id FROM operational.accounts WHERE handle = 'Admin_demo'`)).rows[0];
+    await op.query(`UPDATE operational.accounts SET mfa_totp_enc = $2, mfa_enrolled_at = now(), mfa_last_step = NULL WHERE id = $1`, [id, sealField('auth.totp_secret', id, vars.SEED_MFA_SECRET, vars)]);
+  }
   log(`Admin_demo (admin, showcase): passphrase ${pass} (authenticator: the demo staff key above)`);
 
   // three members (Thabo_demo is the fourth); A has Crisis features on

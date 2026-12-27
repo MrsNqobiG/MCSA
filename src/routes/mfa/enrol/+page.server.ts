@@ -19,10 +19,10 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
   if (!locals.session) throw redirect(303, '/signin');
   if (!isStaff(locals.session, STAFF) || !mfaRequiredFor(locals.session)) throw error(403, 'privileged role required');
   if (await hasMfa(locals.session.accountId)) return { enrolled: true, uri: '', secret: '' }; // a code or a passkey (L74)
-  const existing = openPending<Enrol>(cookies.get('mcsa_mfa_enrol'));
+  const existing = openPending<Enrol>('enrolment', cookies.get('mcsa_mfa_enrol'));
   const secret = existing && existing.accountId === locals.session.accountId ? existing.secret : beginEnrolment(locals.session.handle).secret;
   if (!existing || existing.accountId !== locals.session.accountId) {
-    cookies.set('mcsa_mfa_enrol', sealPending({ accountId: locals.session.accountId, secret }), { path: '/mfa', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
+    cookies.set('mcsa_mfa_enrol', sealPending('enrolment', { accountId: locals.session.accountId, secret }), { path: '/mfa', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
   }
   const { uri } = { uri: beginEnrolment(locals.session.handle).uri.replace(/secret=[^&]+/, `secret=${secret}`) };
   return { enrolled: false, uri, secret: secret.replace(/(.{4})/g, '$1 ').trim() };
@@ -32,7 +32,7 @@ export const actions: Actions = {
   default: async ({ locals, cookies, request }) => {
     if (!locals.session) throw redirect(303, '/signin');
     if (!isStaff(locals.session, STAFF) || !mfaRequiredFor(locals.session)) throw error(403, 'privileged role required');
-    const p = openPending<Enrol>(cookies.get('mcsa_mfa_enrol'));
+    const p = openPending<Enrol>('enrolment', cookies.get('mcsa_mfa_enrol'));
     if (!p || p.accountId !== locals.session.accountId) return fail(400, { message: 'This set-up expired. Reload the page for a fresh key.' });
     if (await limited(`mfa-enrol:${locals.session.accountId}`, 8, 10 * 60 * 1000)) return fail(429, { message: 'Too many tries. Wait ten minutes.' });
     const form = await request.formData();

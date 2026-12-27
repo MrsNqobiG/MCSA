@@ -23,7 +23,7 @@ export const actions: Actions = {
     const who = step.who;
     if (who.mfaEnrolled) {
       // M3.4: no session yet — an encrypted ten-minute token names the account; /mfa asks for the code
-      cookies.set('mcsa_mfa', sealPending({ accountId: who.accountId, handle: who.handle }), { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
+      cookies.set('mcsa_mfa', sealPending('sign-in', { accountId: who.accountId, handle: who.handle }), { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
       throw redirect(303, '/mfa');
     }
     const sessionId = await createSession(who.accountId);

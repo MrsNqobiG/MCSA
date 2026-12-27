@@ -343,10 +343,10 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|
-| 11.1.1 | L2 | Documented key-management policy and lifecycle | **GAP** | None. One key (`CLINICAL_FIELD_KEY`) encrypts clinical fields, TOTP secrets, registration numbers and the sign-in tokens (callers of `encryptField` in `checkin.ts`, `triage.ts`, `experts.ts`, `mfa.ts`); rotation is not built (`docs/runbooks/backup-restore.md:39`); `docs/DEPLOY.md:41` only says keep it in a password manager. Close: a short policy (purposes, custodians, rotation, compromise) and per-purpose keys. |
+| 11.1.1 | L2 | Documented key-management policy and lifecycle | **PARTIAL** | Each kind of field has its own derived key (`src/lib/server/crypto.ts`), and rotation, retirement and backups are written down (`docs/runbooks/field-key-rotation.md`), proven only on a test database. No named custodians and no compromise policy beyond the breach runbook. |
 | 11.1.2 | L2 | Maintained cryptographic inventory | **GAP** | No inventory; the pieces are spread over `src/lib/server/crypto.ts`, `mfa.ts`, `passkeys.ts`, `identity.ts` and `db/migrations/0002_audit_chain.sql`. |
 | 11.2.1 | L2 | Industry-validated crypto implementations | **MET** | Node `crypto` (OpenSSL) AES-GCM, `argon2`, `otplib`, `@simplewebauthn/server`, PostgreSQL `sha256` (`package.json`; `src/lib/server/crypto.ts:1`). Nothing hand-rolled. |
-| 11.2.2 | L2 | Crypto agility: algorithms and keys swappable | **GAP** | Live fields still use the v1 format, with no version byte or key id (`src/lib/server/crypto.ts:104-122`). The MCS2 format (`seal`/`open`, `tests/tier1/mcs2-format.test.ts`) is built, but no call site uses it until WP-4, so changing key or algorithm means bulk re-encryption (`docs/runbooks/backup-restore.md:39`). (argon2 hashes are self-describing.) |
+| 11.2.2 | L2 | Crypto agility: algorithms and keys swappable | **PARTIAL** | Every writer uses MCS2, which stores a format marker and a key id (`tests/tier1/field-writers-v2.test.ts`), and `tools/rekey-fields.mjs` moves stored values to a new key. Expert questions can't be moved (migration 0053). A new algorithm would still need a new format. (argon2 hashes are self-describing.) |
 | 11.2.3 | L2 | All primitives give at least 128-bit security | **MET** | AES-256-GCM, SHA-256, argon2id, 256-bit session ids, 160-bit TOTP seeds (otplib default). |
 | 11.3.1 | L1 | No ECB or weak padding schemes | **MET** | The only cipher is `aes-256-gcm` (`src/lib/server/crypto.ts:106,120`; grep `createCipheriv`). |
 | 11.3.2 | L1 | Only approved ciphers and modes such as AES-GCM | **MET** | As 11.3.1. |
@@ -480,7 +480,7 @@ Ranked by the build's judgement of harm to a man using a crisis-support service 
 5. **No inactivity timeout.** A staff session stays usable for 12 hours on a shared or lost phone (7.3.1, 7.1.1).
 6. **A lost TOTP device or passkey cannot be revoked**, by the user or by an admin (6.5.6, 7.4.5).
 7. **Denied access and bypass attempts are not logged**, so a probing insider or attacker leaves no trace: failed authorisation, CSRF refusals and rate-limit hits (16.3.2, 16.3.3).
-8. **One field-encryption key serves every purpose**, with no key id, no rotation and no purpose binding on the sign-in tokens (11.1.1, 11.2.2, 9.2.2).
+8. **Older values stay unbound until the re-seal is run** (v1: no key id, tied to no row); expert questions can never move to a new key (11.1.1, 11.2.2).
 9. **No `Cache-Control: no-store`** on authenticated JSON or staff pages, including the decrypted crisis-ticket view (14.3.2, 14.2.2).
 10. **Security headers are missing** on static assets, the `/help` card, API responses and early-return responses; CSP `base-uri` is `'self'`, not `'none'` (3.4.1, 3.4.3, 3.4.4, 3.4.6).
 11. **Staff justification text sits in URL query strings** and as unbounded free text in the audit chain, where it could carry health content (14.2.1, 16.2.5).

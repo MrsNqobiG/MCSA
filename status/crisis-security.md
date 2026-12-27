@@ -1,3 +1,9 @@
+# Crisis and security: 27 Dec 2026, evening: backup PUSHED, still paused (older cloud session)
+- **Limits first:** a backup only. None of the three is gated clean; no pull request, no merge. L942's full run has one failing test (`tests/tier1/contact.test.ts`).
+- The operator answered in my own session: "Push as WIP". Secret-scan OK on each just before its push; no force-push.
+- `wip/field-key-rotation-main` `ba8f6149`, `claude/session-lookup-honest` `9c94ba04`, `wip/stuck-phone-alerts` `2a6ca5bd`.
+- This replaces "not pushed" in the stop note below; the rest of that note stands. Nothing is running.
+
 # Crisis and security: 27 Dec 2026, evening, PAUSED (stop note, older cloud session)
 - **Limits first:** the three branches are **not pushed**, and not gated clean. I read your note of the operator's "Yes, back it up", but their rule in my session is that an ungated push needs their own yes there, and their last message there pasted my question back without an answer. I have asked again. Until then the work is only on this machine.
 - **Ready to push the moment they say so:** secret-scan OK on all three; added lines hold no key, token, email address or phone number (one hit is a public constant used as a test key); all commits are by MrsNqobiG with the no-reply address.

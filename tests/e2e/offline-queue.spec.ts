@@ -120,6 +120,20 @@ test('queued in the order check-in, consent: sent in the order consent, check-in
   expect(answer).toMatchObject({ purpose: 'research', granted: true, queuedSeconds: expect.any(Number), clientRef: expect.stringMatching(/^[0-9a-f-]{36}$/), wordingVersion: expect.stringMatching(/^[0-9a-f]{16}$/) });
   await expect.poll(async () => (await queue(page)).n).toBe(0);
 });
+test('a yes that did not count is named, each once, however many; one he has moved again since is left alone', async ({ page, context }) => {
+  await join(page); await open(page, '?screen=privacy'); await context.setOffline(true);
+  const flip = page.locator('[data-action="c.toggle"]'), panel = page.locator('[data-host-screen="queued"]'), sharp = async () => { await expect(panel).toBeVisible(); await panel.locator('button').first().click(); };
+  await flip.nth(2).click(); await sharp(); await flip.nth(3).click(); await sharp(); await expect.poll(async () => (await queue(page)).n).toBe(2); // Research and Messages: on
+  await page.route('**/api/consent', (r) => { const b = r.request().postDataJSON(); return r.fulfill({ json: { ok: true, consents: { [b.purpose]: false } } }); });
+  await context.setOffline(false);
+  await expect(panel).toContainText('A yes you gave on this phone was not taken. Still off: Research, Messages from us. Turn it on again if you still want it.');
+  expect((await panel.innerText()).match(/was not taken/g)).toHaveLength(1); await expect(panel.getByRole('heading')).toHaveText('Not taken'); await panel.locator('button').first().click();
+  // the answer to his first yes comes late: by then he has said no and yes again, and the last one is what counts
+  await page.unroute('**/api/consent'); let n = 0; const hold: (() => void)[] = [];
+  await page.route('**/api/consent', async (r) => { const b = r.request().postDataJSON(), mine = ++n; if (mine === 1) await new Promise<void>((ok) => hold.push(ok)); return r.fulfill({ json: { ok: true, consents: { [b.purpose]: mine === 1 ? false : b.granted } } }); });
+  await flip.nth(2).click(); await flip.nth(2).click(); await flip.nth(2).click(); await expect.poll(() => hold.length).toBe(1); hold[0]();
+  await page.waitForTimeout(500); await expect(panel).toHaveCount(0); expect(n).toBeGreaterThan(0);
+});
 });
 
 test.describe('queued writes belong to the man who made them (L94; pre-mortem B3, Amendment 02 Phase 1 item 14)', () => {
@@ -293,8 +307,34 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
     await asked;
     await page.clock.runFor(12_500);
-    await expect(page.locator(NOTICE)).toContainText("Saved on this phone. We can't tell if it was sent yet. It goes again next time you open the app.");
+    await expect(page.locator(NOTICE)).toContainText("Saved on this phone. We can't tell if it was sent yet. It goes again when MCSA can be reached.");
     await expect(page.locator(NOTICE)).not.toContainText('no connection');
+  });
+
+  test('it arrived and the answer was lost: nowhere on the page is it called "not sent"; a definite no from us later is still "not sent"', async ({ page }) => {
+    await join(page); await open(page, '?screen=home&overlay=checkin');
+    await page.route('**/api/checkin', async (r) => { if (r.request().method() === 'POST') { await r.fetch(); await r.abort(); } else await r.continue(); });
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText("We can't tell if it was sent yet"); await expect(page.locator('[data-host="sync-status"]')).toContainText("We can't tell if it was sent yet");
+    await expect(page.locator('body')).not.toContainText(/not sent|hasn't been sent/i);
+    await page.goto('/settings/waiting'); await expect(page.locator('main li')).toHaveCount(1); await expect(page.locator('main')).not.toContainText(/not sent|hasn't been sent|doesn't have/i);
+  });
+
+  test('a phone that keeps nothing: the same face again soon is the same check-in, and it stays "we can\'t tell"; another face, or ten minutes on, is a new one', async ({ page }) => {
+    await join(page); await page.clock.install(); await open(page, '?screen=home&overlay=checkin');
+    await page.evaluate(() => { IDBFactory.prototype.open = () => { throw new Error('blocked'); }; });
+    const refs: string[] = []; let how: 'lost' | 'busy' = 'lost';
+    await page.route('**/api/checkin', async (r) => { if (r.request().method() !== 'POST') return r.continue(); refs.push(r.request().postDataJSON().clientRef); if (how === 'busy') return r.fulfill({ status: 503, json: { ok: false, reason: 'busy' } }); if (refs.length === 1) await r.fetch(); await r.abort(); });
+    const tap = async (n: number, line: string) => {
+      const had = refs.length; if (!(await page.locator('[data-action="m.pickAndClose"]').first().isVisible())) await page.locator('[data-action="openCheckin"]').first().click();
+      await page.locator('[data-action="m.pickAndClose"]').nth(n).click(); await expect.poll(() => refs.length).toBe(had + 1);
+      await expect(page.locator(NOTICE)).toContainText(line); if (line.startsWith('We')) await expect(page.locator(NOTICE).getByRole('heading')).toHaveText('Not sure');
+      await page.locator(NOTICE).getByRole('button', { name: 'Sharp' }).click();
+    };
+    const MAYBE = "We can't tell if it was saved. Try again later.";
+    await tap(2, MAYBE); how = 'busy'; await tap(2, MAYBE); expect(refs[1]).toBe(refs[0]);
+    await tap(3, 'Not saved. Try again later.'); expect(refs[2]).not.toBe(refs[0]);
+    how = 'lost'; await tap(2, MAYBE); await page.clock.runFor(601_000); await tap(2, MAYBE); expect(refs[4]).not.toBe(refs[3]);
   });
 
   test('a visitor who is not signed in taps a face: told nothing was kept, with sign-in and the numbers, never "Checked in"', async ({ page }) => {

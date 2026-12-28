@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { offlineFallbackPage } from '../../src/lib/offline-fallback';
+import { busyPage, offlineFallbackPage } from '../../src/lib/offline-fallback';
 
 /**
  * G4 (gap report, 30 Sep): the service worker's last-resort text — shown only when there is no
@@ -28,6 +28,13 @@ describe('service-worker last-resort text (G4)', () => {
   it('lists only lines that work without data (tel:), never a web or WhatsApp link', () => {
     const text = offlineFallbackPage(crisisLines);
     for (const l of crisisLines.filter((x) => !x.href.startsWith('tel:'))) expect(text).not.toContain(l.number);
+  });
+
+  it('L943: our own "busy" page has every number on it, ready to tap, and the way back to his page; no script, no style', () => {
+    const page = busyPage(crisisLines);
+    for (const l of telLines) expect(page).toContain(`<a href="${l.href}">${l.number}</a>`);
+    expect(page).toContain('<a href="">Try again</a>'); expect(page).toContain('<a href="/help">'); expect(page).not.toMatch(/<script|<style|style=|onclick/);
+    expect(busyPage([{ name: 'A "<b>&', number: '1', href: 'tel:1', pending: true }])).toContain('A &quot;&lt;b>&amp; (Not yet checked by phone.)');
   });
 
   it('GUARD: the service worker source contains no phone-number-like digits', () => {

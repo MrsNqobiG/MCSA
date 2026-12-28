@@ -7,7 +7,7 @@ import { superForm } from 'sveltekit-superforms';
 /**
  * @template {Record<string, unknown>} T
  * @param {import('sveltekit-superforms').SuperValidated<T>} data from the server load / action
- * @param {{ onDone?: () => void }} [o]
+ * @param {{ onDone?: () => void, onNoAnswer?: () => void }} [o] onNoAnswer: the page says it, and keeps what he typed; without it the error page takes its place
  */
 export function kitForm(data, o = {}) {
   const f = superForm(data, {
@@ -17,6 +17,7 @@ export function kitForm(data, o = {}) {
     delayMs: 300, // "Sending…" only shows when it is really taking a moment
     timeoutMs: 15000, // every network call has an explicit timeout (CLAUDE.md §4)
     taintedMessage: null,
+    ...(o.onNoAnswer ? { onError: () => o.onNoAnswer?.() } : {}),
     onUpdated: ({ form }) => { if (form.valid) o.onDone?.(); }
   });
   return f;

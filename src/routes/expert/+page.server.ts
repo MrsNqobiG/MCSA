@@ -72,6 +72,7 @@ async function waitingList(url: URL) {
   }
 }
 
+const SWEEP_MS = 4000, CLINICAL_MS = 12_000;
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
   setHeaders({ 'cache-control': 'no-store' });
@@ -81,16 +82,20 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // A failure is counted for the monitor, and the page says which part it could not load; it never guesses.
   const miss = (name: 'sweep_failed' | 'expert_queue_failed' | 'expert_page_part_failed') => () => { log.error(name, {}); recordFailOpen(name); return null; };
   const part = <T>(p: Promise<T>) => p.then((value) => ({ value }), miss('expert_page_part_failed'));
-  await sweepTimeouts().catch(miss('sweep_failed'));
   // the clinical reads one after another: that store has five connections, and a request for a person needs one of them. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // One time limit for all of it, the sweep included: each read alone may take 8 seconds, and the phone gives up on the page at 30. What is
+  // stopped or not begun counts as not loaded, and the rest of the page still comes.
+  const until = Date.now() + CLINICAL_MS;
+  const inTime = <T>(f: () => Promise<T>, ms = until - Date.now()): Promise<T> => ms <= 0 ? Promise.reject(new Error('no time left')) : new Promise<T>((ok, no) => { const t = setTimeout(() => no(new Error('took too long')), ms); f().then(ok, no).finally(() => clearTimeout(t)); });
   // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const clinical = async () => ({
-    list: await waitingList(url).catch(miss('expert_queue_failed')),
-    held: await part(getPool('clinical').query(
+    swept: await inTime(sweepTimeouts, SWEEP_MS).catch(miss('sweep_failed')),
+    list: await inTime(() => waitingList(url)).catch(miss('expert_queue_failed')),
+    held: await part(inTime(() => getPool('clinical').query(
       `SELECT id, created_at, severity_tier, lease_until, source, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care, ${LATE} FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows)),
-    returnedRead: await part(returnedFor(me.accountId))
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows))),
+    returnedRead: await part(inTime(() => returnedFor(me.accountId)))
   });
   const [{ list, held, returnedRead }, booked, onCallRead, devices] = await Promise.all([
     clinical(),

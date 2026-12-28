@@ -1,3 +1,4 @@
+import { saysNoSignal } from './offline';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import pg from 'pg';
 import { BASE } from './base';
@@ -155,9 +156,10 @@ test('L946: "no connection" only where the phone could not reach us; a busy serv
   await a.page.route('**/api/firesides', (r) => r.fulfill({ status: 503, json: { ok: false, reason: 'busy' } }));
   await a.page.reload();
   await expect(a.page.getByRole('alert')).toContainText('It may be our side'); await expect(a.page.getByRole('main')).not.toContainText('No connection');
-  await a.page.unroute('**/api/firesides'); await a.page.route('**/api/firesides', (r) => r.abort());
-  await a.page.getByRole('button', { name: 'Try again' }).click();
-  await expect(a.page.getByRole('alert')).toContainText('No connection');
+  await a.page.unroute('**/api/firesides'); await a.page.route('**/api/firesides', (r) => r.abort('connectionrefused'));
+  await a.page.getByRole('button', { name: 'Try again' }).click(); await expect(a.page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(a.page.getByRole('alert'), 'his signal is good').toContainText('It may be our side'); await saysNoSignal(a.page);
+  await a.page.getByRole('button', { name: 'Try again' }).click(); await expect(a.page.getByRole('alert')).toContainText('No connection'); await a.page.evaluate(() => window.dispatchEvent(new Event('online')));
   await a.page.unroute('**/api/firesides'); await a.page.getByRole('button', { name: 'Try again' }).click();
   await a.page.getByRole('button', { name: /open the conversation/i }).first().click();
   // the words arrive, and the answer is lost on the way back
@@ -169,4 +171,18 @@ test('L946: "no connection" only where the phone could not reach us; a busy serv
   await send.click(); await expect(a.page.getByText('Sent to the Fireside.').first()).toBeVisible();
   expect((await call(a.page, '/api/rooms/fs-lgbtq/posts')).json.posts.filter((p: { body: string }) => p.body === 'synthetic words, sent once')).toHaveLength(1);
   await a.ctx.close();
+});
+
+test('L946: MCSA did it and something on the way hid the answer: never "not sent", "nothing was saved" or "you are still in it"; its own no is a no', async ({ browser }) => {
+  const a = await newMan(browser), main = a.page.getByRole('main'); await a.page.addInitScript(() => { delete (AbortSignal as { timeout?: unknown }).timeout; }); // an older phone
+  await call(a.page, '/api/firesides'); await hold(['fs-lgbtq'], a.handle); await a.page.reload();
+  const hidden = async (path: string) => { await a.page.route('**' + path, async (r) => { await r.fetch(); await r.fulfill({ status: 502, contentType: 'text/html', body: '<p>gateway</p>' }); }); };
+  await hidden('/api/firesides/join'); await a.page.getByRole('button', { name: /^join/i }).first().click(); await a.page.getByRole('button', { name: /yes/i }).first().click();
+  await expect(main).toContainText("We can't tell if that went through. The list below is what we hold."); await expect(main).not.toContainText('Nothing was saved');
+  await a.page.getByRole('button', { name: /open the conversation/i }).first().click(); await hidden('/api/posts');
+  const box = a.page.getByRole('textbox').first(), send = a.page.getByRole('button', { name: /^send/i }).first(); await box.fill('synthetic words'); await send.click();
+  await expect(main).toContainText("We can't tell if it was sent."); await a.page.unroute('**/api/posts'); await send.click(); await expect(main).toContainText('Sent to the Fireside.');
+  await a.page.route('**/api/firesides/leave', (r) => r.fulfill({ json: { ok: false } })); await a.page.getByRole('button', { name: /^leave/i }).first().click(); await expect(main).toContainText('That did not work. You are still in it.');
+  await a.page.unroute('**/api/firesides/leave'); await hidden('/api/firesides/leave'); await a.page.route('**/api/firesides', (r) => r.abort()); await a.page.getByRole('button', { name: /^leave/i }).first().click();
+  await expect(main).toContainText("We can't tell if that went through. Try again to see if you are in it."); await expect(main).not.toContainText(/The list below|still in it/); await a.ctx.close();
 });

@@ -99,6 +99,24 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
+  it('the clinical store answers nobody: the page still comes long before the phone gives up on it, and says which parts are missing', async () => {
+    const blocker = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await blocker.connect();
+    const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
+    await blocker.query('BEGIN'); await blocker.query('LOCK TABLE clinical.crisis_tickets, clinical.ticket_events IN ACCESS EXCLUSIVE MODE');
+    const t = Date.now(); let d;
+    try { d = await open(); } finally { await blocker.query('ROLLBACK'); await blocker.end(); }
+    expect(Date.now() - t).toBeLessThan(15_000);
+    expect([d.queueFailed, d.failed]).toEqual([true, { mine: true, bookings: false, onCall: false, returned: true }]);
+    expect(snapshotAndReset().failOpen).toMatchObject({ sweep_failed: 1, expert_queue_failed: 1, expert_page_part_failed: 2 });
+  }, 30_000);
+  it('one clinical connection at a time: that store has five, and a request for a person needs one', async () => {
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'); let now = 0, most = 0, taken = 0;
+    const took = () => { taken++; most = Math.max(most, ++now); }, back = () => { now--; };
+    await vi.waitFor(() => expect(pool.idleCount).toBe(pool.totalCount), { timeout: 10_000 }); // what the test before left running
+    pool.on('acquire', took); pool.on('release', back);
+    try { await open(); } finally { pool.off('acquire', took); pool.off('release', back); }
+    expect(taken, 'the sweep, the list, his own and the returned ones').toBeGreaterThan(3); expect(most).toBe(1);
+  });
   it('only the sweep failed: the list is there', async () => {
     broken.sweep = true;
     try {
@@ -139,8 +157,8 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       for (const t of all) for (const time of [t.created_at, t.timeout_at]) if (time !== null) expect(time).toMatch(/^\d{4}-.*Z$/);
       expect(all.some((t) => t.timeout_at), 'and one with no time set is not a fault').toBe(true);
       await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = NULL WHERE id = $1`, [more[0].ticketId]);
-      const again = [...(await at('')).tickets, ...(await at('?page=2')).tickets].find((t) => t.id === more[0].ticketId);
-      if (again) expect(again.timeout_at).toBeNull();
+      const again: typeof all = []; for (let p = 1; p <= pages; p++) again.push(...(await at('?page=' + p)).tickets);
+      expect(again.find((t) => t.id === more[0].ticketId)).toMatchObject({ timeout_at: null });
       expect(one.mine[0]).toMatchObject({ id: held, care: false, severity_tier: 1, created_at: expect.stringMatching(/Z$/), lease_until: expect.stringMatching(/Z$/) });
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [more.map((m) => m.ticketId)]); }
   }, 60_000);

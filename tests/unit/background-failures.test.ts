@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import cfg from '../../config/monitor.v0.json';
-import { runDetectors } from '../../src/lib/server/monitor-core.js';
+import { runDetectors, USUAL_LIMIT } from '../../src/lib/server/monitor-core.js';
 
 /**
  * LF2 (resilience addendum v1) — the background fail-open paths that were counted but not watched:
@@ -53,6 +53,20 @@ describe('one detector that cannot run does not silence the rest', () => {
     const alerts = await runDetectors({ q, now: new Date(), cfg, only, inTransaction: true, onFail: (n: string) => failed.push(n) });
     expect([failed, alerts.map((a: { detector: string }) => a.detector)]).toEqual([['alerts_undelivered'], ['roster_empty']]);
     expect(did.filter((d) => /SAVEPOINT/.test(d))).toEqual(['SAVEPOINT detector', 'ROLLBACK TO SAVEPOINT', 'SAVEPOINT detector', 'RELEASE SAVEPOINT detector']);
+  });
+  it('blind twice in a row: an incident of its own that names it, on every round until it runs again; one bad round is not said', async () => {
+    const blind = new Map<string, number>(), rounds: string[] = [];
+    const round = async (stop: string) => { const { q, did } = down(stop); const a = await runDetectors({ q, now: new Date(), cfg, only, inTransaction: true, blind }); rounds.push(JSON.stringify(a.filter((x: { detector: string }) => x.detector === 'detector_blind'))); return did; };
+    const said = JSON.stringify([{ detector: 'detector_blind', class: 'net-health', severity: 'page', summary: { blindDetectors: ['alerts_undelivered'] } }]);
+    await round('alert_outbox'); const did = await round('alert_outbox'); await round('alert_outbox'); await round('nothing fails'); await round('alert_outbox');
+    expect(rounds).toEqual(['[]', said, said, '[]', '[]']);
+    expect(did.at(-1), 'written after the failed part was undone, or it would be undone with it').toBe('INSERT INTO monitor.alerts');
+  });
+  it('the walk of the whole log gets longer than the rest, still under the 8 seconds of the pool, and the next one is back to the usual', async () => {
+    const asked: string[] = [], q = async (sql: string) => { asked.push(sql); return { rows: [{ broken: null }] }; };
+    await runDetectors({ q, now: new Date(), cfg, only: ['audit_chain_broken'], inTransaction: true });
+    expect(asked.filter((s) => /statement_timeout/.test(s))).toEqual(["SET LOCAL statement_timeout = '7s'", USUAL_LIMIT]); expect(USUAL_LIMIT).toContain("'4s'");
+    asked.length = 0; await runDetectors({ q, now: new Date(), cfg, only: ['audit_chain_broken'] }); expect(asked.some((s) => /statement_timeout/.test(s))).toBe(false);
   });
   it('nobody listening for the name: still no fault', async () => {
     expect(await runDetectors({ q: down('alert_outbox').q, now: new Date(), cfg, only, inTransaction: true })).toHaveLength(1);

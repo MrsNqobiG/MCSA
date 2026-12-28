@@ -14,6 +14,7 @@ import { A_POST, MEN, ensureMen, waitForServer } from '../../tools/demo-start.mj
  * real process. Own database only (scripts/dev/demo-rehearse.sh); it can never reach mcsa_demo.
  * What it cannot prove: the USB link, a real phone, and how the presenter's timing feels.
  */
+const NOT_SURE = (JSON.parse(fs.readFileSync('config/copy-overrides.v0.json', 'utf8')) as { additions: { ticketQueuedNotSure: { value: string } } }).additions.ticketQueuedNotSure.value; // on USB the phone keeps its own connection
 const ENV = '.env.demo-dryrun';
 const DB = 'mcsa_demo_dryrun_test';
 const vars = parseEnv(fs.readFileSync(ENV, 'utf8'));
@@ -141,7 +142,7 @@ test('section 1b step 3: the server stops while he is in the app: saved on this 
   await stopServer();
   await a.locator('[data-action="crisisNotSafe"]').click();
   await expect(a.locator(NUMBERS).first()).toBeVisible();
-  await expect(a.locator('[data-host="ticket-status"]')).toContainText(/saved on this phone/i, { timeout: 30_000 });
+  await expect(a.locator('[data-host="ticket-status"]')).toContainText(NOT_SURE, { timeout: 30_000 });
   await startServer();
   // with the server (not the phone's signal) coming back no online event fires: this measures the bounded retries
   await expect(a.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team', { timeout: 150_000 });

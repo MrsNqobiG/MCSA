@@ -57,12 +57,12 @@
   });
 </script>
 
-<svelte:head><title>Not sent yet · Settings</title></svelte:head>
+<svelte:head><title>Waiting on this phone · Settings</title></svelte:head>
 
 <HelpLink />
 <LookPage>
   <main class="waits" data-screen-code="N79" data-state={view}>
-    <h1>Not sent yet</h1>
+    <h1>Waiting on this phone</h1>
     {#if view === 'error'}
       <p role="status">This phone's storage didn't answer, so we can't say what is waiting.</p>
       <button class="lk-btn wide" onclick={() => void start()}>Try again</button>
@@ -70,13 +70,13 @@
     {:else if !items.length}
       <p data-empty><Icon name="check" size={20} /> Nothing is waiting on this phone.</p>
     {:else}
-      <p>These are only on this phone. MCSA doesn't have them yet.</p>
+      <p>These stay on this phone until MCSA says it has them.</p>
       <ul>
         {#each items as i (i.key)}
           <li class:help={i.help}>
             <strong>{i.what}</strong>
             {#if i.help}<span>We can't tell yet if anybody has seen it. Please use a number now.</span><a class="go" href="/help">See the help numbers</a>{/if}
-            <span class="lk-meta"><Icon name={i.no ? 'info' : 'cloud'} size={14} /> {i.no ? 'MCSA did not take it' : 'Not sent yet'}{i.at ? ` · saved ${FMT_DATE_TIME.format(i.at)}` : ''}</span>
+            <span class="lk-meta"><Icon name={i.no ? 'info' : 'cloud'} size={14} /> {i.no ? 'MCSA did not take it' : 'Waiting on this phone'}{i.at ? ` · saved ${FMT_DATE_TIME.format(i.at)}` : ''}</span>
             {#if i.href}<a class="go" href={i.href} data-sveltekit-reload={i.href.startsWith('/?') || undefined}>{i.open}<span class="vh">: {i.what}</span></a>{/if}
           </li>
         {/each}

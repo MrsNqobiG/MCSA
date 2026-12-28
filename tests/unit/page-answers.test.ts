@@ -197,7 +197,7 @@ describe('his shares could not be loaded: each co-sign page says so, and never t
     vi.doMock('$app/state', () => ({ page: { url: new URL('https://mcsa.test/x?plan=1'), params: {}, data: {}, status: 200, form: null } }));
     const Page = (await import(/* @vite-ignore */ `../../src/routes/better-man/plans/cosign/${name}/+page.svelte`)).default;
     const html = (data: object) => render(Page, { props: { data: { signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true, ...data }, form: null } }).body;
-    expect(html({})).toMatch(new RegExp(`<p role="alert"[^>]*>${line}</p>`)); expect(html({ sharesFailed: false })).not.toContain(line); expect(html({ signedIn: false })).not.toContain(line);
+    expect(html({})).toMatch(new RegExp(`<p role="alert"[^>]*>${line} <a class="again[^"]*" href="/x\\?plan=1" data-sveltekit-reload[^>]*>Try again</a></p>`)); expect(html({ sharesFailed: false })).not.toContain(line); expect(html({ signedIn: false })).not.toContain(line);
   });
 });
 

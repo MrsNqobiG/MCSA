@@ -52,7 +52,7 @@ test('something not sent yet is counted', async ({ page }) => {
   await expect(page.locator('[data-host-screen="queued"]')).toBeVisible();
   await settings(page);
   await page.locator('[data-action="logOut"]').click();
-  await expect(panel(page)).toContainText("1 thing hasn't been sent yet. Logging out deletes it.");
+  await expect(panel(page)).toContainText("1 thing is still waiting on this phone. Logging out deletes it.");
   await expect(panel(page)).not.toContainText('nowhere else');
 });
 

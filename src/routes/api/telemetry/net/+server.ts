@@ -31,7 +31,8 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   if (await limited(`beacon:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
   const { event, ...props } = parsed.data; // the strict schema allows only deviceClass (and ageBucket for help_queue_stuck)
   const row = [event, JSON.stringify(props)];
-  if (event === 'help_queue_stuck') await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source, at, captured_at) VALUES ($1, $2, 'page-beacon', date_bin('15 minutes', now(), 'epoch'), date_bin('15 minutes', now(), 'epoch'))`, row);
+  // a random number below zero, not the next one: the numbers on either side have their exact times, and would give his back
+  if (event === 'help_queue_stuck') await getPool('analytics').query(`INSERT INTO analytics.events (id, event, props, source, at, captured_at) OVERRIDING SYSTEM VALUE VALUES (-1 - floor(random() * 9e15)::bigint, $1, $2, 'page-beacon', date_bin('15 minutes', now(), 'epoch'), date_bin('15 minutes', now(), 'epoch'))`, row);
   else await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, 'sw-beacon')`, row);
   return json({ ok: true });
 };

@@ -88,6 +88,16 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     ]);
   });
 
+  it('its place in the table does not give back the minute that was rounded away: the reports on either side keep theirs', async () => {
+    const top = async () => Number((await owner.query('SELECT coalesce(max(id), 0) m FROM analytics.events')).rows[0].m), before = await top();
+    await call({ event: 'help_refresh_failed', deviceClass: 'ios' });
+    for (let i = 0; i < 2; i++) await call({ event: 'help_queue_stuck', deviceClass: 'ios', ageBucket: AGE_BUCKETS[0].label });
+    await call({ event: 'help_refresh_failed', deviceClass: 'ios' });
+    expect((await owner.query('SELECT DISTINCT event FROM analytics.events WHERE id > $1', [before])).rows).toEqual([{ event: 'help_refresh_failed' }]);
+    const ids = (await owner.query("SELECT id FROM analytics.events WHERE event = 'help_queue_stuck' AND source = 'page-beacon'")).rows.map((r) => Number(r.id));
+    expect(ids.every((n) => n < 0)).toBe(true); expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('the monitor tick opens one incident for it (the staff surface: monitor.alerts, incidents, /api/health counts)', async () => {
     await call({ event: 'help_queue_stuck', deviceClass: 'desktop', ageBucket: AGE_BUCKETS[0].label });
     await owner.query(`UPDATE monitor.incidents SET status = 'closed', guard = 'tests/tier1/help-queue-stuck.test.ts' WHERE detector = 'help_queue_stuck' AND status = 'open'`); // one from another test proves nothing

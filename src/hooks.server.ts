@@ -19,14 +19,16 @@ import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from '.
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
+import { crisisLines } from '$lib/generated/crisis-lines';
+import { busyPage } from '$lib/offline-fallback';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
 // AD2: priority load-shedding. The config is validated at start (a tier that could reach the help
 // path refuses to load); the trigger is the MEASURED event-loop delay; the order is fixed.
 const SHED = loadShedConfig(shedCfgRaw);
 let lag: { current: () => number; maxSeen: () => number } | null = null;
-// Plain copy, no script, and the help route on it: the one page a shed request sees.
-const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="/help">Need help now? The help numbers are here.</a></p></main></body></html>';
+// Plain copy, no script, and the numbers on it: the one page a shed request sees.
+const BUSY_HTML = busyPage(crisisLines);
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -117,7 +119,7 @@ const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; 
 // Some of them also show, once open, what the page asked for by itself (his crew, a brother's handle): typed-by.js (F320) opens such a
 // page again, or empties its boxes, when somebody else has the phone. A page that shows other men's words (the Firesides, a private
 // question) is not on it. Limit: a session that ended elsewhere is only noticed once he has typed something, or the page asks MCSA.
-const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact|better-man\/lookback|goals|goodbye|wins\/new|bookings\/(share|questions))?$/;
+const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact|better-man\/lookback|goals|wins\/new|bookings\/(share|questions))?$/;
 /** Told to the service worker (src/service-worker.ts): this 503 is our own "busy, try again" page, so it is shown, not the help card. */
 const BUSY = 'x-mcsa-busy';
 const NUMBERS = /^\/help(\/numbers)?\/?$/;

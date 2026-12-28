@@ -4,7 +4,8 @@ import cfg from '../../config/monitor.v0.json';
 
 /** A database connection after a fault, and a monitor round that failed: neither may cost the next one anything (L945). Stand-ins, so both ends are seen. */
 const f = vi.hoisted(() => ({ q: vi.fn(), release: vi.fn(), detect: vi.fn() }));
-vi.mock('../../src/lib/server/db', async (real) => ({ ...(await real<object>()), storeConfigured: () => true, getPool: () => ({ connect: async () => ({ query: f.q, release: f.release }) }) }));
+vi.mock('../../src/lib/server/db', async (real) => ({ ...(await real<object>()), storeConfigured: () => true, getPool: () => ({ connect: async () => ({ query: f.q, release: f.release }), query: async () => ({ rows: [{ granted: true, version: 'x' }] }) }) }));
+vi.mock('../../src/lib/server/identity', async (real) => ({ ...(await real<object>()), hasConsent: async () => true }));
 vi.mock('../../src/lib/server/monitor-core.js', async (real) => ({ ...(await real<object>()), runDetectors: f.detect }));
 import { giveBack } from '../../src/lib/server/db';
 import { monitorTick } from '../../src/lib/server/monitor';
@@ -53,5 +54,18 @@ describe('a monitor round that failed', () => {
     const empty = snapshotAndReset(), some = { ...empty, ticketEndpoint: { ...empty.ticketEndpoint, requests: 5, errors: 2 }, failOpen: Object.fromEntries(Object.keys(empty.failOpen).map((k, i) => [k, i + 1])), load: { ...empty.load, shed: Object.fromEntries(Object.keys(empty.load.shed).map((k, i) => [k, i + 7])) } } as typeof empty;
     putBack(some); putBack(some); const now = snapshotAndReset(), twice = (o: object) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, n * 2]));
     expect([now.ticketEndpoint, now.failOpen, now.load.shed]).toEqual([twice(some.ticketEndpoint), twice(some.failOpen), twice(some.load.shed)]);
+  });
+});
+
+describe('a slow clinical database: a connection that may still be busy is closed, never handed to the next request for a person', () => {
+  it('a check-in and the map count: closed once after a time-out, handed back once when undone or done', async () => {
+    const { storeCheckin } = await import('../../src/lib/server/checkin');
+    const given = async (fault: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (/INSERT INTO clinical.checkins/.test(sql)) throw new Error(fault); return { rows: [] }; }); await expect(storeCheckin('a', 'heavy')).rejects.toThrow(fault); return f.release.mock.calls; };
+    expect(await given('Query read timeout')).toEqual([[true]]); expect(await given('no such column')).toEqual([[]]);
+  });
+  it('every transaction on that store gives its connection back this way', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((x) => /\.(ts|js)$/.test(x)).map((x) => readFileSync(`src/${x}`, 'utf8')).filter((x) => x.includes("getPool('clinical').connect()"));
+    expect(files.length).toBeGreaterThan(2); for (const x of files) { expect(x).toContain('giveBack(client, e)'); expect(x).not.toMatch(/finally \{\s*client\.release/); }
   });
 });

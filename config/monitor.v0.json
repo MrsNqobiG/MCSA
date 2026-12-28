@@ -54,7 +54,7 @@
       "severity": "page",
       "method": "count > 0 in window",
       "windowSeconds": 1800,
-      "reads": "analytics.events(event, props, at) — content-free beacons from the page: event 'help_queue_stuck' + coarse age bucket (src/lib/help-queue-age.js) + coarse device class; a help request kept on his phone still unsent after a flush (O6). Sees only phones that reach the server with the app open. Opens an incident; calls nobody. Read only once that quarter is over, so it is seen up to 15 minutes later and the time of the alert gives nothing away. The stored time is rounded down to a quarter of an hour, so it cannot be matched to one man's request; the window is two of those."
+      "reads": "analytics.events(event, props, at) — content-free beacons from the page: event 'help_queue_stuck' + coarse age bucket (src/lib/help-queue-age.js) + coarse device class; a help request kept on his phone still unsent after a flush (O6). Sees only phones that reach the server with the app open. Opens an incident; calls nobody. Read only once that quarter is over, so it is seen up to 15 minutes later and the time of the alert gives nothing away. The stored time is rounded down to a quarter of an hour, and it gets a random number in place of the next one, so its neighbours in the table don't give the minute back. With few users it could still be matched to one man's request by somebody who can read both stores; the window is two quarters."
     },
     "expert_queue_unreadable": {
       "class": "net-health",
@@ -62,6 +62,14 @@
       "method": "threshold rule",
       "threshold": 1,
       "reads": "in-process fail-open counters (src/lib/server/metrics.ts): an on-call expert opened the page and the waiting list could not be read (L943) — a count only. Opens an incident; calls nobody."
+    },
+    "detector_blind": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "threshold": 2,
+      "thresholdStatus": "PROPOSAL from the build: rounds in a row that a detector could not run",
+      "reads": "nothing: the round itself (src/lib/server/monitor-core.js). A detector that could not run twice in a row, by name. Opens an incident; calls nobody."
     },
     "app_shed": {
       "class": "net-health",
@@ -74,6 +82,7 @@
       "class": "net-health",
       "severity": "page",
       "method": "hash-chain verification",
+      "maxSeconds": 7,
       "reads": "monitor.audit_chain_broken_at() — returns only the first broken entry id or NULL"
     },
     "claim_latency_drift": {

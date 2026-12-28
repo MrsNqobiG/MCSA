@@ -2,7 +2,7 @@
   "_note": "L93, F-009 A+B (operator approved A+B 17 Oct; brief docs/proposals/crisis-ticket-retry.md). The help request's in-app retry schedule (A) and its on-phone keep (B). Every value here is a PROPOSAL from the build, not a sourced or signed value: the operator owns the schedule, the clinician owns lateTicketMaxAgeSeconds. The retries run AFTER the numbers are on screen and never touch the help card.",
   "status": "proposal — operator to confirm the schedule; clinician to set lateTicketMaxAgeSeconds",
   "attemptsAtSeconds": [0, 5, 15, 45, 120, 300],
-  "laterTries": "L945: while the app stays open and the request is still kept, one more try each time it passes an age step (src/lib/help-queue-age.js), up to a minute after it, before the monitor is told. The build's proposal: the operator owns the schedule.",
+  "laterTries": "L945: while the app's own page is open (not /help/write or any other page of MCSA) and the request is still kept, one more try each time it passes an age step (src/lib/help-queue-age.js), up to a minute after it, before the monitor is told. The build's proposal: the operator owns the schedule.",
   "samePressMinutes": 10,
   "samePressStatus": "L946: pressed again this soon after a try that may have arrived and could not be kept on the phone, it is the same request. The build's proposal, ⟦CLINICIAN-UNSIGNED⟧.",
   "statusAtSeconds": [5, 30, 90, 150, 300, 600],

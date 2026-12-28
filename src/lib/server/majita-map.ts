@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { getPool } from './db';
+import { getPool, giveBack } from './db';
 import { log } from './log';
 import { hasConsent, recordConsent } from './identity';
 import { aggregateBrotherhoodMap, SA_PROVINCES } from '../brotherhood-map.js';
@@ -50,12 +50,11 @@ async function markCounted(accountId: string, checkinId: string): Promise<string
           AND NOT EXISTS (SELECT 1 FROM clinical.checkins o WHERE o.account_ref = $2 AND o.on_map AND (o.captured_at AT TIME ZONE ${DAY})::date = (now() AT TIME ZONE ${DAY})::date)
         RETURNING to_char(c.captured_at AT TIME ZONE ${DAY}, 'YYYY-MM-DD') AS day`, [checkinId, accountId]);
     await client.query('COMMIT');
+    client.release();
     return rows[0]?.day ?? null;
   } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
+    await giveBack(client, e);
     throw e;
-  } finally {
-    client.release();
   }
 }
 

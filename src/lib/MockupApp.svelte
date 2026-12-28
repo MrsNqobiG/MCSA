@@ -150,10 +150,13 @@ import { createRequestWatch } from './request-watch.js';
   const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
   const waitsLine = () => (navigator.onLine === false ? QUEUED_LINE : LATER_LINE); // "no connection" only where the phone says so
   // no answer, or one we can't use: it may have arrived. Sent again it is still one ⟦COPY-UNREVIEWED⟧
-  const MAYBE_LINE = "Saved on this phone. We can't tell if it was sent yet. It goes again next time you open the app.";
+  const MAYBE_LINE = "Saved on this phone. We can't tell if it was sent yet. It goes again when MCSA can be reached.";
   const MAYBE_NOT_KEPT = "We can't tell if it was saved. Try again later.";
   /** his yes came too late to count (a later no, or his phone's clock was changed), so the switch is off ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ */
-  const YES_NOT_TAKEN = 'A yes you gave on this phone was not taken, so that choice is still off. Turn it on again if you still want it.';
+  /** The choices a yes was not taken for, by name; said until he has read the panel. @type {Set<string>} */
+  let notTaken = new Set();
+  const YES_NOT_TAKEN = /A yes you gave on this phone was not taken\..*$/;
+  const yesLine = () => `A yes you gave on this phone was not taken. Still off: ${[...notTaken].join(', ')}. Turn it on again if you still want it.`;
   /** a check-in that may have arrived and could not be kept: the same face again soon is the same check-in @type {{ moodId: unknown, ref: unknown, at: number } | null} */
   let lostCheckin = null;
   /** the newest move of each switch, by its reference @type {Record<string, unknown>} */
@@ -217,11 +220,11 @@ import { createRequestWatch } from './request-watch.js';
       } else line = LATER_LINE; // something answered, so it is not "no connection", busy server or not
       throw new Error('kept');
     } catch {
-      if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) line = MAYBE_LINE;
+      if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json }) || (path === '/api/checkin' && lostCheckin?.ref === body.clientRef)) line = MAYBE_LINE; // an earlier try of the same check-in counts too
       try {
         await enqueue(path, body, myHandle);
         queuedNotice = line;
-        if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
+        if (path === '/api/checkin' || path === '/api/consent') { if (line === MAYBE_LINE) maybeThere = true; sync.add({ key: `${path}:${++syncSeq}`, path }); } // O4 loop 2
       } catch {
         queuedNotice = line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === MAYBE_LINE ? MAYBE_NOT_KEPT : 'Not saved. Try again later.';
         if (path === '/api/checkin' && line === MAYBE_LINE) lostCheckin = { moodId: body.moodId, ref: body.clientRef, at: Date.now() };
@@ -252,7 +255,7 @@ import { createRequestWatch } from './request-watch.js';
         if (!here || !helpRequester.unanswered()) askKept({ clientRef: ref, tappedAt: typeof body.attemptedSeconds === 'number' ? Date.now() - body.attemptedSeconds * 1000 : undefined }, here ? 'asking' : 'kept');
         return 'ask';
       }
-      if (path === '/api/crisis/tickets' && outcome === 'retry' && mayHaveArrived({ aborted: ctrl.signal.aborted, online, status: res.status, json })) helpRequester.maybeArrived(/** @type {string | undefined} */ (body?.clientRef));
+      if (outcome === 'retry' && mayHaveArrived({ aborted: ctrl.signal.aborted, online, status: res.status, json })) noAnswerTo(path, body);
       if (outcome === 'sent' && path === '/api/consent' && body.granted === true && json.consents?.[/** @type {string} */ (body.purpose)] === false) yesNotTaken(body);
       const answered = outcome !== 'retry';
       // F304: he logged out on this phone: no copy with his name stays on it, as for another man's session (F41)
@@ -269,17 +272,22 @@ import { createRequestWatch } from './request-watch.js';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
-        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body) && outcome === 'sent') queuedNotice = [json.notice, queuedNotice === YES_NOT_TAKEN && queuedNotice].filter(Boolean).join(' '); // F43: what it was and how old, in the server's words
+        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body) && outcome === 'sent') queuedNotice = [json.notice, queuedNotice.match(YES_NOT_TAKEN)?.[0]].filter(Boolean).join(' '); // F43: what it was and how old, in the server's words
       }
       if (outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 400) queuedNotice = HELP_REFUSED_LINE;
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
-      if (path === '/api/crisis/tickets' && mayHaveArrived({ aborted: ctrl.signal.aborted, online })) helpRequester.maybeArrived(/** @type {string | undefined} */ (body?.clientRef));
+      if (mayHaveArrived({ aborted: ctrl.signal.aborted, online })) noAnswerTo(path, body);
       return 'retry';
     } finally {
       clearTimeout(t);
     }
+  }
+
+  /** a kept one was tried and nobody can say if it arrived @param {string} path @param {Record<string, unknown>} body */
+  function noAnswerTo(path, body) {
+    if (path === '/api/crisis/tickets') helpRequester.maybeArrived(/** @type {string | undefined} */ (body.clientRef)); else maybeThere = true;
   }
 
   /** The numbers first, then the question. He is taken there once; asked again only when the app is next opened. @param {NonNullable<typeof keptAsk>} k @param {'asking' | 'kept'} how */
@@ -300,7 +308,9 @@ import { createRequestWatch } from './request-watch.js';
   function yesNotTaken(/** @type {Record<string, unknown>} */ body) {
     const purpose = String(body.purpose), i = SWITCHES.indexOf(purpose);
     if (lastMove[purpose] && lastMove[purpose] !== body.clientRef) return;
-    queuedNotice = queuedNotice.startsWith('Your request') ? `${queuedNotice} ${YES_NOT_TAKEN}` : YES_NOT_TAKEN; refusedKinds.add('/api/consent');
+    if (!YES_NOT_TAKEN.test(queuedNotice)) notTaken.clear(); // he has read the last one
+    notTaken.add(v.consents?.[i]?.title ?? 'Check-ins');
+    queuedNotice = [queuedNotice.startsWith('Your request') && queuedNotice.replace(YES_NOT_TAKEN, '').trim(), yesLine()].filter(Boolean).join(' '); refusedKinds.add('/api/consent');
     if (i >= 0) logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ n) => (n === i ? false : c)) });
     else void loadFeelingsConsent();
   }
@@ -403,9 +413,12 @@ import { createRequestWatch } from './request-watch.js';
     // review: once everything kept has settled, the line is said, then cleared, so an old "Sent." never reads as current
     const all = Object.values(s);
     if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+    if (all.every((x) => x === 'sent' || x === 'failed')) maybeThere = false;
     if (all.length && all.every((x) => x === 'sent' || x === 'failed')) settleTimer = setTimeout(() => { settleTimer = null; sync.clearSettled(); }, 8000);
   });
+  let maybeThere = $state(false); // one of them may have arrived already: never "not sent" then
   const SYNC_LINE = /** @type {const} */ ({
+    maybe: "Saved on this phone. We can't tell if it was sent yet. It goes again when MCSA can be reached.",
     sending: 'Sending…',
     waiting: 'Saved on this phone, not sent yet. It goes when MCSA can be reached.',
     failed: 'Not sent: it was not taken. Try again when you can.',
@@ -414,7 +427,7 @@ import { createRequestWatch } from './request-watch.js';
   const syncLine = $derived.by(() => {
     const all = Object.values(syncStates);
     if (!all.length) return '';
-    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k === 'waiting' && signedOutHere ? SIGNED_OUT_LINE : SYNC_LINE[k];
+    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k === 'waiting' && maybeThere ? SYNC_LINE.maybe : k === 'waiting' && signedOutHere ? SIGNED_OUT_LINE : SYNC_LINE[k];
     return SYNC_LINE.sent;
   });
 
@@ -1290,11 +1303,11 @@ import { createRequestWatch } from './request-watch.js';
   <Phone {v} />
 
   <!-- O4 loop 2: the honest line for kept check-ins and consent moves; in the page before any text, never over HELP or A7 -->
-  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if syncLine === SYNC_LINE.waiting && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
+  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if (syncLine === SYNC_LINE.waiting || syncLine === SYNC_LINE.maybe) && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : queuedNotice === MAYBE_LINE ? 'Saved on this phone' : queuedNotice === MAYBE_NOT_KEPT ? 'Not sure' : queuedNotice === YES_NOT_TAKEN ? 'Not taken' : queuedNotice === REMOVED_LINE ? 'Removed from this phone' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : queuedNotice === MAYBE_LINE ? 'Saved on this phone' : queuedNotice === MAYBE_NOT_KEPT ? 'Not sure' : YES_NOT_TAKEN.test(queuedNotice) ? 'Not taken' : queuedNotice === REMOVED_LINE ? 'Removed from this phone' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>

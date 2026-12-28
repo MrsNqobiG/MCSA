@@ -109,10 +109,10 @@ describe.skipIf(!HAVE_DB)('recovery and the one-time yes (Tier 1)', () => {
     expect((await id.recoverWithCode({ handle: me.handle, code: me.recoveryCodes[0], newPassphrase: NEXT })).ok).toBe(true);
   });
 
-  it('a yes in the moment keeps the time he said it, within the last day; any other time counts as now', async () => {
+  it('a yes in the moment keeps the time he said it, for as long as his phone may keep it; any other time counts as now', async () => {
     const me = await join();
     const hour = 3600_000, now = Date.now();
-    for (const [said, kept] of [[now - 2 * hour, now - 2 * hour], [now - 23 * hour, now - 23 * hour], [now - 48 * hour, now], [now + 5 * hour, now], [null, now]] as const) {
+    for (const [said, kept] of [[now - 2 * hour, now - 2 * hour], [now - 23 * hour, now - 23 * hour], [now - 48 * hour, now - 48 * hour], [now - 367 * 24 * hour, now], [now + 5 * hour, now], [null, now]] as const) {
       const ref = randomUUID();
       expect(await id.recordOnceConsent(me.accountId, 'crisis_request_once', ref, said === null ? null : new Date(said))).toBe(true);
       const { rows } = await owner.query('SELECT captured_at FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2', [me.accountId, ref]);

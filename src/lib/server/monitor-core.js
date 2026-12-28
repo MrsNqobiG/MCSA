@@ -216,11 +216,15 @@ const DETECTORS = {
   }
 };
 
+/** Under the pool's own 8 seconds: the database stops a slow read itself, so the savepoint can take it back and the next detector runs. */
+export const USUAL_LIMIT = `SET LOCAL statement_timeout = '4s'`;
+
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void }} ctx
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void, blind?: Map<string, number> }} ctx
+ * `blind`: how many rounds in a row each detector could not run, kept by the caller between rounds. From the second on it is an alert of its own.
  */
-export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {} }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {}, blind = new Map() }) {
   const alerts = [];
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
@@ -230,17 +234,28 @@ export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTrans
     // still run. Inside a transaction (the server's tick) the savepoint is what lets them.
     try {
       if (inTransaction) await q('SAVEPOINT detector');
+      if (inTransaction && c.maxSeconds) await q(`SET LOCAL statement_timeout = '${Number(c.maxSeconds)}s'`);
       const summary = await fn({ q, now, c, metrics, smsOff });
       if (summary) {
         await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
         alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
       }
+      if (inTransaction && c.maxSeconds) await q(USUAL_LIMIT);
       if (inTransaction) await q('RELEASE SAVEPOINT detector');
+      blind.delete(name);
     } catch (e) {
       if (!inTransaction) throw e;
       await q('ROLLBACK TO SAVEPOINT detector'); // if this fails too the connection is gone: the whole tick fails, and is counted
+      blind.set(name, (blind.get(name) ?? 0) + 1);
       onFail(name);
     }
+  }
+  // a detector that cannot run sees nothing, and nothing else would say which. Not at the first round: a store that hiccups once is not blindness
+  const c = cfg.detectors.detector_blind, names = c ? [...blind].filter(([, rounds]) => rounds >= c.threshold).map(([name]) => name) : [];
+  const summary = names.length ? { blindDetectors: names } : null; // names of our own checks, never of a person
+  if (summary) {
+    await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, 'detector_blind', c.class, c.severity, JSON.stringify(summary)]);
+    alerts.push({ detector: 'detector_blind', class: c.class, severity: c.severity, summary });
   }
   return alerts;
 }

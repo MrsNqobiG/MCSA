@@ -11,6 +11,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Field, Picker, SubmitButton, Toaster } from '$lib/look/kit/index.js';
+  import { NO_ANSWER } from '$lib/keep-words.js';
   import { kitForm } from '$lib/look/kit/form.js';
   import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
   import i18nCfg from '../../../../config/i18n.v0.json';
@@ -18,14 +19,15 @@
   let { data, form: action } = $props();
   const copy = FIRESIDES_CHALLENGES_CONFIG.n7;
 
-  let offline = $state(false);
+  let offline = $state(false), noAnswer = $state('');
 
   // Superforms owns the form store after initial hydration (matches showcase/kit pattern).
   // svelte-ignore state_referenced_locally
-  const { form, errors, enhance, submitting } = kitForm(data.form);
+  const { form, errors, enhance, submitting } = kitForm(data.form, { onNoAnswer: () => { noAnswer = NO_ANSWER; } });
   const errs = $derived($errors as Record<string, string[] | undefined>);
   const sent = $derived((action as { sent?: boolean } | null)?.sent === true);
-  const failure = $derived((action as { message?: string } | null)?.message ?? '');
+  const failure = $derived($submitting ? '' : noAnswer || ((action as { message?: string } | null)?.message ?? ''));
+  $effect(() => { if ($submitting) noAnswer = ''; });
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
   type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);

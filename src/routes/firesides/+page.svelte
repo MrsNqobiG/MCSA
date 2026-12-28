@@ -8,6 +8,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import cfg from '../../../config/firesides.v0.json';
   import { newClientRef } from '$lib/client-ref.js';
+  import { mayHaveArrived } from '$lib/server-answer.js';
 
   type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
   let list = $state<F[]>([]);
@@ -22,6 +23,7 @@
   let cut = $state(false);
 
   async function load() {
+    const online = navigator.onLine !== false;
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 8000);
@@ -31,23 +33,31 @@
       if (j.reason === 'signed_out') { phase = 'signed_out'; return; } // an ordinary answer, not a refusal (L769)
       if (!j.ok) throw new Error(String(r.status));
       list = j.firesides; mine = j.mine; phase = 'ready';
-    } catch (e) { cut = noSignal(e); phase = 'error'; }
+    } catch (e) { cut = noSignal(e) && !online; phase = 'error'; }
   }
   onMount(load);
 
   async function post(path: string, body: unknown) {
     busy = true;
     const online = navigator.onLine !== false; // read before: a line that drops after it has left also says 'offline'
+    const limit = AbortSignal.timeout(12_000);
+    let status: number | undefined, json: { ok?: unknown; reason?: string } | null = null;
     try {
-      const r = await fetch(path, { method: 'POST', signal: AbortSignal.timeout(12_000), headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string };
-    } catch (e) { return { ok: false, reason: noSignal(e) && !online ? 'offline' : 'late' }; } finally { busy = false; }
+      const r = await fetch(path, { method: 'POST', signal: limit, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      status = r.status;
+      json = await r.json().catch(() => null);
+    } catch { /* no answer at all */ } finally { busy = false; }
+    if (typeof json?.ok === 'boolean' && (json.ok || status !== 500)) return { ok: json.ok, reason: json.reason }; // MCSA itself said so, one way or the other
+    const maybe = mayHaveArrived({ aborted: limit.aborted, online, status, json });
+    return { ok: false, reason: maybe ? 'late' : status === undefined ? 'offline' : undefined }; // a proxy's page may hide a yes
   }
+  const LATE = "We can't tell if that went through."; // ⟦COPY-UNREVIEWED⟧
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
     asking = null;
-    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : r.reason === 'late' ? "We can't tell if that went through. The list below is what we hold." : 'That did not work. Nothing was saved.';
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : r.reason === 'late' ? LATE : 'That did not work. Nothing was saved.';
     await load();
+    if (said === LATE) said = LATE + (phase === 'ready' ? ' The list below is what we hold.' : ' Try again to see if you are in it.');
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
   // is kept on the phone yet, so with no signal it says "not sent" and the words stay in the box.
@@ -59,6 +69,7 @@
   let ref = { of: '', id: '' as string | undefined }; // the same words sent again are the same post, so a lost answer never makes two
   async function openThread(f: F) {
     open = f.id; threadPhase = 'loading';
+    const online = navigator.onLine !== false;
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 8000);
@@ -66,7 +77,7 @@
       clearTimeout(t);
       if (!r.ok) throw new Error(String(r.status));
       posts = (await r.json()).posts; threadPhase = 'ready';
-    } catch (e) { cut = noSignal(e); threadPhase = 'error'; }
+    } catch (e) { cut = noSignal(e) && !online; threadPhase = 'error'; }
   }
   async function send(f: F) {
     const body = draft.trim();
@@ -74,15 +85,16 @@
     if (ref.of !== f.id + body) ref = { of: f.id + body, id: newClientRef() };
     const r = await post('/api/posts', { roomId: f.id, body, clientRef: ref.id });
     if (r.ok) { draft = ''; ref = { of: '', id: '' }; said = 'Sent to the Fireside.'; await openThread(f); }
-    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : r.reason === 'late' ? "We can't tell if it was sent. Your words are still in the box. If you send them again, they are posted once." : 'Not sent. Your words are still in the box.';
+    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : r.reason === 'late' ? "We can't tell if it was sent. Your words are still in the box." + (ref.id ? ' If you send them again, they are posted once.' : '') : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {
     said = (await fileReport(fetch, 'post', postId, roomId, null)).line; // F30: with no signal it waits on this phone
   }
   async function leave(f: F) {
     const r = await post('/api/firesides/leave', { roomId: f.id });
-    said = r.ok ? 'You left. Your membership is deleted.' : r.reason === 'late' ? "We can't tell if that went through. The list below is what we hold." : 'That did not work. You are still in it.';
+    said = r.ok ? 'You left. Your membership is deleted.' : r.reason === 'late' ? LATE : 'That did not work. You are still in it.';
     await load();
+    if (said === LATE) said = LATE + (phase === 'ready' ? ' The list below is what we hold.' : ' Try again to see if you are in it.');
   }
 </script>
 

@@ -8893,7 +8893,7 @@ GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/tier1/sw-stall.test.ts`,
 
 ## L945 — A help request stuck on a man's phone shows on the monitor (27 Dec, crisis builder)
 **Limits first:** no signal or a closed app says nothing; the incident calls nobody; anyone can send this line, so false ones are possible (UCA-28); the incident opens up to 15 minutes after the report, so that its time gives nothing away. One more try to send at each age step is the build's proposal: the operator owns the schedule.
-**DEFECT:** a request that could not leave his phone was invisible to us. The open app now tries again at each age step (5 min, 30 min, 2 h, 1 day) and, if it is still kept, sends one content-free line, also when his sign-in has ended or cannot be checked. Sent up to a minute late and stored to the quarter hour, so it cannot be matched to one man.
+**DEFECT:** a request that could not leave his phone was invisible to us. The app's own page, while it is open, now tries again at each age step (5 min, 30 min, 2 h, 1 day) and, if it is still kept, sends one content-free line, also when his sign-in has ended or cannot be checked. Sent up to a minute late and stored to the quarter hour; with few users it could still be matched to one man by somebody who reads both stores.
 GUARD: `tests/tier1/help-queue-stuck.test.ts`, `tests/unit/help-stuck.test.ts`, `tests/unit/help-queue-age.test.ts`, `tests/unit/net-beacon.test.ts`, `tests/e2e/help-queue-stuck.spec.ts`.
 
 ## L946 — "No connection" is said only when we could not be reached (27 Dec, crisis builder)
@@ -8906,7 +8906,7 @@ GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/server-answer.test
 GUARD: `tests/unit/clock-jump.test.ts`, `tests/tier1/offline-queue.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/expert-queue-fails.test.ts`.
 
 ## L949 — Back keeps what he typed on pages that are the same for everyone (27 Dec, security builder)
-**Limits first:** eleven addresses, `/` among them, say `no-cache` instead of `no-store`, which departs from the plan's "no-store on every signed-in answer": for the operator to confirm. What such a page fetched for him can come back with it on the same phone while nobody has logged out there and his sign-in ended by itself. A private Fireside and a message to the team are never kept, so half-written words there are lost on Back. What the next man may see on Back is guarded by F320, which must be in main first.
+**Limits first:** ten addresses, `/` among them, say `no-cache` instead of `no-store`, which departs from the plan's "no-store on every signed-in answer": for the operator to confirm. What such a page fetched for him can come back with it on the same phone while nobody has logged out there and his sign-in ended by itself. A private Fireside and a message to the team are never kept, so half-written words there are lost on Back. What the next man may see on Back is guarded by F320, which must be in main first.
 **DEFECT:** keeping nothing (L941) threw away half-written goals and contact messages on Back.
 GUARD: `tests/unit/every-answer.test.ts` (also compares the list with the security map), `tests/e2e/next-man-typing.spec.ts`.
 

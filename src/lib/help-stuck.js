@@ -11,6 +11,7 @@ import { deviceClassOf } from './device-class.js';
  * The server's help_queue_stuck detector opens an incident on the monitor. It calls or messages nobody: a person sees it
  * only by looking at the monitor. A beacon we did not take is said again at a later call. It also speaks for a phone whose
  * sign-in has ended: that request cannot go until he signs in, so it is the likeliest one to be stuck.
+ * Only the app's own page ('/') loads this: on /help/write and every other page nothing is tried again or reported until he is back on it.
  * Best-effort, never awaited on the help path: its failure changes nothing on his screen or in what is sent.
  */
 /** By the request's own reference (it never leaves the phone): a store's numbers start again when it is emptied. @type {Set<string>} */
@@ -36,23 +37,35 @@ let trySend;
 /** @param {() => Promise<unknown>} send */
 export const sendWith = (send) => { trySend = send; };
 const TRY_MS = 30_000;
+const READ_AGAIN = 5;
+/** looks in a row at the phone's queue that failed */
+let missed = 0;
 /** An age step has come: one more try to send it (config/crisis-retry.v0.json), and only what is still kept then is reported. */
 async function step() {
+  wake = undefined; // it has fired: nothing is set now
   if (trySend) await Promise.race([Promise.resolve().then(trySend).catch(() => {}), new Promise((ok) => setTimeout(ok, TRY_MS))]);
   await reportStuck();
 }
 /** Something was just kept: only set the clock for its first age step. It is about to be sent, so nothing is said yet. */
-export async function watchKept() {
-  const read = await keptHelpAges().catch(() => null); // could not be read: nothing is forgotten
-  const kept = read ? aged(read) : [];
-  clearTimeout(wake);
+export const watchKept = () => look(true);
+/** @param {boolean} some whether something is kept, as far as this page knows */
+async function look(some) {
+  const read = await keptHelpAges().catch(() => null);
+  if (!read) {
+    // the phone could not say: nothing is forgotten. A clock that is set stays; without one, look again shortly, a few times
+    if (some && wake === undefined && missed < READ_AGAIN) { missed += 1; wake = setTimeout(() => void step(), TRY_MS * missed); }
+    return [];
+  }
+  missed = 0;
+  const kept = aged(read);
+  clearTimeout(wake); wake = undefined;
   const next = Math.min(...kept.map((k) => untilNextBucket(k.ageSeconds)));
   // up to a minute late, at random: the moment it is reported then does not give away the moment he pressed
   if (Number.isFinite(next)) wake = setTimeout(() => void step(), next * 1000 + 1000 + Math.random() * 60_000);
   return kept;
 }
 export async function reportStuck() {
-  const kept = await watchKept();
+  const kept = await look(seen.size > 0);
   for (const k of kept) {
     const ageBucket = bucketFor(k.ageSeconds);
     const what = `${k.ref}:${ageBucket}`;

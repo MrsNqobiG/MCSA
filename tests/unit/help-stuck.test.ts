@@ -123,6 +123,24 @@ describe('a help request stuck on the phone is reported', () => {
     await expect((await fresh())()).resolves.toBeUndefined();
     expect(sent).toHaveLength(0);
   });
+  it('the queue cannot be read at an age step: the later tries and the report still come, and a phone that never reads it again stops asking', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh(); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1795 }]); await (await import('../../src/lib/help-stuck.js')).watchKept();
+      kept.mockRejectedValueOnce(new Error('storage')).mockResolvedValue([{ ref: 'r1', ageSeconds: 1801 }]);
+      await vi.advanceTimersByTimeAsync(6_000); expect(sent).toHaveLength(0); await vi.advanceTimersByTimeAsync(30_000); expect(sent).toHaveLength(1);
+      kept.mockReset().mockRejectedValue(new Error('storage')); await report(); expect(vi.getTimerCount(), 'the clock that is set stays').toBe(1); expect(kept).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(86_400_000); expect(kept).toHaveBeenCalledTimes(7); expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it('nothing was kept when it could last be read: a failed read starts nothing', async () => {
+    vi.useFakeTimers();
+    try { const report = await fresh(); kept.mockResolvedValue([]); await report(); kept.mockRejectedValue(new Error('storage')); await report(); expect(vi.getTimerCount()).toBe(0); } finally { vi.useRealTimers(); }
+  });
+  it('the limit we state is the true one: only the app\'s own page tries again', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'), users = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(svelte|ts|js)$/.test(f) && /from ['"][^'"]*help-stuck\.js/.test(readFileSync(`src/${f}`, 'utf8')));
+    expect(users).toEqual(['lib/MockupApp.svelte']); expect(readFileSync('config/crisis-retry.v0.json', 'utf8')).toContain("while the app's own page is open");
+  });
   it.each([['iPhone; CPU iPhone OS 17', 'ios'], ['Windows NT 10.0', 'desktop'], ['something', 'other']])('%s is %s', async (ua, cls) => {
     vi.stubGlobal('navigator', { userAgent: ua });
     kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }]);

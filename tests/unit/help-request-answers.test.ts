@@ -193,6 +193,12 @@ describe('nothing could be kept on his phone: the line says only what is known',
       expect(wire).toContain(`${state}: '${key}'`);
     }
   });
+  it('every line about his request that no clinician has signed is on their sheet, and the demo script and summary say what the phone says', async () => {
+    const { readFileSync } = await import('node:fs'), { additions, overrides } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { status?: string; value: string }>>;
+    const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), unsigned = Object.entries({ ...overrides, ...additions }).filter(([k, v]) => /^(ticket|askNow)/.test(k) && /CLINICIAN-UNSIGNED/.test(v.status ?? '')).map(([k]) => k);
+    expect(unsigned.length).toBeGreaterThan(25); expect(unsigned.filter((k) => !sheet.includes(`\`${k}\``))).toEqual([]);
+    expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(additions.ticketQueuedNotSure.value); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
+  });
   it('goNow gives back its end, also when there is nothing to send, so the report waits for it', async () => {
     const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: () => {}, fetchImpl: async () => html(502) });
     await expect(r.goNow()).resolves.toBeUndefined();

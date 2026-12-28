@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 175 |
-| partly works | 96 |
-| demo only | 224 |
+| works (checked) | 177 |
+| partly works | 102 |
+| demo only | 216 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 9 | 43 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 2 | 3 | 30 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 4 | 9 | 22 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -534,25 +534,25 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-26 | Join by invite link | [D] NEW | demo only | set by hand | /moderate/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-01 | Staff notice (read and acknowledge) | [P] changed | demo only | set by hand | /moderate/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-02 | Optional staff consents | [P] changed | demo only | set by hand | /moderate/demo/choices — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-03 | Shift hub (Today) | [P] changed | demo only | set by hand | /moderate/demo/today — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: counts of what waits, each a way down the page; no shift start or end, nobody else on shift, no note from the last shift |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MD-04 | Room rules, pins and auto-rules | [D] changed | demo only | set by hand | /moderate/demo/room-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-04 | Room rules, pins and auto-rules | [D] changed | partly works | set by hand | /moderate — tests/e2e/fireside-weekly.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: rules, pins and the weekly Fireside of the rooms a moderator holds; no holds on links or new accounts |
 | MD-05 | Pinned posts manager | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-07 | Held posts (approve or remove) | [D] changed | demo only | set by hand | /moderate/demo/held — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-27 | Spam burst: hold all | [D] NEW | demo only | set by hand | /moderate/demo/burst — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| N60 | Room requests approval | [P] changed | demo only | set by hand | /moderate/demo/room-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| N60 | Room requests approval | [P] changed | partly works | set by hand | /moderate — tests/e2e/screens-firesides.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: approve with a named moderator, or decline with a note he reads; no "ask for changes" |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
-| MD-08 | Report detail | [D] changed | demo only | set by hand | /moderate/demo/report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | demo only | set by hand | /moderate/demo/decide — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts, tests/tier1/reports.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: the post, what it answered, the reporter's words, versions before an edit, earlier decisions; not the replies under it |
+| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | works (checked) | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: keep or remove, the rule writes the notice, what he will read is on the card, a note is logged. A page section, not a sheet |
 | MD-10 | Member actions panel [D/P] | [-] keep | demo only | set by hand | /moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-11 | Timeout sheet | [D] changed | demo only | set by hand | /moderate/demo/timeout — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-12 | Rally requests | [D] changed | demo only | set by hand | /moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-11 | Timeout sheet | [D] changed | works (checked) | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: a pause in one room with a reason he reads; Help and other rooms stay open. Lengths are the build's own, for the moderation lead |
+| MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: the request, his private yes, open words or keep to stickers; no "Quietly check on him" |
 | MD-28 | Live talk moderation | [P] NEW | demo only | set by hand | /moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | demo only | set by hand | /moderate/demo/auto-opened — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
-| MD-15 | Edit history (staff only) | [D] keep | demo only | set by hand | /moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate — tests/tier1/reports.test.ts (pass 28 Dec 2026, Postgres 16) — L1144: earlier versions show on a reported post; cannot be sent to a professional (MD-16), and how long they are kept is open |
 | MD-16 | Send edit history to a professional | [D] changed | demo only | set by hand | /moderate/demo/send-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | demo only | set by hand | /moderate/demo/second-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

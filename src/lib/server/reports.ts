@@ -66,6 +66,10 @@ export type OpenReport = {
   id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
   /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
   target: { body: string; handle: string; before: string[] } | null;
+  /** MD-08 (L1144): the post a reported reply answered, so words are not judged on their own. Only what the room can read anyway; never from a private Fireside or a crew. */
+  replyTo: { body: string; handle: string } | null;
+  /** earlier decisions on the same post, shoutout or profile, newest first (the last three) */
+  earlier: { decision: Decision; at: string; note: string }[];
 };
 
 /** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
@@ -74,26 +78,34 @@ export async function openReports(limit = 50): Promise<OpenReport[]> {
 }
 
 /** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
-export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
+export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; more: number; subjects: string[]; reporters: string[] }> {
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
             ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
-            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
+            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter,
+            q.body AS q_body, q.handle AS q_handle, q.account_id::text AS q_subject,
+            (SELECT coalesce(json_agg(x), '[]') FROM (SELECT o.status AS decision, o.decided_at AS at, coalesce(o.decision_note, '') AS note FROM operational.reports o
+               WHERE o.target_kind = r.target_kind AND o.target_ref = r.target_ref AND o.status <> 'open' AND r.target_kind IN ('post', 'shoutout') ORDER BY o.decided_at DESC LIMIT 3) x) AS earlier
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
+       LEFT JOIN LATERAL (SELECT q.body, q.account_id, qa.handle FROM operational.posts q JOIN operational.accounts qa ON qa.id = q.account_id JOIN operational.rooms qr ON qr.id = q.room_id
+                           WHERE q.id = p.parent_id AND q.deleted_at IS NULL AND NOT q.hidden AND NOT q.presort_due AND qr.tier NOT IN ('private', 'crew')) q ON true
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
+  const more = rows.length < Math.min(limit, 200) ? 0 : ((await op.query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open'`)).rows[0].n as number) - rows.length;
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
+    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null,
+    replyTo: r.q_body != null ? { body: r.q_body, handle: r.q_handle } : null,
+    earlier: (r.earlier as { decision: Decision; at: string; note: string }[]).map((e) => ({ ...e, at: new Date(e.at).toISOString() }))
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
-  return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
+  return { items, more: Math.max(0, more), subjects: [...ids('subject'), ...ids('q_subject')], reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */

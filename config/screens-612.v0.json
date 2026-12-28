@@ -1407,9 +1407,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-03": {
-      "status": "demo",
-      "evidence": "/moderate/demo/today — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: counts of what waits, each a way down the page; no shift start or end, nobody else on shift, no note from the last shift"
     },
     "MD-18": {
       "status": "demo",
@@ -1427,14 +1427,14 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-08": {
-      "status": "demo",
-      "evidence": "/moderate/demo/report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts, tests/tier1/reports.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: the post, what it answered, the reporter's words, versions before an edit, earlier decisions; not the replies under it"
     },
     "MD-09": {
-      "status": "demo",
-      "evidence": "/moderate/demo/decide — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "works",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: keep or remove, the rule writes the notice, what he will read is on the card, a note is logged. A page section, not a sheet"
     },
     "MD-10": {
       "status": "demo",
@@ -1442,9 +1442,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-11": {
-      "status": "demo",
-      "evidence": "/moderate/demo/timeout — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "works",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: a pause in one room with a reason he reads; Help and other rooms stay open. Lengths are the build's own, for the moderation lead"
     },
     "MD-07": {
       "status": "demo",
@@ -1462,9 +1462,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-15": {
-      "status": "demo",
-      "evidence": "/moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/tier1/reports.test.ts (pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: earlier versions show on a reported post; cannot be sent to a professional (MD-16), and how long they are kept is open"
     },
     "MD-16": {
       "status": "demo",
@@ -1487,19 +1487,19 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-04": {
-      "status": "demo",
-      "evidence": "/moderate/demo/room-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/fireside-weekly.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: rules, pins and the weekly Fireside of the rooms a moderator holds; no holds on links or new accounts"
     },
     "N60": {
-      "status": "demo",
-      "evidence": "/moderate/demo/room-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/screens-firesides.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: approve with a named moderator, or decline with a note he reads; no \"ask for changes\""
     },
     "MD-12": {
-      "status": "demo",
-      "evidence": "/moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: the request, his private yes, open words or keep to stickers; no \"Quietly check on him\""
     },
     "MD-28": {
       "status": "demo",

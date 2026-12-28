@@ -196,61 +196,6 @@
       "act": "Try deciding",
       "after": "This is a demo, so no post was touched."
     },
-    "today": {
-      "code": "MD-03",
-      "group": "Your shift",
-      "title": "Your shift today",
-      "lede": "What is waiting, as counts only. The figures are made up; your real queue is on the moderation page.",
-      "blocks": [
-        {
-          "h": "Waiting",
-          "rows": [
-            [
-              "Reports",
-              "3"
-            ],
-            [
-              "Held posts",
-              "2"
-            ],
-            [
-              "Rally requests",
-              "1"
-            ],
-            [
-              "Second looks",
-              "0"
-            ]
-          ]
-        },
-        {
-          "h": "On shift",
-          "rows": [
-            [
-              "Moderators",
-              "You and one other"
-            ],
-            [
-              "A professional on call",
-              "Yes"
-            ]
-          ]
-        },
-        {
-          "h": "From the last shift",
-          "quote": "Quiet night. One rally is still waiting for the author’s yes."
-        }
-      ],
-      "act": "Start shift",
-      "after": "This is a demo, so no shift started.",
-      "notes": [
-        "Counts are never used to compare moderators."
-      ],
-      "link": [
-        "handover",
-        "End your shift"
-      ]
-    },
     "handover": {
       "code": "MD-18",
       "group": "Your shift",
@@ -359,85 +304,6 @@
       "act": "Save my choice",
       "after": "This is a demo, so nobody was told."
     },
-    "report": {
-      "code": "MD-08",
-      "group": "Reports and posts",
-      "title": "A report",
-      "lede": "You see the post and its replies, and nothing else about the man. Made up.",
-      "blocks": [
-        {
-          "h": "What was reported",
-          "quote": "You’re weak, that’s why she left.",
-          "rows": [
-            [
-              "Room",
-              "Fatherhood"
-            ],
-            [
-              "When",
-              "Tuesday 20:14"
-            ],
-            [
-              "Reported for",
-              "Putting a man down"
-            ],
-            [
-              "Edited",
-              "Yes"
-            ]
-          ]
-        },
-        {
-          "h": "What the reporter added",
-          "text": [
-            "“He says this to everyone.” The man who posted never learns who reported it."
-          ]
-        },
-        {
-          "h": "What now?",
-          "choices": [
-            "Keep the post",
-            "Remove the post",
-            "Act on the member",
-            "Pass it to a staff moderator"
-          ]
-        }
-      ],
-      "act": "Carry on",
-      "after": "This is a demo, so nothing was decided.",
-      "link": [
-        "decide",
-        "Decide, with a reason"
-      ]
-    },
-    "decide": {
-      "code": "MD-09",
-      "group": "Reports and posts",
-      "title": "Keep or remove",
-      "lede": "You pick the rule, and the rule writes the notice. A person decides every time.",
-      "blocks": [
-        {
-          "h": "Your decision",
-          "choices": [
-            "Keep",
-            "Remove"
-          ]
-        },
-        {
-          "h": "What he would read",
-          "quote": "We removed your post because it put another man down. If you think we got it wrong, ask for a second look."
-        },
-        {
-          "h": "Anything to add?",
-          "field": "Your note"
-        }
-      ],
-      "act": "Try deciding",
-      "after": "This is a demo, so no post changed and he wasn’t told.",
-      "notes": [
-        "He sees the reason, not your name."
-      ]
-    },
     "member-actions": {
       "code": "MD-10",
       "group": "Reports and posts",
@@ -474,37 +340,7 @@
       "after": "This is a demo, so nothing happened to anyone.",
       "notes": [
         "Which step comes when is not decided yet."
-      ],
-      "link": [
-        "timeout",
-        "A timeout"
       ]
-    },
-    "timeout": {
-      "code": "MD-11",
-      "group": "Reports and posts",
-      "title": "A timeout",
-      "lede": "One room, for a while. Nothing else in the app closes.",
-      "blocks": [
-        {
-          "h": "How long",
-          "text": [
-            "The usual length is not decided yet."
-          ],
-          "choices": [
-            "One day",
-            "Three days",
-            "A week"
-          ]
-        },
-        {
-          "h": "What he would read",
-          "quote": "Help still works. Only this room is paused.",
-          "field": "Your reason"
-        }
-      ],
-      "act": "Try it",
-      "after": "This is a demo, so nobody was timed out."
     },
     "held": {
       "code": "MD-07",
@@ -605,32 +441,6 @@
       "after": "This is a demo, so nothing changed.",
       "notes": [
         "This never happens in the sensitive room."
-      ]
-    },
-    "earlier-versions": {
-      "code": "MD-15",
-      "group": "Reports and posts",
-      "title": "What the post said before",
-      "lede": "For staff moderators handling a report. Each look would be logged. Made up.",
-      "blocks": [
-        {
-          "h": "First version, 20:10",
-          "quote": "You’re weak."
-        },
-        {
-          "h": "Now",
-          "quote": "You’re weak, that’s why she left."
-        },
-        {
-          "h": "Everyone else",
-          "text": [
-            "Sees the word “edited” and nothing more. How long the old words are kept is not decided yet."
-          ]
-        }
-      ],
-      "link": [
-        "send-versions",
-        "Send them to a professional"
       ]
     },
     "send-versions": {
@@ -746,133 +556,6 @@
       "after": "This is a demo, so nobody was told.",
       "notes": [
         "He would hear that a person looked at it."
-      ]
-    },
-    "room-rules": {
-      "code": "MD-04",
-      "group": "Rooms and rallies",
-      "title": "Room rules, pins and holds",
-      "lede": "For your own room. Room rules add to the house rules and can never hold back help. Made up.",
-      "blocks": [
-        {
-          "h": "Rules",
-          "list": [
-            "Speak for yourself",
-            "No selling",
-            "What’s said here stays here"
-          ]
-        },
-        {
-          "h": "Pinned",
-          "list": [
-            "Start here: how this room works"
-          ]
-        },
-        {
-          "h": "Hold these until I look",
-          "text": [
-            "Fixed rules, not AI."
-          ],
-          "many": [
-            "Posts with a link",
-            "Posts from brand-new accounts",
-            "Known scam words",
-            "The same post many times"
-          ]
-        },
-        {
-          "h": "Add a rule",
-          "field": "One plain line"
-        }
-      ],
-      "act": "Try saving it",
-      "after": "This is a demo, so no room changed."
-    },
-    "room-request": {
-      "code": "N60",
-      "group": "Rooms and rallies",
-      "title": "A man asks for a room",
-      "lede": "A room opens only when a moderator is there to hold it. Made up.",
-      "blocks": [
-        {
-          "h": "The request",
-          "quote": "A place for men who work nights.",
-          "rows": [
-            [
-              "Name",
-              "Night shift"
-            ],
-            [
-              "Language",
-              "English"
-            ]
-          ]
-        },
-        {
-          "h": "The name",
-          "text": [
-            "Names say what life looks like, never a sickness."
-          ]
-        },
-        {
-          "h": "Your answer",
-          "choices": [
-            "Open it",
-            "Ask for a change",
-            "Not this time"
-          ]
-        },
-        {
-          "h": "What he would read",
-          "field": "Your reason"
-        }
-      ],
-      "act": "Try answering",
-      "after": "This is a demo, so no room opened.",
-      "notes": [
-        "Real room requests are on the moderation page."
-      ]
-    },
-    "rally": {
-      "code": "MD-12",
-      "group": "Rooms and rallies",
-      "title": "A rally request",
-      "lede": "A brother thinks this man needs backing. Nothing public happens unless the man says yes. Made up.",
-      "blocks": [
-        {
-          "h": "The post",
-          "quote": "Didn’t get the job. Again.",
-          "rows": [
-            [
-              "Asked by",
-              "A brother"
-            ],
-            [
-              "Waiting",
-              "8 minutes"
-            ]
-          ]
-        },
-        {
-          "h": "What now?",
-          "choices": [
-            "Quietly check on him",
-            "Ask him if he wants a rally",
-            "Leave it"
-          ]
-        },
-        {
-          "h": "If he says yes, brothers can send",
-          "choices": [
-            "Stickers only",
-            "Words too"
-          ]
-        }
-      ],
-      "act": "Try it",
-      "after": "This is a demo, so he wasn’t asked.",
-      "notes": [
-        "He is told privately that someone asked. Nobody else sees who."
       ]
     },
     "live-talk": {

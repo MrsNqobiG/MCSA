@@ -19,6 +19,10 @@
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
   import mod from '../../../config/moderation.v0.json';
   import { whenSA } from '$lib/notices-client';
+  const waiting = $derived(data.needsWhy ? [] : [
+    { id: 'q-reports', n: data.items.length + data.moreReports, words: data.items.length + data.moreReports === 1 ? 'report' : 'reports' }, { id: 'q-looks', n: data.looks.items.length, words: data.looks.items.length === 1 ? 'second look' : 'second looks' },
+    { id: 'q-rallies', n: data.rallies.length, words: data.rallies.length === 1 ? 'rally request' : 'rally requests' }, { id: 'q-words', n: data.words.length, words: 'rally words' },
+    { id: 'q-firesides', n: data.requests.length, words: data.requests.length === 1 ? 'Fireside request' : 'Fireside requests' }, { id: 'q-crews', n: data.crews.length, words: data.crews.length === 1 ? 'new crew' : 'new crews' }]);
   const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
   // the queue and its confirmation come back instead of asking "why" again
@@ -56,8 +60,12 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- MD-03 (L1144): what waits, as counts, each a way down to its part of this long page. Never used to compare moderators. -->
+    <nav class="waiting" aria-label="What is waiting">
+      {#each waiting as w (w.id)}<a href="#{w.id}"><strong>{w.n}</strong> {w.words}</a>{/each}
+    </nav>
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
-    <h2 class="section">New crews</h2>
+    <h2 class="section" id="q-crews">New crews</h2>
     {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
     {#each data.crews as q (q.id)}
       <article class="item crew">
@@ -106,7 +114,7 @@
     <p><a href="/staff-record" data-sveltekit-reload>My record</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
-    <h2 class="section">Fireside requests</h2>
+    <h2 class="section" id="q-firesides">Fireside requests</h2>
     {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
     {#each data.requests as fr (fr.id)}
       <article class="item">
@@ -170,7 +178,7 @@
       {/each}
     {/if}
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
-    <h2 class="section">Rally requests</h2>
+    <h2 class="section" id="q-rallies">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
     {#each data.rallies as rq (rq.id)}
       <article class="item rally">
@@ -184,7 +192,7 @@
         </form>
       </article>
     {/each}
-    <h2 class="section">Rally words in review</h2>
+    <h2 class="section" id="q-words">Rally words in review</h2>
     <p class="demo">A peer's word on an open rally shows as "In review" until you have seen it. You can only show it here; a report is how a word is removed.</p>
     {#if data.words.length === 0}<p class="empty">No words waiting.</p>{/if}
     {#each data.words as w (w.id)}
@@ -198,7 +206,7 @@
       </article>
     {/each}
     <!-- F5 (N56): "Ask for a second look". Never your own decision. -->
-    <h2 class="section">Second looks</h2>
+    <h2 class="section" id="q-looks">Second looks</h2>
     {#if data.looks.items.length === 0}<p class="empty">Nothing waiting for you.</p>{/if}
     {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
     {#each data.looks.items as l (l.id)}
@@ -219,12 +227,14 @@
         </form>
       </article>
     {/each}
-    <h2 class="section">Reports</h2>
+    <h2 class="section" id="q-reports">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
+    {#if data.moreReports}<p class="demo">These are the oldest {data.items.length}. {data.moreReports} more will show as you decide them.</p>{/if}
     {#each data.items as item, i (item.id)}
       <article class="item">
         <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
-        <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
+        <p class="meta">Reported {whenSA(item.createdAt)}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
+        {#if item.replyTo}<p class="meta">A reply to {item.replyTo.handle}, who wrote:</p><p class="body muted">{item.replyTo.body}</p>{/if}
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
@@ -236,6 +246,7 @@
           {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
+        {#each item.earlier as e, n (n)}<!-- two decisions can share a moment, so the time is no key --><p class="meta">{e.decision === 'removed' ? 'Removed' : 'Kept'} before, {whenSA(e.at)}. Note: {e.note}</p>{/each}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
@@ -270,6 +281,9 @@
             <label>A line to him (optional) <input name="toHim" maxlength="300" /></label>
             {#if item.kind === 'post'}<label>Also pause his posting in this one room
               <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
+            <details class="reads"><summary>What he reads if you remove it</summary>
+              <ul>{#each mod.rules as r (r.id)}<li><strong>{r.label}:</strong> {r.words}</li>{/each}</ul>
+              <p>Your line to him comes after it. He can ask for a second look, and another moderator answers. He never sees your name or your note. A pause is for this one room; Help always stays open to him.</p></details>
           {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
             {#if item.kind === 'post' || item.kind === 'shoutout'}
@@ -290,6 +304,11 @@
   .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .why, .decide { display: grid; gap: 8px; min-width: 0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .decide .row button { flex: 1 1 calc(130px * var(--lk-a)); }
+  .waiting { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .waiting a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; gap: 6px; color: var(--t-text); }
+  .reads summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .reads ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; } .reads p { margin: 10px 0 0; }
   .empty, .muted, .ok { color: var(--t-muted); }
   .ok { margin: 0; }
   .item { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; min-width: 0; }

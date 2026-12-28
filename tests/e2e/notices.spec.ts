@@ -56,6 +56,10 @@ test('removed and paused: he is told why, asks for a second look, and another mo
   expect(await signInAsDemoModerator(first, { fresh: true })).toBe(true);
   await first.goto('/moderate?why=e2e');
   const item = first.locator('article.item', { hasText: words });
+  // MD-03, MD-09, MD-11 (L1144): what waits at the top, and what he will read, before the decision
+  await expect(first.getByRole('navigation', { name: 'What is waiting' }).getByRole('link', { name: /reports?$/ }).first()).toHaveAttribute('href', '#q-reports');
+  await item.getByText('What he reads if you remove it').click(); await expect(item.locator('.reads')).toContainText('It insulted or shamed another man.'); await expect(item.locator('.reads')).toContainText('Help always stays open to him');
+  await first.setViewportSize({ width: 320, height: 640 }); await clean(first);
   await item.locator('input[name="note"]').fill('staff only words');
   await item.locator('select[name="rule"]').selectOption('shaming');
   await item.locator('input[name="toHim"]').fill('You can write it again without the insult.');

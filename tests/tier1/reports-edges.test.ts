@@ -32,6 +32,10 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
     expect((await reports.openReports(1)).map((r) => r.id)).toEqual([two[0].id]);
   });
 
+  it('L1144: it says how many more are waiting than it shows', async () => {
+    const all = await reports.openReportsWithSubjects(200), one = await reports.openReportsWithSubjects(1);
+    expect(all.more).toBe(0); expect(one.items).toHaveLength(1); expect(one.more).toBe(all.items.length - 1);
+  });
   it('the decision log refuses a page address with something before or after it', async () => {
     const mod = { accountId: id(), role: 'moderator' }, good = `d1767225600000000.${id()}`;
     expect((await reports.decidedReports(mod, { before: good })).items).toBeInstanceOf(Array);

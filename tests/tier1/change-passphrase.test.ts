@@ -20,6 +20,8 @@ describe.skipIf(!HAVE_DB)('changing his passphrase (Tier 1)', () => {
   const sessions = async (a: string) => (await owner.query('SELECT id FROM operational.sessions WHERE account_id = $1', [a])).rows.map((r) => r.id as string);
   const works = async (h: string, p: string) => (await auth.authenticate(h, p)) !== null;
   beforeAll(async () => {
+    // the real limits, whatever the test runner's scale: the SvelteKit env module is mocked (it is read once, at import)
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     (await import('../../src/lib/server/db')).getPool('operational'); auth = await import('../../src/lib/server/auth'); change = (await import('../../src/lib/server/passphrase')).changePassphrase;
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); };
   });

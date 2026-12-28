@@ -22,7 +22,7 @@ describe('G58: recovered pages, batch 8', () => {
 
   it("the professional's page checks him on the server for reading and for deciding, and records the read", () => {
     const src = read('src/routes/expert/sessions/+page.server.ts');
-    expect(src.match(/requireStaff\(locals, \['expert'\]/g)).toHaveLength(3); // load, the answer and the offer of another time (L1138)
+    expect(src.match(/requireStaff\(locals, \['expert'\]/g)).toHaveLength(4); // load, the answer, the offer of another time (L1138) and calling off (L1142)
     expect(src).toMatch(/recordStaffRead\(me, .*'booking'\)/);
     expect(src).toContain("'cache-control': 'no-store'");
     expect(read('src/routes/expert/sessions/+page.svelte')).not.toMatch(/save availability|weekly cap|memberId/i);

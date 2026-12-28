@@ -1172,9 +1172,9 @@
       "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     "PR-23": {
-      "status": "demo",
-      "evidence": "/expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the professional check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/e2e/booking-offer.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1142: a confirmed session can be moved with his yes or called off, and he is told. No reason is asked for or kept. \"He didn't come\" is not built: what such a mark is for, and pay for the slot, are open"
     },
     "PR-24": {
       "status": "demo",

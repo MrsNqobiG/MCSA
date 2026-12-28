@@ -2,8 +2,8 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 175,
-    "partly": 93,
-    "demo": 227,
+    "partly": 94,
+    "demo": 226,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -4521,10 +4521,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/sessions — tests/e2e/booking-offer.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1142: a confirmed session can be moved with his yes or called off, and he is told. No reason is asked for or kept. \"He didn't come\" is not built: what such a mark is for, and pay for the slot, are open"
     },
     {
       "code": "PR-24",

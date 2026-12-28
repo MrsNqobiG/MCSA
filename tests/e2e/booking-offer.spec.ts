@@ -38,7 +38,7 @@ for (const scripts of [true, false]) test(`a professional offers another time an
   await expect(man.locator('.new')).toContainText(to.split('|')[1]);
   if (scripts) { await man.keyboard.press('Tab'); await expect(man.locator(':focus')).toHaveAttribute('href', '/help'); await fits(man); }
   await man.getByRole('button', { name: scripts ? 'Yes, that works' : "No, that doesn't work" }).click();
-  await expect(man.locator('.said')).toContainText(scripts ? 'confirmed for the new time' : 'still waits for their answer');
+  await expect(man.locator('.said')).toContainText(scripts ? 'confirmed for the new time' : 'What you had still stands');
   const [d, t] = to.split('|');
   expect(await mine()).toMatchObject(scripts ? { status: 'confirmed', day: d, time: t, offered: false } : { status: 'requested', day, time, offered: false });
   await pro.goto('/expert/sessions');
@@ -50,6 +50,11 @@ for (const scripts of [true, false]) test(`a professional offers another time an
   expect((await man.request.get('/expert/sessions/calendar?id=' + made.id)).status(), 'only for professionals').toBe(403);
   await pro.goto('/expert/sessions?way=Call'); await expect(card).toHaveCount(0); await expect(pro.getByText('Showing Call only.')).toBeVisible(); if (scripts) await fits(pro);
   await pro.getByRole('link', { name: 'Clear filter' }).click(); await expect(card).toHaveCount(1);
+  if (scripts) { // PR-23: the professional can't make the confirmed session after all
+    await card.getByText("I can't make it").click(); await fits(pro); await card.getByRole('button', { name: 'Call off this session' }).click();
+    await expect(pro.getByText('Called off. He has been told.')).toBeVisible(); await expect(card).toHaveCount(0); expect((await mine()).status).toBe('declined');
+    await man.goto('/bookings'); await expect(man.locator('main')).toContainText("couldn't make that time");
+  }
   await man.goto('/bookings/offer?id=' + made.id); await expect(man.getByText("There's no other time to answer here now.")).toBeVisible();
   await post('/api/bookings', { cancel: made.id }); // the day's few open times are shared with the other tests
 });
